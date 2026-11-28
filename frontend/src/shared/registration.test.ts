@@ -90,7 +90,10 @@ describe("register", () => {
       "a success without a device",
       () => json({ device_id: "7" }, HTTP_STATUS.CREATED),
     ],
-    ["a status nobody declared", () => json({ device_id: 7 }, 418)],
+    [
+      "a status nobody declared",
+      () => json({ device_id: 7 }, HTTP_STATUS.IM_A_TEAPOT),
+    ],
   ])("%s is a failure, not a crash", async (_name, reply) => {
     const { api } = answering(reply);
     expect(await register(api, "x")).toEqual({ kind: "failed" });

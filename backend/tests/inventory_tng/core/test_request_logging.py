@@ -112,3 +112,5 @@ def test_a_failing_health_check_always_shows() -> None:
         HTTPStatus.SERVICE_UNAVAILABLE,
         "info",
     )
+    # The number, as a log shows it, not the HTTPStatus the route answered.
+    assert type(line["status"]) is int
