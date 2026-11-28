@@ -1,8 +1,9 @@
 # 0023 — Code laid out by feature
 
 **Status:** accepted · 2026-11-17 · amended 2026-11-18 (how files and
-tests are named), 2026-11-20 (a module's tests split by aspect) and
-2026-11-24 (each package's tests in a folder of its own)
+tests are named), 2026-11-20 (a module's tests split by aspect),
+2026-11-24 (each package's tests in a folder of its own) and 2026-11-27
+(sub-feature packages)
 
 ## Context
 
@@ -26,7 +27,9 @@ decided the structure below on 2026-11-17.
   `admins/sign_in_routes.py`, `scan/batch_api.py` or
   `admins/sealed_totp_keys_command.py` (Amendment, 2026-11-18, replacing
   `routes.py`, `api.py`, `schemas.py` and `command.py` while a feature
-  had only one). URLs do not change.
+  had only one). URLs do not change. A large feature may hold
+  sub-feature packages, one per subject, as `stock/counts/` (Amendment,
+  2026-11-27).
 - **The top of `inventory_tng`** holds only the entry points (`app.py`,
   `server.py`, `__main__.py` and `manage.py`), `models/` and
   `templates/`, beside folders of data such as `locales/`.
@@ -84,7 +87,8 @@ decided the structure below on 2026-11-17.
   - route files run no queries (`select`, `execute`, `scalar`, `scalars`);
   - core imports nothing of the app but core and `models/`;
   - no feature's routes import another feature's routes; they link
-    through its `paths.py`;
+    through its `paths.py`. A sub-feature is part of its feature here
+    (Amendment, 2026-11-27);
   - nothing of the app imports `backend/devtools/` (inventory-tng-wzlr);
   - nothing in `stock/` imports `scan/`: a volunteer's batch
     (`scan/batch.py`) writes through the ledger, so imports run from scan
@@ -578,3 +582,45 @@ would have clashed.
 We rejected keeping the loose files at the top, which tells a reader
 nothing of what they are, and putting the references and measurements in
 `helpers/`, which holds code the tests import.
+
+## Amendment: sub-feature packages (2026-11-27)
+
+Ali decided on 2026-11-27 (inventory-tng-yh9u) that a large feature may
+hold packages of its own. `stock/` (33 files), `catalogue/` (21) and
+`core/` (27) had grown flat, with groups of files sharing a prefix, such
+as nine `count_` files in `stock/` and eight `db_` files in `core/`: a
+sub-package spelled with underscores. This amends the decision above
+rather than replacing it.
+
+- **A feature may hold sub-feature packages**, one per subject. Each
+  holds the same role files as a feature: routes, forms, queries and
+  rules modules. The first four, each moved by an issue of its own, are
+  `core/db/` (inventory-tng-qf10), `stock/counts/` (inventory-tng-6ztj),
+  `stock/open_packages/` (inventory-tng-1gk0) and `catalogue/units/`
+  (inventory-tng-tuoy). Their tests mirror them, as every package's do.
+- **Names inside a sub-package drop the prefix the folder repeats**:
+  `stock/counts/forms.py`, not `stock/counts/count_forms.py`, and
+  `core/db/sessions.py`, not `core/db/db_sessions.py`. A file named only
+  for the subject keeps its name, as `stock/counts/counts.py`, and one
+  whose name the folder does not repeat keeps it, as
+  `stock/open_packages/over_recorded.py`. Two `forms.py` in one feature,
+  `stock/forms.py` and `stock/counts/forms.py`, is accepted.
+- **When to split is a judgement under AGENTS.md rule 12**, not a check:
+  a subject with its own pages, rules and tests, often shown by several
+  files sharing a prefix.
+- **A sub-feature is part of its feature for the import rules**: routes
+  in `stock/counts/` may import `stock/`'s modules directly, and the
+  other way. Another feature's routes are still reached only through its
+  `paths.py`. Ali confirmed this on 2026-11-27, after weighing that the
+  stricter rule, a sub-feature held apart as a feature is, would save
+  rerouting its imports if it were later promoted to a feature of its
+  own.
+
+FastAPI's "Bigger Applications" page is a tutorial with one example tree,
+not a layout rule. Guides for apps with many domains package by feature
+and nest sub-features once a feature grows: Netflix's Dispatch nests
+`incident/severity/` inside `incident/`, and Martin Fowler and Philipp
+Hauer describe the same. We rejected folders by feature and then by kind
+(`stock/rules/`, `stock/routes/` and so on): they would have left 22 of
+`stock/`'s 33 files in one rules folder and split each subject across
+five folders.
