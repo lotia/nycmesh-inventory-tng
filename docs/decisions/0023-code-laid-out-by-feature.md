@@ -483,6 +483,46 @@ database was named for that:
 | `test_test_databases.py` | `harness/test_databases.py` |
 | `ucum_codes.tsv` | `references/ucum_codes.tsv` |
 
+On 2026-11-28 (the sub-feature amendment below) modules and their tests
+moved into sub-feature packages: `core/db/` (inventory-tng-qf10),
+`stock/counts/` (inventory-tng-6ztj), `stock/open_packages/`
+(inventory-tng-1gk0), `catalogue/units/` (inventory-tng-tuoy) and
+`core/metrics/` (inventory-tng-utah). Paths are in
+`backend/src/inventory_tng/`, or `backend/tests/inventory_tng/` for a
+`test_` file. These kept their names:
+
+| Folder | Old paths |
+| --- | --- |
+| `catalogue/units/` | `amount_rules.py`, `reading_rules.py`, `reading_rules_routes.py`, `units.py`, `test_amount_rules.py`, `test_reading_rules.py`, `test_units.py` |
+| `core/db/` | `rule_names.py` |
+| `stock/counts/` | `adjustment_reasons.py`, `counts.py`, `store_counts.py` |
+| `stock/open_packages/` | `length_checks_routes.py`, `open_packages.py`, `over_recorded.py`, `over_recorded_queries.py`, `over_recorded_routes.py`, `used_up_routes.py`, `test_open_packages_unfollowing.py`, `test_over_recorded_closed.py`, `test_over_recorded_counted_ends.py`, `test_over_recorded_made_loose.py`, `test_over_recorded_mark_checked.py`, `test_over_recorded_moved_whole.py`, `test_over_recorded_refused.py`, `test_over_recorded_reply.py`, `test_over_recorded_sealed_end.py`, `test_over_recorded_settled.py`, `test_over_recorded_unit_changed.py`, `test_over_recorded_unit_recounted.py` |
+
+These dropped the prefix the folder repeats, and kept the rest of their
+names:
+
+| Folder | Old paths |
+| --- | --- |
+| `catalogue/units/` | `unit_change_forms.py`, `unit_changes.py`, `unit_conversion.py`, `unit_readings.py`, `unit_readings_command.py`, `unit_recount_routes.py`, `unit_recounts.py`, `test_unit_conversion.py`, `test_unit_readings.py`, `test_unit_recount_routes.py`, `test_unit_recounts.py`, each without its `unit_` |
+| `core/db/` | `db_base.py`, `db_errors.py`, `db_locking.py`, `db_lookups.py`, `db_once_committed.py`, `db_protection.py`, `db_savepoints.py`, `db_sessions.py`, `test_db_errors.py`, `test_db_once_committed.py`, `test_db_sessions.py`, each without its `db_` |
+| `core/metrics/` | `metrics_at_once.py`, without its `metrics_` |
+| `stock/counts/` | `count_areas_leaving.py`, `count_arrivals.py`, `count_asked_for.py`, `count_forms.py`, `count_gone_areas.py`, `count_groups.py`, `count_refusals.py`, `count_units_shown.py`, `test_count_areas_leaving.py`, `test_count_arrivals.py`, `test_count_forms.py`, each without its `count_` |
+| `stock/open_packages/` | `package_forms.py`, `test_package_forms_batches.py`, `test_package_forms_counts.py`, `test_package_forms_openings.py`, `test_package_forms_rules.py`, `test_package_forms_stock.py`, `test_package_forms_used_up.py`, each without its `package_`; `open_packages_listing.py`, without its `open_packages_` |
+
+These were renamed:
+
+| Old path | New path |
+| --- | --- |
+| `core/database_role.py` | `core/db/role.py` |
+| `core/test_database_role.py` | `core/db/test_role.py` |
+| `core/test_write_metrics.py` | `core/metrics/test_writes.py` |
+| `core/write_metrics.py` | `core/metrics/writes.py` |
+| `stock/count_routes.py` | `stock/counts/place_routes.py` |
+| `stock/counts_routes.py` | `stock/counts/adjustments_routes.py` |
+| `stock/test_count_routes.py`, and its aspects (`_areas`, `_box_units`, `_decimal_separator`, `_moved_to`, `_moved_to_held`, `_retired_areas`, `_sent_again`) | `stock/counts/test_place_routes.py`, with the same aspects |
+| `stock/test_counts_routes.py` | `stock/counts/test_adjustments_routes.py` |
+| `stock/test_length_checks.py` | `stock/open_packages/test_length_checks_routes.py` |
+
 ## Amendment: names (2026-11-18)
 
 Ali decided on 2026-11-18 how files, modules and tests are named
@@ -593,9 +633,10 @@ as nine `count_` files in `stock/` and eight `db_` files in `core/`.
   with a feature's role files: routes, forms, queries and rules modules.
 - **`core/` may hold packages by subject** in the same way, of plumbing
   only.
-- **The first four** are `core/db/` (inventory-tng-qf10),
+- **The first five** are `core/db/` (inventory-tng-qf10),
   `stock/counts/` (inventory-tng-6ztj), `stock/open_packages/`
-  (inventory-tng-1gk0) and `catalogue/units/` (inventory-tng-tuoy).
+  (inventory-tng-1gk0), `catalogue/units/` (inventory-tng-tuoy) and
+  `core/metrics/` (inventory-tng-utah; Ali, 2026-11-28).
   They keep their feature's `paths.py` and folder under `templates/`.
 - **Names drop the prefix the folder repeats**: `stock/counts/forms.py`,
   not `stock/counts/count_forms.py`, and `core/db/sessions.py`, not
