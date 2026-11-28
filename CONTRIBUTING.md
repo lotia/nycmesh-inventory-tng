@@ -1513,14 +1513,14 @@ names a person:
 What a write did is measured and logged once its transaction commits,
 registered by the function that writes the table, so every caller is
 counted and a write rolled back records nothing (docs/decisions/0006).
-Make a write's metric a `WriteMetric` (`core/write_metrics.py`): it has
+Make a write's metric a `WriteMetric` (`core/metrics/writes.py`): it has
 no `add()` or `record()`, so `ty check` refuses one measured by hand, and
 its `on_commit(session, event, ...)` logs the success line with it. A
 line with no metric goes through `once_committed`
 (`core/db/once_committed.py`). One logged by hand after a commit fails
 `tests/codebase/test_writes_logged_once_committed.py`; review looks for
 one before. Any other counter or histogram is given to `refusals()`, or
-to `at_once()` (`core/metrics_at_once.py`) with why it measures no
+to `at_once()` (`core/metrics/at_once.py`) with why it measures no
 write; one made bare fails `tests/codebase/test_metrics_declared.py`.
 A counter of an outcome, such as a sign-in's, is made by `refusals()`,
 and its success is that kind's `written()`.

@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
-from inventory_tng.core.write_metrics import WriteMetric
+from inventory_tng.core.metrics.writes import WriteMetric
 
 log = structlog.get_logger(__name__)
 

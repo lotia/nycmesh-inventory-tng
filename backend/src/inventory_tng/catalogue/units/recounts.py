@@ -50,8 +50,8 @@ from inventory_tng.catalogue.queries import Offer, current_offers
 from inventory_tng.catalogue.units import changes, units
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import lock_catalogue, locked, relock
+from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.core.refusals import Fields, refusals
-from inventory_tng.core.write_metrics import WriteMetric
 from inventory_tng.labels import labels
 from inventory_tng.models.catalogue import (
     Item,

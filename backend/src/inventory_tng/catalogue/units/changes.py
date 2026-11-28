@@ -27,7 +27,7 @@ from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import locked
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.db.sessions import exists_where
-from inventory_tng.core.write_metrics import WriteMetric
+from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.models.base import QUANTITY_MAX, QUANTITY_STEP
 from inventory_tng.models.catalogue import UNITS, Item, ItemPackage, VendorOffer
 from inventory_tng.models.core import CatalogueHistory

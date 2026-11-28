@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import get_locked, lock_catalogue, locked
 from inventory_tng.core.db.once_committed import once_committed
-from inventory_tng.core.write_metrics import WriteMetric
+from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import LedgerTransaction, OpenPackage

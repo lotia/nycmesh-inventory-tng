@@ -20,7 +20,7 @@ the tables. The function's body is never run.
 
 A counter of an outcome, such as a sign-in's, counts its refusals and
 its success: the success is the kind's written() WriteMetric
-(core/write_metrics.py), so the counter is never held bare
+(core/metrics/writes.py), so the counter is never held bare
 (inventory-tng-8xs0):
 
     signed_in = sign_in_refused.written()"""
@@ -42,7 +42,7 @@ from typing import (
 from opentelemetry.metrics import Counter
 from structlog.typing import FilteringBoundLogger
 
-from inventory_tng.core.write_metrics import WriteMetric
+from inventory_tng.core.metrics.writes import WriteMetric
 
 Level = Literal["debug", "info", "warning"]
 # What an attribute whose value is not on its list, or left out, is

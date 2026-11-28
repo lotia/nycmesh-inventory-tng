@@ -36,9 +36,9 @@ from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import Seen, get_locked, locked, unchanged
 from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.core.db.sessions import exists_where
+from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.core.rate_limits import limiter, refund
 from inventory_tng.core.refusals import Fields, refusals
-from inventory_tng.core.write_metrics import WriteMetric
 from inventory_tng.models.devices import Device, RegistrationCode
 
 log = structlog.get_logger(__name__)

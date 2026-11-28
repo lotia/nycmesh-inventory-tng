@@ -38,12 +38,12 @@ from inventory_tng.core.db.locking import get_locked, locked
 from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.core.db.sessions import exists_where, set_actor
 from inventory_tng.core.mail import Notifier
-from inventory_tng.core.metrics_at_once import at_once
+from inventory_tng.core.metrics.at_once import at_once
+from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext, number
 from inventory_tng.core.rate_limits import limiter
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.core.settings import RateLimits
-from inventory_tng.core.write_metrics import WriteMetric
 from inventory_tng.devices import devices
 from inventory_tng.devices.devices import digest
 from inventory_tng.models.admins import (

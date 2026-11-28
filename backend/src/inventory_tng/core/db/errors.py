@@ -15,7 +15,7 @@ from sqlalchemy import exc
 from sqlalchemy.orm import Session
 
 from inventory_tng.core.db.rule_names import UNIQUE, RuleName
-from inventory_tng.core.metrics_at_once import at_once
+from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.refusals import Fields, refusals
 
 if TYPE_CHECKING:  # sessions.py imports this module.

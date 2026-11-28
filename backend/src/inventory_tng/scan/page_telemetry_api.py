@@ -21,7 +21,7 @@ from limits.strategies import MovingWindowRateLimiter
 from opentelemetry import metrics
 from pydantic import BaseModel, ConfigDict, Field
 
-from inventory_tng.core.metrics_at_once import at_once
+from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.rate_limits import RateLimitedReply
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.web import forms

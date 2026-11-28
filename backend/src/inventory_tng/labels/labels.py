@@ -18,9 +18,9 @@ from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
 from inventory_tng.core.db.locking import get_locked, locked_row
-from inventory_tng.core.metrics_at_once import at_once
+from inventory_tng.core.metrics.at_once import at_once
+from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.core.phrases import PATH_BETWEEN, gettext, lazy_gettext
-from inventory_tng.core.write_metrics import WriteMetric
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.labels import Label
 from inventory_tng.models.places import Location

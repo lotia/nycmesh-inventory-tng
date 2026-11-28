@@ -72,7 +72,7 @@ from inventory_tng.core.db.locking import (
 from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.db.sessions import exists_where
-from inventory_tng.core.write_metrics import WriteMetric
+from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.models.catalogue import (
     CURRENT_ALIAS,
     SMALLEST_PACKAGE_FIRST,

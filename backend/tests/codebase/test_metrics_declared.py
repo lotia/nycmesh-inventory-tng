@@ -1,7 +1,7 @@
 """Every counter and histogram the app makes is declared where it is made
 (Ali, 2026-11-27, inventory-tng-8xs0): given straight to a WriteMetric
-(core/write_metrics.py), measured once committed; to refusals()
-(core/refusals.py); or to at_once() (core/metrics_at_once.py) with why it
+(core/metrics/writes.py), measured once committed; to refusals()
+(core/refusals.py); or to at_once() (core/metrics/at_once.py) with why it
 measures no write. So a write's metric made as a plain counter, which
 could be added before its commit, fails here, and the reason given
 instead is read in one place, where the metric is made.

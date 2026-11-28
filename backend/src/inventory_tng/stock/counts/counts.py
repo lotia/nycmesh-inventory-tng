@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.core.db.errors import RuleBroken, enforce
 from inventory_tng.core.db.sessions import exists_where
-from inventory_tng.core.write_metrics import WriteMetric
+from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import LedgerTransaction, OpenPackage
 from inventory_tng.stock import moments, units_shown

@@ -1,5 +1,5 @@
 """`ty check` refuses a write measured by hand, before any test runs (Ali,
-2026-11-27, inventory-tng-8xs0): a WriteMetric (core/write_metrics.py) has
+2026-11-27, inventory-tng-8xs0): a WriteMetric (core/metrics/writes.py) has
 no add() or record(), only on_commit(), and fields to log need the event
 they are logged with; a refusal's written() is one too. Run on a small
 file written for it, with the right calls first and each wrong one on a
@@ -15,7 +15,7 @@ from typing import Any, cast
 from sqlalchemy.orm import Session
 
 from inventory_tng.core.refusals import Refusals
-from inventory_tng.core.write_metrics import WriteMetric
+from inventory_tng.core.metrics.writes import WriteMetric
 
 session = cast(Session, None)
 saved = WriteMetric(cast(Any, None), cast(Any, None))

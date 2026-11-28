@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue.units.amount_rules import whole_enough
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.rule_names import RuleName
-from inventory_tng.core.metrics_at_once import at_once
+from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.phrases import Separator, Words, gettext, lazy_gettext, number
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.models.base import (

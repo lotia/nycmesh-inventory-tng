@@ -11,7 +11,7 @@ nothing else holds it:
 A counter that also counts refusals, such as a sign-in's outcome, is
 made by refusals() and its success is that kind's written()
 (core/refusals.py). One that also counts what writes nothing, such as a
-reminder shown, is declared shared (core/metrics_at_once.py) and adds
+reminder shown, is declared shared (at_once.py) and adds
 that by hand."""
 
 from collections.abc import Mapping
