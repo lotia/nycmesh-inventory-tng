@@ -27,9 +27,8 @@ decided the structure below on 2026-11-17.
   `admins/sign_in_routes.py`, `scan/batch_api.py` or
   `admins/sealed_totp_keys_command.py` (Amendment, 2026-11-18, replacing
   `routes.py`, `api.py`, `schemas.py` and `command.py` while a feature
-  had only one). URLs do not change. A large feature may hold
-  sub-feature packages, one per subject, as `stock/counts/` (Amendment,
-  2026-11-27).
+  had only one). URLs do not change. A feature may hold sub-feature
+  packages (Amendment, 2026-11-27).
 - **The top of `inventory_tng`** holds only the entry points (`app.py`,
   `server.py`, `__main__.py` and `manage.py`), `models/` and
   `templates/`, beside folders of data such as `locales/`.
@@ -587,40 +586,37 @@ nothing of what they are, and putting the references and measurements in
 
 Ali decided on 2026-11-27 (inventory-tng-yh9u) that a large feature may
 hold packages of its own. `stock/` (33 files), `catalogue/` (21) and
-`core/` (31) had grown flat, with groups of files sharing a prefix, such
-as nine `count_` files in `stock/` and eight `db_` files in `core/`: a
-sub-package spelled with underscores. This amends the decision above
-rather than replacing it.
+`core/` (31) had grown flat, with prefixes standing in for folders, such
+as nine `count_` files in `stock/` and eight `db_` files in `core/`.
 
-- **A feature may hold sub-feature packages**, one per subject. Each
-  holds the same role files as a feature: routes, forms, queries and
-  rules modules. `core/` may hold packages by subject in the same way,
-  of plumbing only. The first four, each moved by an issue of its own,
-  are `core/db/` (inventory-tng-qf10), `stock/counts/`
-  (inventory-tng-6ztj), `stock/open_packages/` (inventory-tng-1gk0) and
-  `catalogue/units/` (inventory-tng-tuoy). Their tests mirror them, as
-  every package's do. They keep their feature's `paths.py` and its
-  folder under `templates/`.
-- **Names inside a sub-package drop the prefix the folder repeats**:
-  `stock/counts/forms.py`, not `stock/counts/count_forms.py`, and
-  `core/db/sessions.py`, not `core/db/db_sessions.py`. A file named only
-  for the subject keeps its name, as `stock/counts/counts.py`, and one
-  whose name the folder does not repeat keeps it, as
-  `stock/open_packages/over_recorded.py`. A file serving one page,
-  endpoint or command is still named for it, as
-  `stock/counts/place_routes.py`. Two `forms.py` in one feature,
-  `stock/forms.py` and `stock/counts/forms.py`, is accepted.
+- **A feature may hold sub-feature packages**, one per subject, each
+  with a feature's role files: routes, forms, queries and rules modules.
+- **`core/` may hold packages by subject** in the same way, of plumbing
+  only.
+- **The first four** are `core/db/` (inventory-tng-qf10),
+  `stock/counts/` (inventory-tng-6ztj), `stock/open_packages/`
+  (inventory-tng-1gk0) and `catalogue/units/` (inventory-tng-tuoy).
+  They keep their feature's `paths.py` and folder under `templates/`.
+- **Names drop the prefix the folder repeats**: `stock/counts/forms.py`,
+  not `stock/counts/count_forms.py`, and `core/db/sessions.py`, not
+  `core/db/db_sessions.py`.
+- **Other names are kept**: one named only for the subject, as
+  `stock/counts/counts.py`, and one the folder does not repeat, as
+  `stock/open_packages/over_recorded.py`.
+- **A file serving one page, endpoint or command is still named for
+  it**, as `stock/counts/place_routes.py`.
+- **Two `forms.py` in one feature** (`stock/forms.py` and
+  `stock/counts/forms.py`) are accepted.
 - **When to split is a judgement under AGENTS.md rule 12**, not a check:
   a subject with its own pages, rules and tests, often shown by several
   files sharing a prefix.
-- **A sub-feature is part of its feature for the import rules**: routes
-  in `stock/counts/` may import `stock/`'s modules directly, and the
-  other way. Another feature's routes are still reached only through its
-  `paths.py`. Ali confirmed this on 2026-11-27, after weighing that the
-  stricter rule, a sub-feature held apart as a feature is, would save
-  rerouting its imports if it were later promoted to a feature of its
-  own.
+- **A sub-feature is part of its feature for the import rules**: the two
+  may import each other both ways, but a runtime import cycle is refused
+  (Ali, 2026-11-28). Another feature's routes are still reached only
+  through its `paths.py`.
 
+Ali chose this over holding a sub-feature apart as a feature is, which
+would save rerouting its imports if it were later promoted to a feature.
 FastAPI's "Bigger Applications" page is a tutorial with one example tree,
 not a layout rule. Guides for apps with many domains package by feature
 and nest sub-features once a feature grows: Netflix's Dispatch nests
