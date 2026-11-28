@@ -435,36 +435,30 @@ in `catalogue/forms.py`). Administrators see and correct them on the Unit
 readings page, linked from Items.
 
 Search, the forms and the scan page read a unit after a number alike
-(`units/units.found_in`, `units/units.respell`, `units.ts`):
-never in a product's
-name (`units/units.PRODUCTS`); by its rule, which always wins; else, where
-several readings are plausible sizes (`units/units.KINDS`), by the words near it
-in the name (`units/units.CLUES`) if they say one kind; else by the one
-plausible reading, the
-one of a kind the profile ranks likely (`units/units.LIKELY`: a bare `G` or `K`
-is a data rate, `units/units.BARE_RATES`), or, none being likely, the one spelt
-as typed. A `g`, and a unit both of whose readings are likely, as `M`,
-is left to the form (`units/units.ASKED`). Search reads what nothing settles
-by the table.
+(`units/units.found_in`, `units/units.respell`, `units.ts`): never in a
+product's name (`units/units.PRODUCTS`); by its rule, which always wins; else,
+where several readings are plausible sizes (`units/units.KINDS`), by the words
+near it in the name (`units/units.CLUES`) if they say one kind; else by the one
+plausible reading, the one of a kind the profile ranks likely
+(`units/units.LIKELY`: a bare `G` or `K` is a data rate,
+`units/units.BARE_RATES`), or, none being likely, the one spelt as typed. A `g`,
+and a unit both of whose readings are likely, as `M`, is left to the form
+(`units/units.ASKED`). Search reads what nothing settles by the table.
 
-An item's, a package's or an alias's form saves the name as typed, in
-canonical spelling, and says under it how each unit after a number is
-read. Where nothing settles one, it asks, offering the readings in
-`units/units.PROFILE`'s order; the answer, or a correction under "Not right?",
-is kept as a rule as the form saves. A name is respelt only where its rule
-says (`units/units.spell`). A unit's words (`units/units.Unit.words`,
-such as `feet`)
-are read by search and spaced in a name as shown, never respelt. A new
-unit needs its name in words and, if a name spells it otherwise than its
-symbol, that spelling: `units/units.NAMES` and `units/units.SHOWN`.
-The seeding page
-(Unit readings, then Propose) proposes rules from every name, by the words
-near each unit in the names they settle. The import's readings file
-(`catalogue/units/readings.py`, run by the operator's `unit-readings`
-command, DEPLOYMENT.md)
-proposes from the names an import brings with the same function
-(`units/reading_rules.propose`), and loads the operator's corrected file as
-rules by no administrator.
+An item's, a package's or an alias's form saves the name as typed, in canonical
+spelling, and says under it how each unit after a number is read. Where nothing
+settles one, it asks, offering the readings in `units/units.PROFILE`'s order;
+the answer, or a correction under "Not right?", is kept as a rule as the form
+saves. A name is respelt only where its rule says (`units/units.spell`). A
+unit's words (`units/units.Unit.words`, such as `feet`) are read by search and
+spaced in a name as shown, never respelt. A new unit needs its name in words
+and, if a name spells it otherwise than its symbol, that spelling:
+`units/units.NAMES` and `units/units.SHOWN`. The seeding page (Unit readings,
+then Propose) proposes rules from every name, by the words near each unit in the
+names they settle. The import's readings file (`catalogue/units/readings.py`,
+run by the operator's `unit-readings` command, DEPLOYMENT.md) proposes from the
+names an import brings with the same function (`units/reading_rules.propose`),
+and loads the operator's corrected file as rules by no administrator.
 
 ### Locking a row
 

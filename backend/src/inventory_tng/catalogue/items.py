@@ -5,7 +5,7 @@ fixed once stock has moved in it, or while a label of it or its packages
 is printed and not revoked, as the ledger's quantities and the labels are
 in that unit, but for a change between lengths, which converts what is
 recorded once an administrator confirms it was in the old unit
-(changes; Ali, 2026-11-24, inventory-tng-y50b), and an
+(units/changes; Ali, 2026-11-24, inventory-tng-y50b), and an
 item counted each has no current package
 holding, or too short to use below, a fraction; a package's size is fixed
 once it has moved or been opened, or while a label of it is not revoked

@@ -76,7 +76,7 @@ decided the structure below on 2026-11-17.
   its `__main__.py`, are listed and dispatched as the operator's are, by
   the same code (`core/entry_point.py`), so the two cannot drift. Modules
   in `src/` that a tool uses, such as `core/local_env.py` and
-  `catalogue/units.py`, have no `python -m` path of their own.
+  `catalogue/units/units.py`, have no `python -m` path of their own.
 - **Imports go one way**, held by
   `backend/tests/codebase/test_import_directions.py`:
   - rules, queries and forms import neither FastAPI nor `web/`, but for
