@@ -45,7 +45,7 @@ test("a double tap on a refused save's Dismiss dismisses that one only, and focu
   // three, so the page is long enough not to scroll back as one goes.
   await page.route("**/api/transactions", (route) =>
     route.fulfill({
-      status: HTTP_STATUS.CONFLICT,
+      status: HTTP_STATUS.conflict,
       json: { reason: "key_reused" },
     }),
   );

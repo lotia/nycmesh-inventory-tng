@@ -506,7 +506,7 @@ describe("scanning labels with the camera", () => {
       // The first after a save: Record's own check is answered at once.
       return catalogues.length === 3
         ? later.promise
-        : json(CATALOGUE, HTTP_STATUS.OK);
+        : json(CATALOGUE, HTTP_STATUS.ok);
     });
     await opened(api);
     await openSpoolInVan();
@@ -524,7 +524,7 @@ describe("scanning labels with the camera", () => {
     // One at a time: the second save's refresh waits for the first's
     // answer; Record's check does not.
     expect(catalogues).toHaveLength(4);
-    later.resolve(json(CATALOGUE, HTTP_STATUS.OK));
+    later.resolve(json(CATALOGUE, HTTP_STATUS.ok));
     await vi.waitFor(() => expect(catalogues).toHaveLength(5));
   });
 
@@ -536,10 +536,10 @@ describe("scanning labels with the camera", () => {
       }
       asked += 1;
       return asked === 1
-        ? json(CATALOGUE, HTTP_STATUS.OK)
+        ? json(CATALOGUE, HTTP_STATUS.ok)
         : json(
             { reason: "database_unavailable" },
-            HTTP_STATUS.SERVICE_UNAVAILABLE,
+            HTTP_STATUS.serviceUnavailable,
           );
     });
     await opened(api);
@@ -560,7 +560,7 @@ describe("scanning labels with the camera", () => {
       answer: (): Response =>
         json(
           { reason: "database_unavailable" },
-          HTTP_STATUS.SERVICE_UNAVAILABLE,
+          HTTP_STATUS.serviceUnavailable,
         ),
     };
     let asked = 0;
@@ -569,7 +569,7 @@ describe("scanning labels with the camera", () => {
         return saved();
       }
       asked += 1;
-      return asked === 1 ? json(CATALOGUE, HTTP_STATUS.OK) : later.answer();
+      return asked === 1 ? json(CATALOGUE, HTTP_STATUS.ok) : later.answer();
     });
     const outbox = await opened(api);
     await openSpoolInVan();
@@ -596,7 +596,7 @@ describe("scanning labels with the camera", () => {
     spoolTakenOff();
     // The next catalogue, asked for after the next save, shows it: the
     // outbox forgets it.
-    later.answer = () => json({ ...CATALOGUE, saved: [key] }, HTTP_STATUS.OK);
+    later.answer = () => json({ ...CATALOGUE, saved: [key] }, HTTP_STATUS.ok);
     tap(screen.getByRole("button", { name: say(REMOVE) }));
     // The radio's box, sealed at the hub.
     pick(say(WHERE), "10");
@@ -631,7 +631,7 @@ describe("scanning labels with the camera", () => {
         item.id === 100 ? { ...item, packages: [] } : item,
       ),
     };
-    await opened(answering(() => json(loose, HTTP_STATUS.OK)).api);
+    await opened(answering(() => json(loose, HTTP_STATUS.ok)).api);
     tap(screen.getByLabelText(say(KIND_WORDS.open)));
     pick(say(WHERE), "10");
     await scan("B3ZT9W");

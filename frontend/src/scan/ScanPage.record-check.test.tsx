@@ -69,14 +69,14 @@ async function recordWaiting() {
   let count = 0;
   const { outbox } = page(() => {
     count += 1;
-    return count === 2 ? later.promise : json(CATALOGUE, HTTP_STATUS.OK);
+    return count === 2 ? later.promise : json(CATALOGUE, HTTP_STATUS.ok);
   });
   await fifty();
   save();
   await vi.waitFor(() => expect(count).toBe(2));
   return {
     outbox,
-    answer: () => later.resolve(json(CATALOGUE, HTTP_STATUS.OK)),
+    answer: () => later.resolve(json(CATALOGUE, HTTP_STATUS.ok)),
   };
 }
 
@@ -115,7 +115,7 @@ async function saidOnly(words: MessageDescriptor) {
 describe("Record checks the cart against the catalogue first", () => {
   test("a unit changed since clears what was typed in it, says so beside the box, and queues nothing until typed again", async () => {
     let shown = CATALOGUE;
-    const { outbox, sent } = page(() => json(shown, HTTP_STATUS.OK));
+    const { outbox, sent } = page(() => json(shown, HTTP_STATUS.ok));
     await fifty();
     shown = IN_FEET;
     save();
@@ -148,7 +148,7 @@ describe("Record checks the cart against the catalogue first", () => {
     const { outbox } = page(() => {
       asked += 1;
       return asked === 1
-        ? json(CATALOGUE, HTTP_STATUS.OK)
+        ? json(CATALOGUE, HTTP_STATUS.ok)
         : Promise.reject(new TypeError("Failed to fetch"));
     });
     await fifty();
@@ -167,7 +167,7 @@ describe("Record checks the cart against the catalogue first", () => {
       const { outbox } = page(
         () => {
           asked += 1;
-          return asked === 1 ? json(CATALOGUE, HTTP_STATUS.OK) : later.promise;
+          return asked === 1 ? json(CATALOGUE, HTTP_STATUS.ok) : later.promise;
         },
         () => deferred().promise,
       );
@@ -180,7 +180,7 @@ describe("Record checks the cart against the catalogue first", () => {
       await vi.advanceTimersByTimeAsync(3_000);
       await vi.waitFor(() => expect(outbox.entries.value).toHaveLength(1));
       // Come later, it changes nothing queued.
-      later.resolve(json(IN_FEET, HTTP_STATUS.OK));
+      later.resolve(json(IN_FEET, HTTP_STATUS.ok));
       await vi.advanceTimersByTimeAsync(0);
       expect(outbox.entries.value).toHaveLength(1);
       expect(asked).toBe(2);
@@ -200,7 +200,7 @@ describe("Record checks the cart against the catalogue first", () => {
     // Asked on load, by Record, once saved (unanswered), by Record again.
     const { outbox } = page(() => {
       asked += 1;
-      return asked === 3 ? later.promise : json(shown, HTTP_STATUS.OK);
+      return asked === 3 ? later.promise : json(shown, HTTP_STATUS.ok);
     });
     await ready();
     fillMove();
@@ -313,14 +313,14 @@ describe("Record checks the cart against the catalogue first", () => {
           return Promise.reject(new TypeError("Failed to fetch"));
         }
         // Never asked again, as saved meanwhile, would it be shown.
-        return asked === 1 ? json(CATALOGUE, HTTP_STATUS.OK) : later.promise;
+        return asked === 1 ? json(CATALOGUE, HTTP_STATUS.ok) : later.promise;
       });
       await fifty();
       // A stale catalogue is asked for again, as a page left open does.
       await vi.advanceTimersByTimeAsync(11 * 60_000);
       await vi.waitFor(() => expect(asked).toBe(2));
       await saveQueued(outbox, 1);
-      refresh.resolve(json(IN_FEET, HTTP_STATUS.OK));
+      refresh.resolve(json(IN_FEET, HTTP_STATUS.ok));
       await vi.advanceTimersByTimeAsync(0);
       fillMove();
       await screen.findByLabelText("Loose ft");

@@ -30,7 +30,7 @@ export function server(
   catalogue: Catalogue = CATALOGUE,
 ) {
   return answering((request) =>
-    isCatalogue(request) ? json(catalogue, HTTP_STATUS.OK) : save(),
+    isCatalogue(request) ? json(catalogue, HTTP_STATUS.ok) : save(),
   );
 }
 

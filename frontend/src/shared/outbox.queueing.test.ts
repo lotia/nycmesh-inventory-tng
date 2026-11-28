@@ -37,7 +37,7 @@ describe("queueing", () => {
 
   test("each batch queued gets a key of its own", () => {
     const { api } = answering(() =>
-      json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN),
+      json({ reason: "unregistered" }, HTTP_STATUS.forbidden),
     );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("a"));
@@ -63,7 +63,7 @@ describe("queueing", () => {
     const { api, sent } = answering(
       replies(
         () => answer.promise,
-        () => json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT),
+        () => json({ reason: "key_reused" }, HTTP_STATUS.conflict),
       ),
     );
     const outbox = new Outbox(api);
@@ -136,7 +136,7 @@ describe("queueing", () => {
     const { api, sent } = answering(
       replies(
         () => saved(41),
-        () => json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT),
+        () => json({ reason: "key_reused" }, HTTP_STATUS.conflict),
       ),
     );
     const outbox = new Outbox(api);
@@ -188,7 +188,7 @@ describe("queueing", () => {
   });
 
   test("a cart's key whose batch was refused for what it held (422) is sent with another (inventory-tng-e2d)", async () => {
-    let reply = json({ detail: [] }, HTTP_STATUS.UNPROCESSABLE_CONTENT);
+    let reply = json({ detail: [] }, HTTP_STATUS.unprocessableContent);
     const { api, sent } = answering(() => reply);
     const outbox = new Outbox(api);
     const key = uuid();

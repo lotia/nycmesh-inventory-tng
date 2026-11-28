@@ -49,7 +49,7 @@ describe("the batches listed in the outbox", () => {
     const detail = [
       { type: "not_whole", loc: ["body", "lines", 1, "quantity"] },
     ];
-    open(server(() => json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT)).api);
+    open(server(() => json({ detail }, HTTP_STATUS.unprocessableContent)).api);
     await ready();
     fillMove();
     find("LiteBeam");

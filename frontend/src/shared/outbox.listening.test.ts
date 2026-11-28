@@ -105,7 +105,7 @@ describe("listening", () => {
     const { saved, refused } = underOneKey();
     store(saved, refused);
     const outbox = new Outbox(
-      answering(() => json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR)).api,
+      answering(() => json({}, HTTP_STATUS.internalServerError)).api,
     );
     const stop = outbox.listen();
     store(refused);
@@ -124,7 +124,7 @@ describe("listening", () => {
     const { saved, refused } = underOneKey();
     store(saved);
     const outbox = new Outbox(
-      answering(() => json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR)).api,
+      answering(() => json({}, HTTP_STATUS.internalServerError)).api,
     );
     const stop = outbox.listen();
     store();
@@ -141,7 +141,7 @@ describe("listening", () => {
     const again = entry({ body: saved.body, queuedAt: 2 });
     store(saved);
     const outbox = new Outbox(
-      answering(() => json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR)).api,
+      answering(() => json({}, HTTP_STATUS.internalServerError)).api,
     );
     const stop = outbox.listen();
     store();
@@ -195,7 +195,7 @@ describe("listening", () => {
   test("a batch held back before this tab loaded does not make it too old", async () => {
     // A tab held back while this build was too old...
     const held = new Outbox(
-      answering(() => json(TOO_OLD, HTTP_STATUS.CONFLICT)).api,
+      answering(() => json(TOO_OLD, HTTP_STATUS.conflict)).api,
     );
     held.queue(draft(), named("held"));
     await vi.waitFor(() => expect(held.builds.newer.value).toBe("too_old"));

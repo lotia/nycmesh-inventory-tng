@@ -20,7 +20,7 @@ function openAt(path: string) {
 
 const phrase = () => screen.getByLabelText<HTMLInputElement>(say(PHRASE));
 const button = () => screen.getByRole<HTMLButtonElement>("button");
-const registered = () => json({ device_id: 4 }, HTTP_STATUS.CREATED);
+const registered = () => json({ device_id: 4 }, HTTP_STATUS.created);
 
 test("the QR code's link fills in the phrase, and nothing is sent until asked", () => {
   const { api, sent } = answering(registered);
@@ -91,7 +91,7 @@ test("the button waits while the phrase is checked", async () => {
   fireEvent.submit(button());
   expect(button().disabled).toBe(true);
   expect(button().textContent).toBe(say(REGISTERING));
-  reply.resolve(json({ reason: "expired" }, HTTP_STATUS.BAD_REQUEST));
+  reply.resolve(json({ reason: "expired" }, HTTP_STATUS.badRequest));
   await screen.findByRole("alert");
   expect(button().disabled).toBe(false);
 });
@@ -110,7 +110,7 @@ test("a second tap while the first is sent does not send again", async () => {
 
 test("a refusal is explained, and the phrase stays to correct", async () => {
   const { api } = answering(() =>
-    json({ reason: "used_up" }, HTTP_STATUS.BAD_REQUEST),
+    json({ reason: "used_up" }, HTTP_STATUS.badRequest),
   );
   openAt("/register?code=x");
   render(<RegisterPage api={api} />);
@@ -125,21 +125,21 @@ test("a refusal is explained, and the phrase stays to correct", async () => {
 test.each([
   [
     "a refused phrase",
-    () => json({ reason: "unknown" }, HTTP_STATUS.BAD_REQUEST),
+    () => json({ reason: "unknown" }, HTTP_STATUS.badRequest),
     "x",
     true,
   ],
   ["a blank phrase", registered, "%20", true],
   [
     "too many tries",
-    () => json({ reason: "rate_limited" }, HTTP_STATUS.TOO_MANY_REQUESTS),
+    () => json({ reason: "rate_limited" }, HTTP_STATUS.tooManyRequests),
     "x",
     false,
   ],
   [
     "an unavailable database",
     () =>
-      json({ reason: "database_unavailable" }, HTTP_STATUS.SERVICE_UNAVAILABLE),
+      json({ reason: "database_unavailable" }, HTTP_STATUS.serviceUnavailable),
     "x",
     false,
   ],
@@ -162,7 +162,7 @@ test.each([
 
 test("trying again clears the last refusal while it waits", async () => {
   const second = deferred();
-  const replies = [json({ reason: "expired" }, HTTP_STATUS.BAD_REQUEST)];
+  const replies = [json({ reason: "expired" }, HTTP_STATUS.badRequest)];
   const { api } = answering(() => replies.shift() ?? second.promise);
   openAt("/register?code=x");
   render(<RegisterPage api={api} />);
@@ -170,7 +170,7 @@ test("trying again clears the last refusal while it waits", async () => {
   await screen.findByRole("alert");
   fireEvent.submit(button());
   expect(screen.queryByRole("alert")).toBeNull();
-  second.resolve(json({ reason: "expired" }, HTTP_STATUS.BAD_REQUEST));
+  second.resolve(json({ reason: "expired" }, HTTP_STATUS.badRequest));
   expect((await screen.findByRole("alert")).textContent).toBe(
     say(REFUSALS.expired),
   );
@@ -180,7 +180,7 @@ test.each([
   [
     "an unavailable database",
     () =>
-      json({ reason: "database_unavailable" }, HTTP_STATUS.SERVICE_UNAVAILABLE),
+      json({ reason: "database_unavailable" }, HTTP_STATUS.serviceUnavailable),
     "can't answer just now",
   ],
   [
@@ -199,8 +199,8 @@ test.each([
 test("registering sends the batches that waited for it", async () => {
   const { api, sent } = answering((request) =>
     new URL(request.url).pathname === "/api/devices"
-      ? json({ device_id: 4 }, HTTP_STATUS.CREATED)
-      : json({ transaction_id: 12 }, HTTP_STATUS.CREATED),
+      ? json({ device_id: 4 }, HTTP_STATUS.created)
+      : json({ transaction_id: 12 }, HTTP_STATUS.created),
   );
   const waiting = {
     body: {

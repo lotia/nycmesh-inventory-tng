@@ -336,7 +336,7 @@ describe("open packages", () => {
           : item,
       ),
     };
-    const { api } = answering(() => json(withOld, HTTP_STATUS.OK));
+    const { api } = answering(() => json(withOld, HTTP_STATUS.ok));
     open(api);
     await ready();
     tap(screen.getByLabelText(say(KIND_WORDS.open)));

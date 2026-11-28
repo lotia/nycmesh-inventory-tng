@@ -20,7 +20,7 @@ test("a package counted on the scan page is saved sealed", async ({ page }) => {
   await page.getByLabel(/^Box of 305\sm/).fill("1");
   await page.getByLabel(/^Loose/).fill("");
   const response = await record(page);
-  expect(response.status()).toBe(HTTP_STATUS.CREATED);
+  expect(response.status()).toBe(HTTP_STATUS.created);
   expect(response.request().postDataJSON().lines).toEqual([
     {
       item_id: expect.any(Number),
@@ -44,7 +44,7 @@ test("the same opening recorded twice is one transaction, said by no note (inven
     () => localStorage.getItem("inventory.cart.v2") ?? "",
   );
   const first = await record(page);
-  expect(first.status()).toBe(HTTP_STATUS.CREATED);
+  expect(first.status()).toBe(HTTP_STATUS.created);
   const { transaction_id: recorded } = await first.json();
   // The same cart again, from a tab whose outbox never held it: its
   // emptying not kept, and its outbox lost.
@@ -57,7 +57,7 @@ test("the same opening recorded twice is one transaction, said by no note (inven
   expect(again.request().postDataJSON()).toEqual(
     first.request().postDataJSON(),
   );
-  expect(again.status()).toBe(HTTP_STATUS.OK);
+  expect(again.status()).toBe(HTTP_STATUS.ok);
   expect(await again.json()).toEqual({ transaction_id: recorded });
   await expect(page.getByText(/Scan again/)).toHaveCount(0);
 });
@@ -71,7 +71,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   await page.getByLabel(/^Box of 305\sm/).fill("1");
   await page.getByLabel(/^Loose/).fill("");
   const response = await record(page);
-  expect(response.status()).toBe(HTTP_STATUS.CREATED);
+  expect(response.status()).toBe(HTTP_STATUS.created);
   const body = response.request().postDataJSON();
   expect(body.kind).toBe("open");
   expect(body.from_location_id).toBe(body.to_location_id);
@@ -94,7 +94,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   await cutBox.fill("20");
   await expect(nothingLeft).not.toBeChecked();
   const cut = await record(page);
-  expect(cut.status()).toBe(HTTP_STATUS.CREATED);
+  expect(cut.status()).toBe(HTTP_STATUS.created);
   expect(cut.request().postDataJSON().lines).toEqual([
     {
       item_id: expect.any(Number),
@@ -111,7 +111,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   await page.getByLabel(/^Loose/).fill("");
   await page.getByLabel("Nothing usable left on it").check();
   const report = await record(page);
-  expect(report.status()).toBe(HTTP_STATUS.CREATED);
+  expect(report.status()).toBe(HTTP_STATUS.created);
   expect(report.request().postDataJSON()).toMatchObject({
     kind: "report",
     lines: [],
@@ -131,7 +131,7 @@ test("opening, an item fills its package sealed where it is opened", async ({
   await pick(page, cable);
   await page.getByLabel(/^Box of 305\sm/).fill("1");
   await page.getByLabel(/^Loose/).fill("");
-  expect((await record(page)).status()).toBe(HTTP_STATUS.CREATED);
+  expect((await record(page)).status()).toBe(HTTP_STATUS.created);
   // Loaded again, the page knows it is sealed there, and nowhere else
   // (inventory-tng-f9h).
   await page.goto("/scan");
@@ -171,7 +171,7 @@ test("what is on an open package, said, is set by an administrator", async ({
   await page.goto("/scan");
   await fillOpening(page, cable);
   await page.getByLabel(/^Box of 305\sm/).fill("1");
-  expect((await record(page)).status()).toBe(HTTP_STATUS.CREATED);
+  expect((await record(page)).status()).toBe(HTTP_STATUS.created);
   // Said to show the wrong length (inventory-tng-wy7).
   await page.goto("/scan");
   await page.getByLabel("Moving stock").check();
@@ -183,7 +183,7 @@ test("what is on an open package, said, is set by an administrator", async ({
     .getByLabel("What's on the Box of 305 m now (m), if you can tell")
     .fill("250");
   const report = await record(page);
-  expect(report.status()).toBe(HTTP_STATUS.CREATED);
+  expect(report.status()).toBe(HTTP_STATUS.created);
   expect(report.request().postDataJSON()).toMatchObject({
     kind: "report",
     lengths: [{ left: "250" }],

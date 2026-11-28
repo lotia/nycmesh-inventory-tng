@@ -89,7 +89,7 @@ describe("filling and saving a cart", () => {
       // elsewhere is refused: by a server from before inventory-tng-0gg,
       // without saying what it recorded.
       const { api, sent } = server(() =>
-        json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT),
+        json({ reason: "key_reused" }, HTTP_STATUS.conflict),
       );
       open(api);
       await ready();
@@ -288,7 +288,7 @@ describe("filling and saving a cart", () => {
   });
 
   test("an item is found without its accents, and shown with them", async () => {
-    open(answering(() => json(WITH_CAFE, HTTP_STATUS.OK)).api);
+    open(answering(() => json(WITH_CAFE, HTTP_STATUS.ok)).api);
     await ready();
     find("cafe lodz");
     screen.getByRole("button", { name: "Café Łódź patch" });
@@ -378,7 +378,7 @@ describe("filling and saving a cart", () => {
         item.id === 101 ? { ...item, retired: true } : item,
       ),
     };
-    const { api } = answering(() => json(retired, HTTP_STATUS.OK));
+    const { api } = answering(() => json(retired, HTTP_STATUS.ok));
     open(api);
     await ready();
     find("cable");
@@ -400,7 +400,7 @@ describe("filling and saving a cart", () => {
           : item,
       ),
     };
-    const { api } = answering(() => json(retired, HTTP_STATUS.OK));
+    const { api } = answering(() => json(retired, HTTP_STATUS.ok));
     open(api);
     await ready();
     find("cat6");

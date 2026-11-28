@@ -229,7 +229,7 @@ describe("sending", () => {
 
   test("by a fetch that outlives the page where there is no beacon", () => {
     const sent = vi.fn(() =>
-      Promise.resolve(new Response(null, { status: HTTP_STATUS.NO_CONTENT })),
+      Promise.resolve(new Response(null, { status: HTTP_STATUS.noContent })),
     );
     vi.stubGlobal("navigator", {});
     vi.stubGlobal("fetch", sent);

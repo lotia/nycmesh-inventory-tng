@@ -164,13 +164,13 @@ const CATALOGUE: Catalogue = {
 
 /** The scan page, its catalogue answered with `status`; batches never
  * answered, so each stays as stored. */
-function scanPage(status: number = HTTP_STATUS.OK): Outbox {
+function scanPage(status: number = HTTP_STATUS.ok): Outbox {
   const never = deferred();
   const { api } = answering((request) =>
     new URL(request.url).pathname !== "/api/catalogue"
       ? never.promise
-      : status === HTTP_STATUS.OK
-        ? json(CATALOGUE, HTTP_STATUS.OK)
+      : status === HTTP_STATUS.ok
+        ? json(CATALOGUE, HTTP_STATUS.ok)
         : json({ reason: "revoked" }, status),
   );
   const outbox = new Outbox(api);
@@ -292,7 +292,7 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
   },
   "the registration page, refused": async () => {
     const { api } = answering(() =>
-      json({ reason: "unknown" }, HTTP_STATUS.BAD_REQUEST),
+      json({ reason: "unknown" }, HTTP_STATUS.badRequest),
     );
     window.history.replaceState(null, "", "/register?code=a-b-c-d-e");
     render(<RegisterPage api={api} />);
@@ -302,7 +302,7 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
   },
   "the registration page, registered": async () => {
     const { api } = answering(() =>
-      json({ device_id: 4 }, HTTP_STATUS.CREATED),
+      json({ device_id: 4 }, HTTP_STATUS.created),
     );
     window.history.replaceState(null, "", "/register?code=a-b-c-d-e");
     const outbox = {
@@ -394,12 +394,12 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
     return [document.body];
   },
   "the scan page, unregistered": async () => {
-    scanPage(HTTP_STATUS.FORBIDDEN);
+    scanPage(HTTP_STATUS.forbidden);
     await screen.findByRole("alert");
     return [document.body];
   },
   "the scan page, the catalogue not loaded": async () => {
-    scanPage(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    scanPage(HTTP_STATUS.internalServerError);
     await screen.findByRole("alert");
     return [document.body];
   },
@@ -450,12 +450,12 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
       { code: "unavailable" },
       {
         code: "unexpected",
-        status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        status: HTTP_STATUS.internalServerError,
         tries: 1,
       },
       {
         code: "unexpected",
-        status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        status: HTTP_STATUS.internalServerError,
         tries: 6,
       },
       { code: "must_upgrade" },

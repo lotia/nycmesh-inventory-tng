@@ -125,9 +125,7 @@ describe("a newer build", () => {
   });
 
   test("with no catalogue, a cart filled in another tab still holds it back", async () => {
-    const { api } = answering(() =>
-      json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR),
-    );
+    const { api } = answering(() => json({}, HTTP_STATUS.internalServerError));
     const { outbox } = openMine(api);
     await screen.findByText(/Couldn't load the catalogue/);
     storeCart(addOne(freshCart(), 100));
@@ -197,8 +195,8 @@ describe("a newer build", () => {
     // A third filled now, as too old the item search adds nothing.
     fillMove();
     // Any send after is answered so too, each with a Response of its own.
-    answer = () => json(TOO_OLD, HTTP_STATUS.CONFLICT);
-    first.resolve(json(TOO_OLD, HTTP_STATUS.CONFLICT));
+    answer = () => json(TOO_OLD, HTTP_STATUS.conflict);
+    first.resolve(json(TOO_OLD, HTTP_STATUS.conflict));
     await vi.waitFor(() => expect(banner()).toBe(MUST_UPGRADE));
     expect(outbox.entries.value.map((each) => each.state)).toEqual([
       "waiting",
@@ -236,7 +234,7 @@ describe("a newer build", () => {
   });
 
   test("saves held for the upgrade do not ask to register, which would not send them", async () => {
-    let answer = () => json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN);
+    let answer = () => json({ reason: "unregistered" }, HTTP_STATUS.forbidden);
     const { api } = server(() => answer());
     const { outbox } = openMine(api);
     await ready();
@@ -251,7 +249,7 @@ describe("a newer build", () => {
       ]),
     );
     // Registered, the first sent again is held back as too old.
-    answer = () => json(TOO_OLD, HTTP_STATUS.CONFLICT);
+    answer = () => json(TOO_OLD, HTTP_STATUS.conflict);
     await outbox.send();
     await vi.waitFor(() => expect(banner()).toBe(MUST_UPGRADE));
     expectAllHeld(2);

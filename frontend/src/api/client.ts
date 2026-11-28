@@ -39,9 +39,9 @@ export type Checked<E extends Expected> =
 type Sent = { data?: unknown; error?: unknown; response: Response };
 
 const UNAVAILABLE = new Set<number>([
-  HTTP_STATUS.BAD_GATEWAY,
-  HTTP_STATUS.SERVICE_UNAVAILABLE,
-  HTTP_STATUS.GATEWAY_TIMEOUT,
+  HTTP_STATUS.badGateway,
+  HTTP_STATUS.serviceUnavailable,
+  HTTP_STATUS.gatewayTimeout,
 ]);
 
 /**

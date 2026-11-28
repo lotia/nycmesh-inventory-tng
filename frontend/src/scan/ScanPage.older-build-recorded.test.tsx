@@ -263,7 +263,7 @@ describe("what an older build left", () => {
   ) {
     return answering(async (request) => {
       if (isCatalogue(request)) {
-        return json(CATALOGUE, HTTP_STATUS.OK);
+        return json(CATALOGUE, HTTP_STATUS.ok);
       }
       const body = await request.clone().json();
       const first = written.get(body.key);
@@ -273,11 +273,11 @@ describe("what an older build left", () => {
       }
       const transaction = [...written.keys()].indexOf(body.key) + 1;
       if (linesOf({ lines: first }) === linesOf(body)) {
-        return json({ transaction_id: transaction }, HTTP_STATUS.OK);
+        return json({ transaction_id: transaction }, HTTP_STATUS.ok);
       }
       await held;
       if (!saying) {
-        return json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT);
+        return json({ reason: "key_reused" }, HTTP_STATUS.conflict);
       }
       return keyReused(
         first.map((line) => ({ ...line, quantity: `${line.quantity}.000` })),

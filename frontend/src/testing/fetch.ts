@@ -9,7 +9,7 @@ export const json = (body: unknown, status: number): Response =>
 
 /** The batch endpoint saving a batch as this transaction. */
 export const saved = (transactionId = 77): Response =>
-  json({ transaction_id: transactionId }, HTTP_STATUS.CREATED);
+  json({ transaction_id: transactionId }, HTTP_STATUS.created);
 
 /** The batch endpoint's answer to a batch from a build too old. */
 export const TOO_OLD = {
@@ -71,5 +71,5 @@ export const keyReused = (
         ...recorded,
       },
     },
-    HTTP_STATUS.CONFLICT,
+    HTTP_STATUS.conflict,
   );

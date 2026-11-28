@@ -49,14 +49,14 @@ describe("loading", () => {
     const second = server(saved, newer).api;
     rerender(<ScanPage api={second} outbox={outbox} reload={vi.fn()} />);
     await screen.findByRole("option", { name: "Hedy" });
-    older.resolve(json(CATALOGUE, HTTP_STATUS.OK));
+    older.resolve(json(CATALOGUE, HTTP_STATUS.ok));
     await new Promise((done) => setTimeout(done, 0));
     expect(screen.queryByRole("option", { name: "Ada" })).toBeNull();
   });
 
   test("an unregistered browser is sent to register", async () => {
     const { api } = answering(() =>
-      json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN),
+      json({ reason: "unregistered" }, HTTP_STATUS.forbidden),
     );
     open(api);
     const alert = await screen.findByRole("alert");
@@ -72,7 +72,7 @@ describe("loading", () => {
 
   test("a withdrawn registration says so", async () => {
     const { api } = answering(() =>
-      json({ reason: "revoked" }, HTTP_STATUS.FORBIDDEN),
+      json({ reason: "revoked" }, HTTP_STATUS.forbidden),
     );
     open(api);
     expect((await screen.findByRole("alert")).textContent).toContain(
@@ -87,10 +87,10 @@ describe("loading", () => {
         first = false;
         return json(
           { reason: "database_unavailable" },
-          HTTP_STATUS.SERVICE_UNAVAILABLE,
+          HTTP_STATUS.serviceUnavailable,
         );
       }
-      return json(CATALOGUE, HTTP_STATUS.OK);
+      return json(CATALOGUE, HTTP_STATUS.ok);
     });
     open(api);
     expect((await screen.findByText(say(COULD_NOT_LOAD))).tagName).toBe(
@@ -103,7 +103,7 @@ describe("loading", () => {
   test("a page left open fetches a stale catalogue again", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let catalogue = CATALOGUE;
-    const { api } = answering(() => json(catalogue, HTTP_STATUS.OK));
+    const { api } = answering(() => json(catalogue, HTTP_STATUS.ok));
     open(api);
     await ready();
     catalogue = {

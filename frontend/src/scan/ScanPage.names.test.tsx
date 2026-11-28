@@ -216,7 +216,7 @@ describe("whose name it is", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     usedAgo(0);
     const never = { ...CATALOGUE, settings: { name_check_minutes: 0 } };
-    open(answering(() => json(never, HTTP_STATUS.OK)).api);
+    open(answering(() => json(never, HTTP_STATUS.ok)).api);
     await ready();
     await vi.advanceTimersByTimeAsync(IDLE + 60_000);
     expect(screen.queryByText(/Are you/)).toBeNull();

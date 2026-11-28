@@ -46,7 +46,7 @@ describe("other tabs and a changing catalogue", () => {
   test("another tab's amount in a unit this tab does not show is kept, and the catalogue read again", async () => {
     let catalogue = CATALOGUE;
     const { api, sent } = answering((request) =>
-      isCatalogue(request) ? json(catalogue, HTTP_STATUS.OK) : saved(),
+      isCatalogue(request) ? json(catalogue, HTTP_STATUS.ok) : saved(),
     );
     open(api);
     await ready();
@@ -93,7 +93,7 @@ describe("other tabs and a changing catalogue", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let catalogue = CATALOGUE;
     const { api, sent } = answering((request) =>
-      isCatalogue(request) ? json(catalogue, HTTP_STATUS.OK) : saved(),
+      isCatalogue(request) ? json(catalogue, HTTP_STATUS.ok) : saved(),
     );
     open(api);
     await ready();

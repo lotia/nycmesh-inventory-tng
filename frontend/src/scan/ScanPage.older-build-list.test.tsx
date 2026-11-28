@@ -327,7 +327,7 @@ describe("what an older build left", () => {
   test("one an older build left under this build's key, held back as too old, goes back in the empty cart, and this tab is not too old", async () => {
     storeOutbox([outboxEntry({ build: OLDER, queuedAt: AT })], OLDER);
     // A server whose oldest build is after OLDER.
-    const { api } = server(() => json(TOO_OLD, HTTP_STATUS.CONFLICT));
+    const { api } = server(() => json(TOO_OLD, HTTP_STATUS.conflict));
     const outbox = open(api);
     await ready();
     await screen.findByText(ADDED_BACK);

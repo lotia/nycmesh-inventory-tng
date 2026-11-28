@@ -41,7 +41,7 @@ test("too old, the camera's line says to upgrade in its room, and its link goes 
   // The server holds back the cart's save as from a build too old.
   await page.route("**/api/transactions", (route) =>
     route.fulfill({
-      status: HTTP_STATUS.CONFLICT,
+      status: HTTP_STATUS.conflict,
       json: { reason: "build_too_old" },
     }),
   );

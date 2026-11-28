@@ -710,14 +710,14 @@ export class Outbox {
       () => {},
     );
     return check(call, {
-      [HTTP_STATUS.OK]: Saved,
-      [HTTP_STATUS.CREATED]: Saved,
-      [HTTP_STATUS.FORBIDDEN]: DeviceRefusedReply,
-      [HTTP_STATUS.CONFLICT]: v.variant("reason", [
+      [HTTP_STATUS.ok]: Saved,
+      [HTTP_STATUS.created]: Saved,
+      [HTTP_STATUS.forbidden]: DeviceRefusedReply,
+      [HTTP_STATUS.conflict]: v.variant("reason", [
         KeyReusedReply,
         BuildTooOldReply,
       ]),
-      [HTTP_STATUS.UNPROCESSABLE_CONTENT]: ValidationFailed,
+      [HTTP_STATUS.unprocessableContent]: ValidationFailed,
     });
   }
 
@@ -739,12 +739,12 @@ export class Outbox {
     const listed = (changes: Partial<Entry>) =>
       this.settle(entry.body, changes);
     switch (reply.status) {
-      case HTTP_STATUS.OK:
+      case HTTP_STATUS.ok:
         this.update((entries) =>
           entries.filter((each) => !sameBatch(each.body, entry.body)),
         );
         return "next";
-      case HTTP_STATUS.CREATED:
+      case HTTP_STATUS.created:
         // What else is under the key was refused for what it held (422),
         // so the server held none: it takes a key of its own, as in
         // queue, so one key names one batch.
@@ -756,9 +756,9 @@ export class Outbox {
           body: sent,
         });
         return "next";
-      case HTTP_STATUS.FORBIDDEN:
+      case HTTP_STATUS.forbidden:
         return "stop";
-      case HTTP_STATUS.CONFLICT:
+      case HTTP_STATUS.conflict:
         if (reply.body.reason === "key_reused") {
           listed({
             reason: recordedElsewhere(
@@ -775,7 +775,7 @@ export class Outbox {
         }
         listed({ reason: { code: "recorded_elsewhere" } });
         return "next";
-      case HTTP_STATUS.UNPROCESSABLE_CONTENT:
+      case HTTP_STATUS.unprocessableContent:
         listed({ reason: refused(reply.body.detail, entry.body) });
         return "next";
       case "unexpected":
@@ -806,8 +806,8 @@ export class Outbox {
     }
     const reply = await this.post(entry.body, entry.build);
     switch (reply.status) {
-      case HTTP_STATUS.OK:
-      case HTTP_STATUS.CREATED:
+      case HTTP_STATUS.ok:
+      case HTTP_STATUS.created:
         this.settle(entry.body, {
           state: "saved",
           waitingFor: null,
@@ -816,7 +816,7 @@ export class Outbox {
           failures: 0,
         });
         return "next";
-      case HTTP_STATUS.FORBIDDEN:
+      case HTTP_STATUS.forbidden:
         // Sent again once the device registers (registration.ts), or when
         // the page next opens.
         // Every waiting batch waits for the same thing.
@@ -832,7 +832,7 @@ export class Outbox {
           ),
         );
         return "stop";
-      case HTTP_STATUS.CONFLICT:
+      case HTTP_STATUS.conflict:
         if (reply.body.reason === "build_too_old") {
           if (!this.builds.isThisOrNewer(entry.build)) {
             // An older build's, kept under this key: too old itself, not
@@ -870,7 +870,7 @@ export class Outbox {
             : { code: "key_reused" },
         });
         return "next";
-      case HTTP_STATUS.UNPROCESSABLE_CONTENT:
+      case HTTP_STATUS.unprocessableContent:
         this.settle(entry.body, {
           state: "refused",
           waitingFor: null,

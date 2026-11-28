@@ -139,7 +139,7 @@ test("a <select> is refused nothing, and keeps its ellipsis", async ({
   // its reports by the Reporting API, over HTTPS only.
   await expect
     .poll(() => answers)
-    .toEqual(browserName === "webkit" ? [HTTP_STATUS.NO_CONTENT] : []);
+    .toEqual(browserName === "webkit" ? [HTTP_STATUS.noContent] : []);
   // The reports after ours, the screenshots' below, go to the backend
   // unwatched: WebKit sends them late, and a handler still fetching one
   // when the test ends fails it.

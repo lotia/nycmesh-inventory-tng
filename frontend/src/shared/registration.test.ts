@@ -6,7 +6,7 @@ import { REFUSALS, register } from "./registration";
 describe("register", () => {
   test("posts the phrase as JSON to /api/devices", async () => {
     const { api, sent } = answering(() =>
-      json({ device_id: 7 }, HTTP_STATUS.CREATED),
+      json({ device_id: 7 }, HTTP_STATUS.created),
     );
     expect(await register(api, "a-b-c-d-e")).toEqual({
       kind: "registered",
@@ -24,8 +24,8 @@ describe("register", () => {
     async (reason) => {
       const status =
         reason === "rate_limited"
-          ? HTTP_STATUS.TOO_MANY_REQUESTS
-          : HTTP_STATUS.BAD_REQUEST;
+          ? HTTP_STATUS.tooManyRequests
+          : HTTP_STATUS.badRequest;
       const { api } = answering(() => json({ reason }, status));
       expect(await register(api, "x")).toEqual({ kind: "refused", reason });
     },
@@ -33,15 +33,15 @@ describe("register", () => {
 
   test("a 503 from the database is worth trying again", async () => {
     const { api } = answering(() =>
-      json({ reason: "database_unavailable" }, HTTP_STATUS.SERVICE_UNAVAILABLE),
+      json({ reason: "database_unavailable" }, HTTP_STATUS.serviceUnavailable),
     );
     expect(await register(api, "x")).toEqual({ kind: "unavailable" });
   });
 
   test.each([
-    HTTP_STATUS.BAD_GATEWAY,
-    HTTP_STATUS.SERVICE_UNAVAILABLE,
-    HTTP_STATUS.GATEWAY_TIMEOUT,
+    HTTP_STATUS.badGateway,
+    HTTP_STATUS.serviceUnavailable,
+    HTTP_STATUS.gatewayTimeout,
   ])("a %i from a proxy is too", async (status) => {
     const { api } = answering(
       () => new Response("<html>Bad gateway</html>", { status }),
@@ -54,45 +54,45 @@ describe("register", () => {
       "a server error",
       () =>
         new Response("<html>500</html>", {
-          status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+          status: HTTP_STATUS.internalServerError,
         }),
     ],
     [
       "a reason this build does not know",
-      () => json({ reason: "frozen" }, HTTP_STATUS.BAD_REQUEST),
+      () => json({ reason: "frozen" }, HTTP_STATUS.badRequest),
     ],
-    ["a refusal with no reason", () => json({}, HTTP_STATUS.BAD_REQUEST)],
+    ["a refusal with no reason", () => json({}, HTTP_STATUS.badRequest)],
     [
       "a rate limit as a 400",
-      () => json({ reason: "rate_limited" }, HTTP_STATUS.BAD_REQUEST),
+      () => json({ reason: "rate_limited" }, HTTP_STATUS.badRequest),
     ],
     [
       "a bad phrase as a 429",
-      () => json({ reason: "unknown" }, HTTP_STATUS.TOO_MANY_REQUESTS),
+      () => json({ reason: "unknown" }, HTTP_STATUS.tooManyRequests),
     ],
     [
       "a validation error",
       () =>
         json(
           { detail: [{ type: "missing" }] },
-          HTTP_STATUS.UNPROCESSABLE_CONTENT,
+          HTTP_STATUS.unprocessableContent,
         ),
     ],
     [
       "a success that is not JSON",
-      () => new Response("<html>ok</html>", { status: HTTP_STATUS.CREATED }),
+      () => new Response("<html>ok</html>", { status: HTTP_STATUS.created }),
     ],
     [
       "a success with no body",
-      () => new Response(null, { status: HTTP_STATUS.CREATED }),
+      () => new Response(null, { status: HTTP_STATUS.created }),
     ],
     [
       "a success without a device",
-      () => json({ device_id: "7" }, HTTP_STATUS.CREATED),
+      () => json({ device_id: "7" }, HTTP_STATUS.created),
     ],
     [
       "a status nobody declared",
-      () => json({ device_id: 7 }, HTTP_STATUS.IM_A_TEAPOT),
+      () => json({ device_id: 7 }, HTTP_STATUS.imATeapot),
     ],
   ])("%s is a failure, not a crash", async (_name, reply) => {
     const { api } = answering(reply);
@@ -103,7 +103,7 @@ describe("register", () => {
     "a blank phrase (%j) is not sent",
     async (typed) => {
       const { api, sent } = answering(() =>
-        json({ device_id: 1 }, HTTP_STATUS.CREATED),
+        json({ device_id: 1 }, HTTP_STATUS.created),
       );
       expect(await register(api, typed)).toEqual({ kind: "blank" });
       expect(sent).toEqual([]);

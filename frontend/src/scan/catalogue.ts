@@ -23,14 +23,14 @@ export async function loadCatalogue(api: Api, outbox: Outbox): Promise<Loaded> {
   const reply = await check(
     api.GET("/api/catalogue", { params: { query: { key } } }),
     {
-      [HTTP_STATUS.OK]: CatalogueReply,
-      [HTTP_STATUS.FORBIDDEN]: DeviceRefusedReply,
+      [HTTP_STATUS.ok]: CatalogueReply,
+      [HTTP_STATUS.forbidden]: DeviceRefusedReply,
     },
   );
   switch (reply.status) {
-    case HTTP_STATUS.OK:
+    case HTTP_STATUS.ok:
       return { state: "ready", catalogue: reply.body };
-    case HTTP_STATUS.FORBIDDEN:
+    case HTTP_STATUS.forbidden:
       return { state: "unregistered", reason: reply.body.reason };
     default:
       return { state: "unavailable" };

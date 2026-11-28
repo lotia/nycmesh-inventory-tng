@@ -64,7 +64,7 @@ describe("storage", () => {
       },
     ];
     const { api, sent } = answering(() =>
-      json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT),
+      json({ detail }, HTTP_STATUS.unprocessableContent),
     );
     const outbox = new Outbox(api);
     await outbox.send();
@@ -85,7 +85,7 @@ describe("storage", () => {
     ];
     store(entry());
     const outbox = new Outbox(
-      answering(() => json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT)).api,
+      answering(() => json({ detail }, HTTP_STATUS.unprocessableContent)).api,
     );
     await outbox.send();
     expect(reasonSaid(outbox)).toBe(
@@ -99,7 +99,7 @@ describe("storage", () => {
     ];
     store(entry());
     const outbox = new Outbox(
-      answering(() => json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT)).api,
+      answering(() => json({ detail }, HTTP_STATUS.unprocessableContent)).api,
     );
     await outbox.send();
     expect(reasonSaid(outbox)).toBe(
@@ -124,7 +124,7 @@ describe("storage", () => {
 
   test("what is kept is stamped with the build that wrote it", () => {
     const outbox = new Outbox(
-      answering(() => json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN))
+      answering(() => json({ reason: "unregistered" }, HTTP_STATUS.forbidden))
         .api,
       localStorage,
       new Builds("2026-11-12T10:00:00.000Z"),
@@ -368,7 +368,7 @@ describe("storage", () => {
 
   test("another tab's batch is not lost when this tab writes", async () => {
     const { api } = answering(() =>
-      json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN),
+      json({ reason: "unregistered" }, HTTP_STATUS.forbidden),
     );
     const here = new Outbox(api);
     const there = new Outbox(api);

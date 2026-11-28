@@ -154,7 +154,7 @@ describe("the search box", () => {
 
   it("keeps quiet when asking fails", async () => {
     answer = async () =>
-      new Response("", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR });
+      new Response("", { status: HTTP_STATUS.internalServerError });
     await type("lite");
     expect(list().hidden).toBe(true);
     answer = async () => {

@@ -47,15 +47,15 @@ export async function register(api: Api, typed: string): Promise<Outcome> {
     return { kind: "blank" };
   }
   const reply = await check(api.POST("/api/devices", { body: { code } }), {
-    [HTTP_STATUS.CREATED]: Registered,
-    [HTTP_STATUS.BAD_REQUEST]: CodeRefusedReply,
-    [HTTP_STATUS.TOO_MANY_REQUESTS]: RateLimitedReply,
+    [HTTP_STATUS.created]: Registered,
+    [HTTP_STATUS.badRequest]: CodeRefusedReply,
+    [HTTP_STATUS.tooManyRequests]: RateLimitedReply,
   });
   switch (reply.status) {
-    case HTTP_STATUS.CREATED:
+    case HTTP_STATUS.created:
       return { kind: "registered", deviceId: reply.body.device_id };
-    case HTTP_STATUS.BAD_REQUEST:
-    case HTTP_STATUS.TOO_MANY_REQUESTS:
+    case HTTP_STATUS.badRequest:
+    case HTTP_STATUS.tooManyRequests:
       return { kind: "refused", reason: reply.body.reason };
     case "unavailable":
       return { kind: "unavailable" };

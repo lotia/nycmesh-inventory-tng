@@ -292,10 +292,10 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
         first = false;
         return json(
           { reason: "database_unavailable" },
-          HTTP_STATUS.SERVICE_UNAVAILABLE,
+          HTTP_STATUS.serviceUnavailable,
         );
       }
-      return json(CATALOGUE, HTTP_STATUS.OK);
+      return json(CATALOGUE, HTTP_STATUS.ok);
     });
     open(api);
     await screen.findByText(say(COULD_NOT_LOAD));
