@@ -1,7 +1,7 @@
-"""How a name an administrator types is kept and compared: its canonical
-spelling (canonical, CanonicalName), and the keys that compare names
-(KeyedName, unit_key, name_key_check; docs/decisions/0021). How names are
-searched is search_text.py."""
+"""How a name an administrator types is kept and compared: how long it may
+be (NAME_MAX), its canonical spelling (canonical, CanonicalName), and the
+keys that compare names (KeyedName, unit_key, name_key_check;
+docs/decisions/0021). How names are searched is search_text.py."""
 
 import unicodedata
 from typing import Final

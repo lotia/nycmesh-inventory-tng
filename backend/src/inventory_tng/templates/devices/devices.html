@@ -23,7 +23,7 @@ someone remote. Making one asks for a fresh code.{% endtrans %}</p>
       <input name="days" type="number" inputmode="numeric" min="1" max="{{ days_max }}" value="{{ values.get('days', '1') }}" required{{ described_by("days", labelled=true) }}>
       {% with name = "days" %}{% include "_field_problem.html" %}{% endwith %}
     </label>
-    <label>{% trans %}How many codes{% endtrans %} <span class="hint">{% trans most=max_codes %}alike, up to {{ most }}, printed on one sheet{% endtrans %}</span>
+    <label>{% trans %}How many codes{% endtrans %} <span class="hint">{% trans most=codes_max %}alike, up to {{ most }}, printed on one sheet{% endtrans %}</span>
       <input name="count" type="number" inputmode="numeric" min="1" max="{{ codes_max }}" value="{{ values.get('count', '1') }}" required{{ described_by("count", labelled=true) }}>
       {% with name = "count" %}{% include "_field_problem.html" %}{% endwith %}
     </label>

@@ -17,6 +17,9 @@ from inventory_tng.devices import devices
 from inventory_tng.devices.devices_routes import revoke_many_title
 from inventory_tng.devices.forms import (
     AFTER_FROM,
+    CODES_MAX,
+    DAYS_MAX,
+    USES_MAX,
     codes_problem,
     days_problem,
     uses_problem,
@@ -207,6 +210,17 @@ def test_how_many_codes_is_limited(admin_client: TestClient, session: Session) -
         assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert str(codes_problem(4)) in text(refused)
     assert session.scalars(select(RegistrationCode)).first() is None
+
+
+def test_the_code_form_offers_its_limits(admin_client: TestClient) -> None:
+    """Each box and its hint say the most the form takes."""
+    page = admin_client.get(DEVICES)
+    limits = {"uses": USES_MAX, "days": DAYS_MAX, "count": CODES_MAX}
+    boxes = {box.attrs.get("name"): box for box in read(page.text).all("input")}
+    assert {name: boxes[name].attrs["max"] for name in limits} == {
+        name: str(most) for name, most in limits.items()
+    }
+    assert f"alike, up to {CODES_MAX}, printed on one sheet" in text(page)
 
 
 def make_another(client: TestClient, code_id: int) -> tuple[Response, str]:
