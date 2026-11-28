@@ -13,9 +13,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import forms, reading_rules
+from inventory_tng.catalogue import forms
 from inventory_tng.catalogue.items_routes import followed_now, made_loose
 from inventory_tng.catalogue.paths import ITEMS
+from inventory_tng.catalogue.units import reading_rules
 from inventory_tng.core.db.errors import RuleBroken
 from inventory_tng.models.catalogue import Category, ItemPackage
 from inventory_tng.models.stock import OpenPackage

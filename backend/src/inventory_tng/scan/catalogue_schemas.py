@@ -131,9 +131,9 @@ class Settings(Entry):
 
 class ReadingRuleEntry(BaseModel):
     """A reading rule (models.catalogue.ReadingRule): a unit as typed after a
-    number (units.rule_key), and what it reads as, by its symbol as searches
-    spell it (str(units.Reading)), or null: no unit. The page reads units by
-    them before its table, as the server does (units.respell)."""
+    number (units/units.rule_key), and what it reads as, by its symbol as searches
+    spell it (str(units/units.Reading)), or null: no unit. The page reads units by
+    them before its table, as the server does (units/units.respell)."""
 
     token: str
     reading: str | None

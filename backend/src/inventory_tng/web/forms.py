@@ -14,7 +14,7 @@ import structlog
 from opentelemetry import metrics
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.amount_rules import whole_enough
+from inventory_tng.catalogue.units.amount_rules import whole_enough
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.metrics_at_once import at_once

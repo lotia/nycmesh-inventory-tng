@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 from devtools.write_amount_rules import TABLE
-from inventory_tng.catalogue import amount_rules
-from inventory_tng.catalogue.amount_rules import (
+from inventory_tng.catalogue.units import amount_rules
+from inventory_tng.catalogue.units.amount_rules import (
     COUNTED_WHOLE,
     LENGTHS,
     becomes_counted_whole,

@@ -1,5 +1,5 @@
 """Converting between length units, in Python and SQL alike
-(catalogue/unit_conversion.py; Ali, 2026-11-24, inventory-tng-y50b)."""
+(conversion.py; Ali, 2026-11-24, inventory-tng-y50b)."""
 
 from decimal import Decimal
 
@@ -7,8 +7,8 @@ import pytest
 from sqlalchemy import Numeric, Text, literal, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.amount_rules import LENGTHS
-from inventory_tng.catalogue.unit_conversion import (
+from inventory_tng.catalogue.units.amount_rules import LENGTHS
+from inventory_tng.catalogue.units.conversion import (
     IN_METRES,
     METRES_PER_FOOT,
     converted_kept,

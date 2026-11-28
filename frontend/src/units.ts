@@ -1,10 +1,10 @@
 /**
  * Units read right after a number, as the server reads them
- * (backend/src/inventory_tng/catalogue/units.py, docs/decisions/0021,
+ * (backend/src/inventory_tng/catalogue/units/units.py, docs/decisions/0021,
  * 2026-11-14): the same table, which the server writes to units.json,
  * read the same way, so a search spells "10 µF", "10μF" and "10uf" all
  * "10uF" here as there, and the reading rules the catalogue sends first
- * (units.Rule), as the server does, and the words near a unit and the profile as it
+ * (units/units.Rule), as the server does, and the words near a unit and the profile as it
  * does too. units-vectors.json holds what both must make of some text.
  */
 import table from "./units.json";
@@ -18,7 +18,7 @@ const alone: Pairs = table.units.flatMap((unit) =>
   unit.alone.map((spelling): [string, string] => [spelling, unit.symbol]),
 );
 
-/** The unit each spelling reads as in any case (units._lowered): one, as
+/** The unit each spelling reads as in any case (units/units._lowered): one, as
  * no two units share a spelling in any case. */
 const lowered = (pairs: Pairs): Map<string, string> =>
   new Map(pairs.map(([spelling, symbol]) => [spelling.toLowerCase(), symbol]));
@@ -28,7 +28,7 @@ const wholeLoose = lowered([...prefixed, ...alone]);
 
 /** The unit `token` spells, by its symbol, if any: as typed first, then
  * with its prefix as typed and the unit in any case, then all in any case
- * (units.read's order). */
+ * (units/units.read's order). */
 export function read(token: string): string | undefined {
   const found = whole.get(token);
   if (found !== undefined) return found;
@@ -52,7 +52,7 @@ export function read(token: string): string | undefined {
 }
 
 // What may be a unit, and that it ends where a letter or digit does not
-// follow: units._TOKEN and units._ENDS, character for character.
+// follow: units/units._TOKEN and units/units._ENDS, character for character.
 const TOKEN = String.raw`(?:[A-Za-z°µμΜΩω]|\[[A-Za-z_]+\])+[0-9]?(?:\/[A-Za-z]+)?`;
 const ENDS = String.raw`(?![\p{L}\p{N}])`;
 // A digit, perhaps a space, then what may be a unit.
@@ -61,25 +61,25 @@ const AFTER_A_NUMBER = new RegExp(
   "gu",
 );
 // What may be a unit with no number before it: read only if spelt with a
-// sign no word is (units.ALONE).
+// sign no word is (units/units.ALONE).
 const ALONE = new RegExp(String.raw`(?<![\p{L}\p{N}])(${TOKEN})${ENDS}`, "gu");
 
-/** Whether a combining mark is at any of `at` in `text` (units._marked):
+/** Whether a combining mark is at any of `at` in `text` (units/units._marked):
  * decomposed, a letter's accent is one, so a token beside it is part of a
  * word, as ω in ώρα is. */
 const marked = (text: string, ...at: number[]): boolean =>
   at.some((i) => /\p{M}/u.test(text.charAt(i)));
 
 /** Reading rules, by a unit as typed after a number, case kept
- * (units.rule_key): the unit each reads as, by its symbol, or null, no
+ * (units/units.rule_key): the unit each reads as, by its symbol, or null, no
  * unit. */
 export type Rules = ReadonlyMap<string, string | null>;
 
-// The number a unit follows, ending at its last digit (units._NUMBER).
+// The number a unit follows, ending at its last digit (units/units._NUMBER).
 const NUMBER = /(?:(?<![\p{L}\p{N}])[-−])?[0-9][0-9,]*(?:[.][0-9]+)?$/u;
 
 type Unit = (typeof table.units)[number];
-/** A unit as read (units.Reading): its prefix's symbol and power of ten,
+/** A unit as read (units/units.Reading): its prefix's symbol and power of ten,
  * if any, and the unit; `symbol` as str(Reading) spells it. */
 type Reading = { prefix: string; exponent: number; unit: Unit; symbol: string };
 
@@ -97,7 +97,8 @@ const exponents = new Map(
     ]),
   ),
 );
-// Every symbol and spelling, not words, in lower case (units._SPELT_LOOSE).
+// Every symbol and spelling, not words, in lower case
+// (units/units._SPELT_LOOSE).
 const speltLoose = new Map(
   table.units.flatMap((unit) =>
     unit.symbols.map((spelling): [string, Unit] => [
@@ -114,7 +115,7 @@ const takesPrefixUnits = new Map(
     ]),
   ),
 );
-// What a bare rate is a prefix of (units.BARE_RATES).
+// What a bare rate is a prefix of (units/units.BARE_RATES).
 const bitRate = table.units.find((unit) => unit.symbol === "bit/s") as Unit;
 const rank = (each: Reading): number => table.profile.indexOf(each.unit.kind);
 const bareRates: Record<string, string> = table.bare_rates;
@@ -126,7 +127,7 @@ const SPACES = new RegExp(`[${table.spaces}]`, "g");
 
 /** Each unit `token` spells in any case, a bare rate too, and whether it
  * is spelt so as typed: by the profile, those first in each kind
- * (units.readings). */
+ * (units/units.readings). */
 function readings(token: string): [Reading, boolean][] {
   const lower = token.toLowerCase();
   const found: [Reading, boolean][] = [];
@@ -158,7 +159,7 @@ function readings(token: string): [Reading, boolean][] {
 }
 
 /** Whether `number` of it is a size this inventory may hold
- * (units.Reading.plausible). */
+ * (units/units.Reading.plausible). */
 function plausible(each: Reading, number: number): boolean {
   const [low, high] = kinds[each.unit.kind] as [number, number];
   const { factor, offset, power } = each.unit;
@@ -181,7 +182,7 @@ const holding = (pattern: RegExp, text: string, at: number) =>
 
 /** Whether the word the digit at `at` is in, or its part between hyphens,
  * alone or joined to the word or part before it, is a product's
- * (units._product). */
+ * (units/units._product). */
 function product(text: string, at: number): boolean {
   // The digit is in a word, and a part of one.
   const said = [WORD, PART].flatMap((pattern) => {
@@ -193,7 +194,7 @@ function product(text: string, at: number): boolean {
 }
 
 /** The reading the words in `text` say, if they say one kind
- * (units._clue). */
+ * (units/units._clue). */
 function clue(text: string, readable: Reading[]): Reading | undefined {
   const words = new Set(
     Array.from(text.matchAll(PART), ([word]) => word.toLowerCase()),
@@ -208,7 +209,7 @@ function clue(text: string, readable: Reading[]): Reading | undefined {
 }
 
 /** The one plausible reading, else the one of a likely kind, else, none
- * being likely, the one spelt as typed (units._likeliest). */
+ * being likely, the one spelt as typed (units/units._likeliest). */
 function likeliest(found: [Reading, boolean][]): Reading | undefined {
   if (found.length === 1) return found[0]?.[0];
   const likely = found.filter(([each]) =>
@@ -219,7 +220,7 @@ function likeliest(found: [Reading, boolean][]): Reading | undefined {
   return likely.length === 0 && exact.length === 1 ? exact[0]?.[0] : undefined;
 }
 
-/** What the unit after `number` in `text` reads as (units._found): its
+/** What the unit after `number` in `text` reads as (units/units._found): its
  * symbol, null for no unit by its rule, or undefined, nothing settling it. */
 function settled(
   text: string,
@@ -228,7 +229,8 @@ function settled(
   rules: Rules | undefined,
 ): string | null | undefined {
   const rule = rules?.get(token.normalize("NFC"));
-  // A rule's reading the table no longer reads is none (units.reading_of).
+  // A rule's reading the table no longer reads is none
+  // (units/units.reading_of).
   if (rule !== undefined)
     return rule !== null && read(rule) === rule ? rule : null;
   const value = Number(number.replaceAll(",", "").replace("−", "-"));
@@ -242,12 +244,12 @@ function settled(
 
 // A number grouped in thousands by commas or by spaces, ending at its
 // last digit, with its minus as NUMBER's, as search keeps it, before a
-// unit it reads, without them (units._GROUPED).
+// unit it reads, without them (units/units._GROUPED).
 const GROUPED =
   /(?:(?<![\p{L}\p{N}])[-−])?(?<![\p{L}\p{N}])(?<digits>(?<![0-9][.,])(?!0,)[0-9]{1,3}(?:,[0-9]{3})+|(?<![0-9][., ])[0-9]{1,3}(?: [0-9]{3})+)(?:[.][0-9]+)?$/du;
 // A lone nought, then a comma and digits, ending at its last digit, with
 // its minus as NUMBER's: the comma is a decimal point to search
-// (units._NOUGHT).
+// (units/units._NOUGHT).
 const NOUGHT =
   /(?:(?<![\p{L}\p{N}])[-−])?(?<![\p{L}\p{N}])(?<![0-9][.,])0,[0-9]+$/u;
 
@@ -255,7 +257,7 @@ const NOUGHT =
  * search reads it otherwise than as typed, and how: a lone nought's comma
  * as a point (NOUGHT), or thousands (GROUPED) without their separators,
  * unless a product's number starts them (`Cat 6 305 m`). Undefined: read
- * as typed (units._searched). */
+ * as typed (units/units._searched). */
 function searched(
   plain: string,
   end: number,
@@ -269,13 +271,13 @@ function searched(
   return [grouped, grouped[0].replaceAll(/[, ]/g, "")];
 }
 
-/** Where respell changes a text, and what to (units.Edit). */
+/** Where respell changes a text, and what to (units/units.Edit). */
 type Edit = [start: number, end: number, spelling: string];
 
-/** What respell changes in `text`, in order (units._edits). */
+/** What respell changes in `text`, in order (units/units._edits). */
 function edits(text: string, rules: Rules | undefined): Edit[] {
   const found: Edit[] = [];
-  // Matched with any space plain, one for one (units._after_a_number).
+  // Matched with any space plain, one for one (units/units._after_a_number).
   const plain = text.replaceAll(SPACES, " ");
   for (const match of plain.matchAll(AFTER_A_NUMBER)) {
     const [whole, digit, token] = match as unknown as [string, string, string];
@@ -308,7 +310,7 @@ function edits(text: string, rules: Rules | undefined): Edit[] {
 }
 
 /** `text` from `start` to `end` with each of `edits` within made
- * (units._applied). */
+ * (units/units._applied). */
 function applied(
   text: string,
   made: Edit[],
@@ -331,19 +333,19 @@ function applied(
  * separators, as the forms read it (its reading rule in `rules`, the words
  * near it, the profile), else as the table reads it; a product's name as
  * it is; and each unit alone spelt with a sign no word is (not ASCII) by
- * its symbol (units.respell). */
+ * its symbol (units/units.respell). */
 export function respell(text: string, rules?: Rules): string {
   return applied(text, edits(text, rules));
 }
 
 /** A word of a search, between spaces, control characters and U+FEFF
- * (units._SEARCH_WORD). */
+ * (units/units._SEARCH_WORD). */
 const SEARCH_WORD = /[^\s\p{Cc}\ufeff]+/gu;
 
 /** What a search for `text`, decomposed (NFKD), is matched by group by
  * group: each number with the unit respell reads after it, its space kept,
  * and every other word alone, each as typed and respelt, cut from
- * respelling the whole; none past the most matched (units.groups). */
+ * respelling the whole; none past the most matched (units/units.groups). */
 export function groups(
   text: string,
   rules?: Rules,

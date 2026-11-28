@@ -13,9 +13,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import unit_changes
 from inventory_tng.catalogue.items_routes import RECORDED, RECORDED_IN
 from inventory_tng.catalogue.paths import ITEMS, unit_recount
+from inventory_tng.catalogue.units import changes
 from inventory_tng.labels import labels
 from inventory_tng.labels.paths import item_labels
 from inventory_tng.models.catalogue import ItemPackage, VendorOffer
@@ -212,9 +212,7 @@ def test_refused_while_a_line_recorded_with_more_than_moved_waits(
         refused = admin_client.post(f"{ITEMS}/{place.cable.id}", data=form)
         assert refused.status_code == 400
         assert QUESTION not in words_on(refused.text)
-        assert problem(refused.text, "unit") == str(
-            RULES[unit_changes.UNIT_CHECKS_WAITING]
-        )
+        assert problem(refused.text, "unit") == str(RULES[changes.UNIT_CHECKS_WAITING])
     assert place.cable.unit == "m"
 
 
@@ -228,7 +226,7 @@ def test_refused_when_an_amount_would_not_keep_in_the_new_unit(
     huge = unit_answered(cable, unit="ft", minimum="400000000")
     refused = admin_client.post(f"{ITEMS}/{cable.id}", data=huge)
     assert refused.status_code == 400
-    assert problem(refused.text, "unit") == str(RULES[unit_changes.UNIT_OUT_OF_RANGE])
+    assert problem(refused.text, "unit") == str(RULES[changes.UNIT_OUT_OF_RANGE])
     session.refresh(cable)
     assert (cable.unit, cable.minimum) == ("m", 100)
     place = Place(session, cable_unit="ft")
@@ -249,7 +247,7 @@ def test_refused_when_an_amount_would_not_keep_in_the_new_unit(
         tiny = admin_client.post(
             f"{ITEMS}/{place.cable.id}", data=unit_answered(place.cable, unit="m")
         )
-        assert problem(tiny.text, "unit") == str(RULES[unit_changes.UNIT_OUT_OF_RANGE])
+        assert problem(tiny.text, "unit") == str(RULES[changes.UNIT_OUT_OF_RANGE])
         assert place.cable.unit == "ft"
 
 
@@ -560,7 +558,7 @@ def test_a_converted_item_stays_fixed_and_converts_back(
     assert (cable.unit, cable.on_order) == ("ft", Decimal("2001.312"))
     assert offer.units_per_order == Decimal("1000.656")
     assert labels.revoke(session, label.id, NOW)
-    assert unit_changes.unit_fixed(session, cable) == "converted"
+    assert changes.unit_fixed(session, cable) == "converted"
     shown = words_on(admin_client.get(path).text)
     assert (
         "only another length, as its recorded amounts have been recalculated: "

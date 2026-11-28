@@ -17,7 +17,7 @@ from inventory_tng.catalogue.forms import (
     read_as_one,
 )
 from inventory_tng.catalogue.paths import ITEMS
-from inventory_tng.catalogue.reading_rules import NAMED, both
+from inventory_tng.catalogue.units.reading_rules import NAMED, both
 from inventory_tng.models.catalogue import Category, Item, ItemPackage, ReadingRule
 
 from helpers.items import item_form, new_item, shown_item_form

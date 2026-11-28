@@ -1,6 +1,6 @@
 /**
  * What an item's unit says of its amounts, as the server says it
- * (backend/src/inventory_tng/catalogue/amount_rules.py, inventory-tng-xu6x):
+ * (backend/src/inventory_tng/catalogue/units/amount_rules.py, inventory-tng-xu6x):
  * counted each, in whole units, or a length; and when what is left on an
  * open package is a short end. The server writes which units are which to
  * amount-rules.json; amount-rules-vectors.json holds what both must make

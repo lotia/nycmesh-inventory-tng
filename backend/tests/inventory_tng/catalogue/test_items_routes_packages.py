@@ -12,10 +12,11 @@ from httpx2 import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import items, queries, reading_rules, units
+from inventory_tng.catalogue import items, queries
 from inventory_tng.catalogue.forms import PACKAGE_TAKEN, SHORTER_THAN_WHOLE
 from inventory_tng.catalogue.items_routes import PACKAGE_RETIRED
 from inventory_tng.catalogue.paths import ITEMS
+from inventory_tng.catalogue.units import reading_rules, units
 from inventory_tng.core.db import locking
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.errors import RuleBroken, attempt

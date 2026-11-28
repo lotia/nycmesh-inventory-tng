@@ -12,7 +12,8 @@ from httpx2 import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
-from inventory_tng.catalogue import items, unit_recounts
+from inventory_tng.catalogue import items
+from inventory_tng.catalogue.units import recounts
 from inventory_tng.labels import labels
 from inventory_tng.models.base import INTEGER_MAX
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
@@ -53,7 +54,7 @@ def item_unit(session: Session, item_id: int) -> str:
 
 def to_feet(session: Session, item: Item) -> None:
     """The item's unit set to ft, and nothing else: its lines read
-    converted, as after a confirmed change (catalogue/unit_changes.py)."""
+    converted, as after a confirmed change (catalogue/units/changes.py)."""
     item.unit = "ft"
     session.flush()
 
@@ -64,19 +65,19 @@ def recount(
     unit: str = "ft",
     *,
     seen: str | None = None,
-    sizes: dict[int, unit_recounts.Sized] | None = None,
+    sizes: dict[int, recounts.Sized] | None = None,
     admin_id: int | None = None,
-) -> unit_recounts.Recounted:
+) -> recounts.Recounted:
     """The item recounted into `unit` by a new administrator, unless
     `admin_id`, its packages given `sizes`, from a page that showed `seen`,
     or what it shows now, as its route sends it, giving no other amount
-    (catalogue/unit_recounts.py)."""
-    return unit_recounts.recount(
+    (catalogue/units/recounts.py)."""
+    return recounts.recount(
         session,
         item,
         unit,
-        unit_recounts.Amounts(None, None, {}, sizes or {}),
-        seen=unit_recounts.planned(session, item).seen if seen is None else seen,
+        recounts.Amounts(None, None, {}, sizes or {}),
+        seen=recounts.planned(session, item).seen if seen is None else seen,
         key=uuid.uuid4(),
         admin_id=new_admin_id(session) if admin_id is None else admin_id,
         at=datetime.now(UTC),
@@ -124,7 +125,7 @@ class Place:
 def converted_reel(session: Session) -> tuple[Place, ItemPackage, ItemPackage]:
     """A Place whose cable, no stock moved, had its Spool of 305 m, then,
     labelled, was converted to ft, as answering Yes does
-    (unit_changes.convert), and was given a Reel of 1000 ft, too short to
+    (units/changes.convert), and was given a Reel of 1000 ft, too short to
     use below 10 ft; its label revoked, its unit is fixed by the
     conversion alone (Ali, 2026-11-25, inventory-tng-l26i). The cable,
     its Spool and its Reel."""

@@ -13,8 +13,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session, object_session
 
-from inventory_tng.catalogue import unit_changes
 from inventory_tng.catalogue.paths import ITEMS, unit_recount
+from inventory_tng.catalogue.units import changes
 from inventory_tng.labels import labels
 from inventory_tng.labels.paths import item_labels
 from inventory_tng.models.catalogue import Item, Vendor, VendorOffer
@@ -325,7 +325,7 @@ def test_labels_revoked_since_the_unit_was_read_asks_afresh(
     """Its last label revoked between reading why its unit is fixed and
     counting its labels, as a request at once can: no note of 0 labels."""
     cable = Place(session).cable
-    monkeypatch.setattr(unit_changes, "unit_fixed", lambda *_: "labelled")
+    monkeypatch.setattr(changes, "unit_fixed", lambda *_: "labelled")
     answered = unit_answered(cable, "no", unit="ft")
     page = admin_client.post(f"{ITEMS}/{cable.id}", data=answered)
     assert page.status_code == 200

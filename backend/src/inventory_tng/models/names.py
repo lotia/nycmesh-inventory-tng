@@ -8,7 +8,8 @@ import unicodedata
 from sqlalchemy import CheckConstraint, Text, literal_column
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
-from inventory_tng.catalogue import name_keys, units
+from inventory_tng.catalogue import name_keys
+from inventory_tng.catalogue.units import units
 
 # Signs a name is stored without, for the spelling Unicode and the SI
 # Brochure give (docs/decisions/0021, 2026-11-14): the micro sign as the

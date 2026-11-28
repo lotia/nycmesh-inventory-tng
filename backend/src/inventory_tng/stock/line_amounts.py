@@ -4,7 +4,7 @@ in (Movement.unit); one in another length than its item's now converts
 as it is read, and one in a unit that does not convert, each and a
 length, is refused as it is read. A side in sealed packages converts by
 its packages (models.catalogue.ItemPackage.size_in_items_unit), any
-other side exactly, and a sum is rounded once (unit_conversion.at_scale_sql).
+other side exactly, and a sum is rounded once (units/conversion.at_scale_sql).
 Why, with examples: docs/decisions/0003, its 2026-11-24 amendments
 (inventory-tng-2rlr, inventory-tng-y50b, inventory-tng-77eu,
 inventory-tng-8s2c). An amount said of a line, as a correction undoing
@@ -28,7 +28,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session, aliased
 
-from inventory_tng.catalogue.unit_conversion import (
+from inventory_tng.catalogue.units.conversion import (
     IN_METRES,
     at_scale_sql,
     converted_kept,
@@ -81,7 +81,7 @@ def in_items_unit(
     of it, read on its `side` in its item's unit, of the Item the query
     joins to the line: by its packages if that side is sealed, else
     exactly. A sum or a line read alone is rounded with
-    unit_conversion.at_scale_sql(). A line in a unit that does not
+    units/conversion.at_scale_sql(). A line in a unit that does not
     convert is an error as it is read, saying the line's id and both
     units: those words cast to a number, a DataError, as the database may
     hold no function to raise one (docs/decisions/0016). The words are

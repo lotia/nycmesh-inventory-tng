@@ -21,7 +21,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session, aliased
 
-from inventory_tng.catalogue.unit_conversion import converted_kept_sql
+from inventory_tng.catalogue.units.conversion import converted_kept_sql
 from inventory_tng.core.local_time import show_day
 from inventory_tng.core.phrases import gettext, in_query, lazy_gettext
 from inventory_tng.models.admins import Admin

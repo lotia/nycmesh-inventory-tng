@@ -100,7 +100,7 @@ def test_an_items_lines_up_to_its_guided_recount_left_nowhere(
     session: Session,
 ) -> None:
     """Its unit wrong from the start, they are in no unit to sum with what
-    moved after (catalogue/unit_recounts.py): a count form first shown
+    moved after (catalogue/units/recounts.py): a count form first shown
     before the recount says only what left since it (Ali, 2026-11-24,
     inventory-tng-qety)."""
     place = stocked(session, "9")

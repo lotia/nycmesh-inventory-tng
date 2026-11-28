@@ -10,7 +10,7 @@ from sqlalchemy import ColumnElement, Row, Select, any_, func, or_, select, true
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.unit_conversion import at_scale_sql
+from inventory_tng.catalogue.units.conversion import at_scale_sql
 from inventory_tng.core.db.lookups import values_by
 from inventory_tng.core.db.sessions import by_name
 from inventory_tng.core.phrases import PATH_BETWEEN

@@ -297,8 +297,8 @@ Each catalogue table is written only by its own module, the owner its model
 names (`db/protection.protection`, below), such as `catalogue/items.py` for
 items and their packages; saving an item whose unit changes hands what
 that does to its packages, vendor offers and open packages to
-`catalogue/unit_changes.py`, and the guided recount of a unit wrong from
-the start is `catalogue/unit_recounts.py`. Admin pages and the seed call
+`catalogue/units/changes.py`, and the guided recount of a unit wrong from
+the start is `catalogue/units/recounts.py`. Admin pages and the seed call
 those modules' functions, one per kind of change, which take the
 catalogue lock, lock and read what the rules need, and refuse a change
 that breaks one by raising `db/errors.RuleBroken` with the rule's name.
@@ -345,7 +345,7 @@ and a plain unique index compares. Names that read alike once their units
 are read are one too (`10 uF` and `10μF`): each row keeps `unit_key`,
 which the app writes as the session flushes (`models.names.unit_key`), unique
 as `name_key` is, with no CHECK, as the units are the app's. A unit is
-judged by its number as search reads it (`units._searched`), sign and all,
+judged by its number as search reads it (`units/units._searched`), sign and all,
 so `Cap 1 000 μF` and `Cap 1000 uF` are one too, and found after any
 space, as search reads every space as a plain one.
 `backend/src/inventory_tng/catalogue/name_keys.py` has the rule: one pattern
@@ -367,7 +367,7 @@ as `name_shown` holds it (decision 0021): each number and the unit or
 unit's word read after it spaced by a no-break space, thousands without
 commas and grouped by thin no-break spaces from five digits, but a number
 grouped by spaces as typed, its breaking spaces no-break
-(`name_keys.NO_BREAK`, `units.shown_name`). The app writes it as
+(`name_keys.NO_BREAK`, `units/units.shown_name`). The app writes it as
 the session flushes and when a reading rule changes (`items.reread`). A
 page or reply that names one reads `name_shown`; only a form's field
 reads `name`.
@@ -380,11 +380,11 @@ field is kept, and each search matched, both as typed and so respelt,
 where the two differ (`models.search_text.folds` and
 `models.search_text.held`, `search.bares` on the scan page), so `feet`
 still finds `100 feet`. A search is matched in groups too, each number
-with its unit or other word, as typed or respelt (`units.groups`,
+with its unit or other word, as typed or respelt (`units/units.groups`,
 `units.ts`'s `groups`), so `100 ft 48 V` finds `100 feet 48 VDC`; the
 items list ranks a row holding every group between one holding the whole
 search and one only close. The table is
-`backend/src/inventory_tng/catalogue/units.py`. After changing it, or
+`backend/src/inventory_tng/catalogue/units/units.py`. After changing it, or
 what search keeps, raise its `VERSION`, write the scan page's copy and
 the fold reference again, and add a migration that folds every row again
 with `models.search_text.held`, with `FOLDS_UNITS` the new version,
@@ -402,7 +402,7 @@ text; both test against it.
 
 What an item's unit says of its amounts, counted each in whole units or
 measured as a length, and when what is left on an open package is a
-short end, is `backend/src/inventory_tng/catalogue/amount_rules.py`. The
+short end, is `backend/src/inventory_tng/catalogue/units/amount_rules.py`. The
 forms, the locked services, the ledger, the templates and the scan page
 all ask it, never comparing a unit themselves, and a test fails until a
 new unit is placed in one of its lists. The scan page reads its copy
@@ -414,7 +414,7 @@ mise run regenerate-amount-rules    # frontend/src/amount-rules.json
 ```
 
 Converting an amount between length units, as a change of an item's unit
-between them does, is `backend/src/inventory_tng/catalogue/unit_conversion.py`,
+between them does, is `backend/src/inventory_tng/catalogue/units/conversion.py`,
 in Python and in SQL by the same factor; a test holds that both round
 alike, and that every length unit converts.
 
@@ -423,7 +423,7 @@ A unit newly counted whole also needs a migration that writes out again
 at is whole; a test fails until it does.
 
 A reading rule (`models.catalogue.ReadingRule`, written only by
-`catalogue/reading_rules.py`) settles how a unit as typed after a
+`catalogue/units/reading_rules.py`) settles how a unit as typed after a
 number, case kept (`M`, `g`), is read, or that it is no unit, on both
 sides: the catalogue sends the rules. Each
 change to one reads every name with that unit after a number again
@@ -435,32 +435,35 @@ in `catalogue/forms.py`). Administrators see and correct them on the Unit
 readings page, linked from Items.
 
 Search, the forms and the scan page read a unit after a number alike
-(`units.found_in`, `units.respell`, `units.ts`): never in a product's
-name (`units.PRODUCTS`); by its rule, which always wins; else, where
-several readings are plausible sizes (`units.KINDS`), by the words near it
-in the name (`units.CLUES`) if they say one kind; else by the one
+(`units/units.found_in`, `units/units.respell`, `units.ts`):
+never in a product's
+name (`units/units.PRODUCTS`); by its rule, which always wins; else, where
+several readings are plausible sizes (`units/units.KINDS`), by the words near it
+in the name (`units/units.CLUES`) if they say one kind; else by the one
 plausible reading, the
-one of a kind the profile ranks likely (`units.LIKELY`: a bare `G` or `K`
-is a data rate, `units.BARE_RATES`), or, none being likely, the one spelt
+one of a kind the profile ranks likely (`units/units.LIKELY`: a bare `G` or `K`
+is a data rate, `units/units.BARE_RATES`), or, none being likely, the one spelt
 as typed. A `g`, and a unit both of whose readings are likely, as `M`,
-is left to the form (`units.ASKED`). Search reads what nothing settles
+is left to the form (`units/units.ASKED`). Search reads what nothing settles
 by the table.
 
 An item's, a package's or an alias's form saves the name as typed, in
 canonical spelling, and says under it how each unit after a number is
 read. Where nothing settles one, it asks, offering the readings in
-`units.PROFILE`'s order; the answer, or a correction under "Not right?",
+`units/units.PROFILE`'s order; the answer, or a correction under "Not right?",
 is kept as a rule as the form saves. A name is respelt only where its rule
-says (`units.spell`). A unit's words (`units.Unit.words`, such as `feet`)
+says (`units/units.spell`). A unit's words (`units/units.Unit.words`,
+such as `feet`)
 are read by search and spaced in a name as shown, never respelt. A new
 unit needs its name in words and, if a name spells it otherwise than its
-symbol, that spelling: `units.NAMES` and `units.SHOWN`. The seeding page
+symbol, that spelling: `units/units.NAMES` and `units/units.SHOWN`.
+The seeding page
 (Unit readings, then Propose) proposes rules from every name, by the words
 near each unit in the names they settle. The import's readings file
-(`catalogue/unit_readings.py`, run by the operator's `unit-readings`
+(`catalogue/units/readings.py`, run by the operator's `unit-readings`
 command, DEPLOYMENT.md)
 proposes from the names an import brings with the same function
-(`reading_rules.propose`), and loads the operator's corrected file as
+(`units/reading_rules.propose`), and loads the operator's corrected file as
 rules by no administrator.
 
 ### Locking a row
@@ -489,7 +492,7 @@ checking what was typed, so a stale form says so first, not after its other
 problems are fixed (`db/locking.stale_since`; `stale_as_read` where the save
 locks other rows first, or locks the row other than as a catalogue row).
 The guided recount's form sends a fingerprint of its whole plan instead,
-compared first the same way, without locks (`unit_recounts.stale_as_read`).
+compared first the same way, without locks (`units/recounts.stale_as_read`).
 An administrator's own account is not versioned: only they edit it.
 
 A request's session comes from the app's request pool; a write in a

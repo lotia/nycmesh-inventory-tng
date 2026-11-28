@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from devtools.__main__ import main as run_devtools
-from inventory_tng.catalogue import amount_rules
+from inventory_tng.catalogue.units import amount_rules
 
 
 def test_writes_the_table(tmp_path: Path) -> None:

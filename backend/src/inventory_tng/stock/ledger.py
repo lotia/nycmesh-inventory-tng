@@ -35,7 +35,7 @@ from sqlalchemy import func, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.amount_rules import whole_enough
+from inventory_tng.catalogue.units.amount_rules import whole_enough
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import get_locked, locked
 from inventory_tng.core.db.once_committed import once_committed

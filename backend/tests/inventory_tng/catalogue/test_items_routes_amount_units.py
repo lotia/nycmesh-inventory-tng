@@ -111,7 +111,7 @@ def test_reorder_at_sent_back_says_the_item_unit_while_it_is_fixed(
     admin_client: TestClient, session: Session
 ) -> None:
     """Stock has moved in m, so a change to ft converts a Reorder at typed
-    with it from m (unit_changes.convert): refused for its name, and asked
+    with it from m (units/changes.convert): refused for its name, and asked
     whether its amounts were in m, the page says m after Reorder at, and
     it follows no select."""
     place = Place(session)

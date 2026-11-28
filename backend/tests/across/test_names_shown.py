@@ -12,10 +12,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import items, reading_rules, units
+from inventory_tng.catalogue import items
 from inventory_tng.catalogue.forms import TAKEN_FIELDS
 from inventory_tng.catalogue.paths import ITEMS
-from inventory_tng.catalogue.reading_rules import NAMED, both
+from inventory_tng.catalogue.units import reading_rules, units
+from inventory_tng.catalogue.units.reading_rules import NAMED, both
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
 
 from helpers.items import item_form

@@ -45,9 +45,9 @@ from opentelemetry import metrics
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import unit_changes, units
 from inventory_tng.catalogue.name_keys import name_key
 from inventory_tng.catalogue.queries import Offer, current_offers
+from inventory_tng.catalogue.units import changes, units
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import lock_catalogue, locked, relock
 from inventory_tng.core.refusals import Fields, refusals
@@ -109,9 +109,9 @@ def units_open(session: Session, item: Item) -> tuple[str, ...]:
     corrects it then."""
     if item.retired_at is not None:
         return ()
-    if unit_changes.unit_fixed(session, item) not in ("moved", "converted"):
+    if changes.unit_fixed(session, item) not in ("moved", "converted"):
         return ()
-    return unit_changes.units_open(item.unit, "moved")[1:]
+    return changes.units_open(item.unit, "moved")[1:]
 
 
 class Held(NamedTuple):
@@ -224,7 +224,7 @@ def planned(session: Session, item: Item) -> Planned:
         )
     )
     # Converted before, no stock moved: asked again, not retired.
-    converted = unit_changes.unit_fixed(session, item) == "converted"
+    converted = changes.unit_fixed(session, item) == "converted"
     old = [] if converted else [each for each in every if each.unit == item.unit]
     renamed = _renamed(session, old, every, item.unit)
     resized = _asked_again(every, item.unit) if converted else []
@@ -233,7 +233,7 @@ def planned(session: Session, item: Item) -> Planned:
     revoking_current = _labels_of(session, current)
     revoking_retired = _labels_of(session, retired)
     offers = current_offers(session, item.id)
-    waiting = unit_changes.checks_waiting(session, item.id)
+    waiting = changes.checks_waiting(session, item.id)
     last = _last_transaction(session, item.id)
     seen = "/".join(
         [
@@ -374,7 +374,7 @@ def recount(
     keys made from `key`; what is left to do after it.
     RuleBroken: CHANGED if anything it does changed since, or it may no
     longer be recounted into `unit`; RETIRED for a retired item;
-    unit_changes.UNIT_CHECKS_WAITING while a check of it waits."""
+    changes.UNIT_CHECKS_WAITING while a check of it waits."""
     lock_catalogue(session)
     places = _places_of(session, item.id)
     lock_places(session, places)
@@ -500,7 +500,7 @@ def _refuse_unless_as_seen(
     if plan.seen != seen or unsized or unit not in units_open(session, item):
         enforce(CHANGED)
     if plan.waiting:
-        enforce(unit_changes.UNIT_CHECKS_WAITING)
+        enforce(changes.UNIT_CHECKS_WAITING)
 
 
 def _retire(session: Session, plan: Planned, at: datetime) -> None:

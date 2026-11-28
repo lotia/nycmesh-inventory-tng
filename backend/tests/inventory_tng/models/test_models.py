@@ -17,8 +17,8 @@ from sqlalchemy import delete, exc, literal_column, select, text, update
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue import categories, items
-from inventory_tng.catalogue.amount_rules import counted_whole
 from inventory_tng.catalogue.name_keys import LOOK_ALIKES, name_key, name_key_sql
+from inventory_tng.catalogue.units.amount_rules import counted_whole
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.errors import refusal
 from inventory_tng.core.db.sessions import ACTOR_INFO, set_actor
@@ -367,7 +367,7 @@ def test_item_checks(
 def test_reorder_at_is_whole_for_every_unit_counted_whole(
     new_item: Callable[..., Item], session: Session, unit: str
 ) -> None:
-    """The check covers amount_rules.COUNTED_WHOLE as the migrations wrote
+    """The check covers units/amount_rules.COUNTED_WHOLE as the migrations wrote
     it, so a unit added there is held too (inventory-tng-gfes)."""
     if counted_whole(unit):
         with violates(session, "ck_item_minimum_whole"):

@@ -16,10 +16,11 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins.guards import AdminSignedIn, SignedIn
-from inventory_tng.catalogue import items, queries, reading_rules, units
+from inventory_tng.catalogue import items, queries
 from inventory_tng.catalogue.forms import CHOOSE, CHOOSE_ONE, PROPOSED, seed_choices
 from inventory_tng.catalogue.paths import READINGS, SEED
-from inventory_tng.catalogue.reading_rules import (
+from inventory_tng.catalogue.units import reading_rules, units
+from inventory_tng.catalogue.units.reading_rules import (
     NOT_A_UNIT,
     chosen_rule,
     offered,

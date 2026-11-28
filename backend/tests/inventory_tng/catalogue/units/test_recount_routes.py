@@ -1,4 +1,4 @@
-"""The guided recount's pages (catalogue/unit_recount_routes.py), and
+"""The guided recount's pages (recount_routes.py), and
 what the recount writes, as decision 0003's guided recount amendment
 says (Ali, 2026-11-24 and 2026-11-25, inventory-tng-qety,
 inventory-tng-8ema, inventory-tng-l26i)."""
@@ -15,8 +15,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
-from inventory_tng.catalogue import items, unit_recounts
+from inventory_tng.catalogue import items
 from inventory_tng.catalogue.paths import ITEMS, UNIT_RECOUNTED, unit_recount
+from inventory_tng.catalogue.units import recounts
 from inventory_tng.labels import labels
 from inventory_tng.models.catalogue import Item, ItemPackage, VendorOffer
 from inventory_tng.models.labels import Label
@@ -443,7 +444,7 @@ def test_a_label_printed_since_shown_changes_nothing(
 def test_refused_while_a_line_recorded_with_more_than_moved_waits(
     admin_client: TestClient, session: Session
 ) -> None:
-    """As a conversion is (unit_changes.convert): its page says so, with
+    """As a conversion is (changes.convert): its page says so, with
     nothing to send, and a recount sent all the same is refused."""
     spools = Spools(session)
     raise_check(session, spools.move(Entry(spools.cable.id, Decimal(1))))
@@ -453,7 +454,7 @@ def test_refused_while_a_line_recorded_with_more_than_moved_waits(
     assert shown.all("button", "Recount in ft") == []
     sent = {
         "unit": "ft",
-        "seen": unit_recounts.planned(session, spools.cable).seen,
+        "seen": recounts.planned(session, spools.cable).seen,
         "key": str(uuid.uuid4()),
     }
     refused = admin_client.post(unit_recount(spools.cable.id, "ft"), data=sent)
@@ -568,14 +569,14 @@ def test_refused_if_it_reached_a_place_since_its_places_were_read(
     page is shown again (test_requests_at_once has it at once)."""
     spools = Spools(session)
     page = _page(admin_client, spools.cable.id)
-    read_places = unit_recounts._places_of
+    read_places = recounts._places_of
     reads: list[int] = []
 
     def stale_first(session: Session, item_id: int) -> set[int]:
         reads.append(item_id)
         return set() if len(reads) == 1 else read_places(session, item_id)
 
-    monkeypatch.setattr(unit_recounts, "_places_of", stale_first)
+    monkeypatch.setattr(recounts, "_places_of", stale_first)
     refused = admin_client.post(unit_recount(spools.cable.id, "ft"), data=_sent(page))
     assert refused.status_code == 409
     assert spools.cable.unit == "m"
@@ -589,14 +590,14 @@ def test_one_no_longer_to_be_recounted_once_held_goes_to_its_page(
     into that unit to show."""
     spools = Spools(session)
     page = _page(admin_client, spools.cable.id)
-    open_before = unit_recounts.units_open
+    open_before = recounts.units_open
     calls: list[int] = []
 
     def closed_once_held(session: Session, item: Item) -> tuple[str, ...]:
         calls.append(item.id)
         return open_before(session, item) if len(calls) == 1 else ()
 
-    monkeypatch.setattr(unit_recounts, "units_open", closed_once_held)
+    monkeypatch.setattr(recounts, "units_open", closed_once_held)
     refused = admin_client.post(unit_recount(spools.cable.id, "ft"), data=_sent(page))
     assert refused.headers["location"] == f"{ITEMS}/{spools.cable.id}"
     assert spools.cable.unit == "m"

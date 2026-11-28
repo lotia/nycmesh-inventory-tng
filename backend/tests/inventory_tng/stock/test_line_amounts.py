@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import exc, func, select, true
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.unit_conversion import at_scale, converted_kept
+from inventory_tng.catalogue.units.conversion import at_scale, converted_kept
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import Movement
 from inventory_tng.stock import line_amounts, moments, queries

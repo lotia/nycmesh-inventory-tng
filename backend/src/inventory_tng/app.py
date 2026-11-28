@@ -19,12 +19,8 @@ from inventory_tng.admins import (
 from inventory_tng.admins.guards import admin_signed_in, install_admin_answers
 from inventory_tng.admins.paths import HOME
 from inventory_tng.admins.sealed_totp_keys import TotpKeys, unreadable_authenticators
-from inventory_tng.catalogue import (
-    categories_routes,
-    items_routes,
-    reading_rules_routes,
-    unit_recount_routes,
-)
+from inventory_tng.catalogue import categories_routes, items_routes
+from inventory_tng.catalogue.units import reading_rules_routes, recount_routes
 from inventory_tng.core import health
 from inventory_tng.core.cross_site import CrossSiteRefusal
 from inventory_tng.core.db import errors, role
@@ -150,7 +146,7 @@ def create_app(
         account_routes,
         home_routes,
         items_routes,
-        unit_recount_routes,
+        recount_routes,
         categories_routes,
         locations_routes,
         labels_routes,

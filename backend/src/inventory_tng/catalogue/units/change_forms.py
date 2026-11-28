@@ -1,16 +1,16 @@
 """The unit change's forms: what the item form says beside its unit
 when the administrator answers No to changing it, and what a guided
 recount's form sets in the new unit. The handlers in items_routes.py and
-unit_recount_routes.py read the request and pass the form's fields."""
+recount_routes.py read the request and pass the form's fields."""
 
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 
 from markupsafe import Markup, escape
 
-from inventory_tng.catalogue import unit_changes, unit_recounts
 from inventory_tng.catalogue.forms import SIZE_REQUIRED, short_problem
 from inventory_tng.catalogue.queries import UnitChangeExample
+from inventory_tng.catalogue.units import changes, recounts
 from inventory_tng.core.phrases import Separator, Words, gettext, ngettext
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.web.formatting import amount
@@ -20,7 +20,7 @@ from inventory_tng.web.forms import quantity
 def unit_declined_problem(
     old: str,
     new: str,
-    why: unit_changes.UnitFixed,
+    why: changes.UnitFixed,
     example: UnitChangeExample | None,
     labels_printed: int,
     retired: bool,
@@ -42,7 +42,7 @@ def unit_declined_problem(
 
 
 def _unit_note(
-    why: unit_changes.UnitFixed,
+    why: changes.UnitFixed,
     said: str | None,
     labels_printed: int,
     retired: bool,
@@ -217,7 +217,7 @@ def recount_amounts(
     packages: Sequence[ItemPackage],
     *,
     separator: Separator,
-) -> tuple[unit_recounts.Amounts | None, dict[str, Words]]:
+) -> tuple[recounts.Amounts | None, dict[str, Words]]:
     """What a guided recount's form sets in the new unit, unless something
     is wrong, and what is, by field: Reorder at and what is on order zero
     or more, each offer's units per order above zero, each blank for none;
@@ -236,7 +236,7 @@ def recount_amounts(
             problems[name] = typed
         else:
             read[name] = typed
-    sizes: dict[int, unit_recounts.Sized] = {}
+    sizes: dict[int, recounts.Sized] = {}
     for package in packages:
         if (sized := _resized(form, package, problems, separator)) is not None:
             sizes[package.id] = sized
@@ -244,7 +244,7 @@ def recount_amounts(
         return None, problems
     per_order = {each: read[f"{PER_ORDER}{each}"] for each in offer_ids}
     minimum, on_order = read["minimum"], read[ON_ORDER]
-    return unit_recounts.Amounts(minimum, on_order, per_order, sizes), {}
+    return recounts.Amounts(minimum, on_order, per_order, sizes), {}
 
 
 def _resized(
@@ -252,7 +252,7 @@ def _resized(
     package: ItemPackage,
     problems: dict[str, Words],
     separator: Separator,
-) -> unit_recounts.Sized | None:
+) -> recounts.Sized | None:
     """A package's size and too-short length as a recount's form gives
     them again, if it asked and both are right; else None, and what is
     wrong added to `problems`."""
@@ -270,4 +270,4 @@ def _resized(
         problems[short_box] = problem
     if not isinstance(size, Decimal) or isinstance(short, str):
         return None
-    return unit_recounts.Sized(size, short)
+    return recounts.Sized(size, short)

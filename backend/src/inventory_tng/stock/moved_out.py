@@ -8,7 +8,7 @@ from typing import NamedTuple
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.unit_conversion import at_scale_sql
+from inventory_tng.catalogue.units.conversion import at_scale_sql
 from inventory_tng.models.catalogue import Item
 from inventory_tng.models.stock import AT_ONE_PLACE, LedgerTransaction, Movement
 from inventory_tng.stock.ledger import LOOSE, Form

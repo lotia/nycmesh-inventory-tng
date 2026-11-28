@@ -17,7 +17,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    # The units of amount_rules.COUNTED_WHOLE, as models.catalogue.Item
+    # The units of units/amount_rules.COUNTED_WHOLE, as models.catalogue.Item
     # writes it; a test holds the two alike.
     op.create_check_constraint(
         op.f("ck_item_minimum_whole"),

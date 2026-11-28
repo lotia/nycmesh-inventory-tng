@@ -11,7 +11,7 @@ from anyascii import anyascii
 from sqlalchemy import ColumnElement, SQLColumnExpression, Text, literal, or_
 from sqlalchemy.orm import Mapped, mapped_column
 
-from inventory_tng.catalogue import units
+from inventory_tng.catalogue.units import units
 
 
 def holds(column: SQLColumnExpression[str], search: str) -> ColumnElement[bool]:

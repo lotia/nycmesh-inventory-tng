@@ -1,4 +1,4 @@
-"""The guided recount's pages (catalogue/unit_recounts.py): the page
+"""The guided recount's pages (recounts.py): the page
 before, saying all it will do and asking the item's amounts again in the
 new unit, and the page after, linking to what is left to do (Ali,
 2026-11-25, inventory-tng-qety, inventory-tng-l26i; what each says:
@@ -13,16 +13,11 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
 from inventory_tng.admins.guards import AdminSignedIn, SignedIn
-from inventory_tng.catalogue import (
-    forms,
-    queries,
-    unit_change_forms,
-    unit_changes,
-    unit_recounts,
-)
+from inventory_tng.catalogue import forms, queries
 from inventory_tng.catalogue.paths import ITEMS, UNIT_RECOUNT, UNIT_RECOUNTED
-from inventory_tng.catalogue.unit_conversion import convertible
-from inventory_tng.catalogue.unit_recounts import Planned
+from inventory_tng.catalogue.units import change_forms, changes, recounts
+from inventory_tng.catalogue.units.conversion import convertible
+from inventory_tng.catalogue.units.recounts import Planned
 from inventory_tng.core.db.errors import refusal
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.db.sessions import DbSession
@@ -81,12 +76,12 @@ def _page(
             "unit": unit,
             "plan": plan,
             "key": uuid.uuid4(),
-            "on_order": unit_change_forms.ON_ORDER,
-            "per_order": unit_change_forms.PER_ORDER,
-            "size_of": unit_change_forms.SIZE_OF,
-            "short_below_of": unit_change_forms.SHORT_BELOW_OF,
+            "on_order": change_forms.ON_ORDER,
+            "per_order": change_forms.PER_ORDER,
+            "size_of": change_forms.SIZE_OF,
+            "short_below_of": change_forms.SHORT_BELOW_OF,
             "holds": forms.HOLDS,
-            "waiting": RULES[unit_changes.UNIT_CHECKS_WAITING],
+            "waiting": RULES[changes.UNIT_CHECKS_WAITING],
             "values": values,
             "problems": problems,
             "alert": alert,
@@ -124,9 +119,9 @@ def recount_page(
     if found is None:
         return not_found()
     # Not to be recounted into it, as after a recount sent twice: its page.
-    if unit not in unit_recounts.units_open(session, found):
+    if unit not in recounts.units_open(session, found):
         return redirect(f"{ITEMS}/{item_id}")
-    plan = unit_recounts.planned(session, found)
+    plan = recounts.planned(session, found)
     return _page(request, signed, found, unit, plan)
 
 
@@ -142,26 +137,26 @@ def recount(
     if found is None:
         return not_found()
     unit = form.get("unit", "")
-    if unit not in unit_recounts.units_open(session, found):
+    if unit not in recounts.units_open(session, found):
         return redirect(f"{ITEMS}/{item_id}")
     # Changed since it was shown: said before what is wrong with the
-    # amounts (unit_recounts.stale_as_read), the page as it is now with
+    # amounts (recounts.stale_as_read), the page as it is now with
     # nothing typed kept (_refused_page).
-    plan = unit_recounts.planned(session, found)
+    plan = recounts.planned(session, found)
     seen = form.get("seen", "")
-    if unit_recounts.stale_as_read(item_id, plan, seen):
+    if recounts.stale_as_read(item_id, plan, seen):
         return _refused_page(request, signed, found, unit, plan, CHANGED)
     # The offers and packages as now: one added or retired since is
     # refused as changed.
     offers = [each.offer.id for each in plan.offers]
-    amounts, problems = unit_change_forms.recount_amounts(
+    amounts, problems = change_forms.recount_amounts(
         form, offers, plan.resized, separator=decimal_separator(request)
     )
     if amounts is None:
         return _page(request, signed, found, unit, plan, values=form, problems=problems)
     done, broken = refusal(
         session,
-        lambda: unit_recounts.recount(
+        lambda: recounts.recount(
             session,
             found,
             unit,
@@ -173,14 +168,14 @@ def recount(
         ),
         CHANGED,
         RETIRED,
-        unit_changes.UNIT_CHECKS_WAITING,
+        changes.UNIT_CHECKS_WAITING,
         item_id=item_id,
     )
     if broken is not None:
         session.refresh(found)
-        if unit not in unit_recounts.units_open(session, found):
+        if unit not in recounts.units_open(session, found):
             return redirect(f"{ITEMS}/{item_id}")
-        plan = unit_recounts.planned(session, found)
+        plan = recounts.planned(session, found)
         return _refused_page(request, signed, found, unit, plan, broken)
     assert done is not None  # Refused, or done.
     session.commit()

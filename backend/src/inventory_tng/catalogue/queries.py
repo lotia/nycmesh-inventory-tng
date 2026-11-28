@@ -1,6 +1,6 @@
 """What the catalogue's pages read (categories_routes.py,
-items_routes.py, reading_rules_routes.py, the guided recount's
-unit_recounts.py and unit_recount_routes.py, and admins/home_routes.py's
+items_routes.py, units/reading_rules_routes.py, the guided recount's
+units/recounts.py and units/recount_routes.py, and admins/home_routes.py's
 counts of its tables):
 plain functions taking a Session, each named for what it returns
 (docs/decisions/0023)."""
@@ -12,8 +12,8 @@ from typing import Literal, NamedTuple
 from sqlalchemy import ColumnElement, Row, and_, func, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.unit_changes import UnitFixed
-from inventory_tng.catalogue.unit_conversion import (
+from inventory_tng.catalogue.units.changes import UnitFixed
+from inventory_tng.catalogue.units.conversion import (
     at_scale,
     converted,
     converted_kept,
@@ -215,7 +215,7 @@ def revoked_packages(
     session: Session, item_id: int, label_ids: Collection[int]
 ) -> list[ItemPackage]:
     """The item's packages of these labels, those revoked, as a guided
-    recount revoked them (catalogue/unit_recounts.py): current ones
+    recount revoked them (catalogue/units/recounts.py): current ones
     first, then retired ones, which print again only once brought back,
     each by name."""
     of_labels = select(Label.package_id).where(

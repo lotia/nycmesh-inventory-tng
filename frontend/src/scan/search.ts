@@ -15,7 +15,8 @@ type Index = {
   /** What search looks through, per item, bare: its details as spelt, then
    * the server's folded text. */
   haystacks: Map<number, string>;
-  /** The reading rules, by a number and its unit as typed (units.Rules). */
+  /** The reading rules, by a number and its unit as typed
+   * (units/units.Rules). */
   rules: Rules;
   /** Label codes and items' old codes, upper case, to what they name. */
   codes: Map<string, Named>;

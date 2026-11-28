@@ -14,9 +14,17 @@ from sqlalchemy.orm import Session
 
 from devtools.__main__ import main as run_devtools
 from devtools.write_unit_table import TABLE
-from inventory_tng.catalogue import items, units
+from inventory_tng.catalogue import items
 from inventory_tng.catalogue.paths import ITEMS
-from inventory_tng.catalogue.units import KINDS, PREFIXES, UNITS, Reading, read, respell
+from inventory_tng.catalogue.units import units
+from inventory_tng.catalogue.units.units import (
+    KINDS,
+    PREFIXES,
+    UNITS,
+    Reading,
+    read,
+    respell,
+)
 from inventory_tng.models.catalogue import Category, Item
 from inventory_tng.models.names import unit_key
 from inventory_tng.models.search_text import fold, folds, held
@@ -24,9 +32,9 @@ from inventory_tng.models.search_text import fold, folds, held
 from helpers.markup import text as page_text
 from helpers.rows import add, tag
 
-UCUM = Path(__file__).parents[2] / "references" / "ucum_codes.tsv"
+UCUM = Path(__file__).parents[3] / "references" / "ucum_codes.tsv"
 VECTORS = TABLE.with_name("units-vectors.json")
-MIGRATIONS = Path(__file__).parents[3] / "migrations" / "versions"
+MIGRATIONS = Path(__file__).parents[4] / "migrations" / "versions"
 # The SI's newest prefixes (2022), which UCUM 2.2 has not.
 NEWER_THAN_UCUM = {"Q", "R", "r", "q"}
 

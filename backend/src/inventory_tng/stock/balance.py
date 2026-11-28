@@ -20,7 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.unit_conversion import at_scale_sql
+from inventory_tng.catalogue.units.conversion import at_scale_sql
 from inventory_tng.core.db.sessions import by_name, exists_where
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
@@ -56,7 +56,7 @@ def _sides() -> Subquery:
 
 def _by_form() -> Subquery:
     """In minus out of each item at each place, in each form there, each
-    rounded once, as kept (unit_conversion.at_scale_sql)."""
+    rounded once, as kept (units/conversion.at_scale_sql)."""
     side = _sides()
     columns = [
         side.c[column]

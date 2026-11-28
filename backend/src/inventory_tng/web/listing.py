@@ -39,7 +39,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import units
+from inventory_tng.catalogue.units import units
 from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.catalogue import reading_rules_held
 from inventory_tng.models.search_text import folds, fuzzy, holds, in_ascii_once

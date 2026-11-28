@@ -20,8 +20,8 @@ from opentelemetry import metrics
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.amount_rules import whole_enough
-from inventory_tng.catalogue.unit_conversion import (
+from inventory_tng.catalogue.units.amount_rules import whole_enough
+from inventory_tng.catalogue.units.conversion import (
     at_scale,
     converted,
     converted_kept,
@@ -276,7 +276,7 @@ def record(
     # the unit the page showed, its item's (open_packages.report_length).
     # Read without a lock on the item: an open package exists only once
     # stock moved in its item, which fixes it as counted each or a length
-    # for good (catalogue/unit_changes.unit_fixed); a change between lengths waits
+    # for good (catalogue/units/changes.unit_fixed); a change between lengths waits
     # for the open packages this holds, then converts what this reports of
     # them. One committed before is read here, so a report shown in the old
     # unit is refused (unit_changed), as a line is (inventory-tng-fs50).
@@ -916,7 +916,7 @@ def _packages(session: Session, package_ids: set[int]) -> dict[int, ItemPackage]
 
 def _size_in(package: ItemPackage | None, unit: str) -> Decimal | None:
     """A package's size in `unit`, a line's, as the ledger took it when the
-    line was written in it (unit_conversion.converted_kept): its item's unit
+    line was written in it (units/conversion.converted_kept): its item's unit
     may have changed since (inventory-tng-y50b). None for no package, or
     for a unit it is never in, as a batch sent again may say: then it is
     not the batch written."""

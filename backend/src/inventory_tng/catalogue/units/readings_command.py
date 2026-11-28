@@ -1,4 +1,4 @@
-"""The import's readings file from the command line (catalogue/unit_readings.py;
+"""The import's readings file from the command line (readings.py;
 DEPLOYMENT.md, Unit readings):
 
     uv run python -m inventory_tng.manage unit-readings \\
@@ -16,8 +16,8 @@ from pathlib import Path
 import structlog
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import reading_rules, units
-from inventory_tng.catalogue.unit_readings import (
+from inventory_tng.catalogue.units import reading_rules, units
+from inventory_tng.catalogue.units.readings import (
     chosen,
     load,
     open_text,

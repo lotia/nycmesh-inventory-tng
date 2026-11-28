@@ -83,7 +83,7 @@ def tag() -> str:
     """For unique names: rows committed by one test never clash with
     another's. Letters only, as the browser tests' unique() in own-rows.ts, so
     no part of it is read as a number and its unit (374691ff shown as
-    374 691 ff, units.shown_name)."""
+    374 691 ff, units/units.shown_name)."""
     return uuid.uuid4().hex[:8].translate(DIGITS_AS_LETTERS)
 
 

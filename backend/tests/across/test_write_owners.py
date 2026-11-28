@@ -59,7 +59,7 @@ OWNERS: dict[str, str | None] = {t.name: t.info["owner"] for t in TABLES.values(
 ALLOWED = {
     SOURCE / "admins" / "accounts.py": ("_remove_sign_in",),
     SOURCE / "stock" / "ledger.py": ("insert_transaction",),
-    SOURCE / "catalogue" / "reading_rules.py": ("delete",),
+    SOURCE / "catalogue" / "units" / "reading_rules.py": ("delete",),
 }
 # The tables a write needs no lock for, written out, so none loses its
 # lock by a slip in its declaration: only added to, or changed on every

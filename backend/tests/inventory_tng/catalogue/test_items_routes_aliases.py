@@ -155,7 +155,7 @@ def test_the_items_form_adds_and_removes_aliases(
     assert done.headers["location"] == (
         f"{ITEMS}/{item.id}?notice=alias_added&section=aliases#aliases"
     )
-    # Saved as typed, as a name typed on its form is (units.spell).
+    # Saved as typed, as a name typed on its form is (units/units.spell).
     (alias,) = items.aliases(session, item.id)
     assert alias.name == "Tough  cable 305 m"
     (line,) = [line for line in logs if line["event"] == "alias added"]

@@ -11,7 +11,7 @@ showed, is refused (require_unit_shown), never kept in the new one;
 one refused as changed since keeps what was typed only if nothing but
 its unit changed (only_unit_changed).
 
-The arithmetic of converting is unit_conversion's; the ledger's lines keep
+The arithmetic of converting is conversion's; the ledger's lines keep
 their unit and convert as they are read (stock/line_amounts.py)."""
 
 from decimal import Decimal
@@ -22,7 +22,7 @@ from opentelemetry import metrics
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.unit_conversion import converted_kept, convertible
+from inventory_tng.catalogue.units.conversion import converted_kept, convertible
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import locked
 from inventory_tng.core.db.rule_names import RuleName
@@ -121,7 +121,7 @@ def only_unit_changed(session: Session, package: ItemPackage, seen: int) -> bool
     `seen` moved only its unit, from its history: then a form drawn again
     can keep what was typed, at its version now, and undo no one's change
     unseen; a rename or resize since cannot, with its unit or without, as
-    a guided recount gives a size with the unit (unit_recounts._resize;
+    a guided recount gives a size with the unit (recounts._resize;
     inventory-tng-hnta)."""
     old, new = CatalogueHistory.old_row, CatalogueHistory.new_row
     return not exists_where(

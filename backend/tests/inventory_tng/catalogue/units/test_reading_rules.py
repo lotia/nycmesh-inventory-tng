@@ -1,6 +1,6 @@
 """Reading rules: how a unit, as typed after a number, is read, settled by
-an administrator, before the unit table (catalogue/reading_rules.py,
-catalogue/reading_rules_routes.py, models.catalogue.ReadingRule;
+an administrator, before the unit table (reading_rules.py,
+reading_rules_routes.py, models.catalogue.ReadingRule;
 docs/decisions/0021, 2026-11-15, inventory-tng-c0c.4), and names unique once their units are read
 (models.names.KeyedName.unit_key)."""
 
@@ -13,12 +13,13 @@ from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
 from inventory_tng.admins import paths
-from inventory_tng.catalogue import items, name_keys, reading_rules, units
+from inventory_tng.catalogue import items, name_keys
 from inventory_tng.catalogue.forms import CHOOSE_ONE, PACKAGE_TAKEN, TAKEN_FIELDS
 from inventory_tng.catalogue.items_listing import SEARCHED
 from inventory_tng.catalogue.paths import ITEMS, READINGS, SEED
-from inventory_tng.catalogue.reading_rules import LIKELY, NAMED, both, near
-from inventory_tng.catalogue.reading_rules_routes import READINGS_ACCEPTED
+from inventory_tng.catalogue.units import reading_rules, units
+from inventory_tng.catalogue.units.reading_rules import LIKELY, NAMED, both, near
+from inventory_tng.catalogue.units.reading_rules_routes import READINGS_ACCEPTED
 from inventory_tng.core.db.locking import lock_catalogue
 from inventory_tng.models.admins import Admin
 from inventory_tng.models.catalogue import (

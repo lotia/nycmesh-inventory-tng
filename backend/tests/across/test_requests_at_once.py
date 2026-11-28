@@ -39,16 +39,9 @@ from inventory_tng.admins import (
     paths,
 )
 from inventory_tng.admins.paths import ADMINS
-from inventory_tng.catalogue import (
-    categories,
-    items,
-    items_routes,
-    reading_rules,
-    unit_changes,
-    unit_recounts,
-    units,
-)
+from inventory_tng.catalogue import categories, items, items_routes
 from inventory_tng.catalogue.paths import ITEMS
+from inventory_tng.catalogue.units import changes, reading_rules, recounts, units
 from inventory_tng.core.db import locking
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.errors import Gone, RuleBroken
@@ -1311,11 +1304,11 @@ def _recounting(
     seen: str,
     admin_id: int,
     unit: str = "ft",
-    sizes: dict[int, unit_recounts.Sized] | None = None,
+    sizes: dict[int, recounts.Sized] | None = None,
 ) -> Write:
     """A guided recount of the place's cable into `unit`, its packages
     given `sizes`, from a page that showed `seen`, as its route sends it
-    (catalogue/unit_recounts.py)."""
+    (catalogue/units/recounts.py)."""
 
     def recounting(session: Session) -> None:
         cable = session.get_one(Item, place.cable.id)
@@ -1332,7 +1325,7 @@ def _shown_for_recount(committed: Committed) -> tuple[Place, str, int]:
     receiving(place.cable, place.store, "1")(setup)
     admin_id = new_admin_id(setup)
     setup.commit()
-    seen = unit_recounts.planned(setup, setup.get_one(Item, place.cable.id)).seen
+    seen = recounts.planned(setup, setup.get_one(Item, place.cable.id)).seen
     return place, seen, admin_id
 
 
@@ -1404,12 +1397,12 @@ def test_a_package_renamed_after_a_recount_read_its_plan_is_seen(
     cable = setup.get_one(Item, place.cable.id)
     reel = items.add_package(setup, cable, "Reel", Decimal(100), shown_unit="m")
     setup.commit()
-    seen = unit_recounts.planned(setup, cable).seen
+    seen = recounts.planned(setup, cable).seen
     two = own_committed.session()
     found = two.get_one(Item, place.cable.id)
     # Held, as the route holds its plan while it recounts.
-    read_first = unit_recounts.planned(two, found)
-    assert not unit_recounts.stale_as_read(found.id, read_first, seen)
+    read_first = recounts.planned(two, found)
+    assert not recounts.stale_as_read(found.id, read_first, seen)
     one = own_committed.session()
     package = one.get_one(ItemPackage, reel.id)
     items.save_package(one, package, "Drum", Decimal(100), seen=None)
@@ -1430,8 +1423,8 @@ def _shown_converted(committed: Committed) -> tuple[Place, int, Write]:
     place, _, reel = converted_reel(setup)
     admin_id = new_admin_id(setup)
     setup.commit()
-    seen = unit_recounts.planned(setup, setup.get_one(Item, place.cable.id)).seen
-    sizes = {reel.id: unit_recounts.Sized(Decimal(300), None)}
+    seen = recounts.planned(setup, setup.get_one(Item, place.cable.id)).seen
+    sizes = {reel.id: recounts.Sized(Decimal(300), None)}
     return place, reel.id, _recounting(place, seen, admin_id, "m", sizes)
 
 
@@ -1504,10 +1497,10 @@ def test_a_retired_package_brought_back_while_a_converted_item_is_recounted(
     items.retire_package(setup, box, NOW)
     admin_id = new_admin_id(setup)
     setup.commit()
-    seen = unit_recounts.planned(setup, setup.get_one(Item, place.cable.id)).seen
+    seen = recounts.planned(setup, setup.get_one(Item, place.cable.id)).seen
     sizes = {
-        reel.id: unit_recounts.Sized(Decimal(300), None),
-        box.id: unit_recounts.Sized(Decimal("304.8"), None),
+        reel.id: recounts.Sized(Decimal(300), None),
+        box.id: recounts.Sized(Decimal("304.8"), None),
     }
     recounting = _recounting(place, seen, admin_id, "m", sizes)
     restoring = doing(ItemPackage, box.id, items.restore_package)
@@ -1696,7 +1689,7 @@ def test_a_change_to_each_and_a_fraction_on_its_package_go_one_at_a_time(
 
 @pytest.mark.concurrency
 @pytest.mark.parametrize(
-    ("swapped", "refused"), [(False, unit_changes.UNIT_CHANGED), (True, None)]
+    ("swapped", "refused"), [(False, changes.UNIT_CHANGED), (True, None)]
 )
 @pytest.mark.parametrize("form", ["add_package", "package_settings"])
 def test_a_package_amount_and_a_unit_switch_go_one_at_a_time(
@@ -1705,7 +1698,7 @@ def test_a_package_amount_and_a_unit_switch_go_one_at_a_time(
     """Both take the catalogue lock, and the amount's save reads the unit
     afresh under it: second, typed in m, it is refused, as the cable is in
     ft now; first, it is kept, and the switch takes it into ft as typed,
-    nothing fixing the unit (unit_changes.follow; inventory-tng-74f3)."""
+    nothing fixing the unit (changes.follow; inventory-tng-74f3)."""
     place = committed_place(committed)
     reel = ItemPackage(item_id=place.cable.id, name="Reel", size=Decimal(305))
     made(committed, reel)

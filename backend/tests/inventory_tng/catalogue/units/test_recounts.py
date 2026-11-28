@@ -1,4 +1,4 @@
-"""The guided recount's own rules (catalogue/unit_recounts.py), where its
+"""The guided recount's own rules (recounts.py), where its
 page can't reach them: what it plans to bring to zero at a place, and a
 recount of an item retired after its page was read."""
 
@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import unit_recounts
+from inventory_tng.catalogue.units import recounts
 from inventory_tng.core.db.errors import RuleBroken
 from inventory_tng.stock.ledger import Entry, Form
 from inventory_tng.stock.open_packages import open_packages
@@ -50,13 +50,13 @@ def test_forms_that_cancel_once_loose_hold_nothing(session: Session) -> None:
         spools.place,
         [{"item_id": cable.id, "quantity": "0.001", "unit": "ft"}],
     )
-    (held,) = unit_recounts.planned(session, cable).held
+    (held,) = recounts.planned(session, cable).held
     assert held.forms == {spools.sealed: Decimal(609)}
 
 
 def test_an_item_retired_since_its_page_is_refused(session: Session) -> None:
     spools = Spools(session)
-    seen = unit_recounts.planned(session, spools.cable).seen
+    seen = recounts.planned(session, spools.cable).seen
     retire(session, spools.cable)
     with pytest.raises(RuleBroken, match=RETIRED):
         recount(session, spools.cable, seen=seen)

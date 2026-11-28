@@ -5,7 +5,7 @@ name with that unit after a number again (items.reread), and is refused if two
 names would then read alike (items.READ_ALIKE), holding the catalogue lock, as
 every name's write does. The seeding page proposes rules from every name there
 is (propose), by the words near each unit (units.CLUES), as the import's
-readings file does from the names it brings (unit_readings)."""
+readings file does from the names it brings (readings)."""
 
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -17,7 +17,8 @@ import structlog
 from sqlalchemy import select, union_all
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import items, units
+from inventory_tng.catalogue import items
+from inventory_tng.catalogue.units import units
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import Seen, lock_catalogue, locked, relock
 from inventory_tng.core.db.once_committed import once_committed

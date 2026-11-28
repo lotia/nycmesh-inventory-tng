@@ -41,8 +41,8 @@ type Check = Callable[[str, App], set[str]]
 RULES = {
     "admins/authenticator_totp.py",
     "catalogue/name_keys.py",
-    "catalogue/unit_readings.py",
-    "catalogue/units.py",
+    "catalogue/units/readings.py",
+    "catalogue/units/units.py",
     "scan/batch.py",
     "site_settings/scan_settings.py",
     "stock/balance.py",

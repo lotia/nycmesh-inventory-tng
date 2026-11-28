@@ -4,7 +4,7 @@ import brings is read, proposed in a file the operator corrects once and
 keeps, then loaded into the reading_rule table, the first rules a new
 database has. The sheet import (inventory-tng-8i4.17) calls `propose`
 for its dry run and `load` before it writes a name, as does the command
-line (catalogue/unit_readings_command.py).
+line (readings_command.py).
 
 `propose` reads names, one a line, and needs no database: it writes the
 file, keeping each row, correction and respell the file already has, so a
@@ -30,7 +30,8 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import items, reading_rules, units
+from inventory_tng.catalogue import items
+from inventory_tng.catalogue.units import reading_rules, units
 from inventory_tng.core.db.errors import refusal
 from inventory_tng.core.db.locking import lock_catalogue
 from inventory_tng.core.db.once_committed import once_committed

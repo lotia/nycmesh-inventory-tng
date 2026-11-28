@@ -28,14 +28,9 @@ from structlog.typing import EventDict
 from inventory_tng.admins import accounts, mail_messages
 from inventory_tng.admins.paths import ACCOUNT
 from inventory_tng.app import create_app
-from inventory_tng.catalogue import (
-    items,
-    reading_rules,
-    unit_changes,
-    unit_recounts,
-    units,
-)
+from inventory_tng.catalogue import items
 from inventory_tng.catalogue.paths import CATEGORIES, ITEMS, READINGS, unit_recount
+from inventory_tng.catalogue.units import changes, reading_rules, recounts, units
 from inventory_tng.core import mail
 from inventory_tng.core.db import locking, sessions
 from inventory_tng.core.db.errors import Gone, NoSession, RuleBroken, attempt
@@ -1561,7 +1556,7 @@ def test_counts_package_forms_refused_as_shown_in_a_unit_left_by_form(
     cable = Place(session).cable
     reel = add(session, ItemPackage(item_id=cable.id, name="Reel", size=305))
     items.save(session, cable, item_fields(cable, unit="ft"), seen=None)
-    rule = unit_changes.UNIT_CHANGED
+    rule = changes.UNIT_CHANGED
     with breaks(session, rule):
         items.add_package(session, cable, "Drum", Decimal(300), shown_unit="m")
     with breaks(session, rule):
@@ -2363,10 +2358,10 @@ def test_counts_unit_recounts_refused_before_their_save(
     """A recount whose page showed records since changed."""
     reader = recorded[2]
     place = Place(session)
-    recounts = since(reader, "inventory.unit_recount.refused")
-    plan = unit_recounts.planned(session, place.cable)
-    assert unit_recounts.stale_as_read(place.cable.id, plan, f"not {plan.seen}")
-    assert recounts() == {(("reason", "changed"),): 1}
+    refused = since(reader, "inventory.unit_recount.refused")
+    plan = recounts.planned(session, place.cable)
+    assert recounts.stale_as_read(place.cable.id, plan, f"not {plan.seen}")
+    assert refused() == {(("reason", "changed"),): 1}
 
 
 def test_counts_an_adjustment_refused_by_a_rule_and_an_answer_by_its_form(

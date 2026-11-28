@@ -302,7 +302,7 @@ def close(
     then it, then those, as a save's are (stock/ledger.py). RuleBroken as
     counts.record_adjustment refuses. Measured `how` it was closed: by
     confirming a volunteer's report, directly, by a count, or by a guided
-    recount of its item's unit (catalogue/unit_recounts.py)."""
+    recount of its item's unit (catalogue/units/recounts.py)."""
     found = session.get(OpenPackage, open_id)
     if found is None:
         return False

@@ -31,7 +31,7 @@ LOST = "Lost or stolen"
 
 # The reason a guided recount gives for what it writes off, or finds, to
 # bring each place to zero before an item's unit is corrected
-# (catalogue/unit_recounts.py).
+# (catalogue/units/recounts.py).
 RECORDS_WRONG = "Records were wrong"
 
 

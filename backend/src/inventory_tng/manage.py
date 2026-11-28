@@ -33,7 +33,7 @@ COMMANDS: Commands = {
         "make a sealing key, reseal with the newest, or retire authenticators",
     ),
     "unit-readings": (
-        "inventory_tng.catalogue.unit_readings_command",
+        "inventory_tng.catalogue.units.readings_command",
         "propose or load how units in the imported names are read",
     ),
 }

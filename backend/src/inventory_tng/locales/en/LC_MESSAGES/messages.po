@@ -283,7 +283,7 @@ msgstr ""
 msgid "%(end)s only"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules.py
+#: src/inventory_tng/catalogue/units/reading_rules.py
 #, python-format
 msgid "%(first)s and %(second)s"
 msgstr ""
@@ -314,7 +314,7 @@ msgid ""
 "line there. Nothing was saved, and what you typed is kept."
 msgstr ""
 
-#: src/inventory_tng/catalogue/unit_recount_routes.py
+#: src/inventory_tng/catalogue/units/recount_routes.py
 #, python-format
 msgid "%(item)s recounted in %(unit)s"
 msgstr ""
@@ -529,67 +529,67 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)samperes"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)sbits per second"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)sfarads"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)sgrams"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)shertz"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)skelvins"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)sliters"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)smeters"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)sohms"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)svolts"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "%(prefix)swatts"
 msgstr ""
@@ -850,7 +850,7 @@ msgstr ""
 msgid "Accept all"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 msgid "Accepted. Every name with them is read so now."
 msgstr ""
 
@@ -1158,7 +1158,7 @@ msgstr ""
 msgid "As read"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 msgid "As typed"
 msgstr ""
 
@@ -1555,7 +1555,7 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 msgid "Deleted. Names with it are read by the unit table again."
 msgstr ""
 
@@ -2104,7 +2104,7 @@ msgstr ""
 #. still m."; <strong>On order</strong> is the item's field of that
 #. name, kept bold; %(amount)s %(old)s is how much is on order,
 #. %(becomes)s %(new)s that converted.
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "Its <strong>On order</strong> would change from %(amount)s %(old)s to "
@@ -2116,7 +2116,7 @@ msgstr ""
 #. still m."; <strong>Reorder at</strong> is the item's field of that
 #. name, kept bold; %(amount)s %(old)s is its value, %(becomes)s
 #. %(new)s that converted.
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "Its <strong>Reorder at</strong> would change from %(amount)s %(old)s to "
@@ -2534,7 +2534,7 @@ msgstr ""
 msgid "None."
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 #: src/inventory_tng/templates/catalogue/reading_rule.html
 #: src/inventory_tng/templates/catalogue/reading_seed.html
 msgid "Not a unit"
@@ -3238,7 +3238,7 @@ msgstr[1] ""
 msgid "Propose readings from every name"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 msgid "Propose unit readings"
 msgstr ""
 
@@ -3288,7 +3288,7 @@ msgstr ""
 msgid "Read “%(key)s” as"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 #, python-format
 msgid "Reading of %(token)s"
 msgstr ""
@@ -3349,7 +3349,7 @@ msgstr ""
 msgid "Records say"
 msgstr ""
 
-#: src/inventory_tng/catalogue/unit_recount_routes.py
+#: src/inventory_tng/catalogue/units/recount_routes.py
 #, python-format
 msgid "Recount %(item)s in %(unit)s"
 msgstr ""
@@ -3525,7 +3525,7 @@ msgstr ""
 msgid "Respell it"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 msgid "Respelt"
 msgstr ""
 
@@ -3736,7 +3736,7 @@ msgstr ""
 msgid "Saved."
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 msgid "Saved. Every name with it is read so now."
 msgstr ""
 
@@ -4278,7 +4278,7 @@ msgstr ""
 #. field of that name, kept bold; %(name)s is the vendor's name, or
 #. the address of its offer when it names none; %(amount)s %(old)s is
 #. its value, %(becomes)s %(new)s that converted.
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "The <strong>Units per order</strong> from %(name)s would change from "
@@ -4292,7 +4292,7 @@ msgid ""
 "changed from this one. Password reset links now go to the new address."
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 #: src/inventory_tng/templates/catalogue/reading_rules.html
 msgid "The import"
 msgstr ""
@@ -4387,7 +4387,7 @@ msgstr ""
 #. such as a store, a shelf, a bin or a volunteer's home; %(amount)s
 #. %(old)s is what the records hold there, %(becomes)s %(new)s that
 #. converted.
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "The stock at %(name)s would change from %(amount)s %(old)s to %(becomes)s"
@@ -4401,7 +4401,7 @@ msgstr ""
 #. Translators: answered No to "Were the recorded amounts really in
 #. %(old)s?" for a retired item, which can't be changed until it
 #. is brought back.
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid "The unit is still %(old)s."
 msgstr ""
@@ -4410,7 +4410,7 @@ msgstr ""
 #. %(example)s, one of its amounts converted, as "Its Reorder at would
 #. change from 100 m to 328.084 ft" or "The stock at Shelf A would
 #. change from 305 m to 1000.656 ft".
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid "The unit is still %(old)s. %(example)s."
 msgstr ""
@@ -4418,7 +4418,7 @@ msgstr ""
 #. Translators: answered No to "Were the recorded amounts really in
 #. %(old)s?" for an item its printed labels fix; %(until)s is as
 #. "Until both its printed labels are revoked". Never "converting".
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "The unit is still %(old)s. %(until)s, changing it recalculates its "
@@ -4428,7 +4428,7 @@ msgstr ""
 #. Translators: as "The unit is still %(old)s. %(until)s, changing it
 #. recalculates its amounts from %(old)s."; %(example)s says one of
 #. them converted, as "Its On order would change from 50 m to 164.042 ft".
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "The unit is still %(old)s. %(until)s, changing it recalculates its "
@@ -4438,7 +4438,7 @@ msgstr ""
 #. Translators: answered No to "Were the recorded amounts really in
 #. %(old)s?" for an item whose stock has moved, though it holds
 #. and stores none. Never "converting".
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "The unit is still %(old)s. Changing it to %(new)s recalculates every "
@@ -4451,7 +4451,7 @@ msgstr ""
 #. from 305 m to 1000.656 ft", or, with none held anywhere, a stored
 #. one, as "Its Reorder at would change from 100 m to 328.084 ft".
 #. Never "converting".
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "The unit is still %(old)s. Changing it to %(new)s recalculates every "
@@ -4461,7 +4461,7 @@ msgstr ""
 #. Translators: answered No to "Were the recorded amounts really in
 #. %(old)s?" for an item whose amounts have been converted before.
 #. Never "converting".
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "The unit is still %(old)s. Changing it to %(new)s recalculates its "
@@ -4472,7 +4472,7 @@ msgstr ""
 #. %(old)s?" for an item whose amounts have been converted before;
 #. %(example)s says one of them converted, as "The Units per order from
 #. Acme would change from 1000.656 ft to 305 m". Never "converting".
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid ""
 "The unit is still %(old)s. Changing it to %(new)s recalculates its "
@@ -4717,7 +4717,7 @@ msgstr ""
 msgid "US Letter"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "US gallons"
 msgstr ""
 
@@ -4726,7 +4726,7 @@ msgstr ""
 msgid "Unit"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules_routes.py
+#: src/inventory_tng/catalogue/units/reading_rules_routes.py
 #: src/inventory_tng/templates/catalogue/items.html
 msgid "Unit readings"
 msgstr ""
@@ -4753,14 +4753,14 @@ msgstr ""
 
 #. Translators: opens "…, changing it recalculates its amounts", said
 #. of an item with two labels printed for it, not revoked.
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 msgid "Until both its printed labels are revoked"
 msgstr ""
 
 #. Translators: opens "…, changing it recalculates its amounts", said
 #. of an item with labels printed for it, not revoked; the plural
 #. is said of more than two, as two have their own words.
-#: src/inventory_tng/catalogue/unit_change_forms.py
+#: src/inventory_tng/catalogue/units/change_forms.py
 #, python-format
 msgid "Until its printed label is revoked"
 msgid_plural "Until all %(num)s of its printed labels are revoked"
@@ -5186,7 +5186,7 @@ msgstr ""
 msgid "adjustment"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules.py
+#: src/inventory_tng/catalogue/units/reading_rules.py
 #, python-format
 msgid "alias %(id)d (%(name)s)"
 msgstr ""
@@ -5239,7 +5239,7 @@ msgstr ""
 msgid "blank: not said"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "capacitance"
 msgstr ""
 
@@ -5269,13 +5269,13 @@ msgid "count it"
 msgstr ""
 
 #. Translators: prefix is an SI prefix in English, such as kilo, or none.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 #, python-format
 msgid "cubic %(prefix)smeters"
 msgstr ""
 
 #. Translators: electric current, a kind of unit.
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "current"
 msgstr ""
 
@@ -5284,7 +5284,7 @@ msgctxt "state"
 msgid "current"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "data rate"
 msgstr ""
 
@@ -5292,28 +5292,28 @@ msgstr ""
 msgid "days, used or not; from the next sign-in"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "decibel-milliwatts"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "decibels isotropic"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "degrees Celsius"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "degrees Fahrenheit"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules.py
+#: src/inventory_tng/catalogue/units/reading_rules.py
 #, python-format
 msgid "elsewhere near %(words)s"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "feet"
 msgstr ""
 
@@ -5333,7 +5333,7 @@ msgstr ""
 msgid "found there"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "frequency"
 msgstr ""
 
@@ -5371,7 +5371,7 @@ msgid ""
 " one"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "gain"
 msgstr ""
 
@@ -5394,7 +5394,7 @@ msgstr ""
 msgid "in the stores; blank: no minimum"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "inches"
 msgstr ""
 
@@ -5403,7 +5403,7 @@ msgstr ""
 msgid "install"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules.py
+#: src/inventory_tng/catalogue/units/reading_rules.py
 #, python-format
 msgid "item %(id)d (%(name)s)"
 msgstr ""
@@ -5420,7 +5420,7 @@ msgstr ""
 msgid "leave blank to sign in with your password alone"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "length"
 msgstr ""
 
@@ -5438,7 +5438,7 @@ msgstr ""
 msgid "made %(when)s"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "mass"
 msgstr ""
 
@@ -5447,11 +5447,11 @@ msgstr ""
 msgid "merged into %(name)s"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "metric tons"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "miles"
 msgstr ""
 
@@ -5550,24 +5550,24 @@ msgstr ""
 msgid "optional: lets you reset your own password"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "ounces"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules.py
+#: src/inventory_tng/catalogue/units/reading_rules.py
 #, python-format
 msgid "package %(id)d (%(name)s)"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "pounds"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "power"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "power level"
 msgstr ""
 
@@ -5586,7 +5586,7 @@ msgstr ""
 msgid "required"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "resistance"
 msgstr ""
 
@@ -5664,7 +5664,7 @@ msgstr ""
 msgid "such as the phone or app"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "temperature"
 msgstr ""
 
@@ -5677,7 +5677,7 @@ msgstr ""
 msgid "the list is under <a href=\"%(link)s\">Site settings</a>"
 msgstr ""
 
-#: src/inventory_tng/catalogue/reading_rules.py
+#: src/inventory_tng/catalogue/units/reading_rules.py
 msgid "the one likely reading"
 msgstr ""
 
@@ -5732,11 +5732,11 @@ msgstr[1] ""
 msgid "usable: %(usable)s %(unit)s"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "voltage"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "volume"
 msgstr ""
 
@@ -5777,7 +5777,7 @@ msgstr ""
 msgid "written off from there"
 msgstr ""
 
-#: src/inventory_tng/catalogue/units.py
+#: src/inventory_tng/catalogue/units/units.py
 msgid "yards"
 msgstr ""
 

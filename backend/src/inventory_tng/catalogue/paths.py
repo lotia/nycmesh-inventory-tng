@@ -8,7 +8,7 @@ ITEMS = f"{ADMIN}/items"
 CATEGORIES = f"{ADMIN}/categories"
 READINGS = f"{ADMIN}/unit-readings"
 SEED = f"{READINGS}/seed"
-# An item's guided recount into another unit (catalogue/unit_recounts.py),
+# An item's guided recount into another unit (catalogue/units/recounts.py),
 # and the page after it.
 UNIT_RECOUNT = f"{ITEMS}/{{item_id}}/unit-recount"
 UNIT_RECOUNTED = f"{ITEMS}/{{item_id}}/unit-recounted"

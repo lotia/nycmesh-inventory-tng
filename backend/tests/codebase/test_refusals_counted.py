@@ -29,9 +29,9 @@ COMMAND = "an operator command, which exports no metrics"
 NOT_COUNTED = {
     ("admins/accounts.py", "lockdown refused"): COMMAND,
     ("core/operator_commands.py", "command refused outside development"): COMMAND,
-    ("catalogue/unit_readings_command.py", "unit readings refused"): COMMAND,
+    ("catalogue/units/readings_command.py", "unit readings refused"): COMMAND,
     # load() is called by the command alone.
-    ("catalogue/unit_readings.py", "unit readings refused"): COMMAND,
+    ("catalogue/units/readings.py", "unit readings refused"): COMMAND,
     # The database refusing the app's own login as it starts, which stops
     # it: no request was refused.
     ("core/db/role.py", "database login refused"): "the app's start",

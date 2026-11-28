@@ -2,7 +2,7 @@
 package's name as it will be stored, the units in it to ask about, what
 to set, and what is wrong, in words, beside the field it is about; and
 the readings chosen on the unit readings pages, and a category's name
-taken. The handlers in items_routes.py, reading_rules_routes.py and
+taken. The handlers in items_routes.py, units/reading_rules_routes.py and
 categories_routes.py read the request and pass the form's fields."""
 
 from collections.abc import Callable, Mapping, Sequence
@@ -12,10 +12,11 @@ from decimal import Decimal
 import structlog
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import items, reading_rules, units
-from inventory_tng.catalogue.amount_rules import becomes_counted_whole, is_whole
+from inventory_tng.catalogue import items
 from inventory_tng.catalogue.name_keys import nameless
-from inventory_tng.catalogue.reading_rules import chosen_rule, read_alike_words
+from inventory_tng.catalogue.units import reading_rules, units
+from inventory_tng.catalogue.units.amount_rules import becomes_counted_whole, is_whole
+from inventory_tng.catalogue.units.reading_rules import chosen_rule, read_alike_words
 from inventory_tng.core.db.errors import Broken
 from inventory_tng.core.phrases import Separator, Words, gettext, lazy_gettext
 from inventory_tng.models.base import INTEGER_MAX, whole

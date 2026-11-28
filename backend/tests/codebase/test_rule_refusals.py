@@ -63,9 +63,9 @@ NAMES_NO_ROW = {
     ("site_settings/site_settings_routes.py", "add_reason"): NO_ROW_YET,
     ("site_settings/site_settings_routes.py", "save_site_settings"): "the one "
     "settings row",
-    ("catalogue/reading_rules_routes.py", "accept"): "rules for many units "
+    ("catalogue/units/reading_rules_routes.py", "accept"): "rules for many units "
     "at once, by token, not by row",
-    ("catalogue/unit_readings.py", "load"): "the operator's command, which "
+    ("catalogue/units/readings.py", "load"): "the operator's command, which "
     "counts nothing, loading many rules",
     ("catalogue/items_routes.py", "track_items"): "many items at once",
     ("admins/accounts.py", "invite_by_operator"): NO_ROW_YET,
@@ -80,7 +80,7 @@ PASSED_ON = {
     ("core/db/errors.py", "enforce"),
     ("core/db/locking.py", "require_current"),
     ("stock/ledger.py", "insert_transaction"),
-    ("catalogue/unit_changes.py", "require_fixed_as_shown"),
+    ("catalogue/units/changes.py", "require_fixed_as_shown"),
 }
 
 

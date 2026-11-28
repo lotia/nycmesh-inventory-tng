@@ -32,7 +32,6 @@ from inventory_tng.admins import (
     mail_messages,
 )
 from inventory_tng.admins.reset_routes import RESET_NOTICE
-from inventory_tng.catalogue import reading_rules, reading_rules_routes, units
 from inventory_tng.catalogue.forms import (
     ALIAS_TAKEN,
     TAKEN_FIELDS,
@@ -40,6 +39,7 @@ from inventory_tng.catalogue.forms import (
     read_as_one,
     short_to_set,
 )
+from inventory_tng.catalogue.units import reading_rules, reading_rules_routes, units
 from inventory_tng.core import mail
 from inventory_tng.core.phrases import (
     BRAND,

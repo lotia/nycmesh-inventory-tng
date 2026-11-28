@@ -1,9 +1,9 @@
 """Items and the packages they come in. An item's unit is fixed once stock
 has moved in it or its amounts have been converted, or while a label of it
-is printed and not revoked (unit_changes.unit_fixed): the form offers only
+is printed and not revoked (changes.unit_fixed): the form offers only
 another length, for one in a length, and asks "Were the recorded amounts
 really in m?" before it converts them (Ali, 2026-11-24, inventory-tng-y50b).
-Answered No, it links to the guided recount (unit_recount_routes), or,
+Answered No, it links to the guided recount (units/recount_routes), or,
 fixed only by labels, to the item's labels, to revoke them and correct a
 mistake. A package's size fixed only by labels says so too
 (items.sizes_fixed). A retired item with stock left may still be taken,
@@ -21,20 +21,16 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins.guards import AdminSignedIn, SignedIn
-from inventory_tng.catalogue import (
-    forms,
-    items,
-    queries,
-    reading_rules,
-    unit_change_forms,
-    unit_changes,
-    units,
-)
-from inventory_tng.catalogue.amount_rules import becomes_counted_whole, counted_whole
+from inventory_tng.catalogue import forms, items, queries
 from inventory_tng.catalogue.items_listing import SEARCHED
 from inventory_tng.catalogue.paths import CATEGORIES, ITEMS, READINGS, unit_recount
-from inventory_tng.catalogue.reading_rules import NOT_A_UNIT
-from inventory_tng.catalogue.unit_conversion import convertible
+from inventory_tng.catalogue.units import change_forms, changes, reading_rules, units
+from inventory_tng.catalogue.units.amount_rules import (
+    becomes_counted_whole,
+    counted_whole,
+)
+from inventory_tng.catalogue.units.conversion import convertible
+from inventory_tng.catalogue.units.reading_rules import NOT_A_UNIT
 from inventory_tng.core.db.errors import refusal, refusal_naming_index
 from inventory_tng.core.db.locking import stale_as_read
 from inventory_tng.core.db.once_committed import once_committed
@@ -110,29 +106,29 @@ CLOSE = "close_names"
 REFUSED_FIELDS: dict[RuleName, str] = {
     "item_category_current": "category_id",
     items.MINIMUM_WHOLE: "minimum",
-    **dict.fromkeys(unit_changes.UNIT_FIXED_RULES.values(), "unit"),
-    unit_changes.UNIT_CHECKS_WAITING: "unit",
-    unit_changes.UNIT_OUT_OF_RANGE: "unit",
+    **dict.fromkeys(changes.UNIT_FIXED_RULES.values(), "unit"),
+    changes.UNIT_CHECKS_WAITING: "unit",
+    changes.UNIT_OUT_OF_RANGE: "unit",
 }
 # The item form's answer to "Were the recorded amounts really in m?"
-# (unit_changes.UNIT_UNCONFIRMED): its button, Yes or No, and the unit it asked
+# (changes.UNIT_UNCONFIRMED): its button, Yes or No, and the unit it asked
 # about, so an answer about another is asked again.
 RECORDED = "unit_recorded"
 RECORDED_IN = "unit_asked"
 # Whether the item form showed its unit free, Reorder at read in the unit
 # chosen, or fixed, read in the item's own: "yes" or "no", the save
 # refused as changed since if it is no longer so
-# (unit_changes.require_fixed_as_shown).
+# (changes.require_fixed_as_shown).
 UNIT_FREE = "unit_free"
 SHOWN_FREE = {"yes": True, "no": False}
 # The refusals of a save of the item that say, as an alert above its page
 # as it is now: ALERTS, and a unit fixed or freed since it was shown, by
 # its cause.
-ITEM_ALERTS = ALERTS | unit_changes.SINCE_SHOWN_RULES
+ITEM_ALERTS = ALERTS | changes.SINCE_SHOWN_RULES
 # Those of them said above the form sent back, what was typed kept, as
 # their words ask to check the unit and Reorder at and save again: all
 # but a save changed since, whose form is shown afresh.
-UNIT_SINCE_ALERTS = unit_changes.SINCE_SHOWN_RULES - {CHANGED}
+UNIT_SINCE_ALERTS = changes.SINCE_SHOWN_RULES - {CHANGED}
 
 
 class _AskFirst(Exception):
@@ -178,7 +174,7 @@ def _change_or_note[T](
             items.NAME_IS_ALIAS,
             items.READ_ALIKE,
             items.PACKAGES_WHOLE,
-            unit_changes.UNIT_UNCONFIRMED,
+            changes.UNIT_UNCONFIRMED,
             *REFUSED_FIELDS,
             *ITEM_ALERTS,
             **({} if item_id is None else {"item_id": item_id}),
@@ -505,7 +501,7 @@ class FixedBy(NamedTuple):
     """Why an item's unit is fixed, if it is, and its labels not revoked,
     its own and its packages', read together."""
 
-    why: unit_changes.UnitFixed | None
+    why: changes.UnitFixed | None
     printed: Sequence[labels.Named]
 
 
@@ -513,7 +509,7 @@ def _fixed_by(session: Session, item: Item) -> FixedBy:
     """Why the item's unit is fixed, and its labels: labels revoked
     between the two reads fix nothing, so no hint or note says "0
     labels"."""
-    why = unit_changes.unit_fixed(session, item)
+    why = changes.unit_fixed(session, item)
     printed = labels.current_of(session, Label.item_id == item.id)
     return FixedBy(None if why == "labelled" and not printed else why, printed)
 
@@ -534,7 +530,7 @@ def _item_page(
     held_back: ItemPackage | None = None,
     short_to_set: ItemPackage | None = None,
     asking_unit: bool = False,
-    unit_declined: unit_changes.UnitFixed | None = None,
+    unit_declined: changes.UnitFixed | None = None,
     unit_declined_to: str | None = None,
     unit_example: queries.UnitChangeExample | None = None,
     fixed_by: FixedBy | None = None,
@@ -544,7 +540,7 @@ def _item_page(
     `values` and `problems`, those of the form `form_sent_back` names, sent
     back refused or asking more (ItemForm, _package_form).
     `asking_unit`, the form sent back asks whether what was recorded was
-    in its unit, Yes and No in place of Save (unit_changes.UNIT_UNCONFIRMED).
+    in its unit, Yes and No in place of Save (changes.UNIT_UNCONFIRMED).
     With `held_back`, a retired package not brought back for its size's
     fraction: said above the page, with a link to add a new package. With
     `short_to_set`, a package brought back whose Too short to use box is
@@ -552,7 +548,7 @@ def _item_page(
     the unit is fixed when its question was answered No, to change it to
     `unit_declined_to`: labels, and the form links to revoke them; or
     stock moved or its amounts converted, and it links to the guided
-    recount (unit_recounts), saying what it does: `unit_example`, the
+    recount (units/recounts), saying what it does: `unit_example`, the
     amount the note gives as an example (queries.unit_change_example), if
     any. A retired item's No leaves it unset: its note links nothing.
     `fixed_by`, why its unit is fixed and its labels as the note read
@@ -593,7 +589,7 @@ def _item_page(
             "categories": [
                 c for c in queries.categories_by_name(session) if c.retired_at is None
             ],
-            "units": unit_changes.units_open(item.unit, fixed),
+            "units": changes.units_open(item.unit, fixed),
             "unit_fixed": fixed,
             "asking_unit": asking_unit,
             "unit_declined": unit_declined,
@@ -807,8 +803,8 @@ def _unit_since(
     other is not saved in it unnoticed (inventory-tng-zhnd)."""
     if form.get("unit", item.unit) == item.unit:
         return None
-    why = unit_changes.unit_fixed(session, item)
-    since = unit_changes.since_shown(why, shown_free)
+    why = changes.unit_fixed(session, item)
+    since = changes.since_shown(why, shown_free)
     if since is None:
         return None
     reason, rule = since
@@ -926,7 +922,7 @@ def save_item(
         if broken in ITEM_ALERTS:
             alert = RULES[broken]
             return _item_page(request, session, signed, found, alert=alert)
-        if broken == unit_changes.UNIT_UNCONFIRMED and not problems:
+        if broken == changes.UNIT_UNCONFIRMED and not problems:
             return _item_page(
                 request,
                 session,
@@ -990,7 +986,7 @@ def _unit_declined(
     example = queries.unit_change_example(session, item, unit, why)
     retired = item.retired_at is not None
     problems = {
-        "unit": unit_change_forms.unit_declined_problem(
+        "unit": change_forms.unit_declined_problem(
             item.unit, unit, why, example, len(printed), retired
         )
     }
@@ -1051,7 +1047,7 @@ def _package(session: Session, item_id: int, package_id: int) -> ItemPackage | N
 SHORT_UNDER_SIZE: RuleName = "ck_item_package_short_below_under_size"
 # The unit a package form showed its amount in, the item's to add one or
 # the package's for its too-short length, compared as it is saved
-# (unit_changes.require_unit_shown); the package's for its size, to say a
+# (changes.require_unit_shown); the package's for its size, to say a
 # form refused as changed since was so as its unit changed.
 UNIT_SHOWN = "unit_shown"
 
@@ -1115,7 +1111,7 @@ def add_package(
             RETIRED,
             items.READ_ALIKE,
             items.PACKAGE_WHOLE,
-            unit_changes.UNIT_CHANGED,
+            changes.UNIT_CHANGED,
             item_id=item_id,
         )
         if broken == RETIRED:
@@ -1128,7 +1124,7 @@ def add_package(
             )
         if broken == items.PACKAGE_WHOLE:  # Its item made each meanwhile.
             problems["size"] = WHOLE_UNITS
-        elif broken == unit_changes.UNIT_CHANGED:  # Asked again in its unit now.
+        elif broken == changes.UNIT_CHANGED:  # Asked again in its unit now.
             problems["size"] = now_counted_in(found.unit)
         else:
             problems["package_name"] = (
@@ -1207,7 +1203,7 @@ def save_package(
         return not_found()
     if stale_as_read(package, seen):
         if form.get(UNIT_SHOWN, package.unit) == package.unit or (
-            not unit_changes.only_unit_changed(session, package, seen)
+            not changes.only_unit_changed(session, package, seen)
         ):
             return _item_page(request, session, signed, found, alert=RULES[CHANGED])
         # Only its item's unit switched, which moves its packages' versions
@@ -1415,7 +1411,7 @@ def package_settings(
             RETIRED,
             SHORT_UNDER_SIZE,
             items.PACKAGE_WHOLE,
-            unit_changes.UNIT_CHANGED,
+            changes.UNIT_CHANGED,
             item_package_id=package.id,
         )
         if broken == RETIRED:
@@ -1429,7 +1425,7 @@ def package_settings(
         # unit changed: said beside it, as above.
         problems["short_below"] = {
             items.PACKAGE_WHOLE: WHOLE_UNITS,
-            unit_changes.UNIT_CHANGED: now_counted_in(package.unit),
+            changes.UNIT_CHANGED: now_counted_in(package.unit),
         }.get(broken, forms.SHORTER_THAN_WHOLE)
     if short_below and short_below.strip():  # A length typed, in a unit.
         _asked_in_unit_now(

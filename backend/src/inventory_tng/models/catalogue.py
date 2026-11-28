@@ -30,9 +30,9 @@ from sqlalchemy.orm import (
     object_session,
 )
 
-from inventory_tng.catalogue import units
-from inventory_tng.catalogue.amount_rules import COUNTED_WHOLE
-from inventory_tng.catalogue.unit_conversion import converted_kept_sql
+from inventory_tng.catalogue.units import units
+from inventory_tng.catalogue.units.amount_rules import COUNTED_WHOLE
+from inventory_tng.catalogue.units.conversion import converted_kept_sql
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.locking import READ_AGAIN_ONCE_LOCKED
 from inventory_tng.core.db.protection import protection
@@ -116,7 +116,7 @@ class Item(KeyedName, Searchable, Versioned, Base):
         ),
         unit_check(),
         CheckConstraint("minimum >= 0", name="minimum"),
-        # The app's rule (amount_rules.whole_enough), held here too, as it
+        # The app's rule (units/amount_rules.whole_enough), held here too, as it
         # costs nothing on one row (Ali, 2026-11-23; inventory-tng-gfes).
         CheckConstraint(
             f"NOT {one_of('unit', COUNTED_WHOLE)} OR minimum = trunc(minimum)",
@@ -153,7 +153,7 @@ class Item(KeyedName, Searchable, Versioned, Base):
     track_opened: Mapped[bool] = mapped_column(server_default=text("false"))
     retired_at: Mapped[RetiredAt]
     # The last ledger transaction of it when its unit was last corrected by
-    # a guided recount (catalogue/unit_recounts.py): its lines up to it
+    # a guided recount (catalogue/units/recounts.py): its lines up to it
     # were in a unit wrong from the start, and the recount brought every
     # place to zero after them. What left a place since a moment
     # (stock/moved_out.py) starts after it, as use summed over a time
@@ -161,7 +161,7 @@ class Item(KeyedName, Searchable, Versioned, Base):
     # recounted before anything moved.
     unit_recounted_after: Mapped[int | None] = reference("ledger_transaction.id")
     # Set once its recorded amounts are converted between lengths
-    # (catalogue/unit_changes.convert): its unit stays fixed for good, so
+    # (catalogue/units/changes.convert): its unit stays fixed for good, so
     # changing back converts them again (Ali, 2026-11-25,
     # inventory-tng-l26i).
     unit_converted: Mapped[bool] = mapped_column(server_default=text("false"))
@@ -268,7 +268,7 @@ class ItemPackage(KeyedName, Searchable, Versioned, Base):
     retired_at: Mapped[RetiredAt]
 
     # size and short_below in its item's unit, as kept
-    # (unit_conversion.converted_kept): what the ledger moves, counts and
+    # (units/conversion.converted_kept): what the ledger moves, counts and
     # compares of it, and the scan page is sent. Read with it.
     @declared_attr
     def size_in_items_unit(cls: type[ItemPackage]) -> Mapped[Decimal]:
@@ -353,7 +353,9 @@ class ReadingRule(Versioned, Base):
     __table_args__ = (
         Index("uq_reading_rule_token", "token", unique=True),
         CheckConstraint("reading IS NOT NULL OR NOT respell", name="respell_a_unit"),
-        protection(owner="catalogue/reading_rules.py", lock="catalogue", history=True),
+        protection(
+            owner="catalogue/units/reading_rules.py", lock="catalogue", history=True
+        ),
     )
 
     id: Mapped[IntId]

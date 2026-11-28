@@ -289,7 +289,7 @@ def test_a_package_resized_with_its_unit_since_is_shown_as_it_is_now(
 ) -> None:
     """The Reel's size form drawn in m; since, it was given 1000 ft in one
     change, as a guided recount gives a size with the unit
-    (unit_recounts._resize). Refused as changed since, the page showing
+    (units/recounts._resize). Refused as changed since, the page showing
     1000, not 300 kept to be saved over it unseen (inventory-tng-hnta)."""
     cable, reel = _cable(session, radios)
     action = f"{ITEMS}/{cable.id}/packages/{reel.id}"

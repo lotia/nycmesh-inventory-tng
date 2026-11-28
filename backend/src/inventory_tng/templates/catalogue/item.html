@@ -75,13 +75,13 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
     </select>
     {% endif %}
     {#- Answered No (Ali, 2026-11-25, inventory-tng-aknv): after what a
-    change would do (unit_change_forms.unit_declined_problem), the way to
+    change would do (units/change_forms.unit_declined_problem), the way to
     put right a unit wrong from the start. A retired item's note,
     unit_declined unset, links nothing. #}
     {% if unit_declined == "labelled" %}
     <span class="problem" id="unit-problem">{{ problems.unit }} {# Translators: follows "The unit is still m. Until …, changing it recalculates its amounts from m.", and perhaps one of them converted; %(revoke)s is the link to revoke its labels, as "revoke its 2 labels". #}{% trans new=recount_to, revoke=revoke_link(labels_printed, its_labels, opens=false) %}If they were really in {{ new }}, {{ revoke }}, then change its unit to {{ new }}; the amounts stay as they are.{% endtrans %}</span>
     {% elif unit_declined == "moved" %}
-    {#- The guided recount (catalogue/unit_recounts.py). #}
+    {#- The guided recount (catalogue/units/recounts.py). #}
     <span class="problem" id="unit-problem">{{ problems.unit }} {% if unit_example and unit_example.of == "place" -%}
     {#- Translators: follows "The stock at Shelf A would change from 305 m to 1000.656 ft."; %(amount)s is that 305, %(new)s the unit asked for. The link goes to the guided recount. -#}
     {% trans amount=unit_example.amount | amount, new=recount_to, link=recount_in %}If the {{ amount }} was really {{ new }}, <a href="{{ link }}">recount it in {{ new }}</a>: its records are set to nothing, its unit becomes {{ new }}, and you count each place in {{ new }}.{% endtrans %}
@@ -149,7 +149,7 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
   {% if followed_now.item and not retired %}<p class="hint" id="followed-now">{{ followed_now.item }}</p>{% endif %}
   </fieldset>
   {% if asking_unit %}
-  {#- Asked once a change between lengths was saved (unit_changes.UNIT_UNCONFIRMED):
+  {#- Asked once a change between lengths was saved (units/changes.UNIT_UNCONFIRMED):
   Yes converts what is recorded, No converts nothing (Ali, 2026-11-24). #}
   <div role="alert" id="unit-question">
     <p>{% trans unit=item.unit %}Were the recorded amounts really in {{ unit }}?{% endtrans %}</p>

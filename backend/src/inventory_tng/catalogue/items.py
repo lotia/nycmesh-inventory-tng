@@ -5,7 +5,7 @@ fixed once stock has moved in it, or while a label of it or its packages
 is printed and not revoked, as the ledger's quantities and the labels are
 in that unit, but for a change between lengths, which converts what is
 recorded once an administrator confirms it was in the old unit
-(unit_changes; Ali, 2026-11-24, inventory-tng-y50b), and an
+(changes; Ali, 2026-11-24, inventory-tng-y50b), and an
 item counted each has no current package
 holding, or too short to use below, a fraction; a package's size is fixed
 once it has moved or been opened, or while a label of it is not revoked
@@ -54,9 +54,13 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import unit_changes, units
-from inventory_tng.catalogue.amount_rules import counted_whole, is_whole, whole_enough
 from inventory_tng.catalogue.name_keys import SPACES, name_key
+from inventory_tng.catalogue.units import changes, units
+from inventory_tng.catalogue.units.amount_rules import (
+    counted_whole,
+    is_whole,
+    whole_enough,
+)
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import (
     Seen,
@@ -437,23 +441,23 @@ def save(
     name kept as an alias, in place of the alias it is renamed to if it is
     one of its own (Ali, 2026-11-15): what that did. The old name was the
     item's, so no other item's name nor any current alias, and so is free
-    as an alias. Its unit fixed (unit_changes.unit_fixed), a change between
+    as an alias. Its unit fixed (changes.unit_fixed), a change between
     lengths converts what is recorded, `fields`' Reorder at too, as typed
     in its unit, once `recorded_in`, the administrator's answer, says what
     was recorded was in its unit as it is held; else
-    unit_changes.UNIT_UNCONFIRMED, to ask (unit_changes.convert). A
+    changes.UNIT_UNCONFIRMED, to ask (changes.convert). A
     change is refused as changed since shown unless its form, if any,
     showed the unit free or fixed as it is (`shown_free`;
-    unit_changes.require_fixed_as_shown)."""
+    changes.require_fixed_as_shown)."""
     # FOR UPDATE waits for any movement of it being written, and for any
     # label of it being made, which locks the item too (labels.make_for_item).
     relock(session, item, seen=seen)
     enforce("retired_read_only", when=item.retired_at is not None)
     if fields.unit != item.unit:
-        why = unit_changes.unit_fixed(session, item)
-        unit_changes.require_fixed_as_shown(why, shown_free)
+        why = changes.unit_fixed(session, item)
+        changes.require_fixed_as_shown(why, shown_free)
         if why:
-            minimum = unit_changes.convert(
+            minimum = changes.convert(
                 session,
                 item,
                 fields.unit,
@@ -474,7 +478,7 @@ def save(
                 )
                 for package in session.scalars(locked(holding_one)):
                     _short_cleared(session, package, "switch")
-            unit_changes.follow(session, item.id, fields.unit)
+            changes.follow(session, item.id, fields.unit)
     if fields.category_id != item.category_id:
         _in_current_category(session, fields.category_id)
     keys = Keys.of(session, fields.name)
@@ -590,12 +594,12 @@ def add_package(
     session: Session, item: Item, name: str, size: Decimal, *, shown_unit: str | None
 ) -> ItemPackage:
     """A package of the item, holding `size` in its unit, the one its form
-    showed (`shown_unit`; unit_changes.require_unit_shown)."""
+    showed (`shown_unit`; changes.require_unit_shown)."""
     relock(session, item)
     enforce("retired_read_only", when=item.retired_at is not None)
     # Its unit as locked: the form checked the size against the one before.
     enforce(PACKAGE_WHOLE, when=not whole_enough(item.unit, size))
-    unit_changes.require_unit_shown(item, shown_unit, "add_package")
+    changes.require_unit_shown(item, shown_unit, "add_package")
     package = ItemPackage(item_id=item.id, name=name, size=size)
     session.add(package)
     session.flush()
@@ -712,7 +716,7 @@ def package_settings(
     """A package's too-short-to-use length and minimum sealed in the
     stores (docs/decisions/0020), each optional, a length in the
     package's unit, the one its form showed (`shown_unit`;
-    unit_changes.require_unit_shown); with `keep_short`, the length as it
+    changes.require_unit_shown); with `keep_short`, the length as it
     is once locked, whatever `short_below` says, for a page that showed no
     box for it. Gone for a retired one."""
     relock(session, package, current=True)
@@ -721,7 +725,7 @@ def package_settings(
         short_below = package.short_below
     _whole_for_its_item(session, package.item_id, short_below)
     if not keep_short and short_below is not None:
-        unit_changes.require_unit_shown(package, shown_unit, "package_settings")
+        changes.require_unit_shown(package, shown_unit, "package_settings")
     package.short_below, package.minimum_sealed = short_below, minimum_sealed
     once_committed(
         session,
@@ -878,7 +882,7 @@ def reread(session: Session, tokens: Iterable[str]) -> None:
     again by the reading rules as the session holds them: their unit keys,
     how each is shown and what is searched of them. Refused (READ_ALIKE) if
     two names would then read alike, naming nothing: read_alike says which.
-    The rules are written first (reading_rules.py), holding the catalogue
+    The rules are written first (units/reading_rules.py), holding the catalogue
     lock."""
     lock_catalogue(session)
     rules = reading_rules_held(session)
