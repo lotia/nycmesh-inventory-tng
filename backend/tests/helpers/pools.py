@@ -1,4 +1,4 @@
-"""Small databases (sessions.Database), for tests of what happens when a
+"""Small databases (db/sessions.Database), for tests of what happens when a
 pool runs out: a few connections, and short waits; and every pool's connections
 checked out, for conftest's keeps_its_connections."""
 

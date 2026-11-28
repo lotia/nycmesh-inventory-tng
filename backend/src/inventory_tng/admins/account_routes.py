@@ -1,7 +1,7 @@
 """An administrator's own account page (docs/decisions/0012): email,
 password, authenticators, recovery codes and sessions. Viewing it is not
 sensitive; every change is (guards.ConfirmedAdmin), and is recorded as
-theirs (sessions.set_actor). The rules are in accounts.py.
+theirs (db/sessions.set_actor). The rules are in accounts.py.
 """
 
 from collections.abc import Mapping

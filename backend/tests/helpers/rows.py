@@ -34,7 +34,7 @@ def violates(session: Session, constraint: str) -> Generator[None]:
 @contextmanager
 def breaks(session: Session, rule: str) -> Generator[None]:
     """The block's domain function refuses the change by `rule`
-    (errors.RuleBroken), and what the block did is rolled back to a
+    (db/errors.RuleBroken), and what the block did is rolled back to a
     savepoint, so the test can go on."""
     with pytest.raises(RuleBroken) as raised, session.begin_nested():
         yield
@@ -90,8 +90,8 @@ def tag() -> str:
 def setting_up(session: Session) -> Session:
     """A test's own session, which writes rows directly to set up what it
     tests: the app refuses a write without the lock its table names
-    (protection.protection), but not on this session
-    (locking.UNGUARDED_INFO), except as the app's requests use it
+    (db/protection.protection), but not on this session
+    (db/locking.UNGUARDED_INFO), except as the app's requests use it
     (helpers.apps.as_the_app)."""
     session.info[UNGUARDED_INFO] = "a test's own rows"
     return session
@@ -101,7 +101,7 @@ def setting_up(session: Session) -> Session:
 def rolled_back(engine: Engine, database: Database | None = None) -> Generator[Session]:
     """A test's own session (setting_up), rolled back after, even if the
     code under test commits; knowing `database`, for writes in a transaction
-    of their own on its side pool (sessions.database_of)."""
+    of their own on its side pool (db/sessions.database_of)."""
     with engine.connect() as connection:
         transaction = connection.begin()
         with Session(

@@ -79,7 +79,7 @@ class PostgresStorage(Storage, MovingWindowSupport):
     @contextmanager
     def _connection(self) -> Generator[Connection]:
         """A connection from the limits pool; PoolTimeout if none comes in
-        time, so the 503 says which pool ran out (errors.install)."""
+        time, so the 503 says which pool ran out (db/errors.install)."""
         try:
             connection = self.engine.connect()
         except exc.TimeoutError:
@@ -159,7 +159,7 @@ class RateLimitedReply(BaseModel):
 
 def limiter(session: Session) -> MovingWindowRateLimiter:
     """The rate limits, on the database `session` uses, in transactions of
-    their own, on its limits pool (sessions.Database.limits): counting never
+    their own, on its limits pool (db/sessions.Database.limits): counting never
     waits on a pool the caller's own connection came from."""
     return MovingWindowRateLimiter(_storage(session))
 

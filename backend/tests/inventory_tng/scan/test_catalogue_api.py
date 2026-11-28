@@ -390,7 +390,7 @@ def test_says_which_batches_asked_about_are_saved(
 
 
 def test_a_snapshot_is_never_asked_for_after_a_change(session: Session) -> None:
-    """Letting go what was read first would drop it (sessions.get_snapshot)."""
+    """Letting go what was read first would drop it (db/sessions.get_snapshot)."""
     session.add(Category(name=f"New {tag()}"))
     with pytest.raises(RuntimeError, match="after a change"):
         get_snapshot(session)

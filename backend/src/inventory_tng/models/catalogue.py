@@ -416,7 +416,7 @@ def _rules_forgotten(session: Session, transaction: SessionTransaction) -> None:
 # rules (search_text.Searchable, names.KeyedName). First, so the lock guard and
 # the history see the folded columns too. A row changed in nothing searched is
 # left alone, loading nothing, so a change such as a receipt's to on_order
-# stays only that (protection.flush_writes).
+# stays only that (db/protection.flush_writes).
 @event.listens_for(Session, "before_flush", insert=True)
 def _refold(session: Session, _context: object, _instances: object) -> None:
     changed = (*session.new, *session.dirty)

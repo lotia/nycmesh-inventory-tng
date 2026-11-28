@@ -121,7 +121,7 @@ def test_a_secret_changing_is_history_without_the_secret() -> None:
 # Which tables have history, and the columns named for them.
 
 # The tables with history, written out: no table loses its history by a
-# slip in its declaration (protection.protection).
+# slip in its declaration (db/protection.protection).
 HISTORY_TABLES = {
     "category",
     "item",
@@ -364,9 +364,9 @@ CHECKED = ("inventory_tng.core.db.locking.", "inventory_tng.core.history.")
 )
 def test_the_lock_guard_runs_before_history(entry: str) -> None:
     """History reads a write only once the lock guard has let it through
-    and its edit version has moved: history.py imports core.db.locking first, so
-    however the app is entered, core.db.locking's listeners register before its
-    own (models.admins imports core.db.sessions before models.base)."""
+    and its edit version has moved: history.py imports core.db.locking first,
+    so however the app is entered, core.db.locking's listeners register before
+    its own (models.base imports core.history)."""
     shown = subprocess.run(
         [sys.executable, "-c", FLUSH_LISTENERS, entry],
         capture_output=True,

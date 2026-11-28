@@ -1623,7 +1623,7 @@ def test_counts_saves_refused_as_changed_since_shown(
     assert refused.status_code == 409
     after = counted(reader, "inventory.edits.stale")[(("table", "category"),)]
     assert after == before + 1
-    # Counted once: not again as a rule refused (errors.Stale).
+    # Counted once: not again as a rule refused (db/errors.Stale).
     assert rules() == {}
     (line,) = [entry for entry in logs if entry["event"].startswith("edit refused")]
     assert (line["table"], line["row_id"]) == ("category", radios.id)
@@ -1847,12 +1847,12 @@ CAMERA_SESSION = {
 def test_records_a_camera_session(rolled_back: Recorded) -> None:
     """Its session, open time, length and labels, each by fixed values."""
     client, _, reader, _ = rolled_back
-    sessions = "inventory.scan.camera.sessions"
+    camera_sessions = "inventory.scan.camera.sessions"
     opening = "inventory.scan.camera.open.duration"
     lengths = "inventory.scan.camera.session.duration"
     labels = "inventory.scan.camera.labels"
     before = {
-        sessions: counted(reader, sessions),
+        camera_sessions: counted(reader, camera_sessions),
         opening: histogram_counts(reader, opening),
         lengths: histogram_counts(reader, lengths),
         labels: counted(reader, labels),
@@ -1868,7 +1868,10 @@ def test_records_a_camera_session(rolled_back: Recorded) -> None:
     assert answer.status_code == 204
     opened = (("decoder", "ponyfill"), ("outcome", "opened"))
     not_allowed = (("decoder", "none"), ("outcome", "not_allowed"))
-    assert added(reader, sessions, before[sessions]) == {opened: 1, not_allowed: 1}
+    assert added(reader, camera_sessions, before[camera_sessions]) == {
+        opened: 1,
+        not_allowed: 1,
+    }
     # Only a camera that opened says how long it took.
     assert added(reader, opening, before[opening], histogram_counts) == {
         (("decoder", "ponyfill"),): 1

@@ -24,7 +24,7 @@ from inventory_tng.models.base import CreatedAt, IntId
 
 
 class CatalogueHistory(Base):
-    """Every change to a table with history (protection.protection;
+    """Every change to a table with history (db/protection.protection;
     core/history.py). A retired record's page reads who retired it
     (web/admin_pages.retired_by). The app may only add to it (the initial
     migration)."""
@@ -32,7 +32,7 @@ class CatalogueHistory(Base):
     __tablename__ = "catalogue_history"
     __table_args__ = (
         CheckConstraint("action IN ('insert', 'update', 'delete')", name="action"),
-        # Ids, never names, whoever sets it (sessions.set_actor checks it
+        # Ids, never names, whoever sets it (db/sessions.set_actor checks it
         # first).
         CheckConstraint(f"actor ~ '^({ACTOR_PATTERN})$'", name="actor"),
         # A row's history, such as who retired it (web/admin_pages.retired_by).
@@ -45,7 +45,7 @@ class CatalogueHistory(Base):
     table_name: Mapped[str] = mapped_column(Text)
     row_id: Mapped[int]
     action: Mapped[str] = mapped_column(Text)
-    # From sessions.set_actor(), e.g. "admin:3"; NULL if the session named
+    # From db/sessions.set_actor(), e.g. "admin:3"; NULL if the session named
     # nobody.
     actor: Mapped[str | None] = mapped_column(Text)
     at: Mapped[datetime] = mapped_column(

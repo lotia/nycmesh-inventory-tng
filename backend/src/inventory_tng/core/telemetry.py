@@ -344,7 +344,7 @@ def _opt_in_to_stable_names() -> None:
 def observe_pool(provider: MeterProvider, database: Database) -> None:
     # TODO(inventory-tng-8i4.34): remove once opentelemetry-instrumentation-sqlalchemy
     # supports SQLAlchemy 2.1.
-    # The app's pools (sessions.Database), by name.
+    # The app's pools (db/sessions.Database), by name.
     pools = database.pools
 
     def connections(_options: CallbackOptions) -> Iterable[Observation]:

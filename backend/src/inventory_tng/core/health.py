@@ -21,6 +21,6 @@ class Health(BaseModel):
 
 @router.get(PATH)
 def healthz(session: DbSession, request: Request) -> Health:
-    """Answers once the database does. errors.install() makes a failure a 503."""
+    """Answers once the database does. db/errors.install() makes a failure a 503."""
     ping(session)
     return Health(status="ok", build=request.app.state.bundle.build_id())

@@ -1,4 +1,4 @@
-"""Locking a row (locking.locked, locking.get_locked;
+"""Locking a row (db/locking.locked, db/locking.get_locked;
 inventory-tng-8i4.57): every locking read in the app goes through them,
 which read a row the session had already loaded again as locked
 (db/locking.py says why).
@@ -94,7 +94,7 @@ def lockings(tree: ast.AST, _path: Path | None = None) -> list[int]:
 def test_every_locking_read_goes_through_db_locking() -> None:
     found = offending(lockings, {DB_LOCKING: WRAPPERS})
     assert found == {}, (
-        "Lock rows with locking.locked (a select) or locking.get_locked"
+        "Lock rows with db/locking.locked (a select) or db/locking.get_locked"
         " (Session.get), not with_for_update or FOR UPDATE in SQL"
         f" (db/locking.py says why): {found}"
     )
@@ -174,7 +174,7 @@ def test_what_a_locking_read_returns_for_a_row_loaded_before_it(
 # Each site: what a future change would do (load the row in the request's
 # session before the route locks it) is done by the test, then another
 # connection changes the row and commits, then the route runs. Through
-# locking.get_locked (or locking.relock, which a catalogue page's domain
+# db/locking.get_locked (or db/locking.relock, which a catalogue page's domain
 # function takes) it sees the change; with a plain locking read it would act on
 # the row as first loaded, which these tests fail on. Sites whose outcome does
 # not depend on the row's earlier values have none: saving an item, a

@@ -185,7 +185,7 @@ def test_a_form_without_its_version_is_refused(
 
 
 def test_each_change_moves_the_version_on(session: Session) -> None:
-    """In the update itself (locking._next_version); a row added starts at 1."""
+    """In the update itself (db/locking._next_version); a row added starts at 1."""
     radios = add(session, Category(name="Radios"))
     assert radios.edit_version == 1
     radios.name = "Antennas"

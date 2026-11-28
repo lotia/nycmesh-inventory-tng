@@ -28,7 +28,7 @@ A form through any of these (or ConfirmedAny) also holds every administrator's
 lock (accounts.lock_admins) until it commits, so it runs one at a time with the
 others and with resets, retires and restores (inventory-tng-8i4.50.4). It
 commits once, at most: a commit after that fails
-(sessions.hold_until_commit). Work after the reply opens its own session.
+(db/sessions.hold_until_commit). Work after the reply opens its own session.
 """
 
 import dataclasses

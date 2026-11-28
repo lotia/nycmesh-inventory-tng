@@ -35,7 +35,7 @@ type App = Mapping[str, ast.Module]
 # What the module at a path breaks a rule with.
 type Check = Callable[[str, App], set[str]]
 
-# Rules: each table's owner (protection.protection), any queries.py,
+# Rules: each table's owner (db/protection.protection), any queries.py,
 # <thing>_queries.py, forms.py or a feature's <thing>_forms.py, and these,
 # which hold rules but own no table.
 RULES = {

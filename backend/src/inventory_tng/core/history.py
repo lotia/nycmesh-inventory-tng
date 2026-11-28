@@ -1,7 +1,7 @@
 """History: every row the app adds, changes or deletes through the ORM, in a
-table that has history (protection.protection), is written to
+table that has history (db/protection.protection), is written to
 catalogue_history in the same transaction, with who did it
-(sessions.set_actor) and the row before and after.
+(db/sessions.set_actor) and the row before and after.
 
 What to record is decided by pure functions (change, json_value); the flush
 listeners below only read the rows and write what those return. A row
@@ -109,7 +109,7 @@ def change(table: Table, old: Row | None, new: Row | None) -> Change | None:
 # other than the one stored (5.0004 in a numeric(12,3)). What is read before
 # is not locked: where two requests may change a row at once, the app locks
 # it first, and the flush refuses a change to a row of a table that names a
-# lock unless it is (protection.protection).
+# lock unless it is (db/protection.protection).
 
 _PENDING = "inventory.history"
 

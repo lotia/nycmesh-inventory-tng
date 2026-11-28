@@ -792,7 +792,7 @@ def test_the_hold_ends_with_the_route_on_the_apps_own_sessions(
     admins: Admins,
     own_client: Callable[[SentMail], TestClient],
 ) -> None:
-    """As in production (sessions.get_session), not the test's stand-in:
+    """As in production (db/sessions.get_session), not the test's stand-in:
     work after the reply that commits on the request's session is not taken for
     the route committing twice."""
     _, _, key = admins
@@ -827,7 +827,7 @@ def test_a_form_refused_without_a_commit_lets_go_of_its_lock_before_mail(
     """Through the whole app, with a session per request: a gated form takes
     every administrator's lock, queues mail for after the reply and returns
     with neither a commit nor a rollback, as a refusal may. The request's
-    session closes as the route returns (sessions.DbSession), so the mail
+    session closes as the route returns (db/sessions.DbSession), so the mail
     goes out with the lock already let go, not held while the provider
     answers."""
     ada, _, key = admins

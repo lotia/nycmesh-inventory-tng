@@ -1,7 +1,7 @@
 """The catalogue's rules: the database's own (models/, the initial
 migration), each failing write checked by the constraint it names, which
 is what describe_error() logs; and the app's, each refused through its domain
-function by the rule's name (errors.RuleBroken), whose every case
+function by the rule's name (db/errors.RuleBroken), whose every case
 places/test_locations.py and volunteers/test_volunteers.py test without a
 database."""
 
@@ -639,7 +639,7 @@ def test_no_logic_is_in_the_database(session: Session) -> None:
 
 
 def test_a_rule_a_change_does_not_expect_is_raised(session: Session) -> None:
-    """errors.refusal: a check the page should have caught first, refused by
+    """db/errors.refusal: a check the page should have caught first, refused by
     the database, is a bug, raised rather than shown as a vague problem."""
     radios = add(session, Category(name="Radios refused"))
     bad = Item(name="Below nothing", category_id=radios.id, minimum=-1)

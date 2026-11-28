@@ -2,7 +2,7 @@
 the rows it refers to in, and insert_transaction, the one function that writes
 it. A volunteer's batch (scan/batch.py), counts and adjustments
 (stock/counts.py) all reach it, and it refuses what breaks the ledger's rules
-(errors.RuleBroken), as hold() finds them. The app's login may only read and
+(db/errors.RuleBroken), as hold() finds them. The app's login may only read and
 add to the ledger (DEPLOYMENT.md, Database roles), and nothing here adds
 movements to a transaction already written, so a transaction never changes once
 written.
@@ -309,7 +309,7 @@ def lock_places(session: Session, location_ids: Iterable[int]) -> None:
 
 # A save, count or adjustment holds the rows it refers to until it ends, so
 # what it read of them holds when it is written, in this order, as every
-# change that locks rows a save refers to must (locking.locked_row):
+# change that locks rows a save refers to must (db/locking.locked_row):
 #
 # 1. Its places, FOR KEY SHARE, by id (_hold_places), before it has an id.
 # 2. Its items, FOR KEY SHARE, by id (hold): what the ledger's rules read

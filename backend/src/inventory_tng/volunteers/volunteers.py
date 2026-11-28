@@ -65,9 +65,9 @@ def _lock(
     seen: Seen = None,
 ) -> Location | None:
     """The catalogue lock, then their custody location, then them, each read
-    again as locked (locking.locked_row says why in that order): their
+    again as locked (db/locking.locked_row says why in that order): their
     custody location, if they have one. With `current` and `seen`, as
-    locking.relock."""
+    db/locking.relock."""
     lock_catalogue(session)
     held = session.scalar(locked(_custody(volunteer.id)))
     relock(session, volunteer, current=current, seen=seen)

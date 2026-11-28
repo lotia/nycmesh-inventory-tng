@@ -375,7 +375,7 @@ def unfollowing[T](
     `change` locks the items or packages FOR UPDATE, which a save at
     their open packages' places holds after those places (stock/ledger.py's
     order). So their places are locked first, after the catalogue lock
-    that every catalogue write takes first (locking.locked_row): a cut
+    that every catalogue write takes first (db/locking.locked_row): a cut
     under way there is counted before the close, and one sent after it
     waits, then is refused, as its open package is closed."""
     lock_catalogue(session)

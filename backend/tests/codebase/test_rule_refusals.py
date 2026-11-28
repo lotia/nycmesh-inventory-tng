@@ -41,7 +41,7 @@ RULE_ERRORS = {
 }
 # Rule refusals caught outside _attempted, by module and the function
 # catching them.
-STALE = "a stale form, counted by locking.unchanged (inventory.edits.stale)"
+STALE = "a stale form, counted by db/locking.unchanged (inventory.edits.stale)"
 SAME_TIME = "made by a request at the same time, and answered with it"
 CAUGHT_ELSEWHERE = {
     ("scan/batch.py", "record"): "a batch refused, counted as one "

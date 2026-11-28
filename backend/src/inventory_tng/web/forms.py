@@ -36,8 +36,8 @@ NAME_MAX = 200
 
 WHOLE_UNITS = lazy_gettext("This item is counted in whole units.")
 PICK_A_ZONE = lazy_gettext("Pick a zone from the list.")
-# The rules domain functions check, by the name errors.attempt gives one
-# that a change broke (errors.RuleBroken's), in words. A page passes its own
+# The rules domain functions check, by the name db/errors.attempt gives one
+# that a change broke (db/errors.RuleBroken's), in words. A page passes its own
 # words for "unique", which depend on what it is naming.
 RULES: dict[RuleName, Words] = {
     "location_area_parent": lazy_gettext("An area is part of a store or another area."),
@@ -129,7 +129,7 @@ RULES: dict[RuleName, Words] = {
 }
 BREAKS_A_RULE = lazy_gettext("That breaks one of the inventory's rules.")
 # A save refused as its row changed since its form was shown
-# (locking.unchanged): the page shows it again as it is now, with RULES'
+# (db/locking.unchanged): the page shows it again as it is now, with RULES'
 # words as an alert.
 CHANGED: RuleName = "changed_since_shown"
 # A change to a retired row, which is read only until brought back

@@ -572,7 +572,7 @@ def find_session(
 ) -> tuple[AdminSession, Admin] | None:
     """The current session with this cookie, and its administrator, if
     current, in one query. Reads only: the caller records its use
-    (sessions.record_last_seen) once SEEN_EVERY has passed."""
+    (db/sessions.record_last_seen) once SEEN_EVERY has passed."""
     found = session.execute(
         select(AdminSession, Admin)
         .join(Admin, Admin.id == AdminSession.admin_id)

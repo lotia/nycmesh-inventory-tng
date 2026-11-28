@@ -695,7 +695,7 @@ class Built:
         requests on a session of the world's database rolled back after:
         whatever a page writes is not left for the next test. What the app
         writes in a transaction of its own would reach the world's database:
-        when Ada or the device was last seen (sessions.record_last_seen) is
+        when Ada or the device was last seen (db/sessions.record_last_seen) is
         never written, its wait made longer than any run."""
         with (
             patch.object(accounts, "SEEN_EVERY", UNSEEN),

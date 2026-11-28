@@ -164,7 +164,7 @@ def catalogue(session: Session) -> Catalogue:
 def with_saved(session: Session, keys: Sequence[uuid.UUID]) -> Catalogue:
     """The catalogue, and which of `keys` are saved batches, so that a batch is
     in `saved` exactly when the stock shows it. On a session reading one
-    snapshot (sessions.SnapshotSession): a batch committed as it is read is
+    snapshot (db/sessions.SnapshotSession): a batch committed as it is read is
     in neither (inventory-tng-19c)."""
     reply = catalogue(session)
     reply.saved = sorted(saved_of(session, keys))
