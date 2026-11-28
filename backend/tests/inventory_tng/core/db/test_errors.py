@@ -18,7 +18,7 @@ from inventory_tng.models.catalogue import Category, Item
 from helpers.rows import add
 
 # A check constraint only the database names, no RuleName: a form checks
-# Reorder at first (core/db/errors._broken).
+# Reorder at first (errors._broken).
 MINIMUM = cast(RuleName, "ck_item_minimum")
 
 

@@ -18,7 +18,7 @@ from inventory_tng.core.db.rule_names import UNIQUE, RuleName
 from inventory_tng.core.metrics_at_once import at_once
 from inventory_tng.core.refusals import Fields, refusals
 
-if TYPE_CHECKING:  # db/sessions.py imports this module.
+if TYPE_CHECKING:  # sessions.py imports this module.
     from inventory_tng.core.db.sessions import PoolName
 
 log = structlog.get_logger(__name__)
@@ -44,7 +44,7 @@ class NoSession(PoolTimeout):
 
 class RuleBroken(Exception):
     """A change the app's rules refuse (the catalogue's, the ledger's, the
-    site settings'), by the rule's name, a core/db/rule_names.py RuleName,
+    site settings'), by the rule's name, a rule_names.py RuleName,
     which web.forms.RULES puts into words. Raised before
     anything is written."""
 

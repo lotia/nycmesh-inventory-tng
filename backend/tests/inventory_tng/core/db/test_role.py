@@ -1,5 +1,5 @@
 """The app runs only as a login that cannot change the ledger or history,
-cannot empty a settings table, and owns no table (db/role.py;
+cannot empty a settings table, and owns no table (role.py;
 DEPLOYMENT.md, Database roles)."""
 
 import uuid

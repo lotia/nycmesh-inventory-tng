@@ -9,7 +9,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, UOWTransaction
 from inventory_tng.core.db.base import Base
 
 # Each table's protection, declared once on its model (protection()) and
-# read from Base.metadata by the lock guard (db/locking.py), by history.py and by
+# read from Base.metadata by the lock guard (locking.py), by history.py and by
 # tests/across/test_write_owners.py (docs/decisions/0016). This is the one
 # place its rules are written down.
 # - owner: the one module that makes its rows, or None: made only by its
@@ -17,7 +17,7 @@ from inventory_tng.core.db.base import Base
 #   That test reads the source for rows made, or any deleted, elsewhere.
 # - lock: what a write to it holds, which the guard checks as the session
 #   flushes. "row": a row changed or deleted was locked in this
-#   transaction (db/locking.py's locked, get_locked, settings_row, relock), or
+#   transaction (locking.py's locked, get_locked, settings_row, relock), or
 #   added in it.
 #   "catalogue": that, and the catalogue lock for any write, but one to
 #   columns marked row_lock_only alone. None: no lock, for what is only

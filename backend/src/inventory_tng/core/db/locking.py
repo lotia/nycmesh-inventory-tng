@@ -272,7 +272,7 @@ def _written_under_lock(
     session: Session, context: UOWTransaction, _instances: object
 ) -> None:
     """A write to a table whose protection names a lock holds it
-    (db/protection.py): anything else is a bug, refused before it is written."""
+    (protection.py): anything else is a bug, refused before it is written."""
     if session.info.get(UNGUARDED_INFO):
         return
     held = session.info.get(LOCKS_INFO, {})
