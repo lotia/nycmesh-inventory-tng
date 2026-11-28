@@ -1,10 +1,11 @@
 """Counts and adjustments: an administrator's, from place_routes.py
 (through store_counts.py) and adjustments_routes.py, a length check
 (stock/open_packages/length_checks_routes.py), a package closed
-(open_packages/open_packages.close) or a check settled (open_packages/over_recorded)
-(docs/decisions/0003, 0020). They put the records right for what was
-found at a place, as of when its form was shown (moments.Moment), and
-write through the ledger's one writer (ledger.insert_transaction).
+(open_packages/open_packages.close) or a check settled
+(open_packages/over_recorded) (docs/decisions/0003, 0020). They put the records
+right for what was found at a place, as of when its form was shown
+(moments.Moment), and write through the ledger's one writer
+(ledger.insert_transaction).
 """
 
 import uuid
@@ -446,8 +447,8 @@ def record_adjustment(
     `form` there (docs/decisions/0020). What it wrote: nothing if its key
     was written already. NotCountable (location_countable), as record_count;
     with `shown_unit`, the unit an administrator's form showed the amount
-    in, ShownOtherwise unless it is the item's (stock/units_shown.py), and the unit
-    it is written in; without, in its item's."""
+    in, ShownOtherwise unless it is the item's (stock/units_shown.py), and the
+    unit it is written in; without, in its item's."""
     if _hold_place(session, location_id, key) is not None:
         return []
     if shown_unit is not None:

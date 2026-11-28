@@ -5,8 +5,9 @@ The scan page sends a batch with a key it made; a batch sent again with the
 same key, after a dropped connection or from the outbox, is written once
 (record). What is wrong with one is said line by line, so a volunteer is
 told which line to fix. An opening's packages whose items track them become
-open packages (stock/open_packages/open_packages.py). Imports run one way, from scan to
-stock: nothing in stock imports this or its schemas (scan/batch_schemas.py).
+open packages (stock/open_packages/open_packages.py). Imports run one way, from
+scan to stock: nothing in stock imports this or its schemas
+(scan/batch_schemas.py).
 """
 
 import uuid

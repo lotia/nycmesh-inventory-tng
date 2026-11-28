@@ -37,8 +37,8 @@ RECORDS_WRONG = "Records were wrong"
 
 def seeded(session: Session, name: str) -> AdjustmentReason:
     """A reason the app gives itself (USED_UP, LOST, RECORDS_WRONG,
-    open_packages/over_recorded.REASON), current. The initial migration makes each, so
-    it is found; made again only if an administrator renamed it, and
+    open_packages/over_recorded.REASON), current. The initial migration makes
+    each, so it is found; made again only if an administrator renamed it, and
     brought back if retired."""
     named = select(AdjustmentReason).where(
         func.lower(AdjustmentReason.name) == name.lower()

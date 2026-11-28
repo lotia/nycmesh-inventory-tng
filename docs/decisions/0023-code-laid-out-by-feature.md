@@ -483,11 +483,8 @@ database was named for that:
 | `test_test_databases.py` | `harness/test_databases.py` |
 | `ucum_codes.tsv` | `references/ucum_codes.tsv` |
 
-On 2026-11-28 (the sub-feature amendment below) modules and their tests
-moved into sub-feature packages: `core/db/` (inventory-tng-qf10),
-`stock/counts/` (inventory-tng-6ztj), `stock/open_packages/`
-(inventory-tng-1gk0), `catalogue/units/` (inventory-tng-tuoy) and
-`core/metrics/` (inventory-tng-utah). Paths are in
+On 2026-11-28 modules and their tests moved into the five sub-feature
+packages the amendment below names. Paths are in
 `backend/src/inventory_tng/`, or `backend/tests/inventory_tng/` for a
 `test_` file. These kept their names:
 
@@ -524,6 +521,11 @@ These were renamed:
 | `stock/test_length_checks.py` | `stock/open_packages/test_length_checks_routes.py` |
 
 ## Amendment: names (2026-11-18)
+
+> Its examples give the paths of 2026-11-18. The
+> [sub-feature amendment](#amendment-sub-feature-packages-2026-11-27)
+> (2026-11-27) moved several of those files, and the 2026-11-28 tables at
+> the end of [Consequences](#consequences) give each one's new home.
 
 Ali decided on 2026-11-18 how files, modules and tests are named
 (inventory-tng-u3fp), so that a name says what its file holds and can be
@@ -654,8 +656,7 @@ as nine `count_` files in `stock/` and eight `db_` files in `core/`.
   files sharing a prefix.
 - **A sub-feature is part of its feature for the import rules**: the two
   may import each other both ways, but a runtime import cycle is refused
-  (Ali, 2026-11-28). Another feature's routes are still reached only
-  through its `paths.py`.
+  (Ali, 2026-11-28).
 
 Ali chose this over holding a sub-feature apart as a feature is, which
 would save rerouting its imports if it were later promoted to a feature.

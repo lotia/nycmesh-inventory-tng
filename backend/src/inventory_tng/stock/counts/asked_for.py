@@ -123,8 +123,9 @@ def asks_for(
     """Whether a full count of the place, as of moment `as_of`, asks for the
     item: the records hold some there, less what `aside()` says is there,
     by place (arrivals.held_aside), read only when asked, or an
-    opening of it waits there (open_packages/over_recorded.openings_waiting_at), asked
-    for by form though they hold none."""
+    opening of it waits there
+    (open_packages/over_recorded.openings_waiting_at), asked for by form
+    though they hold none."""
     held = expected_at(session, [place_id], as_of, [item_id]).get(place_id, {})
     return bool(less(held, by_item(aside().get(place_id, {})))) or (
         item_id in openings_waiting_at(session, [place_id], as_of).get(place_id, {})

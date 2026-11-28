@@ -1,7 +1,7 @@
 """A place's count form: the page with which an administrator counts a
 place, and the areas in it, to put the records right
-(docs/decisions/0003), reached from Counts (adjustments_routes.py). The writing is
-store_counts.py's (record_store_count); this page checks what was
+(docs/decisions/0003), reached from Counts (adjustments_routes.py). The writing
+is store_counts.py's (record_store_count); this page checks what was
 typed and says what is wrong.
 
 The form carries a key made when it was shown, so sending it twice writes
@@ -788,8 +788,8 @@ def count(
         )
     problems: dict[str, Words] = dict(sent.problems)
     # Shown in a unit or a package size changed since: asked again in the
-    # new ones (stock/units_shown.py), checked again as it is saved. A form saved
-    # before is answered as it was (store_counts.record_store_count).
+    # new ones (stock/units_shown.py), checked again as it is saved. A form
+    # saved before is answered as it was (store_counts.record_store_count).
     shown_as = shown_in(form)
     words, said = kept_as_now(
         session,
@@ -881,7 +881,8 @@ def count(
     sent_key, across = key, place_ids
     # The place that refused it (counts.NotCountable), as it was then.
     retired: int | None = None
-    # What it showed otherwise, as it is now (stock/units_shown.ShownOtherwise).
+    # What it showed otherwise, as it is now
+    # (stock/units_shown.ShownOtherwise).
     shown_now: Now | None = None
 
     def put_right() -> StoreCounted:

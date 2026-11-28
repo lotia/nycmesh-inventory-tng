@@ -1466,7 +1466,7 @@
         "type": "object",
         "required": ["token", "reading"],
         "title": "ReadingRuleEntry",
-        "description": "A reading rule (models.catalogue.ReadingRule): a unit as typed after a\nnumber (units/units.rule_key), and what it reads as, by its symbol as searches\nspell it (str(units/units.Reading)), or null: no unit. The page reads units by\nthem before its table, as the server does (units/units.respell)."
+        "description": "A reading rule (models.catalogue.ReadingRule): a unit as typed after a\nnumber (units/units.rule_key), and what it reads as, by its symbol as\nsearches spell it (str(units/units.Reading)), or null: no unit. The page\nreads units by them before its table, as the server does\n(units/units.respell)."
       },
       "RecordedBatch": {
         "properties": {

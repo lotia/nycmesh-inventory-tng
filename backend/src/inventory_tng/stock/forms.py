@@ -3,11 +3,11 @@ lines recorded with more than was moved, and lengths to check, and what
 is wrong, in words, beside the field it is about. Also the hidden fields
 of the units and package sizes a stock form showed, the count form's
 too, and the words asking again in the new ones (UNITS, SIZES). The handlers in
-stock/counts/adjustments_routes.py, stock/open_packages/over_recorded_routes.py,
+stock/counts/adjustments_routes.py,
+stock/open_packages/over_recorded_routes.py,
 stock/open_packages/length_checks_routes.py and
-stock/open_packages/used_up_routes.py read the
-request and pass the form's fields. A place's count form is
-stock/counts/forms.py's."""
+stock/open_packages/used_up_routes.py read the request and pass the form's
+fields. A place's count form is stock/counts/forms.py's."""
 
 import uuid
 from collections.abc import Mapping, Sequence

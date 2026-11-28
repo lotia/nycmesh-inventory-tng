@@ -112,8 +112,8 @@ def test_what_arrived_is_set_aside_as_held_and_never_beyond() -> None:
 def test_what_arrived_in_an_open_package_since_loosened_is_set_aside_loose() -> None:
     """An open package moved whole to the place, and a spool opened there
     into another, each since made loose units as following was turned off
-    (open_packages/open_packages.close_unfollowed): set aside from those loose units,
-    as much as each loosening made, never beyond what the place holds
+    (open_packages/open_packages.close_unfollowed): set aside from those loose
+    units, as much as each loosening made, never beyond what the place holds
     loose; one cut before it was loosened stands for all that arrived in
     it, as an open package cut does (Ali, 2026-11-23, inventory-tng-j89e)."""
     moved, opened = Form(open_package_id=1), Form(open_package_id=2)

@@ -116,8 +116,8 @@ class Item(KeyedName, Searchable, Versioned, Base):
         ),
         unit_check(),
         CheckConstraint("minimum >= 0", name="minimum"),
-        # The app's rule (units/amount_rules.whole_enough), held here too, as it
-        # costs nothing on one row (Ali, 2026-11-23; inventory-tng-gfes).
+        # The app's rule (units/amount_rules.whole_enough), held here too, as
+        # it costs nothing on one row (Ali, 2026-11-23; inventory-tng-gfes).
         CheckConstraint(
             f"NOT {one_of('unit', COUNTED_WHOLE)} OR minimum = trunc(minimum)",
             name="minimum_whole",

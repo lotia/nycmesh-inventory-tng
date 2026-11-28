@@ -29,10 +29,10 @@ from inventory_tng.models.names import CanonicalName
 # Opening a package turns a sealed one into an open one, or into loose
 # units, at one place: its from and to are that place (docs/decisions/0020).
 # A report moves nothing: a volunteer says an open package at a place is
-# used up, for an administrator to confirm (open_packages/open_packages.report).
-# Loosening turns what is left on an open package into loose units at its
-# place, as an administrator stops following its package's opened ones
-# (open_packages/open_packages.close_unfollowed).
+# used up, for an administrator to confirm
+# (open_packages/open_packages.report). Loosening turns what is left on an open
+# package into loose units at its place, as an administrator stops following
+# its package's opened ones (open_packages/open_packages.close_unfollowed).
 TRANSACTION_KINDS = (
     "move",
     "receipt",
@@ -238,7 +238,8 @@ class Movement(Base):
 
 
 # Corrected with adjustments, marked checked, or counted at each of its
-# ends (open_packages/over_recorded.counted; Ali, 2026-11-15, inventory-tng-qs8).
+# ends (open_packages/over_recorded.counted; Ali, 2026-11-15,
+# inventory-tng-qs8).
 OVER_RECORDED_SETTLED = ("corrected", "checked", "counted")
 # Why one marked checked is right as it is (Ali, 2026-11-15,
 # inventory-tng-zgy): counted where it left, where it arrived, at both ends,
@@ -316,21 +317,22 @@ class OverRecorded(Base):
     settled_how: Mapped[str | None] = mapped_column(Text)
     # Why one marked checked is right as it is (OVER_RECORDED_REASONS), and
     # for another way, how, as typed, in canonical spelling (canonical(), by
-    # stock/open_packages/over_recorded_routes.py, which checks their length so). Never
-    # logged.
+    # stock/open_packages/over_recorded_routes.py, which checks their length
+    # so). Never logged.
     checked_reason: Mapped[str | None] = mapped_column(Text)
     checked_words: Mapped[str | None] = mapped_column(Text)
     # The count transaction, as of a moment after its movement, that put
-    # right where it left, and where it arrived (open_packages/over_recorded.counted):
-    # kept once settled, however it was, for a list of those settled.
+    # right where it left, and where it arrived
+    # (open_packages/over_recorded.counted): kept once settled, however it was,
+    # for a list of those settled.
     left_count_id: Mapped[int | None] = reference("ledger_transaction.id")
     arrived_count_id: Mapped[int | None] = reference("ledger_transaction.id")
 
 
 class AdjustmentReason(CanonicalName, Versioned, Base):
     """Why stock was written off or found outside a count. Administrators
-    extend the list (stock/counts/adjustment_reasons.py); its first entries come
-    with the initial migration."""
+    extend the list (stock/counts/adjustment_reasons.py); its first entries
+    come with the initial migration."""
 
     __tablename__ = "adjustment_reason"
     __table_args__ = (

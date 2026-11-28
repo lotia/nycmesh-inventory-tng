@@ -196,8 +196,9 @@ def test_each_and_a_length_never_convert(
 def test_refused_while_a_line_recorded_with_more_than_moved_waits(
     admin_client: TestClient, session: Session
 ) -> None:
-    """Its check is undone in the line's unit (stock/open_packages/over_recorded.py), so
-    it is settled first, as said before the question is asked."""
+    """Its check is undone in the line's unit
+    (stock/open_packages/over_recorded.py), so it is settled first, as said
+    before the question is asked."""
     place = _shelf_a(session)
     moved = write(
         session,

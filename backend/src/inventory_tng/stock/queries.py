@@ -405,9 +405,9 @@ def loosened_at(
     up_to: int,
 ) -> Sequence[Row[int | None, int, int | None, Decimal]]:
     """What was left on open packages of `item_ids` made loose units at
-    the places (open_packages/open_packages.close_unfollowed) in the ledger transactions
-    after `after` up to `up_to`: each line's place, item, open package
-    and amount, in its item's unit (line_amounts). Never one left below
+    the places (open_packages/open_packages.close_unfollowed) in the ledger
+    transactions after `after` up to `up_to`: each line's place, item, open
+    package and amount, in its item's unit (line_amounts). Never one left below
     zero, which took from loose units."""
     return session.execute(
         select(

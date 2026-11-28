@@ -153,8 +153,8 @@ def stock(
     place: str = "",
 ) -> Response:
     """Every item at every place it is, each form on its own line, from one
-    read of the ledger by form (open_packages/forms.forms_of); the items a search
-    finds, at one place, if asked (Ali, 2026-11-15). Page size counts
+    read of the ledger by form (open_packages/forms.forms_of); the items a
+    search finds, at one place, if asked (Ali, 2026-11-15). Page size counts
     groups."""
     # An odd search is none, as the items list reads it.
     search = SEARCHED.read(q=q).search

@@ -207,7 +207,8 @@ def adjust(
     if asked is None:
         return _counts_page(request, session, signed, problems=problems, values=form)
     place, item, amount, direction, reason, key, unit = asked
-    # The item as it is now, if shown otherwise (stock/units_shown.ShownOtherwise).
+    # The item as it is now, if shown otherwise
+    # (stock/units_shown.ShownOtherwise).
     now: Now | None = None
 
     def adjust_it() -> None:

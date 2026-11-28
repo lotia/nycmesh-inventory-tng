@@ -367,8 +367,8 @@ def test_item_checks(
 def test_reorder_at_is_whole_for_every_unit_counted_whole(
     new_item: Callable[..., Item], session: Session, unit: str
 ) -> None:
-    """The check covers units/amount_rules.COUNTED_WHOLE as the migrations wrote
-    it, so a unit added there is held too (inventory-tng-gfes)."""
+    """The check covers units/amount_rules.COUNTED_WHOLE as the migrations
+    wrote it, so a unit added there is held too (inventory-tng-gfes)."""
     if counted_whole(unit):
         with violates(session, "ck_item_minimum_whole"):
             new_item(unit=unit, minimum=Decimal("2.5"))
