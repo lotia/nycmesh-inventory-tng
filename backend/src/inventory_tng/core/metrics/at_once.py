@@ -1,10 +1,10 @@
 """A counter or histogram measured at once, as it measures no write, with
 why (CONTRIBUTING.md#logging). Every one the app makes is declared where
-it is made: a write's is a WriteMetric (writes.py), a
-refusal's is given to refusals() (core/refusals.py), and any other is
-given here with why it is neither. tests/codebase/test_metrics_declared.py
-fails on one made bare, so a write's metric cannot be made as a plain
-counter unseen (Ali, 2026-11-27, inventory-tng-8xs0):
+it is made: a write's is a WriteMetric (writes.py), a refusal's is
+given to refusals() (core/refusals.py), and any other is given here with
+why it is neither. tests/codebase/test_metrics_declared.py fails on one
+made bare, so a write's metric cannot be made as a plain counter unseen
+(Ali, 2026-11-27, inventory-tng-8xs0):
 
     printed = at_once("nothing written", meter.create_counter("inventory.labels.printed"))
 """

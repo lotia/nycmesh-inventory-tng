@@ -14,8 +14,8 @@ from typing import Any, cast
 
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.refusals import Refusals
 from inventory_tng.core.metrics.writes import WriteMetric
+from inventory_tng.core.refusals import Refusals
 
 session = cast(Session, None)
 saved = WriteMetric(cast(Any, None), cast(Any, None))
