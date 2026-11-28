@@ -95,7 +95,7 @@ def form_row(
 class Group(NamedTuple):
     """One place on a count form, its lines under it: the page's own place
     or an area in it (inventory-tng-8i4.51.4). Its path below the page's
-    place (none for that place), the prefix of its fields (counts/forms.AT), its
+    place (none for that place), the prefix of its fields (forms.AT), its
     rows of an item and the records' amount, those counted by form, the
     recount's items it asks for again, and each one's figures."""
 

@@ -1,4 +1,4 @@
-"""How a place's count form is read (counts/forms.py)."""
+"""How a place's count form is read (forms.py)."""
 
 import pytest
 

@@ -12,9 +12,7 @@ from opentelemetry import metrics
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.stock.counts.counts import COUNTABLE, WHOLE
-from inventory_tng.stock.counts.forms import (
-    CLOSED_MEANWHILE,
-)
+from inventory_tng.stock.counts.forms import CLOSED_MEANWHILE
 from inventory_tng.stock.units_shown import SHOWN_OTHERWISE
 from inventory_tng.web.forms import CHANGED
 

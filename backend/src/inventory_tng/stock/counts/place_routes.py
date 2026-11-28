@@ -143,10 +143,7 @@ from inventory_tng.stock.counts.refusals import (
     SENT_AGAIN,
     count_refused,
 )
-from inventory_tng.stock.counts.store_counts import (
-    StoreCounted,
-    record_store_count,
-)
+from inventory_tng.stock.counts.store_counts import StoreCounted, record_store_count
 from inventory_tng.stock.counts.units_shown import (
     asked_again,
     kept_as_now,
