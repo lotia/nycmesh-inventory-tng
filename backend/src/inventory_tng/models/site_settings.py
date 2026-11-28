@@ -16,8 +16,8 @@ TOTP_POLICIES = ("required", "optional")
 # The settings' ranges, lowest and highest, which their check constraints
 # hold and the pages and commands that set them offer. Unused a day, the
 # scan page would hardly ever ask whose name it is (0 never asks). A
-# session's cookie lasts as long, so a session lasts COOKIE_DAYS_MAX days at
-# most. A code for a sensitive change lasts a week at most.
+# session lasts no longer than a browser keeps its cookie. A code for a
+# sensitive change lasts a week at most.
 NAME_CHECK_MINUTES = (0, 24 * 60)
 # The longest a browser keeps a cookie: Chrome's, to which others cap theirs.
 COOKIE_DAYS_MAX: Final = 400

@@ -42,6 +42,7 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue.units import units
 from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.catalogue import reading_rules_held
+from inventory_tng.models.names import NAME_MAX
 from inventory_tng.models.search_text import folds, fuzzy, holds, in_ascii_once
 
 log = structlog.get_logger(__name__)
@@ -57,7 +58,7 @@ PER_PAGES: tuple[int | None, ...] = (25, 50, 100, None)
 # How many suggestions the search box offers.
 SUGGESTED = 8
 # The longest search read: enough for any name, and no more work than that.
-SEARCH_MAX = 200
+SEARCH_MAX = NAME_MAX
 
 
 def last_page(found: int, per_page: int | None) -> int:
