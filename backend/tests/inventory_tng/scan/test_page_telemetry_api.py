@@ -3,6 +3,7 @@ themselves (scan/page_telemetry_api.py, frontend/src/shared/telemetry.ts)."""
 
 import re
 from collections.abc import Callable
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,7 +32,7 @@ def client(make_client_without_database: Callable[..., TestClient]) -> TestClien
 
 def test_a_report_is_taken_with_nothing_in_reply(client: TestClient) -> None:
     taken = client.post(PATH, json={"events": [RETRY]})
-    assert taken.status_code == 204
+    assert taken.status_code == HTTPStatus.NO_CONTENT
     assert taken.content == b""
 
 
@@ -75,7 +76,10 @@ def test_only_what_the_schema_names_is_taken(
 ) -> None:
     """The schema is the list of what may be sent: nothing free, nothing
     unbounded."""
-    assert client.post(PATH, json={"events": events}).status_code == 422
+    assert (
+        client.post(PATH, json={"events": events}).status_code
+        == HTTPStatus.UNPROCESSABLE_CONTENT
+    )
 
 
 def test_a_reports_errors_are_logged_once_without_anything_the_page_said(
@@ -83,15 +87,21 @@ def test_a_reports_errors_are_logged_once_without_anything_the_page_said(
 ) -> None:
     event = {"kind": "error", "page": "scan", "source": "error"}
     with capture_logs() as logs:
-        assert client.post(PATH, json={"events": [event, event]}).status_code == 204
+        assert (
+            client.post(PATH, json={"events": [event, event]}).status_code
+            == HTTPStatus.NO_CONTENT
+        )
     assert {"event": "page errors", "count": 2, "log_level": "warning"} in logs
 
 
 def test_reports_count_against_their_address(client: TestClient) -> None:
     for _ in range(RateLimits().page_reports):
-        assert client.post(PATH, json={"events": [RETRY]}).status_code == 204
+        assert (
+            client.post(PATH, json={"events": [RETRY]}).status_code
+            == HTTPStatus.NO_CONTENT
+        )
     refused = client.post(PATH, json={"events": [RETRY]})
-    assert refused.status_code == 429
+    assert refused.status_code == HTTPStatus.TOO_MANY_REQUESTS
     assert refused.json() == {"reason": "rate_limited"}
 
 
@@ -101,8 +111,14 @@ def test_the_limit_on_reports_is_a_setting(
     """RATE_LIMIT_PAGE_REPORTS, read as each report comes."""
     client = make_client_without_database(rate_limits=RateLimits(page_reports=3))
     for _ in range(3):
-        assert client.post(PATH, json={"events": [RETRY]}).status_code == 204
-    assert client.post(PATH, json={"events": [RETRY]}).status_code == 429
+        assert (
+            client.post(PATH, json={"events": [RETRY]}).status_code
+            == HTTPStatus.NO_CONTENT
+        )
+    assert (
+        client.post(PATH, json={"events": [RETRY]}).status_code
+        == HTTPStatus.TOO_MANY_REQUESTS
+    )
 
 
 @pytest.mark.clone

@@ -5,6 +5,7 @@ docs/decisions/0021, 2026-11-15, inventory-tng-c0c.4), and names unique once the
 (models.names.KeyedName.unit_key)."""
 
 from collections.abc import Callable
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -178,7 +179,7 @@ def test_a_name_reading_as_another_is_refused_naming_it(
     new_item(session, radios, "Cap 10 uF")
     form = item_form(radios)
     refused = admin_client.post(ITEMS, data=form | {"name": "Cap 10 µF"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert TAKEN_FIELDS["name"]("Cap 10\u00a0uF") in text(refused)
     rocket = new_item(session, radios, "Rocket")
     items.add_alias(session, rocket, "Link 1 Gbps")
@@ -188,7 +189,7 @@ def test_a_name_reading_as_another_is_refused_naming_it(
         f"{ITEMS}/{rocket.id}/packages",
         data={"package_name": "Box 1 kg", "size": "1", "unit_shown": "each"},
     )
-    assert package.status_code == 303
+    assert package.status_code == HTTPStatus.SEE_OTHER
     again = admin_client.post(
         f"{ITEMS}/{rocket.id}/packages",
         data={"package_name": "Box 1kg", "size": "2", "unit_shown": "each"},
@@ -342,13 +343,13 @@ def test_the_answer_to_a_unit_asked_about_is_kept_as_a_rule(
 ) -> None:
     """Who settled it, and when; asked no more."""
     form = item_form(radios, name="Weight 5 MG")
-    assert admin_client.post(ITEMS, data=form).status_code == 400
+    assert admin_client.post(ITEMS, data=form).status_code == HTTPStatus.BAD_REQUEST
     done = admin_client.post(ITEMS, data=form | {"unit:MG": "mg"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     rule = rule_of(session, "MG")
     assert (rule.reading, rule.decided_by_admin_id is not None) == ("mg", True)
     again = form | {"name": "Brass 50 MG"}
-    assert admin_client.post(ITEMS, data=again).status_code == 303
+    assert admin_client.post(ITEMS, data=again).status_code == HTTPStatus.SEE_OTHER
     named(session, Item, "Brass 50 MG")
 
 
@@ -365,22 +366,28 @@ def test_a_g_after_a_number_is_asked_unless_the_words_near_it_say(
         return form | {"name": name, "different": name, **more}
 
     for name in ("SFP 10g", "Thermal paste 100g", "Box 1G"):
-        assert admin_client.post(ITEMS, data=adding(name)).status_code == 303
+        assert (
+            admin_client.post(ITEMS, data=adding(name)).status_code
+            == HTTPStatus.SEE_OTHER
+        )
     assert unit_key("SFP 10g") == "sfp10gbits"
     assert unit_key("Thermal paste 100g") == "thermalpaste100g"
     assert unit_key("Box 1G") == "box1gbits"
     asked = admin_client.post(ITEMS, data=adding("Thing 10g"))
-    assert asked.status_code == 400
+    assert asked.status_code == HTTPStatus.BAD_REQUEST
     page = text(asked)
     assert "“10g” is new. Is it a unit?" in page
     assert "10Gbps · data rate" in page
     assert "10g · grams" in page
     assert "Not a unit: keep “10g”" in page
     done = admin_client.post(ITEMS, data=adding("Thing 10g", **{"unit:g": "Gbit/s"}))
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert rule_of(session, "g").reading == "Gbit/s"
     assert named(session, Item, "Thing 10g").unit_key == "thing10gbits"
-    assert admin_client.post(ITEMS, data=adding("Other 40g")).status_code == 303
+    assert (
+        admin_client.post(ITEMS, data=adding("Other 40g")).status_code
+        == HTTPStatus.SEE_OTHER
+    )
 
 
 def test_the_scan_page_has_the_rules(session: Session) -> None:
@@ -416,7 +423,7 @@ def test_the_rules_page_lists_changes_and_deletes_them(
     path = f"{READINGS}/{rule.id}"
     with capture_logs() as logs:
         done = admin_client.post(path, data={"reading": "g", "version": shown(rule)})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert rule.reading == "g"
     assert rule.decided_by_admin_id is not None
     (line,) = [line for line in logs if line["event"] == "reading rule saved"]
@@ -424,12 +431,15 @@ def test_the_rules_page_lists_changes_and_deletes_them(
     assert "Box" not in str(line)
     # A reading not offered shows the form again.
     unknown = admin_client.post(path, data={"reading": "xx", "version": shown(rule)})
-    assert unknown.status_code == 400
+    assert unknown.status_code == HTTPStatus.BAD_REQUEST
     assert str(CHOOSE_ONE) in text(unknown)
     stale = admin_client.post(path, data={"reading": "none", "version": "1"})
-    assert stale.status_code == 409
+    assert stale.status_code == HTTPStatus.CONFLICT
     # Nor deleted, changed since it was shown.
-    assert admin_client.post(f"{path}/delete", data={"version": "1"}).status_code == 409
+    assert (
+        admin_client.post(f"{path}/delete", data={"version": "1"}).status_code
+        == HTTPStatus.CONFLICT
+    )
     assert session.get(ReadingRule, rule.id) is not None
     delete = read(admin_client.get(path).text).one("form", action=f"{path}/delete")
     assert hidden_fields(delete) == [("version", shown(rule))]
@@ -440,9 +450,9 @@ def test_the_rules_page_lists_changes_and_deletes_them(
     assert [row.action for row in history(session, "reading_rule", rule.id)][-1] == (
         "delete"
     )
-    assert admin_client.get(path).status_code == 404
-    assert admin_client.post(path, data={}).status_code == 404
-    assert admin_client.post(f"{path}/delete").status_code == 404
+    assert admin_client.get(path).status_code == HTTPStatus.NOT_FOUND
+    assert admin_client.post(path, data={}).status_code == HTTPStatus.NOT_FOUND
+    assert admin_client.post(f"{path}/delete").status_code == HTTPStatus.NOT_FOUND
 
 
 def test_a_rule_change_reading_names_alike_names_them(
@@ -463,14 +473,14 @@ def test_a_rule_change_reading_names_alike_names_them(
         admin_client.post(path, data={"reading": "degC", "version": shown(rule)}),
         admin_client.post(f"{path}/delete", data={"version": shown(rule)}),
     ):
-        assert refused.status_code == 409
+        assert refused.status_code == HTTPStatus.CONFLICT
         assert said in text(refused)
     assert rule.reading is None
 
 
 def test_rules_are_for_administrators(make_client: Callable[..., TestClient]) -> None:
     answer = make_client().get(READINGS)
-    assert answer.status_code == 303
+    assert answer.status_code == HTTPStatus.SEE_OTHER
     assert answer.headers["location"].startswith(paths.SIGN_IN)
 
 
@@ -532,7 +542,7 @@ def test_the_seeding_page_proposes_and_accepts_readings(
     assert "m · meters" in page
     form = {"reading:G": "g", "reading:M": ""}
     refused = admin_client.post(SEED, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "Choose how to read each one marked" in text(refused)
     assert session.scalars(select(ReadingRule)).all() == []
     with capture_logs() as logs:
@@ -551,7 +561,7 @@ def test_the_seeding_page_proposes_and_accepts_readings(
     # Accepted twice, as a page sent again: nothing more is written.
     with capture_logs() as logs:
         again = admin_client.post(SEED, data=form | {"reading:M": "none"})
-    assert again.status_code == 303
+    assert again.status_code == HTTPStatus.SEE_OTHER
     (line,) = [line for line in logs if line["event"] == "reading rules set"]
     assert line["reading_rule_ids"] == []
     assert len(session.scalars(select(ReadingRule)).all()) == 2
@@ -580,7 +590,7 @@ def test_the_seeding_page_reviews_one_by_one(
     assert said == str(READINGS_ACCEPTED)
     # A row settled meanwhile is left as it is.
     again = admin_client.post(SEED, data=form | {"reading:G": "g"})
-    assert again.status_code == 303
+    assert again.status_code == HTTPStatus.SEE_OTHER
     assert rule_of(session, "G").reading == "Gbit/s"
 
 
@@ -590,7 +600,7 @@ def test_the_seeding_page_names_what_would_read_alike(
     one = new_item(session, radios, "Box 10g")
     other = new_item(session, radios, "Box 10 Gbps")
     refused = admin_client.post(SEED, data={"reading:g": "Gbit/s"})
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert both(
         NAMED["item"](one.id, "Box 10g"), NAMED["item"](other.id, "Box 10 Gbps")
     ) in text(refused)
@@ -606,13 +616,16 @@ def test_a_rule_may_respell_names_typed_with_it(
     page = text(admin_client.get(f"{READINGS}/{rule.id}"))
     assert "Respell it" in page
     sent = {"reading": "m", "respell": "on", "version": shown(rule)}
-    assert admin_client.post(f"{READINGS}/{rule.id}", data=sent).status_code == 303
+    assert (
+        admin_client.post(f"{READINGS}/{rule.id}", data=sent).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert (rule.reading, rule.respell) == ("m", True)
     assert "Respelt" in text(admin_client.get(READINGS))
     form = item_form(radios, name="Tape B 305 M")
     # A different item from the other tape, whose name is close.
     sent = form | {"different": "Tape B 305 M"}
-    assert admin_client.post(ITEMS, data=sent).status_code == 303
+    assert admin_client.post(ITEMS, data=sent).status_code == HTTPStatus.SEE_OTHER
     named(session, Item, "Tape B 305m")
     assert before.name == "Tape A 305M"
     page = text(admin_client.get(f"{ITEMS}/{before.id}"))

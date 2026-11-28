@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { SETTLE_MS } from "../shared/settling";
 import { CATALOGUE } from "../testing/catalogue";
@@ -215,7 +216,7 @@ describe("whose name it is", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     usedAgo(0);
     const never = { ...CATALOGUE, settings: { name_check_minutes: 0 } };
-    open(answering(() => json(never, 200)).api);
+    open(answering(() => json(never, HTTP_STATUS.OK)).api);
     await ready();
     await vi.advanceTimersByTimeAsync(IDLE + 60_000);
     expect(screen.queryByText(/Are you/)).toBeNull();

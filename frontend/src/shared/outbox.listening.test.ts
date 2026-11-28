@@ -10,6 +10,7 @@ import {
   stored,
 } from "../testing/outbox";
 import { keep } from "../testing/saves";
+import { HTTP_STATUS } from "./http-status";
 import { type Entry, Outbox, STORAGE_KEY } from "./outbox";
 
 /** Kept as another tab of this build keeps them: stored, and the storage
@@ -103,7 +104,9 @@ describe("listening", () => {
   test("a saved batch another tab forgets stays here, though another batch holds its key", () => {
     const { saved, refused } = underOneKey();
     store(saved, refused);
-    const outbox = new Outbox(answering(() => json({}, 500)).api);
+    const outbox = new Outbox(
+      answering(() => json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR)).api,
+    );
     const stop = outbox.listen();
     store(refused);
     window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
@@ -120,7 +123,9 @@ describe("listening", () => {
   test("a batch another tab keeps under the key of one it forgot shows here", () => {
     const { saved, refused } = underOneKey();
     store(saved);
-    const outbox = new Outbox(answering(() => json({}, 500)).api);
+    const outbox = new Outbox(
+      answering(() => json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR)).api,
+    );
     const stop = outbox.listen();
     store();
     window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
@@ -135,7 +140,9 @@ describe("listening", () => {
     const saved = entry({ state: "saved", transactionId: 1, queuedAt: 1 });
     const again = entry({ body: saved.body, queuedAt: 2 });
     store(saved);
-    const outbox = new Outbox(answering(() => json({}, 500)).api);
+    const outbox = new Outbox(
+      answering(() => json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR)).api,
+    );
     const stop = outbox.listen();
     store();
     window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
@@ -187,7 +194,9 @@ describe("listening", () => {
 
   test("a batch held back before this tab loaded does not make it too old", async () => {
     // A tab held back while this build was too old...
-    const held = new Outbox(answering(() => json(TOO_OLD, 409)).api);
+    const held = new Outbox(
+      answering(() => json(TOO_OLD, HTTP_STATUS.CONFLICT)).api,
+    );
     held.queue(draft(), named("held"));
     await vi.waitFor(() => expect(held.builds.newer.value).toBe("too_old"));
     const [stale] = stored() as Entry[];

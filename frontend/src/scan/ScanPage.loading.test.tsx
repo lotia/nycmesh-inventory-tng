@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { Outbox } from "../shared/outbox";
 import { CATALOGUE } from "../testing/catalogue";
@@ -48,13 +49,15 @@ describe("loading", () => {
     const second = server(saved, newer).api;
     rerender(<ScanPage api={second} outbox={outbox} reload={vi.fn()} />);
     await screen.findByRole("option", { name: "Hedy" });
-    older.resolve(json(CATALOGUE, 200));
+    older.resolve(json(CATALOGUE, HTTP_STATUS.OK));
     await new Promise((done) => setTimeout(done, 0));
     expect(screen.queryByRole("option", { name: "Ada" })).toBeNull();
   });
 
   test("an unregistered browser is sent to register", async () => {
-    const { api } = answering(() => json({ reason: "unregistered" }, 403));
+    const { api } = answering(() =>
+      json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN),
+    );
     open(api);
     const alert = await screen.findByRole("alert");
     // A failure: in bold, the link too (Ali, inventory-tng-93z).
@@ -68,7 +71,9 @@ describe("loading", () => {
   });
 
   test("a withdrawn registration says so", async () => {
-    const { api } = answering(() => json({ reason: "revoked" }, 403));
+    const { api } = answering(() =>
+      json({ reason: "revoked" }, HTTP_STATUS.FORBIDDEN),
+    );
     open(api);
     expect((await screen.findByRole("alert")).textContent).toContain(
       "registration was withdrawn",
@@ -80,9 +85,12 @@ describe("loading", () => {
     const { api } = answering(() => {
       if (first) {
         first = false;
-        return json({ reason: "database_unavailable" }, 503);
+        return json(
+          { reason: "database_unavailable" },
+          HTTP_STATUS.SERVICE_UNAVAILABLE,
+        );
       }
-      return json(CATALOGUE, 200);
+      return json(CATALOGUE, HTTP_STATUS.OK);
     });
     open(api);
     expect((await screen.findByText(say(COULD_NOT_LOAD))).tagName).toBe(
@@ -95,7 +103,7 @@ describe("loading", () => {
   test("a page left open fetches a stale catalogue again", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let catalogue = CATALOGUE;
-    const { api } = answering(() => json(catalogue, 200));
+    const { api } = answering(() => json(catalogue, HTTP_STATUS.OK));
     open(api);
     await ready();
     catalogue = {

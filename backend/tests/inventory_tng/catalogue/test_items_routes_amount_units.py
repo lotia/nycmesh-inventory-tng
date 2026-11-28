@@ -10,6 +10,7 @@ a save that would read it in another, as stock moved or a label was
 printed or revoked since, is refused, saying which (Ali, 2026-11-27)."""
 
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -95,14 +96,14 @@ def test_reorder_at_sent_back_says_the_unit_sent_while_it_can_change(
     )
     sent = shown_item_form(item, unit="each", minimum="2")
     refused = admin_client.post(f"{ITEMS}/{item.id}", data=sent | {"name": ""})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = read(refused.text)
     assert _reorder_at(page, item.id) == ("each", "numeric", "unit")
     options = page.one("select", name="unit").all("option")
     assert all(each.attrs["data-unit"] == each.text for each in options)
     assert _unit_free(page, item.id) == "yes"
     saved = admin_client.post(f"{ITEMS}/{item.id}", data=sent | {UNIT_FREE: "yes"})
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     session.refresh(item)
     assert (item.unit, item.minimum) == ("each", Decimal(2))
 
@@ -121,13 +122,13 @@ def test_reorder_at_sent_back_says_the_item_unit_while_it_is_fixed(
     cable = place.cable
     sent = shown_item_form(cable, unit="ft", minimum="10")
     refused = admin_client.post(f"{ITEMS}/{cable.id}", data=sent | {"name": ""})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = read(refused.text)
     assert _reorder_at(page, cable.id) == ("m", "decimal", None)
     asked = admin_client.post(
         f"{ITEMS}/{cable.id}", data=sent | {UNIT_FREE: _unit_free(page, cable.id)}
     )
-    assert asked.status_code == 200
+    assert asked.status_code == HTTPStatus.OK
     page = read(asked.text)
     assert _reorder_at(page, cable.id) == ("m", "decimal", None)
     assert _unit_free(page, cable.id) == "no"
@@ -208,7 +209,7 @@ def test_a_unit_fixed_since_keeps_what_was_typed_beside_its_alert(
     labelled(session, cable, 0)
     sent = shown_item_form(cable, unit="ft", minimum="10", part_number="C6-OUT")
     refused = admin_client.post(f"{ITEMS}/{cable.id}", data=sent | {UNIT_FREE: "yes"})
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert alerts_on(refused.text) == [str(RULES["item_unit_labelled_since_shown"])]
     page = read(refused.text)
     form = page.one("form", action=f"{ITEMS}/{cable.id}")
@@ -231,7 +232,7 @@ def test_a_unit_fixed_since_is_said_when_sent_back_for_another_box(
     received(session, place, [{"item_id": cable.id, "quantity": "305", "unit": "m"}])
     sent = shown_item_form(cable, unit="ft", minimum="10", name="")
     refused = admin_client.post(f"{ITEMS}/{cable.id}", data=sent | {UNIT_FREE: "yes"})
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert alerts_on(refused.text) == [str(RULES["item_unit_moved_since_shown"])]
     page = read(refused.text)
     assert marked({"name": page.one("input", name="name")})[1] == ["name"]
@@ -295,7 +296,7 @@ def test_a_refused_package_amount_is_marked_invalid_and_keeps_its_unit(
         "add": (f"{here}/packages", {"package_name": "Box"}),
     }[sent_to]
     refused = admin_client.post(action, data=data | {box: "lots", "unit_shown": "m"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = read(refused.text)
     assert problem(page, box)
     boxes = {

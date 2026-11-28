@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { type Suggestion, suggest } from "./combobox";
 
 const FOUND: Suggestion[] = [
@@ -152,7 +153,8 @@ describe("the search box", () => {
   });
 
   it("keeps quiet when asking fails", async () => {
-    answer = async () => new Response("", { status: 500 });
+    answer = async () =>
+      new Response("", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR });
     await type("lite");
     expect(list().hidden).toBe(true);
     answer = async () => {

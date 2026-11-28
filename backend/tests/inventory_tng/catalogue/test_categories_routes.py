@@ -1,6 +1,7 @@
 """Categories, and the pattern every catalogue page follows (admin/)."""
 
 from collections.abc import Callable
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,7 +23,7 @@ pytestmark = pytest.mark.usefixtures("admin_client")
 
 def test_the_pages_need_signing_in(make_client: Callable[..., TestClient]) -> None:
     answer = make_client().get(CATEGORIES)
-    assert answer.status_code == 303
+    assert answer.status_code == HTTPStatus.SEE_OTHER
     assert answer.headers["location"].startswith(paths.SIGN_IN)
 
 
@@ -50,7 +51,7 @@ def test_a_name_must_be_given_and_not_too_long(
     admin_client: TestClient, name: str
 ) -> None:
     refused = admin_client.post(CATEGORIES, data={"name": name})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "Give it a name" in text(refused)
 
 
@@ -59,7 +60,7 @@ def test_names_are_unique_ignoring_case(
 ) -> None:
     add(session, Category(name="Radios"))
     refused = admin_client.post(CATEGORIES, data={"name": "radios"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(CATEGORY_TAKEN) in text(refused)
 
 
@@ -71,18 +72,18 @@ def test_renaming(admin_client: TestClient, session: Session) -> None:
         admin_client.post(
             f"{path}/name", data={"name": "Antennas", "version": shown(radios)}
         ).status_code
-        == 303
+        == HTTPStatus.SEE_OTHER
     )
     assert radios.name == "Antennas"
     taken = admin_client.post(
         f"{path}/name", data={"name": "CABLES", "version": shown(radios)}
     )
-    assert taken.status_code == 400
+    assert taken.status_code == HTTPStatus.BAD_REQUEST
     assert radios.name == "Antennas"
     blank = admin_client.post(
         f"{path}/name", data={"name": " ", "version": shown(radios)}
     )
-    assert blank.status_code == 400
+    assert blank.status_code == HTTPStatus.BAD_REQUEST
     assert radios.name == "Antennas"
 
 
@@ -92,7 +93,7 @@ def test_a_category_with_current_items_is_not_retired(
     radios = add(session, Category(name="Radios"))
     add(session, Item(name="LiteBeam", category_id=radios.id))
     refused = admin_client.post(f"{CATEGORIES}/{radios.id}/retire")
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(RULES["category_has_items"]) in text(refused)
     assert radios.retired_at is None
 
@@ -100,26 +101,32 @@ def test_a_category_with_current_items_is_not_retired(
 def test_retiring_and_bringing_back(admin_client: TestClient, session: Session) -> None:
     radios = add(session, Category(name="Radios"))
     path = f"{CATEGORIES}/{radios.id}"
-    assert admin_client.post(f"{path}/retire").status_code == 303
+    assert admin_client.post(f"{path}/retire").status_code == HTTPStatus.SEE_OTHER
     assert radios.retired_at is not None
     # Its name stays its own while it is retired, so it can come back.
     taken = admin_client.post(CATEGORIES, data={"name": "radios"})
-    assert taken.status_code == 400
+    assert taken.status_code == HTTPStatus.BAD_REQUEST
     assert str(CATEGORY_TAKEN) in text(taken)
     # Retired, it is read only.
     refused = admin_client.post(
         f"{path}/name", data={"name": "Old radios", "version": shown(radios)}
     )
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert "Bring it back first" in text(refused)
-    assert admin_client.post(f"{path}/restore").status_code == 303
+    assert admin_client.post(f"{path}/restore").status_code == HTTPStatus.SEE_OTHER
     assert radios.retired_at is None
 
 
 def test_an_unknown_category_is_not_found(admin_client: TestClient) -> None:
-    assert admin_client.get(f"{CATEGORIES}/999999").status_code == 404
-    assert admin_client.post(f"{CATEGORIES}/999999/retire").status_code == 404
-    assert admin_client.post(f"{CATEGORIES}/999999/restore").status_code == 404
+    assert admin_client.get(f"{CATEGORIES}/999999").status_code == HTTPStatus.NOT_FOUND
+    assert (
+        admin_client.post(f"{CATEGORIES}/999999/retire").status_code
+        == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{CATEGORIES}/999999/restore").status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_a_page_shown_again_after_a_refusal_still_links_right(
@@ -130,7 +137,7 @@ def test_a_page_shown_again_after_a_refusal_still_links_right(
     radios = add(session, Category(name="Radios"))
     add(session, Item(name="LiteBeam", category_id=radios.id))
     refused = admin_client.post(f"{CATEGORIES}/{radios.id}/retire")
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = refused.text
     assert ("post", f"{CATEGORIES}/{radios.id}/name") in forms(page)
     back = read(page).one("p", class_="back")

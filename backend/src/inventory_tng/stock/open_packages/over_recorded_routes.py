@@ -13,6 +13,7 @@ counted (Ali, 2026-11-15, inventory-tng-dro)."""
 
 from collections.abc import Callable
 from decimal import Decimal
+from http import HTTPStatus
 from typing import Annotated, Any
 
 import structlog
@@ -358,7 +359,11 @@ def _page(
             "asking": asking,
             "notice": notice,
         },
-        400 if problems else 409 if refused else None,
+        HTTPStatus.BAD_REQUEST
+        if problems
+        else HTTPStatus.CONFLICT
+        if refused
+        else None,
     )
 
 

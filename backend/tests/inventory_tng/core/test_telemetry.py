@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from functools import partial
+from http import HTTPStatus
 from typing import cast
 
 import pyotp
@@ -219,7 +220,7 @@ def test_exports_structlog_lines_as_bodies_and_attributes(recorded: Recorded) ->
     request = logs["request"]
     assert request.attributes is not None
     assert request.attributes["request_id"] == "otel-1"
-    assert request.attributes["status"] == 200
+    assert request.attributes["status"] == HTTPStatus.OK
     assert not {"_logger", "_name"} & set(request.attributes)
     checked = logs["checked"]
     assert checked.attributes is not None
@@ -349,11 +350,17 @@ def test_counts_registrations_and_refusals(
 ) -> None:
     client, _, reader, _ = rolled_back
     _, phrase = devices.create_code(session, max_uses=1, lifetime=timedelta(hours=1))
-    assert client.post("/api/devices", json={"code": phrase}).status_code == 201
-    assert client.post("/api/devices", json={"code": phrase}).status_code == 400
+    assert (
+        client.post("/api/devices", json={"code": phrase}).status_code
+        == HTTPStatus.CREATED
+    )
+    assert (
+        client.post("/api/devices", json={"code": phrase}).status_code
+        == HTTPStatus.BAD_REQUEST
+    )
     client.app.add_api_route("/api/needs-a-device", needs_a_device)  # ty: ignore[unresolved-attribute]
     client.cookies.clear()  # The registration's cookie came back.
-    assert client.get("/api/needs-a-device").status_code == 403
+    assert client.get("/api/needs-a-device").status_code == HTTPStatus.FORBIDDEN
 
     assert sum(counted(reader, "inventory.devices.registered").values()) >= 1
     assert (
@@ -376,11 +383,17 @@ def test_counts_registrations_again_with_a_code(
     code, phrase = devices.create_code(session, max_uses=3, lifetime=timedelta(hours=1))
     for _ in range(2):
         client.cookies.clear()
-        assert client.post("/api/devices", json={"code": phrase}).status_code == 201
+        assert (
+            client.post("/api/devices", json={"code": phrase}).status_code
+            == HTTPStatus.CREATED
+        )
     made = devices.another_like(session, code.id)
     assert made is not None
     client.cookies.clear()
-    assert client.post("/api/devices", json={"code": made[1]}).status_code == 201
+    assert (
+        client.post("/api/devices", json={"code": made[1]}).status_code
+        == HTTPStatus.CREATED
+    )
     assert added(reader, "inventory.devices.registered", before) == {
         (("use", "first"),): 2,
         (("use", "again"),): 1,
@@ -411,12 +424,15 @@ def test_counts_sign_ins_and_confirmations(
     _, key = new_admin(session)
     assert key is not None
     form = {"username": "ada", "password": PASSWORD, "code": ""}
-    assert client.post("/admin/sign-in", data=form).status_code == 400
+    assert (
+        client.post("/admin/sign-in", data=form).status_code == HTTPStatus.BAD_REQUEST
+    )
     form["code"] = pyotp.TOTP(key).now()
     signed_in = client.post("/admin/sign-in", data=form, follow_redirects=False)
-    assert signed_in.status_code == 303
+    assert signed_in.status_code == HTTPStatus.SEE_OTHER
     assert (
-        client.post("/admin/confirm", data={"confirm_code": "nope"}).status_code == 400
+        client.post("/admin/confirm", data={"confirm_code": "nope"}).status_code
+        == HTTPStatus.BAD_REQUEST
     )
 
     sign_ins = counted(reader, "inventory.admin.sign_ins")
@@ -548,7 +564,10 @@ def test_counts_the_places_a_count_was_saved_at(
 
     before = measured()
     for _ in range(2):
-        assert client.post(path, data=form, follow_redirects=False).status_code == 303
+        assert (
+            client.post(path, data=form, follow_redirects=False).status_code
+            == HTTPStatus.SEE_OTHER
+        )
     after = measured()
     assert (after[0] - before[0], after[1] - before[1]) == (1, 2)
 
@@ -581,7 +600,10 @@ def test_a_count_form_saved_rolled_back_is_neither_measured_nor_logged(
     name = "inventory.count.places"
     before = histogram_counts(reader, name)
     with never_committed(session, monkeypatch) as logs:
-        assert client.post(path, data=form, follow_redirects=False).status_code == 303
+        assert (
+            client.post(path, data=form, follow_redirects=False).status_code
+            == HTTPStatus.SEE_OTHER
+        )
     assert added(reader, name, before, histogram_counts) == {}
     assert "count saved" not in [line["event"] for line in logs]
 
@@ -609,7 +631,7 @@ def emptied_while_counted(
         lines=radio,
     )
     refused = client.post(path, data=form)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     return path, refused
 
 
@@ -632,7 +654,7 @@ def test_counts_the_areas_brought_back_from_a_count_form(
     back = client.post(
         f"{path}/bring-back", data=count_form(refused) | {"area_id": str(shelf.id)}
     )
-    assert back.status_code == 200
+    assert back.status_code == HTTPStatus.OK
     assert counted(reader, name)[()] == before + 1
 
 
@@ -656,7 +678,7 @@ def test_an_area_brought_back_rolled_back_is_neither_counted_nor_logged(
         back = client.post(
             f"{path}/bring-back", data=count_form(refused) | {"area_id": str(shelf.id)}
         )
-        assert back.status_code == 200
+        assert back.status_code == HTTPStatus.OK
     assert brought() == {}
     assert "count area brought back" not in [line["event"] for line in logs]
 
@@ -682,7 +704,7 @@ def test_counts_the_areas_bring_it_back_refused_by_rule(
     back = client.post(
         f"{path}/bring-back", data=count_form(refused) | {"area_id": str(bin_.id)}
     )
-    assert back.status_code == 409
+    assert back.status_code == HTTPStatus.CONFLICT
     assert rules() == {(("rule", "location_parent_current"),): 1}
     assert brought() == {}
 
@@ -726,14 +748,14 @@ def test_counts_the_moves_fixed_on_a_count_form(
             lines=radios,
         )
         refused = client.post(path, data=form)
-        assert refused.status_code == 409
+        assert refused.status_code == HTTPStatus.CONFLICT
         fix = {f"at_{there.id}_arrived_{gone.id}_loose_{place.item.id}": arrived}
         before = counted(reader, name).get((("direction", direction),), 0)
         for _ in range(2):
             sent = client.post(
                 path, data=count_form(refused) | fix, follow_redirects=False
             )
-            assert sent.status_code == 303
+            assert sent.status_code == HTTPStatus.SEE_OTHER
         assert counted(reader, name)[(("direction", direction),)] == before + 1
 
 
@@ -755,11 +777,14 @@ def test_counts_count_forms_refused_by_reason(
     rules = since(reader, RULES_REFUSED)
     boxes = since(reader, FORM_PROBLEMS)
     sent = (
-        (form | {radio: "lots"}, 400),
-        (form | {radio: "3", f"counted_0{place.item.id}": "2", cable: "lots"}, 400),
-        (form | {radio: "4", "seen": str(int(form["seen"]) - 1)}, 409),
-        (form | {radio: "2"}, 303),
-        (form | {radio: "3"}, 303),
+        (form | {radio: "lots"}, HTTPStatus.BAD_REQUEST),
+        (
+            form | {radio: "3", f"counted_0{place.item.id}": "2", cable: "lots"},
+            HTTPStatus.BAD_REQUEST,
+        ),
+        (form | {radio: "4", "seen": str(int(form["seen"]) - 1)}, HTTPStatus.CONFLICT),
+        (form | {radio: "2"}, HTTPStatus.SEE_OTHER),
+        (form | {radio: "3"}, HTTPStatus.SEE_OTHER),
     )
     for data, status in sent:
         answer = client.post(path, data=data, follow_redirects=False)
@@ -801,12 +826,12 @@ def test_counts_counts_and_adjustments_written_once(
     client, _, reader, _ = rolled_back
     place, count = counting(client, session)
     counts_before, adjustments_before = recorded_by_kind(reader)
-    assert count().status_code == 303
-    assert count().status_code == 303
+    assert count().status_code == HTTPStatus.SEE_OTHER
+    assert count().status_code == HTTPStatus.SEE_OTHER
     form = adjustment_form(session, place.store, place.item)
     for _ in range(2):
         adjusted = client.post(ADJUSTMENTS, data=form, follow_redirects=False)
-        assert adjusted.status_code == 303
+        assert adjusted.status_code == HTTPStatus.SEE_OTHER
     counts_after, adjustments_after = recorded_by_kind(reader)
     assert counts_after - counts_before == 2
     assert adjustments_after - adjustments_before == 1
@@ -837,7 +862,7 @@ def test_a_count_refused_after_its_first_transaction_records_nothing(
     before = recorded_by_kind(reader)
     with capture_logs() as logs:
         refused = count()
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert recorded_by_kind(reader) == before
     assert not [line for line in logs if line["event"] == "count recorded"]
     assert moments.expected(session, place.store.id) == {place.item.id: Decimal(5)}
@@ -881,7 +906,7 @@ def test_counts_length_checks_set_as_counts(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     said = report(spools, length(reported, "250"))
-    assert client.post("/api/transactions", json=said).status_code == 201
+    assert client.post("/api/transactions", json=said).status_code == HTTPStatus.CREATED
     client.cookies.clear()
     _, key = new_admin(session)
     sign_in_with(client, key=key)
@@ -948,12 +973,17 @@ def test_counts_lines_recorded_more_than_moved_corrected_as_adjustments(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     first = place.batch()
-    assert client.post("/api/transactions", json=first).status_code == 201
+    assert (
+        client.post("/api/transactions", json=first).status_code == HTTPStatus.CREATED
+    )
     changed = first | {
         "lines": [{"item_id": place.item.id, "quantity": "1", "unit": place.item.unit}],
         "changed_from": first["lines"],
     }
-    assert client.post("/api/transactions", json=changed).status_code == 409
+    assert (
+        client.post("/api/transactions", json=changed).status_code
+        == HTTPStatus.CONFLICT
+    )
     client.cookies.clear()
     _, key = new_admin(session)
     sign_in_with(client, key=key)
@@ -976,7 +1006,10 @@ def test_counts_batches_at_a_retired_place_by_side(
     before = counted(reader, "inventory.transactions.at_retired_place")
     out = {"from_location_id": place.van.id, "to_location_id": place.store.id}
     for batch in (place.batch(), place.batch(**out)):
-        assert client.post("/api/transactions", json=batch).status_code == 201
+        assert (
+            client.post("/api/transactions", json=batch).status_code
+            == HTTPStatus.CREATED
+        )
     client.cookies.clear()
     after = counted(reader, "inventory.transactions.at_retired_place")
     for side in ("to", "from"):
@@ -996,10 +1029,15 @@ def test_counts_batches_written_replayed_and_refused(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     batch = place.batch()
-    assert client.post("/api/transactions", json=batch).status_code == 201
-    assert client.post("/api/transactions", json=batch).status_code == 200
+    assert (
+        client.post("/api/transactions", json=batch).status_code == HTTPStatus.CREATED
+    )
+    assert client.post("/api/transactions", json=batch).status_code == HTTPStatus.OK
     unknown = place.batch(lines=[{"item_id": 999999, "quantity": "1", "unit": "each"}])
-    assert client.post("/api/transactions", json=unknown).status_code == 422
+    assert (
+        client.post("/api/transactions", json=unknown).status_code
+        == HTTPStatus.UNPROCESSABLE_CONTENT
+    )
     box = add(session, ItemPackage(item_id=place.cable.id, name="Box", size=25))
     resized = {
         "item_id": place.cable.id,
@@ -1008,11 +1046,17 @@ def test_counts_batches_written_replayed_and_refused(
         "package_id": box.id,
     }
     stale = place.batch(lines=[resized | {"package_size": "50"}])
-    assert client.post("/api/transactions", json=stale).status_code == 422
+    assert (
+        client.post("/api/transactions", json=stale).status_code
+        == HTTPStatus.UNPROCESSABLE_CONTENT
+    )
     # Only a unit behind: a page behind the catalogue too, not invalid.
     other_unit = {"item_id": place.cable.id, "quantity": "50", "unit": "ft"}
     behind = place.batch(lines=[other_unit])
-    assert client.post("/api/transactions", json=behind).status_code == 422
+    assert (
+        client.post("/api/transactions", json=behind).status_code
+        == HTTPStatus.UNPROCESSABLE_CONTENT
+    )
     client.cookies.clear()
 
     kind = (("kind", "move"),)
@@ -1058,12 +1102,12 @@ def test_counts_saves_shown_in_a_unit_or_size_changed_since(
     client.cookies.set(devices.COOKIE, token)
     assert (
         client.post("/api/transactions", json=receipt | {"lines": lines}).status_code
-        == 422
+        == HTTPStatus.UNPROCESSABLE_CONTENT
     )
     client.cookies.clear()
     _, key = new_admin(session)
     sign_in_with(client, key=key)
-    assert client.post(ADJUSTMENTS, data=form).status_code == 400
+    assert client.post(ADJUSTMENTS, data=form).status_code == HTTPStatus.BAD_REQUEST
     assert added(reader, name, before) == {
         (("changed", "unit"), ("save", "batch")): 1,
         (("changed", "package_size"), ("save", "batch")): 1,
@@ -1095,7 +1139,7 @@ def test_counts_a_count_shown_with_a_size_changed_since_once(
     refused_before = counted(reader, "inventory.counts.refused")
     with capture_logs() as logs:
         answer = client.post(f"{COUNTS}/{place.store.id}", data=form)
-    assert answer.status_code == 400
+    assert answer.status_code == HTTPStatus.BAD_REQUEST
     assert added(reader, name, before) == {
         (("changed", "package_size"), ("save", "count")): 1
     }
@@ -1122,7 +1166,10 @@ def test_counts_a_length_reported_in_a_unit_changed_since(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     batch = report(spools, length(made, "50", "m"))
-    assert client.post("/api/transactions", json=batch).status_code == 422
+    assert (
+        client.post("/api/transactions", json=batch).status_code
+        == HTTPStatus.UNPROCESSABLE_CONTENT
+    )
     assert added(reader, shown_otherwise, before) == {
         (("changed", "unit"), ("save", "batch")): 1
     }
@@ -1157,7 +1204,7 @@ def test_counts_numbers_typed_with_the_other_decimal_separator(
         answer = client.post(
             ADJUSTMENTS, data=form, headers={"Accept-Language": language}
         )
-        assert answer.status_code == 400
+        assert answer.status_code == HTTPStatus.BAD_REQUEST
     assert added(reader, OTHER_SEPARATOR, before) == {
         (("separator", "point"),): 2,
         (("separator", "comma"),): 1,
@@ -1184,7 +1231,7 @@ def test_counts_a_package_amount_with_the_other_separator_once_in_a_unit_left(
         (f"{add_form}/{reel.id}/settings", {"short_below": "1,5"}),
     ):
         answer = client.post(action, data=typed | {"unit_shown": "m"})
-        assert answer.status_code == 400
+        assert answer.status_code == HTTPStatus.BAD_REQUEST
     assert added(reader, OTHER_SEPARATOR, before) == {(("separator", "comma"),): 2}
 
 
@@ -1217,7 +1264,7 @@ def test_counts_no_other_separator_on_an_edit_form_shown_as_it_is_now(
             (f"{ITEMS}/{cable.id}/packages/{reel.id}", package_form),
         ):
             answer = client.post(action, data=form)
-            assert answer.status_code == 409
+            assert answer.status_code == HTTPStatus.CONFLICT
     assert added(reader, OTHER_SEPARATOR, before) == {}
     assert "number refused" not in [each["event"] for each in logs]
 
@@ -1239,9 +1286,9 @@ def test_counts_a_stock_amount_with_the_other_separator_once_in_a_unit_left(
         "extra_quantity": "1,5",
     }
     to_feet(session, place.cable)
-    assert client.post(ADJUSTMENTS, data=adjusted).status_code == 400
+    assert client.post(ADJUSTMENTS, data=adjusted).status_code == HTTPStatus.BAD_REQUEST
     path = f"{COUNTS}/{place.store.id}"
-    assert client.post(path, data=count).status_code == 400
+    assert client.post(path, data=count).status_code == HTTPStatus.BAD_REQUEST
     assert added(reader, OTHER_SEPARATOR, before) == {(("separator", "comma"),): 2}
 
 
@@ -1265,7 +1312,7 @@ def test_counts_no_other_separator_for_an_open_package_closed_on_a_count(
         answer = client.post(
             f"{COUNTS}/{spools.store.id}", data=form, follow_redirects=False
         )
-    assert answer.status_code == 303
+    assert answer.status_code == HTTPStatus.SEE_OTHER
     session.refresh(made)
     assert made.closed_at is not None
     assert added(reader, OTHER_SEPARATOR, before) == {}
@@ -1290,7 +1337,7 @@ def test_counts_no_other_separator_for_a_found_package_of_no_such_package(
     }
     with capture_logs() as logs:
         answer = client.post(f"{COUNTS}/{spools.store.id}", data=form)
-    assert answer.status_code == 400
+    assert answer.status_code == HTTPStatus.BAD_REQUEST
     assert str(NO_SUCH_PACKAGE) in text(answer)
     assert added(reader, OTHER_SEPARATOR, before) == {}
     assert "number refused" not in [each["event"] for each in logs]
@@ -1310,7 +1357,7 @@ def test_counts_batches_from_a_build_too_old(
         headers={page_builds.HEADER: "2026-11-12T09:00:00.000Z"},
     )
     client.cookies.clear()
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     assert added(reader, "inventory.transactions.too_old", before) == {(): 1}
 
 
@@ -1327,7 +1374,7 @@ def test_counts_a_take_of_a_retired_package_none_left_as_invalid(
     batch = spools.place.batch(lines=[sealed_line(spools, "305")])
     response = client.post("/api/transactions", json=batch)
     client.cookies.clear()
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     added_now = added(reader, "inventory.transactions.refused", before)
     assert added_now == {(("reason", "invalid"),): 1}
 
@@ -1358,7 +1405,9 @@ def test_counts_packages_opened_by_what_they_became(
             }
         ],
     )
-    assert client.post("/api/transactions", json=opening).status_code == 201
+    assert (
+        client.post("/api/transactions", json=opening).status_code == HTTPStatus.CREATED
+    )
     client.cookies.clear()
     assert counted(reader, "inventory.packages.opened")[(("into", "open"),)] == 1
     made = session.scalars(
@@ -1369,9 +1418,11 @@ def test_counts_packages_opened_by_what_they_became(
     whole = five | {"quantity": "300", "whole": True}
     # The cut asked whether it is used up, and was told so.
     used = spools.place.batch(lines=[five], used_up=[str(made.key)])
-    assert client.post("/api/transactions", json=used).status_code == 201
+    assert client.post("/api/transactions", json=used).status_code == HTTPStatus.CREATED
     batch = spools.place.batch(lines=[whole])
-    assert client.post("/api/transactions", json=batch).status_code == 201
+    assert (
+        client.post("/api/transactions", json=batch).status_code == HTTPStatus.CREATED
+    )
     client.cookies.clear()
     taken = counted(reader, "inventory.open_packages.taken")
     assert {
@@ -1521,10 +1572,13 @@ def test_counts_unit_recounts_by_unit(rolled_back: Recorded, session: Session) -
     path = unit_recount(cable.id, "ft")
     form = dict(hidden_fields(client.get(path).text))
     with capture_logs() as logs:
-        assert client.post(path, data=form | {"seen": "stale"}).status_code == 409
+        assert (
+            client.post(path, data=form | {"seen": "stale"}).status_code
+            == HTTPStatus.CONFLICT
+        )
         assert added(reader, name, before) == {}
         done = client.post(path, data=form, follow_redirects=False)
-        assert done.status_code == 303
+        assert done.status_code == HTTPStatus.SEE_OTHER
     assert added(reader, name, before) == {(("from", "m"), ("to", "ft")): 1}
     (line,) = [line for line in logs if line["event"] == "item unit recounted"]
     assert {**line, "admin_id": 0} == {
@@ -1609,7 +1663,7 @@ def test_counts_saves_refused_as_changed_since_shown(
     rules = since(reader, RULES_REFUSED)
     with capture_logs() as logs:
         refused = client.post(f"{CATEGORIES}/{radios.id}/name", data=form)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     after = counted(reader, "inventory.edits.stale")[(("table", "category"),)]
     assert after == before + 1
     # Counted once: not again as a rule refused (db/errors.Stale).
@@ -1631,7 +1685,9 @@ def test_counts_requests_that_found_no_free_connection(recorded: Recorded) -> No
     # A pool's own timeout: the side pool's (the request pool's is NoSession).
     side = (("db.client.connection.pool.name", "side"),)
     before = counted(reader, "db.client.connection.timeouts").get(side, 0)
-    assert client.get("/api/no-connection").status_code == 503
+    assert (
+        client.get("/api/no-connection").status_code == HTTPStatus.SERVICE_UNAVAILABLE
+    )
     assert counted(reader, "db.client.connection.timeouts")[side] == before + 1
 
     def no_session() -> None:
@@ -1640,7 +1696,7 @@ def test_counts_requests_that_found_no_free_connection(recorded: Recorded) -> No
     app.add_api_route("/api/no-session", no_session)
     requests = (("db.client.connection.pool.name", "requests"),)
     before = counted(reader, "db.client.connection.timeouts").get(requests, 0)
-    assert client.get("/api/no-session").status_code == 503
+    assert client.get("/api/no-session").status_code == HTTPStatus.SERVICE_UNAVAILABLE
     assert counted(reader, "db.client.connection.timeouts")[requests] == before + 1
     pools = {
         pair[1]
@@ -1819,7 +1875,10 @@ def test_records_each_event_a_page_reports(
 ) -> None:
     client, _, reader, _ = rolled_back
     before = reading(reader, metric).get(attributes, 0)
-    assert client.post("/api/telemetry", json={"events": [event]}).status_code == 204
+    assert (
+        client.post("/api/telemetry", json={"events": [event]}).status_code
+        == HTTPStatus.NO_CONTENT
+    )
     assert reading(reader, metric)[attributes] == before + 1
 
 
@@ -1854,7 +1913,7 @@ def test_records_a_camera_session(rolled_back: Recorded) -> None:
         "labels": {"item": 0, "package": 0, "place": 0, "unknown": 0},
     }
     answer = client.post("/api/telemetry", json={"events": [CAMERA_SESSION, refused]})
-    assert answer.status_code == 204
+    assert answer.status_code == HTTPStatus.NO_CONTENT
     opened = (("decoder", "ponyfill"), ("outcome", "opened"))
     not_allowed = (("decoder", "none"), ("outcome", "not_allowed"))
     assert added(reader, camera_sessions, before[camera_sessions]) == {
@@ -1882,7 +1941,10 @@ def test_web_vitals_are_recorded_in_buckets_that_fit_them(
 ) -> None:
     """Buckets that fit the values, not the SDK's own from 5 up."""
     client, _, reader, _ = rolled_back
-    assert client.post("/api/telemetry", json={"events": [LCP, CLS]}).status_code == 204
+    assert (
+        client.post("/api/telemetry", json={"events": [LCP, CLS]}).status_code
+        == HTTPStatus.NO_CONTENT
+    )
     bounds = {
         name: {
             tuple(point.explicit_bounds)
@@ -1909,7 +1971,7 @@ def test_counts_policy_violations_by_directive(
         json=report,
         headers={"Content-Type": content_type},
     )
-    assert answer.status_code == 204
+    assert answer.status_code == HTTPStatus.NO_CONTENT
     assert added(reader, "inventory.csp.violations", before) == {
         (("directive", directive),): found.count(directive) for directive in found
     }
@@ -1999,9 +2061,11 @@ def test_counts_length_checks_raised_and_settled(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     said = report(spools, length(reported, "250"), length(closing, "250"))
-    assert client.post("/api/transactions", json=said).status_code == 201
+    assert client.post("/api/transactions", json=said).status_code == HTTPStatus.CREATED
     below = spools.place.batch(lines=[cut(cut_from, "310")])
-    assert client.post("/api/transactions", json=below).status_code == 201
+    assert (
+        client.post("/api/transactions", json=below).status_code == HTTPStatus.CREATED
+    )
     client.cookies.clear()
     assert added(reader, "inventory.open_packages.length_checks.raised", raised) == {
         (("how", "volunteer"),): 2,
@@ -2043,13 +2107,18 @@ def test_counts_lines_recorded_more_than_moved_raised_and_settled(
             {"item_id": place.cable.id, "quantity": "10", "unit": place.cable.unit},
         ]
     )
-    assert client.post("/api/transactions", json=first).status_code == 201
+    assert (
+        client.post("/api/transactions", json=first).status_code == HTTPStatus.CREATED
+    )
     # As a page sends a cart put back with first's lines, changed.
     changed = first | {
         "lines": [{"item_id": place.item.id, "quantity": "1", "unit": place.item.unit}],
         "changed_from": first["lines"],
     }
-    assert client.post("/api/transactions", json=changed).status_code == 409
+    assert (
+        client.post("/api/transactions", json=changed).status_code
+        == HTTPStatus.CONFLICT
+    )
     client.cookies.clear()
     assert added(reader, "inventory.over_recorded.raised", raised) == {(): 2}
     _, key = new_admin(session)
@@ -2079,12 +2148,17 @@ def test_counts_lines_recorded_more_than_moved_settled_by_counts(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     first = place.batch()
-    assert client.post("/api/transactions", json=first).status_code == 201
+    assert (
+        client.post("/api/transactions", json=first).status_code == HTTPStatus.CREATED
+    )
     changed = first | {
         "lines": [{"item_id": place.item.id, "quantity": "1", "unit": place.item.unit}],
         "changed_from": first["lines"],
     }
-    assert client.post("/api/transactions", json=changed).status_code == 409
+    assert (
+        client.post("/api/transactions", json=changed).status_code
+        == HTTPStatus.CONFLICT
+    )
     client.cookies.clear()
     _, key = new_admin(session)
     sign_in_with(client, key=key)
@@ -2193,12 +2267,17 @@ def test_counts_places_brought_back_to_correct_one(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     first = place.batch()
-    assert client.post("/api/transactions", json=first).status_code == 201
+    assert (
+        client.post("/api/transactions", json=first).status_code == HTTPStatus.CREATED
+    )
     changed = first | {
         "lines": [{"item_id": place.item.id, "quantity": "1", "unit": place.item.unit}],
         "changed_from": first["lines"],
     }
-    assert client.post("/api/transactions", json=changed).status_code == 409
+    assert (
+        client.post("/api/transactions", json=changed).status_code
+        == HTTPStatus.CONFLICT
+    )
     client.cookies.clear()
     retire(session, place.store)
     _, key = new_admin(session)
@@ -2220,7 +2299,7 @@ def test_counts_cross_site_requests_refused(recorded: Recorded) -> None:
     client, _, reader, _ = recorded
     refused = since(reader, "inventory.cross_site.refused")
     sent = client.post("/api/transactions", headers={"sec-fetch-site": "cross-site"})
-    assert sent.status_code == 403
+    assert sent.status_code == HTTPStatus.FORBIDDEN
     assert refused() == {(): 1}
 
 
@@ -2242,10 +2321,13 @@ def test_counts_policy_and_page_reports_refused_by_reason(
     csp = since(reader, "inventory.csp.reports.refused")
     page = since(reader, "inventory.page.reports.refused")
     plain = {"content-type": "text/plain"}
-    assert client.post(security_headers.REPORTS, headers=plain).status_code == 415
+    assert (
+        client.post(security_headers.REPORTS, headers=plain).status_code
+        == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
+    )
     monkeypatch.setattr(page_telemetry_api, "over_limit", lambda *_: True)
     sent = client.post("/api/telemetry", json={"events": [CAMERA_SESSION]})
-    assert sent.status_code == 429
+    assert sent.status_code == HTTPStatus.TOO_MANY_REQUESTS
     assert csp() == {(("reason", "not_a_report_type"),): 1}
     assert page() == {(("reason", "rate_limited"),): 1}
 
@@ -2285,11 +2367,14 @@ def test_counts_form_problems_shown_by_form_and_kind(
     sign_in_with(client, key=key)
     radios = add(session, Category(name=f"Radios {tag()}"))
     with capture_logs() as logs:
-        assert client.post(CATEGORIES, data={"name": " "}).status_code == 400
+        assert (
+            client.post(CATEGORIES, data={"name": " "}).status_code
+            == HTTPStatus.BAD_REQUEST
+        )
         item = {"name": f"Omni {tag()}"}
-        assert client.post(ITEMS, data=item).status_code == 400
+        assert client.post(ITEMS, data=item).status_code == HTTPStatus.BAD_REQUEST
         taken = {"name": radios.name}
-        assert client.post(CATEGORIES, data=taken).status_code == 400
+        assert client.post(CATEGORIES, data=taken).status_code == HTTPStatus.BAD_REQUEST
     assert problems() == {
         (("form", "catalogue/categories"), ("kind", "required")): 1,
         (("form", "catalogue/items"), ("kind", "not_chosen")): 2,
@@ -2383,7 +2468,7 @@ def test_counts_an_adjustment_refused_by_a_rule_and_an_answer_by_its_form(
     sign_in_with(client, key=key)
     rules = since(reader, RULES_REFUSED)
     answers = since(reader, FORM_PROBLEMS)
-    assert client.post(ADJUSTMENTS, data=form).status_code == 400
+    assert client.post(ADJUSTMENTS, data=form).status_code == HTTPStatus.BAD_REQUEST
     checked = {"seen": over_recorded.seen(check), "reason": ""}
     client.post(f"/admin/stock/recorded-more/{check.id}/checked", data=checked)
     assert rules() == {(("rule", counts.COUNTABLE),): 1}
@@ -2401,9 +2486,12 @@ def test_counts_admin_and_single_use_forms_refused_by_reason(
     _, key = new_admin(session)
     sign_in_with(client, key=key)
     secret = {"email": f"ada-{tag()}@example.org", "api_token": "hunter2"}
-    assert client.post(f"{ACCOUNT}/email", data=secret).status_code == 400
+    assert (
+        client.post(f"{ACCOUNT}/email", data=secret).status_code
+        == HTTPStatus.BAD_REQUEST
+    )
     no_key = {"uses": "1", "days": "1", "label": f"Open day {tag()}", "count": "1"}
-    assert client.post(CODES, data=no_key).status_code == 400
+    assert client.post(CODES, data=no_key).status_code == HTTPStatus.BAD_REQUEST
     assert admin_forms() == {(("reason", "secret_field"),): 1}
     assert single_use() == {
         (("made", "registration_code"), ("reason", "key_missing")): 1
@@ -2431,7 +2519,9 @@ def test_counts_package_tracking_refused_by_rule(
     cable.retired_at = datetime.now(UTC)
     session.flush()
     package = f"{ITEMS}/{cable.id}/packages/{spools.spool.id}/tracking"
-    assert client.post(package, data={"track": "off"}).status_code == 409
+    assert (
+        client.post(package, data={"track": "off"}).status_code == HTTPStatus.CONFLICT
+    )
     assert refused() == {(("rule", CHANGED),): 1, (("rule", RETIRED),): 1}
 
 
@@ -2448,7 +2538,10 @@ def test_counts_reading_rules_refused_as_changed_since_shown_once(
     (rule,) = reading_rules.decide(session, {f"Q{tag()}": units.Rule(None)}, None)
     later = str(int(shown(rule)) + 1)
     sent = {"reading": "none", "version": later}
-    assert client.post(f"{READINGS}/{rule.id}", data=sent).status_code == 409
+    assert (
+        client.post(f"{READINGS}/{rule.id}", data=sent).status_code
+        == HTTPStatus.CONFLICT
+    )
     assert stale() == {(("table", "reading_rule"),): 1}
     assert rules() == {}
 

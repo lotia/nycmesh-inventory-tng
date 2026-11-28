@@ -11,6 +11,7 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any, cast
 
@@ -169,7 +170,9 @@ def _page(title: LazyProxy, entry: str) -> Callable[[Request], Response]:
     def page(request: Request) -> Response:
         page_tags = request.app.state.bundle.tags(entry)
         if page_tags is None:
-            return PlainTextResponse(str(NOT_BUILT), status_code=503)
+            return PlainTextResponse(
+                str(NOT_BUILT), status_code=HTTPStatus.SERVICE_UNAVAILABLE
+            )
         return templates.TemplateResponse(
             request,
             "frontend_page.html",
@@ -209,7 +212,7 @@ _globals["shared_script"] = shared_script
 @router.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def root() -> RedirectResponse:
     """Volunteers' phones are who come here; administrators keep /admin."""
-    return RedirectResponse(SCAN, status_code=302)
+    return RedirectResponse(SCAN, status_code=HTTPStatus.FOUND)
 
 
 for path, (title, entry) in PAGES.items():

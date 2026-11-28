@@ -10,6 +10,7 @@ import {
   stored,
 } from "../testing/outbox";
 import { Builds, HEADER, MUST_UPGRADE } from "./build";
+import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
 import { type Entry, Outbox } from "./outbox";
 import { telemetry } from "./telemetry";
@@ -85,7 +86,7 @@ describe("builds", () => {
   ])(
     "a batch from a build too old, %s, is kept waiting, not refused, and nothing more is sent",
     async (_name, body) => {
-      const { outbox, sent } = of(() => json(body, 409));
+      const { outbox, sent } = of(() => json(body, HTTP_STATUS.CONFLICT));
       outbox.queue(draft(), named("first"));
       outbox.queue(draft(), named("second"));
       await vi.waitFor(() => expect(outbox.builds.newer.value).toBe("too_old"));
@@ -115,7 +116,9 @@ describe("builds", () => {
     store(entry({ build: OLDER }));
     // A server whose oldest build is after OLDER.
     const { outbox, sent } = of((request) =>
-      request.headers.get(HEADER) === OLDER ? json(TOO_OLD, 409) : saved(),
+      request.headers.get(HEADER) === OLDER
+        ? json(TOO_OLD, HTTP_STATUS.CONFLICT)
+        : saved(),
     );
     outbox.queue(draft(), named("mine"));
     await vi.waitFor(() =>
@@ -135,8 +138,8 @@ describe("builds", () => {
   });
 
   test.each([
-    ["held back as too old", () => json(TOO_OLD, 409)],
-    ["refused", () => json({ detail: [] }, 422)],
+    ["held back as too old", () => json(TOO_OLD, HTTP_STATUS.CONFLICT)],
+    ["refused", () => json({ detail: [] }, HTTP_STATUS.UNPROCESSABLE_CONTENT)],
     [
       "not answered",
       (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch")),
@@ -171,7 +174,7 @@ describe("builds", () => {
 
   test("a newer build's batch held back as too old says this tab is too", async () => {
     store(entry({ build: NEWER }));
-    const { outbox } = of(() => json(TOO_OLD, 409));
+    const { outbox } = of(() => json(TOO_OLD, HTTP_STATUS.CONFLICT));
     await outbox.send();
     expect(outbox.builds.newer.value).toBe("too_old");
     expect(states(outbox)).toEqual(["waiting"]);
@@ -183,7 +186,7 @@ describe("builds", () => {
     ["a reason this build does not know", { reason: "frozen", build: MINE }],
     ["no reason", { build: MINE, oldest: NEWER, message: "Load again." }],
   ])("a 409 with %s is unexpected, not too old", async (_name, body) => {
-    const { outbox } = of(() => json(body, 409));
+    const { outbox } = of(() => json(body, HTTP_STATUS.CONFLICT));
     outbox.queue(draft(), named("a"));
     await vi.waitFor(() => expect(outbox.entries.value[0]?.failures).toBe(1));
     expect(reasonSaid(outbox)).toContain("answered unexpectedly");

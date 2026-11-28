@@ -6,6 +6,7 @@ import secrets
 import time
 from collections.abc import Callable, Iterable
 from contextvars import ContextVar
+from http import HTTPStatus
 
 import structlog
 from starlette.datastructures import Headers, MutableHeaders
@@ -96,7 +97,8 @@ class RequestLogging:
         async def send_with_id(message: Message) -> None:
             nonlocal status
             if message["type"] == "http.response.start":
-                status = message["status"]
+                # The number, not a route's HTTPStatus, whose repr a log shows.
+                status = int(message["status"])
                 MutableHeaders(scope=message).append("x-request-id", rid)
             await send(message)
 
@@ -112,7 +114,7 @@ class RequestLogging:
                     log.exception(
                         "request failed",
                         **details,
-                        status=status or 500,
+                        status=status or HTTPStatus.INTERNAL_SERVER_ERROR.value,
                         duration_ms=_ms(started),
                     )
                     if status is not None:
@@ -121,7 +123,7 @@ class RequestLogging:
                     return
                 # Successful requests to quiet paths go to debug, where
                 # LOG_LEVEL=DEBUG still shows them. Failures always show.
-                quiet = scope["path"] in self.quiet_paths and status == 200
+                quiet = scope["path"] in self.quiet_paths and status == HTTPStatus.OK
                 emit = log.debug if quiet else log.info
                 emit("request", **details, status=status, duration_ms=_ms(started))
 
@@ -133,7 +135,9 @@ class RequestLogging:
             return self.failed(scope)
         except Exception:
             log.exception("the failure page failed")
-            return PlainTextResponse("Internal Server Error", status_code=500)
+            return PlainTextResponse(
+                "Internal Server Error", status_code=HTTPStatus.INTERNAL_SERVER_ERROR
+            )
 
 
 def _ms(started: float) -> float:

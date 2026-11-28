@@ -7,6 +7,7 @@ anything else wrong with the number in any unit said with it
 first as changed since (inventory-tng-hnta)."""
 
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -83,7 +84,7 @@ def test_a_package_added_in_a_unit_left_since_is_asked_again(
     typed = {"package_name": "Drum", "size": "300"}
     with capture_logs() as logs:
         refused = admin_client.post(action, data=drawn | typed)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "size") == now_counted_in("ft")
     assert _hidden(refused.text, action)[UNIT_SHOWN] == "ft"
     assert [
@@ -95,7 +96,10 @@ def test_a_package_added_in_a_unit_left_since_is_asked_again(
     assert session.scalars(drum).all() == []
     again = _drawn(admin_client, cable, action)
     assert again[UNIT_SHOWN] == "ft"
-    assert admin_client.post(action, data=again | typed).status_code == 303
+    assert (
+        admin_client.post(action, data=again | typed).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     (added,) = session.scalars(drum).all()
     assert (added.size, added.unit) == (Decimal(300), "ft")
 
@@ -113,13 +117,16 @@ def test_a_too_short_length_in_a_unit_left_since_is_asked_again(
     _switch(session, cable)
     typed = {"short_below": "5", "minimum_sealed": "2"}
     refused = admin_client.post(action, data=drawn | typed)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "short_below") == now_counted_in("ft")
     assert _hidden(refused.text, action)[UNIT_SHOWN] == "ft"
     session.refresh(reel)
     assert (reel.unit, reel.short_below, reel.minimum_sealed) == ("ft", None, None)
     again = _drawn(admin_client, cable, action)
-    assert admin_client.post(action, data=again | typed).status_code == 303
+    assert (
+        admin_client.post(action, data=again | typed).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(reel)
     assert (reel.short_below, reel.minimum_sealed) == (Decimal(5), 2)
 
@@ -137,7 +144,10 @@ def test_a_too_short_length_in_its_packages_own_unit_is_kept_once_converted(
     _switch(session, cable, recorded_in="m")
     assert _drawn(admin_client, cable, action)[UNIT_SHOWN] == "m"
     typed = {"short_below": "15", "minimum_sealed": ""}
-    assert admin_client.post(action, data=drawn | typed).status_code == 303
+    assert (
+        admin_client.post(action, data=drawn | typed).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(spool)
     assert (spool.unit, spool.short_below) == ("m", Decimal(15))
 
@@ -152,11 +162,11 @@ def test_a_cleared_or_unshown_length_needs_no_unit(
     action = f"{ITEMS}/{cable.id}/packages/{reel.id}/settings"
     stale = {UNIT_SHOWN: "each"}
     kept = admin_client.post(action, data=stale | {"minimum_sealed": "1"})
-    assert kept.status_code == 303
+    assert kept.status_code == HTTPStatus.SEE_OTHER
     session.refresh(reel)
     assert (reel.short_below, reel.minimum_sealed) == (Decimal(5), 1)
     cleared = stale | {"short_below": "", "minimum_sealed": ""}
-    assert admin_client.post(action, data=cleared).status_code == 303
+    assert admin_client.post(action, data=cleared).status_code == HTTPStatus.SEE_OTHER
     session.refresh(reel)
     assert (reel.short_below, reel.minimum_sealed) == (None, None)
 
@@ -176,11 +186,11 @@ def test_a_package_form_refused_otherwise_says_its_unit_changed_too(
     taken = admin_client.post(
         add, data=drawn_add | {"package_name": "Reel", "size": "300"}
     )
-    assert taken.status_code == 400
+    assert taken.status_code == HTTPStatus.BAD_REQUEST
     assert problem(taken.text, "size") == now_counted_in("ft")
     not_whole = {"short_below": "5", "minimum_sealed": "1.5"}
     refused = admin_client.post(settings, data=drawn_settings | not_whole)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "short_below") == now_counted_in("ft")
 
 
@@ -213,10 +223,10 @@ def test_a_package_amount_wrong_in_any_unit_says_so_with_its_unit_changed(
     others = {"package_name": "Drum"} if box == "size" else {"minimum_sealed": ""}
     typed = others | {box: text}
     refused = admin_client.post(action, data=drawn | typed)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, box) == f"{now_counted_in('ft')} {wrong}"
     again = admin_client.post(action, data=_hidden(refused.text, action) | typed)
-    assert again.status_code == 400
+    assert again.status_code == HTTPStatus.BAD_REQUEST
     assert problem(again.text, box) == str(wrong)
 
 
@@ -244,7 +254,7 @@ def test_a_package_resized_in_a_unit_left_since_says_so_first_with_any_problem(
     refused = admin_client.post(
         action, data=drawn | {"package_name": "Drum", "size": typed}
     )
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert problem(refused.text, "size") == said
     assert str(RULES[CHANGED]) not in text(refused)
     assert "Drum" in box_values(refused.text, "package_name")
@@ -252,7 +262,10 @@ def test_a_package_resized_in_a_unit_left_since_says_so_first_with_any_problem(
     again = _hidden(refused.text, action)
     assert again[UNIT_SHOWN] == "ft"
     fixed = {"package_name": "Drum", "size": "1000"}
-    assert admin_client.post(action, data=again | fixed).status_code == 303
+    assert (
+        admin_client.post(action, data=again | fixed).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(reel)
     assert (reel.name, reel.size, reel.unit) == ("Drum", Decimal(1000), "ft")
 
@@ -276,7 +289,7 @@ def test_a_package_renamed_as_well_as_switched_since_is_shown_as_it_is_now(
             _switch(session, cable)
     typed = {"package_name": "Drum", "size": "1000"}
     refused = admin_client.post(action, data=drawn | typed)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(RULES[CHANGED]) in text(refused)
     assert "Spool" in box_values(refused.text, "package_name")
     assert "Drum" not in box_values(refused.text, "package_name")
@@ -298,7 +311,7 @@ def test_a_package_resized_with_its_unit_since_is_shown_as_it_is_now(
     reel.size = Decimal(1000)
     session.flush()
     refused = admin_client.post(action, data=drawn | {"size": "300"})
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(RULES[CHANGED]) in text(refused)
     assert "1000" in box_values(refused.text, "size")
     assert "300" not in box_values(refused.text, "size")
@@ -321,10 +334,10 @@ def test_a_package_amount_wrong_only_in_the_unit_left_says_just_its_unit_changed
     _switch(session, cable)
     long = {"short_below": "400", "minimum_sealed": ""}
     refused = admin_client.post(settings, data=drawn_settings | long)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "short_below") == now_counted_in("ft")
     _switch(session, cable, "each")
     fraction = {"package_name": "Drum", "size": "2.5"}
     refused = admin_client.post(add, data=drawn_add | fraction)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "size") == now_counted_in("each")

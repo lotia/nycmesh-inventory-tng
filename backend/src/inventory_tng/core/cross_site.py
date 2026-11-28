@@ -7,6 +7,7 @@ forged one cannot be made that way. Go's net/http CrossOriginProtection
 works the same way.
 """
 
+from http import HTTPStatus
 from typing import Unpack
 from urllib.parse import urlsplit
 
@@ -61,7 +62,7 @@ class CrossSiteRefusal:
             scope["method"], Headers(scope=scope)
         ):
             refused("cross-site request refused", level="warning", path=scope["path"])
-            response = PlainTextResponse(str(REFUSED), status_code=403)
+            response = PlainTextResponse(str(REFUSED), status_code=HTTPStatus.FORBIDDEN)
             await response(scope, receive, send)
             return
         await self.app(scope, receive, send)

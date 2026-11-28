@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { UPGRADE } from "../shared/build";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { STORAGE_KEY as OUTBOX_KEY, Outbox } from "../shared/outbox";
 import { SETTLE_MS } from "../shared/settling";
@@ -503,7 +504,9 @@ describe("scanning labels with the camera", () => {
       }
       catalogues.push(request);
       // The first after a save: Record's own check is answered at once.
-      return catalogues.length === 3 ? later.promise : json(CATALOGUE, 200);
+      return catalogues.length === 3
+        ? later.promise
+        : json(CATALOGUE, HTTP_STATUS.OK);
     });
     await opened(api);
     await openSpoolInVan();
@@ -521,7 +524,7 @@ describe("scanning labels with the camera", () => {
     // One at a time: the second save's refresh waits for the first's
     // answer; Record's check does not.
     expect(catalogues).toHaveLength(4);
-    later.resolve(json(CATALOGUE, 200));
+    later.resolve(json(CATALOGUE, HTTP_STATUS.OK));
     await vi.waitFor(() => expect(catalogues).toHaveLength(5));
   });
 
@@ -533,8 +536,11 @@ describe("scanning labels with the camera", () => {
       }
       asked += 1;
       return asked === 1
-        ? json(CATALOGUE, 200)
-        : json({ reason: "database_unavailable" }, 503);
+        ? json(CATALOGUE, HTTP_STATUS.OK)
+        : json(
+            { reason: "database_unavailable" },
+            HTTP_STATUS.SERVICE_UNAVAILABLE,
+          );
     });
     await opened(api);
     await openSpoolInVan();
@@ -551,7 +557,11 @@ describe("scanning labels with the camera", () => {
    * catalogue cannot be read again; later catalogues give `answer`. */
   async function savedThenDismissed() {
     const later = {
-      answer: (): Response => json({ reason: "database_unavailable" }, 503),
+      answer: (): Response =>
+        json(
+          { reason: "database_unavailable" },
+          HTTP_STATUS.SERVICE_UNAVAILABLE,
+        ),
     };
     let asked = 0;
     const { api } = answering((request) => {
@@ -559,7 +569,7 @@ describe("scanning labels with the camera", () => {
         return saved();
       }
       asked += 1;
-      return asked === 1 ? json(CATALOGUE, 200) : later.answer();
+      return asked === 1 ? json(CATALOGUE, HTTP_STATUS.OK) : later.answer();
     });
     const outbox = await opened(api);
     await openSpoolInVan();
@@ -586,7 +596,7 @@ describe("scanning labels with the camera", () => {
     spoolTakenOff();
     // The next catalogue, asked for after the next save, shows it: the
     // outbox forgets it.
-    later.answer = () => json({ ...CATALOGUE, saved: [key] }, 200);
+    later.answer = () => json({ ...CATALOGUE, saved: [key] }, HTTP_STATUS.OK);
     tap(screen.getByRole("button", { name: say(REMOVE) }));
     // The radio's box, sealed at the hub.
     pick(say(WHERE), "10");
@@ -621,7 +631,7 @@ describe("scanning labels with the camera", () => {
         item.id === 100 ? { ...item, packages: [] } : item,
       ),
     };
-    await opened(answering(() => json(loose, 200)).api);
+    await opened(answering(() => json(loose, HTTP_STATUS.OK)).api);
     tap(screen.getByLabelText(say(KIND_WORDS.open)));
     pick(say(WHERE), "10");
     await scan("B3ZT9W");

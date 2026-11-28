@@ -4,6 +4,7 @@ alert again (inventory-tng-axb, inventory-tng-e5b)."""
 
 from collections.abc import Callable
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -64,7 +65,7 @@ def test_refused_at_a_retired_place_it_says_why_and_offers_a_fix(
 ) -> None:
     place = from_emptied_store(registered_client, session)
     response = correct(admin_client, session)
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     page = words_on(response.text)
     assert over_recorded_routes.RETIRED_EMPTY["found"](place.store.name, "2") in page
     assert f"Bring back {place.store.name}" in page
@@ -124,7 +125,7 @@ def test_a_count_refused_where_it_arrived_names_that_place(
 ) -> None:
     spools = emptied_van(registered_client, session)
     check, response = counted(admin_client, session, "180")
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     page = words_on(response.text)
     assert (
         f"Not changed: {spools.van.name} is retired and holds nothing, so its "
@@ -164,7 +165,7 @@ def test_refused_at_a_place_brought_back_meanwhile_it_names_that_place(
 
     refused_then(monkeypatch, lambda: locations.restore(session, place.store))
     response = correct(admin_client, session)
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     page = words_on(response.text)
     assert over_recorded_routes.RETIRED_EMPTY["found"](place.store.name, "2") in page
     assert f"Bring back {place.store.name}" in page
@@ -180,7 +181,7 @@ def test_a_count_refused_at_a_place_brought_back_meanwhile_names_it(
     spools = emptied_van(registered_client, session)
     refused_then(monkeypatch, lambda: locations.restore(session, spools.van))
     _, response = counted(admin_client, session, "180")
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     page = words_on(response.text)
     assert (
         f"Not changed: {spools.van.name} is retired and holds nothing, so its "
@@ -204,7 +205,7 @@ def test_refused_then_settled_meanwhile_it_says_so(
         lambda: over_recorded.mark_checked(session, check.id, seen, admin_id, "both"),
     )
     response = correct(admin_client, session)
-    assert response.status_code == 303
+    assert response.status_code == HTTPStatus.SEE_OTHER
     assert "over_recorded_unchanged" in response.headers["location"]
 
 
@@ -222,7 +223,7 @@ def test_refused_by_another_rule_it_says_that_rule(
 
     monkeypatch.setattr(over_recorded, "correct", refused)
     response = correct(admin_client, session)
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     page = words_on(response.text)
     assert over_recorded_routes.not_changed(str(RULES["movement_whole_units"])) in page
     assert "Bring back" not in page
@@ -237,7 +238,7 @@ def test_bringing_the_place_back_lets_it_be_corrected(
     place = from_emptied_store(registered_client, session)
     with capture_logs() as logs:
         response = bring_back(admin_client, session, place.store)
-    assert response.status_code == 303
+    assert response.status_code == HTTPStatus.SEE_OTHER
     location = response.headers["location"]
     assert "over_recorded_brought_back" in location
     assert over_recorded_routes.place_brought_back(place.store.name) in text(
@@ -261,7 +262,7 @@ def test_bringing_the_place_back_lets_it_be_corrected(
         line for line in logs if line["event"] == "over recorded place brought back"
     ]
     assert event["location_id"] == place.store.id
-    assert correct(admin_client, session).status_code == 303
+    assert correct(admin_client, session).status_code == HTTPStatus.SEE_OTHER
     assert checks(session)[0].settled_how == "corrected"
 
 
@@ -322,8 +323,11 @@ def test_only_its_own_places_are_brought_back(
     place = from_emptied_store(registered_client, session)
     other = add(session, Location(name=f"Shelf {tag()}", kind="store"))
     retire(session, other)
-    assert bring_back(admin_client, session, other).status_code == 404
-    assert bring_back(admin_client, session, place.store, place="x").status_code == 404
+    assert bring_back(admin_client, session, other).status_code == HTTPStatus.NOT_FOUND
+    assert (
+        bring_back(admin_client, session, place.store, place="x").status_code
+        == HTTPStatus.NOT_FOUND
+    )
     session.expire_all()
     assert other.retired_at is not None
 
@@ -352,7 +356,7 @@ def test_a_place_whose_own_place_is_retired_says_so(
     )
     retire(session, shelf, place.store)
     response = bring_back(admin_client, session, shelf)
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     page = words_on(response.text)
     assert f"Not changed: {RULES['location_parent_current']}" in page
     session.expire_all()
@@ -403,7 +407,7 @@ def test_mark_checked_refused_from_an_alert_draws_the_alert_again(
     refusal = correct(admin_client, session)
     assert ("refused", str(place.store.id)) in hidden_fields(refusal.text)
     response = checked_from_alert(admin_client, session, place.store, **form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     page = words_on(response.text)
     assert over_recorded_routes.RETIRED_EMPTY["found"](place.store.name, "2") in page
     assert f"Bring back {place.store.name}" in page
@@ -429,7 +433,7 @@ def test_mark_checked_refused_from_a_counts_alert_draws_it_again(
     spools = emptied_van(registered_client, session)
     counted(admin_client, session, "180")
     response = checked_from_alert(admin_client, session, spools.van)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     page = words_on(response.text)
     assert (
         f"Not changed: {spools.van.name} is retired and holds nothing, so its "
@@ -452,7 +456,7 @@ def test_a_marker_not_of_a_refusal_draws_no_alert(
     (check,) = checks(session)
     for marker in (str(elsewhere.id), str(place.van.id), "x", "-1", "1.0"):
         response = mark_checked(admin_client, session, refused=marker)
-        assert response.status_code == 400
+        assert response.status_code == HTTPStatus.BAD_REQUEST
         assert not read(response.text).all("*", role="alert")
         assert "Bring back" not in response.text
         (row,) = checked_forms(response.text)
@@ -469,7 +473,7 @@ def test_an_alert_drawn_again_keeps_only_one_item(
         f"{PAGE}/{check.id}/checked?item={place.item.id}",
         data={"seen": over_recorded.seen(check), "refused": str(place.store.id)},
     )
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert f"Only {place.item.name}." in text(response)
     for each in ("bring-back", "checked"):
         to = f"{PAGE}/{check.id}/{each}?item={place.item.id}"
@@ -484,7 +488,7 @@ def test_a_place_brought_back_since_its_alert_draws_no_alert(
     locations.restore(session, place.store)
     session.flush()
     response = checked_from_alert(admin_client, session, place.store)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert not read(response.text).all("*", role="alert")
     assert "Bring back" not in response.text
     assert str(SAY_WHY) in response.text

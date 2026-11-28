@@ -19,6 +19,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from http import HTTPStatus
 from typing import cast
 
 import pytest
@@ -659,11 +660,14 @@ def test_a_gated_form_commits_once_and_its_work_after_the_reply_is_free(
         commit_more(session)
         return Response()
 
-    assert admin_client.post("/admin/commits-once").status_code == 200
+    assert admin_client.post("/admin/commits-once").status_code == HTTPStatus.OK
     # The app answers its own errors: the second commit raised, so 500.
-    assert admin_client.post("/admin/commits-twice").status_code == 500
+    assert (
+        admin_client.post("/admin/commits-twice").status_code
+        == HTTPStatus.INTERNAL_SERVER_ERROR
+    )
     # The hold ended with that request: later ones commit as they like.
-    assert admin_client.post(paths.SIGN_OUT).status_code == 303
+    assert admin_client.post(paths.SIGN_OUT).status_code == HTTPStatus.SEE_OTHER
 
 
 @pytest.fixture
@@ -687,7 +691,7 @@ def real_client(
 
 
 def signed_in_as_ben(committed: Committed, client: TestClient, key: str | None) -> int:
-    assert sign_in_with(client, "ben", key=key).status_code == 303
+    assert sign_in_with(client, "ben", key=key).status_code == HTTPStatus.SEE_OTHER
     found = committed.session().scalar(
         select(AdminSession.id).where(AdminSession.ended_at.is_(None))
     )
@@ -804,7 +808,7 @@ def test_the_hold_ends_with_the_route_on_the_apps_own_sessions(
         return Response()
 
     signed_in_as_ben(committed, client, key)
-    assert client.post("/admin/commits-then-after").status_code == 200
+    assert client.post("/admin/commits-then-after").status_code == HTTPStatus.OK
     assert after == ["committed"]
 
 
@@ -830,10 +834,10 @@ def test_a_form_refused_without_a_commit_lets_go_of_its_lock_before_mail(
         notify.tell(
             signed.admin.email, signed.admin.id, mail_messages.recovery_code_used(9)
         )
-        return Response(status_code=400)
+        return Response(status_code=HTTPStatus.BAD_REQUEST)
 
     signed_in_as_ben(committed, client, key)
-    assert client.post("/admin/refused-with-mail").status_code == 400
+    assert client.post("/admin/refused-with-mail").status_code == HTTPStatus.BAD_REQUEST
     assert [m.kind for m in sent] == ["recovery_code_used"]
     assert sent.lock_free == [True]
 
@@ -857,7 +861,7 @@ def test_a_form_that_waited_is_asked_for_a_code_if_the_window_shrank(
     changing.commit()
     try:
         answer = cast(Answer, worker.finished().result)
-        assert answer.status_code == 403
+        assert answer.status_code == HTTPStatus.FORBIDDEN
         assert guards.CONFIRM_FIELD in answer.text
     finally:
         restoring = committed.session()
@@ -2192,7 +2196,7 @@ def signed_in(
     """A client on a session of its own, signed in with `totp`."""
     page = committed.session()
     client = make_client(on=page)
-    assert sign_in_with(client, key=totp).status_code == 303
+    assert sign_in_with(client, key=totp).status_code == HTTPStatus.SEE_OTHER
     return page, client
 
 
@@ -2283,7 +2287,7 @@ def test_a_store_count_waits_for_a_save_between_two_of_its_areas(
     saving.commit()
     finished = worker.finished()
     assert finished.error is None
-    assert cast(Answer, finished.result).status_code == 409
+    assert cast(Answer, finished.result).status_code == HTTPStatus.CONFLICT
     checking = own_committed.session()
     counted = checking.scalars(
         select(Movement.item_id)
@@ -2336,7 +2340,7 @@ def test_a_store_count_holds_its_items_by_id_across_its_areas(
         held(Item.id, radio),
         tracking([radio, cable], True),
     )
-    assert answered.status_code == 303
+    assert answered.status_code == HTTPStatus.SEE_OTHER
     checking = own_committed.session()
     assert expected(checking, first.id) == {cable: Decimal(4)}
     assert expected(checking, second.id) == {radio: Decimal(4)}
@@ -2379,7 +2383,7 @@ def test_a_count_holds_what_it_finds_and_loses_by_id(
         held(Item.id, radio),
         tracking([radio, cable], True),
     )
-    assert answered.status_code == 303
+    assert answered.status_code == HTTPStatus.SEE_OTHER
     checking = own_committed.session()
     assert expected(checking, store) == {radio: Decimal(2), cable: Decimal(4)}
 
@@ -2438,7 +2442,7 @@ def test_a_store_count_holds_the_checks_it_settles_by_id_across_its_areas(
     answered = answered_while_held(
         own_committed, page, lambda: client.post(path, data=form), lower, higher
     )
-    assert answered.status_code == 303
+    assert answered.status_code == HTTPStatus.SEE_OTHER
     checking = own_committed.session()
     arrived = checking.scalars(
         select(OverRecorded.arrived_count_id).where(OverRecorded.id.in_(raised))
@@ -2618,7 +2622,7 @@ def test_ending_custody_waits_for_a_save_into_it(
     )
     saving.commit()
     answer = cast(Answer, worker.finished().result)
-    assert answer.status_code == 303
+    assert answer.status_code == HTTPStatus.SEE_OTHER
 
 
 @pytest.mark.end_to_end
@@ -2645,7 +2649,7 @@ def test_custody_ended_twice_at_once_is_ended_once(
     )
     ending.commit()
     answer = cast(Answer, worker.finished().result)
-    assert answer.status_code == 404
+    assert answer.status_code == HTTPStatus.NOT_FOUND
     checking = committed.session()
     assert checking.get_one(Location, custody.id).retired_at == NOW
 
@@ -2672,9 +2676,9 @@ def test_a_form_refused_after_its_key_is_spent_can_be_sent_again(
     client, _ = real_client
     changes_open(committed, signed_in_as_ben(committed, client, admins[2]))
     key = str(uuid.uuid4())
-    assert inviting(client, key, "ADA").status_code == 400
-    assert inviting(client, key, "grace").status_code == 200
-    assert inviting(client, key, "grace").status_code == 409
+    assert inviting(client, key, "ADA").status_code == HTTPStatus.BAD_REQUEST
+    assert inviting(client, key, "grace").status_code == HTTPStatus.OK
+    assert inviting(client, key, "grace").status_code == HTTPStatus.CONFLICT
 
 
 @pytest.mark.concurrency
@@ -2689,7 +2693,7 @@ def test_a_form_sent_twice_at_once_waits_then_makes_nothing(
     first.flush()
     worker = committed.blocked(None, lambda: inviting(client, str(key), "grace"))
     first.commit()
-    assert cast(Answer, worker.finished().result).status_code == 409
+    assert cast(Answer, worker.finished().result).status_code == HTTPStatus.CONFLICT
     assert (
         committed.session().scalar(select(Admin.id).where(Admin.username == "grace"))
         is None
@@ -2750,7 +2754,7 @@ def test_the_catalogue_route_reads_one_snapshot(
     seen = isolation_seen(monkeypatch, catalogue_api, "with_saved")
     client = make_client(own_sessions=True)
     client.cookies.set(devices.COOKIE, token)
-    assert client.get("/api/catalogue").status_code == 200
+    assert client.get("/api/catalogue").status_code == HTTPStatus.OK
     assert seen == [("repeatable read", "on")]
 
 
@@ -2827,6 +2831,6 @@ def test_a_save_after_the_unlocked_check_is_still_refused(
 
     monkeypatch.setattr(module, "stale_as_read", saved_meanwhile)
     refused = client.post(path, data=sends | {"version": version})
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     after = committed.session().get_one(model, row_id)
     assert getattr(after, column) == meanwhile

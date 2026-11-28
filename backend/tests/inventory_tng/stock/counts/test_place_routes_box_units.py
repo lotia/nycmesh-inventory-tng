@@ -4,6 +4,8 @@ inventory-tng-mdvz, inventory-tng-4mcj): the item's unit, or "sealed"
 for a box counting sealed packages. Refused, a box's problem comes first
 (inventory-tng-h3tw)."""
 
+from http import HTTPStatus
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -31,7 +33,7 @@ def refused(client: TestClient, place_id: int, typed: dict[str, str]) -> Element
     """The count form sent with `typed`, refused, as shown again."""
     form = count_form_at(client, place_id) | typed
     response = client.post(f"{COUNTS}/{place_id}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     return read(response.text)
 
 

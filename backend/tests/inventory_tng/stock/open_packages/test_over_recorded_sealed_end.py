@@ -4,6 +4,7 @@ at once (Ali, 2026-11-15, inventory-tng-he9, inventory-tng-dd8)."""
 
 import uuid
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -73,7 +74,7 @@ def test_its_open_package_closed_on_a_count_puts_that_end_right_then_correct_wor
         spools.store.id,
         {f"opened_{open_id}": "", f"state_{open_id}": state},
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     (counted_at,) = count_ids(session)
     (check,) = checks(session)
     assert (check.left_count_id, check.arrived_count_id) == (None, counted_at)
@@ -193,7 +194,7 @@ def test_counting_its_place_from_the_row_counts_the_sealed_spool_and_closes_it(
     assert not box_values(page, f"counted_{spools.cable.id}")
     form = count_form_at(admin_client, spools.store.id)
     done = admin_client.post(link, data=form | {sealed_field(spools): "1"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     (check,) = checks(session)
     assert check.settled_how == "counted"
     session.expire_all()

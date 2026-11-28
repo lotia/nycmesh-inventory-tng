@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { cart } from "../testing/cart";
 import { CATALOGUE } from "../testing/catalogue";
@@ -45,7 +46,7 @@ describe("other tabs and a changing catalogue", () => {
   test("another tab's amount in a unit this tab does not show is kept, and the catalogue read again", async () => {
     let catalogue = CATALOGUE;
     const { api, sent } = answering((request) =>
-      isCatalogue(request) ? json(catalogue, 200) : saved(),
+      isCatalogue(request) ? json(catalogue, HTTP_STATUS.OK) : saved(),
     );
     open(api);
     await ready();
@@ -92,7 +93,7 @@ describe("other tabs and a changing catalogue", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let catalogue = CATALOGUE;
     const { api, sent } = answering((request) =>
-      isCatalogue(request) ? json(catalogue, 200) : saved(),
+      isCatalogue(request) ? json(catalogue, HTTP_STATUS.OK) : saved(),
     );
     open(api);
     await ready();

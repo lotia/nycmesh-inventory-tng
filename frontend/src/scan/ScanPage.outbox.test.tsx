@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, type MockInstance, test, vi } from "vitest";
 import { messages as pseudo } from "../locales/pseudo.po";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say, speak } from "../shared/i18n";
 import { STORAGE_KEY } from "../shared/outbox";
 import {
@@ -48,7 +49,7 @@ describe("the batches listed in the outbox", () => {
     const detail = [
       { type: "not_whole", loc: ["body", "lines", 1, "quantity"] },
     ];
-    open(server(() => json({ detail }, 422)).api);
+    open(server(() => json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT)).api);
     await ready();
     fillMove();
     find("LiteBeam");

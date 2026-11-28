@@ -8,6 +8,7 @@ once, change any first, or review one by one (Ali, 2026-11-15)."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from http import HTTPStatus
 from typing import Annotated
 
 import structlog
@@ -140,7 +141,11 @@ def _rule_page(
             "read_alike": read_alike,
             "problem": problem,
         },
-        409 if alert or read_alike else 400 if problem else None,
+        HTTPStatus.CONFLICT
+        if alert or read_alike
+        else HTTPStatus.BAD_REQUEST
+        if problem
+        else None,
     )
 
 
@@ -314,7 +319,11 @@ def _seed_page(
             "problem": problem,
             "read_alike": read_alike,
         },
-        400 if problem else 409 if read_alike else None,
+        HTTPStatus.BAD_REQUEST
+        if problem
+        else HTTPStatus.CONFLICT
+        if read_alike
+        else None,
     )
 
 

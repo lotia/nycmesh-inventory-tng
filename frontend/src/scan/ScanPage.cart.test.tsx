@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { STORAGE_KEY as OUTBOX_KEY } from "../shared/outbox";
 import { SOME_NOT_RECORDED } from "../shared/outbox-notes";
@@ -87,7 +88,9 @@ describe("filling and saving a cart", () => {
       // Asked about under the cart's key, a batch listed recorded
       // elsewhere is refused: by a server from before inventory-tng-0gg,
       // without saying what it recorded.
-      const { api, sent } = server(() => json({ reason: "key_reused" }, 409));
+      const { api, sent } = server(() =>
+        json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT),
+      );
       open(api);
       await ready();
       save();
@@ -285,7 +288,7 @@ describe("filling and saving a cart", () => {
   });
 
   test("an item is found without its accents, and shown with them", async () => {
-    open(answering(() => json(WITH_CAFE, 200)).api);
+    open(answering(() => json(WITH_CAFE, HTTP_STATUS.OK)).api);
     await ready();
     find("cafe lodz");
     screen.getByRole("button", { name: "Café Łódź patch" });
@@ -375,7 +378,7 @@ describe("filling and saving a cart", () => {
         item.id === 101 ? { ...item, retired: true } : item,
       ),
     };
-    const { api } = answering(() => json(retired, 200));
+    const { api } = answering(() => json(retired, HTTP_STATUS.OK));
     open(api);
     await ready();
     find("cable");
@@ -397,7 +400,7 @@ describe("filling and saving a cart", () => {
           : item,
       ),
     };
-    const { api } = answering(() => json(retired, 200));
+    const { api } = answering(() => json(retired, HTTP_STATUS.OK));
     open(api);
     await ready();
     find("cat6");

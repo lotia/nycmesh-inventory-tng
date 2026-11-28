@@ -5,6 +5,7 @@ closing them."""
 import uuid
 from collections.abc import Collection
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -120,7 +121,7 @@ def test_the_count_page_counts_forms_finds_and_closes(
         "found_left": "40",
     }
     done = admin_client.post(f"{COUNTS}/{store}", data=form)
-    assert done.status_code == 303, text(done)
+    assert done.status_code == HTTPStatus.SEE_OTHER, text(done)
     session.refresh(two)
     assert two.closed_at is not None
     held = quantities_by_form(session, spools.cable)
@@ -137,7 +138,10 @@ def test_the_count_page_counts_forms_finds_and_closes(
     ).one()
     assert session.get_one(AdjustmentReason, lost.reason_id).name == "Lost or stolen"
     bad = form | {"key": str(uuid.uuid4()), f"opened_{one.id}": "lots"}
-    assert admin_client.post(f"{COUNTS}/{store}", data=bad).status_code == 400
+    assert (
+        admin_client.post(f"{COUNTS}/{store}", data=bad).status_code
+        == HTTPStatus.BAD_REQUEST
+    )
 
 
 def test_the_count_page_counts_sealed_and_says_whats_wrong(
@@ -155,7 +159,7 @@ def test_the_count_page_counts_sealed_and_says_whats_wrong(
     assert boxes.one("input", name=f"loose_{cable}", inputmode="decimal")
     base = count_form(shown)
     done = admin_client.post(f"{COUNTS}/{store}", data=base | {field: "1"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     # Its loose line, left as the records had it, is counted as it was.
     assert quantities_by_form(session, spools.cable) == {
         (store, spool, None): 305,
@@ -175,7 +179,7 @@ def test_the_count_page_counts_sealed_and_says_whats_wrong(
     }
     response = admin_client.post(f"{COUNTS}/{store}", data=bad)
     # Refused whole; what the page shows a field for is said by it.
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert str(WHOLE_PACKAGES) in text(response)
     left = base | {
         "key": str(uuid.uuid4()),
@@ -192,7 +196,7 @@ def test_counting_by_form_asks_again_for_what_moved(
     form = count_form_at(admin_client, store) | {f"sealed_{cable}_{spool}": "2"}
     spools.opened()  # While it was counted.
     again = admin_client.post(f"{COUNTS}/{store}", data=form)
-    assert again.status_code == 409
+    assert again.status_code == HTTPStatus.CONFLICT
     assert "These moved while you counted" in text(again)
     # Asked again by form.
     assert box_values(again.text, f"sealed_{cable}_{spool}")
@@ -208,7 +212,10 @@ def test_an_open_package_found_where_its_item_was_counted_by_total(
         "found_package_id": str(spools.spool.id),
         "found_left": "40",
     }
-    assert admin_client.post(f"{COUNTS}/{van}", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{COUNTS}/{van}", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     held = quantities_by_form(session, spools.cable)
     assert held[(van, None, None)] == 10
     assert sorted(
@@ -224,7 +231,10 @@ def test_open_packages_closed_by_a_count_and_refusals_said(
     at = count_form_at(admin_client, store)
     # Not here, its left box cleared: closed all the same.
     gone = at | {f"opened_{one.id}": "", f"state_{one.id}": "used_up"}
-    assert admin_client.post(f"{COUNTS}/{store}", data=gone).status_code == 303
+    assert (
+        admin_client.post(f"{COUNTS}/{store}", data=gone).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(one)
     assert one.closed_at is not None
     closed = at | {"key": str(uuid.uuid4()), f"opened_{one.id}": "5"}
@@ -235,10 +245,16 @@ def test_open_packages_closed_by_a_count_and_refusals_said(
     # saved.
     missing = {f"opened_{one.id}": "", f"state_{one.id}": "missing"}
     again = at | {"key": str(uuid.uuid4())} | missing
-    assert admin_client.post(f"{COUNTS}/{store}", data=again).status_code == 303
+    assert (
+        admin_client.post(f"{COUNTS}/{store}", data=again).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     huge = at | {"key": str(uuid.uuid4()), f"sealed_{cable}_{spool}": "9999999"}
     # None sealed is here now, so no line shows it: refused whole.
-    assert admin_client.post(f"{COUNTS}/{store}", data=huge).status_code == 400
+    assert (
+        admin_client.post(f"{COUNTS}/{store}", data=huge).status_code
+        == HTTPStatus.BAD_REQUEST
+    )
     spools.cable.track_opened = False
     session.flush()
     untracked = count_form_at(admin_client, store) | {
@@ -246,7 +262,7 @@ def test_open_packages_closed_by_a_count_and_refusals_said(
         "found_left": "40",
     }
     refused = admin_client.post(f"{COUNTS}/{store}", data=untracked)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "isn't followed once opened" in text(refused)
     assert two.closed_at is None
 
@@ -263,7 +279,10 @@ def test_an_open_package_found_while_its_item_moved_is_asked_again(
         "found_left": "40",
     }
     spools.move(Entry(cable, Decimal(5)))  # While it was counted.
-    assert admin_client.post(f"{COUNTS}/{van}", data=form).status_code == 409
+    assert (
+        admin_client.post(f"{COUNTS}/{van}", data=form).status_code
+        == HTTPStatus.CONFLICT
+    )
     key = uuid.UUID(form["key"])
     made = select(OpenPackage).where(OpenPackage.key == uuid.uuid5(key, "found"))
     assert session.scalars(made).first() is None

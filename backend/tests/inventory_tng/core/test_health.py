@@ -1,3 +1,4 @@
+from http import HTTPStatus
 from typing import cast
 
 import pytest
@@ -15,7 +16,7 @@ from helpers.apps import out_of_reach
 def test_healthz_answers_once_the_database_does(client: TestClient) -> None:
     """With no build of the pages, it names none."""
     response = client.get("/api/healthz")
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert response.json() == {"status": "ok", "build": None}
 
 
@@ -36,7 +37,7 @@ def test_healthz_is_503_and_warns_when_the_database_is_unreachable() -> None:
     client = out_of_reach()
     with capture_logs() as logs:
         response = client.get("/api/healthz")
-    assert response.status_code == 503
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
     assert response.json() == {"reason": "database_unavailable"}
     (warning,) = [entry for entry in logs if entry["log_level"] == "warning"]
     assert warning["event"] == "database unavailable"
@@ -53,7 +54,13 @@ class Refusal(Exception):
 
 @pytest.mark.parametrize(
     ("sqlstate", "status"),
-    [("40P01", 503), ("57014", 503), ("08006", 503), ("55P03", 503), ("54000", 500)],
+    [
+        ("40P01", HTTPStatus.SERVICE_UNAVAILABLE),
+        ("57014", HTTPStatus.SERVICE_UNAVAILABLE),
+        ("08006", HTTPStatus.SERVICE_UNAVAILABLE),
+        ("55P03", HTTPStatus.SERVICE_UNAVAILABLE),
+        ("54000", HTTPStatus.INTERNAL_SERVER_ERROR),
+    ],
 )
 def test_only_errors_a_retry_can_cure_are_503s(
     database_url: str, sqlstate: str, status: int

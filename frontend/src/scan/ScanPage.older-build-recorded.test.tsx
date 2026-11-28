@@ -6,6 +6,7 @@ import {
   within,
 } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { type Body, STORAGE_KEY as OUTBOX_KEY } from "../shared/outbox";
 import {
@@ -262,7 +263,7 @@ describe("what an older build left", () => {
   ) {
     return answering(async (request) => {
       if (isCatalogue(request)) {
-        return json(CATALOGUE, 200);
+        return json(CATALOGUE, HTTP_STATUS.OK);
       }
       const body = await request.clone().json();
       const first = written.get(body.key);
@@ -272,11 +273,11 @@ describe("what an older build left", () => {
       }
       const transaction = [...written.keys()].indexOf(body.key) + 1;
       if (linesOf({ lines: first }) === linesOf(body)) {
-        return json({ transaction_id: transaction }, 200);
+        return json({ transaction_id: transaction }, HTTP_STATUS.OK);
       }
       await held;
       if (!saying) {
-        return json({ reason: "key_reused" }, 409);
+        return json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT);
       }
       return keyReused(
         first.map((line) => ({ ...line, quantity: `${line.quantity}.000` })),

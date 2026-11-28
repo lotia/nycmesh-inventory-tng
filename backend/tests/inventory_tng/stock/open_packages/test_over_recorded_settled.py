@@ -6,6 +6,7 @@ inventory-tng-73p)."""
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from babel.messages.catalog import Catalog
@@ -85,7 +86,7 @@ def rows_of(page: str | Element) -> list[list[str]]:
 
 def settled_rows(client: TestClient, path: str = SETTLED) -> list[list[str]]:
     response = client.get(path)
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     return rows_of(response.text)
 
 
@@ -767,7 +768,7 @@ def test_an_answer_comes_back_to_those_waiting_as_they_were(
     asked = admin_client.post(
         f"{PAGE}/{check.id}/checked?{view}", data={"seen": seen(check)}
     )
-    assert asked.status_code == 400
+    assert asked.status_code == HTTPStatus.BAD_REQUEST
     assert ("post", f"{PAGE}/{check.id}/checked?{shown}") in forms(asked.text)
     assert [way for way, _, _ in sorted_columns(asked.text)] == ["descending"]
     done = admin_client.post(

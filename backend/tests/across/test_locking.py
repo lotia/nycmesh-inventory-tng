@@ -15,6 +15,7 @@ import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from http import HTTPStatus
 from pathlib import Path
 
 import pytest
@@ -194,7 +195,7 @@ def primed(
     client = make_client(on=session)
     _, key = new_admin(session, "primer")
     session.commit()
-    assert sign_in_with(client, "primer", key=key).status_code == 303
+    assert sign_in_with(client, "primer", key=key).status_code == HTTPStatus.SEE_OTHER
     return client, session
 
 
@@ -231,7 +232,7 @@ def test_retiring_what_was_retired_meanwhile_is_not_found(
     loaded = session.get_one(model, row_id)
     changed(committed, model, row_id, retired_at=datetime.now(UTC))
     url = path.format(id=row_id, item=item.id)
-    assert client.post(url).status_code == 404
+    assert client.post(url).status_code == HTTPStatus.NOT_FOUND
     assert loaded.retired_at is not None
 
 
@@ -264,7 +265,7 @@ def test_bringing_back_what_was_brought_back_meanwhile_is_not_found(
     loaded = session.get_one(model, row_id)
     changed(committed, model, row_id, retired_at=None)
     url = path.format(id=row_id)
-    assert client.post(url).status_code == 404
+    assert client.post(url).status_code == HTTPStatus.NOT_FOUND
     assert loaded.retired_at is None
 
 
@@ -300,7 +301,10 @@ def test_custody_started_after_a_rename_takes_the_new_name(
     # something refers to.
     loaded = session.get_one(Volunteer, volunteer.id)
     changed(committed, Volunteer, volunteer.id, name="Patricia")
-    assert client.post(f"{VOLUNTEERS}/{volunteer.id}/custody").status_code == 303
+    assert (
+        client.post(f"{VOLUNTEERS}/{volunteer.id}/custody").status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert loaded.name == "Patricia"
     custody = (
         committed.session()
@@ -324,7 +328,7 @@ def test_a_reason_renamed_meanwhile_is_not_renamed_back(
     form = {"name": "Lost in the river", "version": shown(loaded)}
     changed(committed, AdjustmentReason, reason.id, name="Soaked")
     sent = client.post(f"{SETTINGS}/reasons/{reason.id}", data=form)
-    assert sent.status_code == 409
+    assert sent.status_code == HTTPStatus.CONFLICT
     assert "Soaked" in box_values(sent.text, "name")
     assert committed.session().get_one(AdjustmentReason, reason.id).name == "Soaked"
     assert loaded.name == "Soaked"

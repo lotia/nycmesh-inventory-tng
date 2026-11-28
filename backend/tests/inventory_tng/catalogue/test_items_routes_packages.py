@@ -5,6 +5,7 @@ whether opened ones are followed (docs/decisions/0020, Amendment)."""
 import uuid
 from collections.abc import Mapping
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -70,7 +71,7 @@ def test_a_refused_package_box_is_marked_invalid(
     refused = admin_client.post(
         path, data=sent | {refused_box: "- ?", "unit_shown": "each"}
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = read(refused.text)
     assert problem(page, refused_box)
     assert marked(
@@ -87,7 +88,7 @@ def test_packages(admin_client: TestClient, session: Session, radios: Category) 
     done = admin_client.post(
         path, data={"package_name": "Box", "size": "4", "unit_shown": "each"}
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     (box,) = session.scalars(select(ItemPackage)).all()
     assert (box.name, box.size) == ("Box", Decimal(4))
     assert "4 each" in text(admin_client.get(f"{ITEMS}/{item.id}"))
@@ -97,7 +98,7 @@ def test_packages(admin_client: TestClient, session: Session, radios: Category) 
     assert str(PACKAGE_TAKEN) in text(taken)
     for size in ("0", "-1", "lots", "1.2345", ""):
         refused = admin_client.post(path, data={"package_name": "Bag", "size": size})
-        assert refused.status_code == 400, size
+        assert refused.status_code == HTTPStatus.BAD_REQUEST, size
     admin_client.post(f"{path}/{box.id}/retire")
     assert box.retired_at is not None
 
@@ -126,20 +127,20 @@ def test_a_package_is_renamed_and_resized_until_it_moves(
             },
         )
 
-    assert send(box, "Carton", "25").status_code == 303
+    assert send(box, "Carton", "25").status_code == HTTPStatus.SEE_OTHER
     assert (box.name, box.size) == ("Carton", 25)
     last = history(session, "item_package", box.id)[-1].new_row
     assert last is not None
     assert last["name"] == "Carton"
     # A retired package's name, spelt another way, is taken.
     taken = send(box, "old-REEL", "25")
-    assert taken.status_code == 400
+    assert taken.status_code == HTTPStatus.BAD_REQUEST
     assert str(PACKAGE_TAKEN) in text(taken)
     assert "old-REEL" in box_values(taken.text, "package_name")
     # Moved in its size: renamed, never resized.
     fixed = send(spools.spool, "Spool", "300")
     assert str(RULES["package_size_fixed"]) in text(fixed)
-    assert send(spools.spool, "Spool 305 m", "305").status_code == 303
+    assert send(spools.spool, "Spool 305 m", "305").status_code == HTTPStatus.SEE_OTHER
     # Saved as typed (Ali, 2026-11-15, inventory-tng-c0c.3).
     assert (spools.spool.name, spools.spool.size) == ("Spool 305 m", 305)
     # A form shown before another's save is refused, as it was changed.
@@ -149,7 +150,7 @@ def test_a_package_is_renamed_and_resized_until_it_moves(
     )
     assert str(RULES[CHANGED]) in text(stale)
     for name, size in (("", "25"), ("Bag", "lots"), ("--", "25")):
-        assert send(box, name, size).status_code == 400
+        assert send(box, name, size).status_code == HTTPStatus.BAD_REQUEST
     # Never as short as its too-short length.
     box.short_below = Decimal(20)
     session.flush()
@@ -159,7 +160,7 @@ def test_a_package_is_renamed_and_resized_until_it_moves(
     add(session, Label(item_id=spools.cable.id, package_id=box.id))
     labelled = text(send(box, "Carton", "30"))
     assert str(RULES["package_size_labelled"]) in labelled
-    assert send(box, "Crate", "25").status_code == 303
+    assert send(box, "Crate", "25").status_code == HTTPStatus.SEE_OTHER
 
 
 def test_a_package_changed_since_says_so_before_what_is_wrong_with_its_size(
@@ -178,12 +179,12 @@ def test_a_package_changed_since_says_so_before_what_is_wrong_with_its_size(
     box.name = "Carton"
     session.flush()
     stale = admin_client.post(action, data=typed | {"package_version": drawn})
-    assert stale.status_code == 409
+    assert stale.status_code == HTTPStatus.CONFLICT
     assert str(RULES[CHANGED]) in text(stale)
     assert not read(stale.text).all("span", class_="problem")
     assert "Carton" in box_values(stale.text, "package_name")
     wrong = admin_client.post(action, data=typed | {"package_version": shown(box)})
-    assert wrong.status_code == 400
+    assert wrong.status_code == HTTPStatus.BAD_REQUEST
     assert problem(wrong.text, "size") == str(ABOVE_ZERO)
     assert str(RULES[CHANGED]) not in text(wrong)
     assert box.name == "Carton"
@@ -224,7 +225,7 @@ def test_a_package_saved_with_answers_locks_it_only_after_reading_again(
         "package_version": shown(box),
     }
     saved = admin_client.post(f"{ITEMS}/{item.id}/packages/{box.id}", data=form)
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     assert taken == ["rules", "package"]
 
 
@@ -295,10 +296,10 @@ def test_a_retired_package_is_brought_back(
     offered = admin_client.get(retired.headers["location"])
     assert ("post", f"{path}/restore") in forms(offered.text)
     assert str(PACKAGE_RETIRED) in text(offered)
-    assert admin_client.post(f"{path}/restore").status_code == 303
+    assert admin_client.post(f"{path}/restore").status_code == HTTPStatus.SEE_OTHER
     assert box.retired_at is None
     # A current one is not brought back.
-    assert admin_client.post(f"{path}/restore").status_code == 404
+    assert admin_client.post(f"{path}/restore").status_code == HTTPStatus.NOT_FOUND
     # Under a retired item, its packages are read only.
     admin_client.post(f"{path}/retire")
     retire(session, item)
@@ -308,7 +309,7 @@ def test_a_retired_package_is_brought_back(
     renamed = admin_client.post(
         f"{path}", data={"package_name": "Bag", "size": "4", "package_version": "1"}
     )
-    assert renamed.status_code == 404
+    assert renamed.status_code == HTTPStatus.NOT_FOUND
 
 
 # Whether opened packages are followed (docs/decisions/0020, Amendment).
@@ -353,14 +354,20 @@ def test_a_package_says_whether_its_opened_ones_are_followed(
     assert "Opened ones followed\n        (set on this package)" in text(
         admin_client.get(f"{ITEMS}/{item.id}")
     )
-    assert admin_client.post(path, data={"track": "maybe"}).status_code == 404
+    assert (
+        admin_client.post(path, data={"track": "maybe"}).status_code
+        == HTTPStatus.NOT_FOUND
+    )
     other = new_item(session, radios, "Other")
     wrong = f"{ITEMS}/{other.id}/packages/{spool.id}/tracking"
-    assert admin_client.post(wrong, data={"track": "on"}).status_code == 404
+    assert (
+        admin_client.post(wrong, data={"track": "on"}).status_code
+        == HTTPStatus.NOT_FOUND
+    )
     item.retired_at = NOW
     session.flush()
     refused = admin_client.post(path, data={"track": "off"})
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     session.refresh(spool)
     assert spool.track_opened is True
 
@@ -413,7 +420,7 @@ def test_items_ticked_are_set_together_and_packages_keep_their_own(
     none = admin_client.post(f"{ITEMS}/tracking", data={"track": "off"})
     assert none.headers["location"] == f"{ITEMS}?notice=tracking_none"
     bad = admin_client.post(f"{ITEMS}/tracking", data={"item": [str(cable.id)]})
-    assert bad.status_code == 404
+    assert bad.status_code == HTTPStatus.NOT_FOUND
 
 
 def test_a_refused_package_keeps_the_items_setting_shown(
@@ -426,7 +433,7 @@ def test_a_refused_package_keeps_the_items_setting_shown(
     refused = admin_client.post(
         f"{ITEMS}/{item.id}/packages", data={"package_name": "Spool", "size": "lots"}
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert checked(refused.text, "track_opened") == [None]
 
 
@@ -448,7 +455,10 @@ def test_a_package_shows_its_own_setting_only_where_it_differs(
     spool.retired_at = NOW
     session.flush()
     path = f"{page}/packages/{spool.id}/tracking"
-    assert admin_client.post(path, data={"track": "off"}).status_code == 404
+    assert (
+        admin_client.post(path, data={"track": "off"}).status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_a_package_of_a_fixed_size_is_renamed_whatever_its_unit_became(
@@ -468,7 +478,7 @@ def test_a_package_of_a_fixed_size_is_renamed_whatever_its_unit_became(
         f"{ITEMS}/{item.id}/packages/{box.id}",
         data={"package_name": "Reel", "package_version": shown(box)},
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert (box.name, box.size) == ("Reel", Decimal("2.5"))
 
 
@@ -491,7 +501,7 @@ def test_a_too_short_length_refused_as_resized_meanwhile_says_so_beside_it(
         f"{ITEMS}/{item.id}/packages/{box.id}/settings",
         data={"short_below": "5", "minimum_sealed": "", "unit_shown": box.unit},
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(SHORTER_THAN_WHOLE) in text(refused)
 
 

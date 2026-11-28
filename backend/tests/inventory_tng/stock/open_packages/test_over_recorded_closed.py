@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -162,7 +163,7 @@ def test_its_open_package_closed_on_a_count_whose_lines_were_withheld(
             f"state_{open_id}": "missing",
         },
         shown,
-        status=409,
+        status=HTTPStatus.CONFLICT,
     )
     assert count_ids(session) == []
     (check,) = checks(session)
@@ -187,7 +188,7 @@ def test_a_cut_from_an_open_package_closed_since_is_still_refused(
     page = admin_client.get(f"{PAGE}?item={spools.cable.id}").text
     assert " closed " not in words_on(page)
     response = correct(admin_client, session)
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     assert reason_adjustments(session, over_recorded.REASON) == []
     (check,) = checks(session)
     assert check.settled_at is None
@@ -245,7 +246,7 @@ def test_its_open_package_closed_then_its_sealed_spool_counted_closes_it(
     form = count_form_at(admin_client, spools.store.id)
     with capture_logs() as logs:
         done = admin_client.post(link, data=form | {sealed_field(spools): "1"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     (counted_at,) = count_ids(session)
     (check,) = checks(session)
     assert (check.settled_how, check.left_count_id, check.arrived_count_id) == (
@@ -356,7 +357,7 @@ def test_its_sealed_spool_counted_then_its_open_package_moved_whole_and_closed(
     made = session.get_one(OpenPackage, open_id)
     whole = cut(made, "305") | {"whole": True}
     moved = registered_client.post(URL, json=spools.place.batch(lines=[whole]))
-    assert moved.status_code == 201
+    assert moved.status_code == HTTPStatus.CREATED
     session.expire_all()
     assert session.get_one(OpenPackage, open_id).location_id != spools.store.id
     closed_from_its_item(admin_client, spools, open_id)
@@ -558,7 +559,7 @@ def both_right(
     made = session.get_one(OpenPackage, open_id)
     whole = cut(made, "305") | {"whole": True}
     moved = registered_client.post(URL, json=spools.place.batch(lines=[whole]))
-    assert moved.status_code == 201
+    assert moved.status_code == HTTPStatus.CREATED
     with monkeypatch.context() as patched:
         patched.setattr(over_recorded, "open_package_closed", lambda *_: None)
         closed_from_its_item(admin_client, spools, open_id)

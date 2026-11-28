@@ -3,6 +3,7 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from http import HTTPStatus
 from typing import NoReturn
 
 import pytest
@@ -64,19 +65,25 @@ def assert_sign_in_was_reset(
 ) -> None:
     """Their old password, authenticator and recovery codes no longer work,
     and the link shown sets a new password; TOTP is set up again at sign-in."""
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     assert made.headers["cache-control"] == "no-store"
     assert not accounts.has_password(session, admin.id)
     assert not accounts.uses_totp(session, admin.id)
     assert accounts.recovery_codes_left(session, admin.id) == 0
-    assert sign_in_with(theirs, admin.username, key=key).status_code == 400
+    assert (
+        sign_in_with(theirs, admin.username, key=key).status_code
+        == HTTPStatus.BAD_REQUEST
+    )
     form = {
         "token": token_of(link_on(made.text)),
         "password": NEW_PASSWORD,
         "password_again": NEW_PASSWORD,
     }
-    assert theirs.post(paths.RESET, data=form).status_code == 303
-    assert sign_in_with(theirs, admin.username, NEW_PASSWORD).status_code == 303
+    assert theirs.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
+    assert (
+        sign_in_with(theirs, admin.username, NEW_PASSWORD).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert theirs.get(paths.HOME).headers["location"] == paths.NEW_AUTHENTICATOR
 
 
@@ -88,7 +95,7 @@ def test_inviting_an_administrator(
     sign_in_with(admin_client, key=key)
     form = {"username": "grace", "email": "grace@example.org"}
     made = admin_client.post(ADMINS, data=with_code(session, **form))
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     assert made.headers["cache-control"] == "no-store"
     link = link_on(made.text)
     assert f"{paths.RESET}?token=" in link
@@ -105,8 +112,10 @@ def test_inviting_an_administrator(
         "password": NEW_PASSWORD,
         "password_again": NEW_PASSWORD,
     }
-    assert theirs.post(paths.RESET, data=form).status_code == 303
-    assert sign_in_with(theirs, "grace", NEW_PASSWORD).status_code == 303
+    assert theirs.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
+    assert (
+        sign_in_with(theirs, "grace", NEW_PASSWORD).status_code == HTTPStatus.SEE_OTHER
+    )
     assert theirs.get(paths.HOME).headers["location"] == paths.NEW_AUTHENTICATOR
     # Told they were invited; not warned that their first password "changed".
     assert [m.kind for m in sent_mail] == ["invited"]
@@ -120,7 +129,7 @@ def test_resetting_an_invite_replaces_its_link(
     now = datetime.now(UTC)
     grace, first = accounts.invite(session, "grace", None, me.id, now, NO_MAIL)
     made = admin_client.post(f"{ADMINS}/{grace.id}/reset", data=with_code(session))
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     # Nothing to reset: a new invite, which tells them nothing changed.
     assert "they choose their password" in text(made)
     assert accounts.find_reset_link(session, first, now) is None
@@ -140,7 +149,7 @@ def test_an_invite_by_one_who_can_no_longer_sign_in_is_not_found(
     monkeypatch.setattr(accounts, "invite", refuse)
     assert (
         admin_client.post(ADMINS, data=with_code(session, username="grace")).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
 
 
@@ -153,7 +162,7 @@ def test_an_invite_needs_a_free_username(
         ({"username": "grace", "email": "nope"}, NOT_AN_EMAIL),
     ):
         refused = admin_client.post(ADMINS, data=with_code(session, **form))
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert str(problem) in text(refused)
 
 
@@ -168,8 +177,8 @@ def test_resetting_another_admins_sign_in(
     ben, ben_key = new_admin(session, "ben", email="ben@example.org")
     accounts.make_recovery_codes(session, ben.id, datetime.now(UTC))
     theirs = make_client(client.app, address="192.0.2.71")
-    assert sign_in_with(theirs, "ben", key=ben_key).status_code == 303
-    assert theirs.get(paths.HOME).status_code == 200
+    assert sign_in_with(theirs, "ben", key=ben_key).status_code == HTTPStatus.SEE_OTHER
+    assert theirs.get(paths.HOME).status_code == HTTPStatus.OK
     emailed = accounts.emailed_reset(session, "ben", datetime.now(UTC))
     assert emailed is not None
     made = client.post(f"{ADMINS}/{ben.id}/reset", data=with_code(session))
@@ -197,7 +206,7 @@ def test_resetting_another_asks_to_confirm_first(
     page = admin_client.get(path).text
     assert ("get", f"{path}/reset") in forms(page)
     asked = admin_client.get(f"{path}/reset")
-    assert asked.status_code == 200
+    assert asked.status_code == HTTPStatus.OK
     words = words_on(asked.text)
     assert "Resetting ben's sign-in signs them out everywhere" in words
     assert "can't be undone" in words
@@ -208,9 +217,11 @@ def test_resetting_another_asks_to_confirm_first(
     me = admin_named(session, "ada")
     own = admin_client.get(f"{ADMINS}/{me.id}/reset")
     assert str(OWN_RESET) in text(own)
-    assert admin_client.get(f"{ADMINS}/999999/reset").status_code == 404
+    assert (
+        admin_client.get(f"{ADMINS}/999999/reset").status_code == HTTPStatus.NOT_FOUND
+    )
     accounts.retire_admin(session, ben.id, me.id, datetime.now(UTC), NO_MAIL)
-    assert admin_client.get(f"{path}/reset").status_code == 404
+    assert admin_client.get(f"{path}/reset").status_code == HTTPStatus.NOT_FOUND
 
 
 def test_retiring_another_removes_their_sign_in(
@@ -253,7 +264,7 @@ def test_bringing_one_back_starts_their_sign_in_again(
         admin_client.post(
             f"{ADMINS}/{ben.id}/retire", data=with_code(session)
         ).status_code
-        == 303
+        == HTTPStatus.SEE_OTHER
     )
     made = admin_client.post(f"{ADMINS}/{ben.id}/restore", data=with_code(session))
     assert "Brought back. Retiring removed anything they" in text(made)
@@ -284,25 +295,25 @@ def test_retiring_or_bringing_back_one_there_is_not_is_not_found(
         admin_client.post(
             f"{ADMINS}/999999/retire", data=with_code(session)
         ).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
     assert (
         admin_client.post(f"{ADMINS}/999999/reset", data=with_code(session)).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
     me = admin_named(session, "ada")
     assert (
         admin_client.post(
             f"{ADMINS}/{me.id}/restore", data=with_code(session)
         ).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
     # Bringing back one who is not retired finds nobody to bring back.
     assert (
         admin_client.post(
             f"{ADMINS}/{current.id}/restore", data=with_code(session)
         ).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
     assert current.retired_at is None
     assert accounts.has_password(session, current.id)
@@ -358,7 +369,7 @@ def test_an_invite_not_taken_up_may_always_go(
         admin_client.post(
             f"{ADMINS}/{grace.id}/retire", data=with_code(session)
         ).status_code
-        == 303
+        == HTTPStatus.SEE_OTHER
     )
 
 
@@ -367,7 +378,7 @@ def test_changes_here_ask_for_a_fresh_code(
 ) -> None:
     confirmed_long_ago(session)
     asked = admin_client.post(ADMINS, data=single_use(username="grace"))
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert (
         session.scalars(select(Admin).where(Admin.username == "grace")).first() is None
     )
@@ -400,7 +411,7 @@ def test_bringing_one_back_voids_their_links(
         admin_client.post(
             f"{ADMINS}/{ben.id}/restore", data=with_code(session)
         ).status_code
-        == 200
+        == HTTPStatus.OK
     )
     assert accounts.find_reset_link(session, token, now) is None
 
@@ -425,7 +436,7 @@ def test_changing_another_needs_a_recent_code(
     code_typed_ago(session, 29)
     assert code_boxes(admin_client.get(f"{ADMINS}/{ben.id}").text) == 0
     retire = admin_client.post(f"{ADMINS}/{ben.id}/retire", data=single_use())
-    assert retire.status_code == 303
+    assert retire.status_code == HTTPStatus.SEE_OTHER
     assert ben.retired_at is not None
     code_typed_ago(session, 31)
     page = admin_client.get(f"{ADMINS}/{carol.id}").text
@@ -436,12 +447,12 @@ def test_changing_another_needs_a_recent_code(
     assert "it needs your code: you haven't typed one recently" in words_on(asked)
     for action in ("reset", "retire"):
         asked = admin_client.post(f"{ADMINS}/{carol.id}/{action}", data=single_use())
-        assert asked.status_code == 403
+        assert asked.status_code == HTTPStatus.FORBIDDEN
         assert code_boxes(asked.text) == 1
     asked = admin_client.post(f"{ADMINS}/{ben.id}/restore", data=single_use())
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     asked = admin_client.post(ADMINS, data=single_use(username="grace"))
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert accounts.has_password(session, carol.id)
     assert carol.retired_at is None
     assert ben.retired_at is not None
@@ -455,7 +466,7 @@ def test_at_0_minutes_each_change_asks_for_a_code(
     code_typed_ago(session, 0)
     assert code_boxes(admin_client.get(ADMINS).text)
     asked = admin_client.post(f"{ADMINS}/{ben.id}/retire", data=single_use())
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert ben.retired_at is None
 
 
@@ -466,13 +477,16 @@ def test_a_code_typed_on_one_change_covers_the_next(
     carol, _ = new_admin(session, "carol")
     code_typed_ago(session, 31)
     form = with_code(session)
-    assert admin_client.post(f"{ADMINS}/{ben.id}/retire", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ADMINS}/{ben.id}/retire", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     again = admin_client.post(f"{ADMINS}/{carol.id}/retire", data=single_use())
-    assert again.status_code == 303
+    assert again.status_code == HTTPStatus.SEE_OTHER
     assert carol.retired_at is not None
     # And an invite, within the window, needs none.
     invited = admin_client.post(ADMINS, data=single_use(username="grace"))
-    assert invited.status_code == 200
+    assert invited.status_code == HTTPStatus.OK
 
 
 def test_every_administrator_is_told_of_a_change(
@@ -487,7 +501,7 @@ def test_every_administrator_is_told_of_a_change(
     new_admin(session, "carol", email="carol@example.org")
     new_admin(session, "dan")
     made = client.post(f"{ADMINS}/{ben.id}/reset", data=with_code(session))
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     told = {m.to: m for m in sent_mail if m.kind == "activity"}
     assert set(told) == {"ada@example.org", "carol@example.org"}
     reset = activity.WORDS["sign_in_reset"]("ada", "ben")
@@ -509,13 +523,16 @@ def test_since_you_last_signed_in(
     ben, ben_key = new_admin(session, "ben")
     carol, _ = new_admin(session, "carol")
     theirs = make_client(address="192.0.2.80")
-    assert sign_in_with(theirs, "ben", key=ben_key).status_code == 303
+    assert sign_in_with(theirs, "ben", key=ben_key).status_code == HTTPStatus.SEE_OTHER
     assert "Since you last signed in" not in text(theirs.get(paths.HOME))
     now = datetime.now(UTC)
     accounts.retire_admin(session, carol.id, ada.id, now, NO_MAIL)
     accounts.restore_admin(session, carol.id, ben.id, now, NO_MAIL)
     later = make_client(address="192.0.2.81")
-    assert sign_in_with(later, "ben", key=ben_key, later=True).status_code == 303
+    assert (
+        sign_in_with(later, "ben", key=ben_key, later=True).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     home = text(later.get(paths.HOME))
     assert "Since you last signed in" in home
     assert "ada retired carol" in home
@@ -541,9 +558,12 @@ def test_a_change_sent_again_spends_no_code(
     was sent, and nothing is done again."""
     ben, _ = new_admin(session, "ben")
     form = with_code(session)
-    assert admin_client.post(f"{ADMINS}/{ben.id}/retire", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ADMINS}/{ben.id}/retire", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     again = admin_client.post(f"{ADMINS}/{ben.id}/retire", data=form)
-    assert again.status_code == 409
+    assert again.status_code == HTTPStatus.CONFLICT
     assert "nothing was done again" in text(again)
 
 
@@ -553,9 +573,12 @@ def test_a_key_spent_by_another_form_does_not_skip_the_code(
     ben, _ = new_admin(session, "ben")
     carol, _ = new_admin(session, "carol")
     form = with_code(session)
-    assert admin_client.post(f"{ADMINS}/{ben.id}/reset", data=form).status_code == 200
+    assert (
+        admin_client.post(f"{ADMINS}/{ben.id}/reset", data=form).status_code
+        == HTTPStatus.OK
+    )
     taken = admin_client.post(f"{ADMINS}/{carol.id}/retire", data={FIELD: form[FIELD]})
-    assert taken.status_code == 409
+    assert taken.status_code == HTTPStatus.CONFLICT
     assert carol.retired_at is None
 
 
@@ -585,7 +608,10 @@ def test_a_change_sent_again_once_its_code_lapsed_spends_none(
     ben, _ = new_admin(session, "ben")
     code_typed_ago(session, 31)
     form = with_code(session)
-    assert admin_client.post(f"{ADMINS}/{ben.id}/retire", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ADMINS}/{ben.id}/retire", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     code_typed_ago(session, 31)
     me = admin_named(session, "ada")
     left = accounts.recovery_codes_left(session, me.id)
@@ -594,7 +620,7 @@ def test_a_change_sent_again_once_its_code_lapsed_spends_none(
     again = admin_client.post(
         f"{ADMINS}/{ben.id}/retire", data=form | {"back": f"{ADMINS}/{ben.id}"}
     )
-    assert again.status_code == 409
+    assert again.status_code == HTTPStatus.CONFLICT
     assert "nothing was done again" in text(again)
     assert f"{ADMINS}/{ben.id}" in addresses(again.text)
     assert accounts.recovery_codes_left(session, me.id) == left
@@ -609,19 +635,22 @@ def test_the_first_change_after_signing_in_asks_for_a_code(
     carol, _ = new_admin(session, "carol")
     assert code_boxes(admin_client.get(f"{ADMINS}/{ben.id}").text)
     asked = admin_client.post(f"{ADMINS}/{ben.id}/retire", data=single_use())
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     me = admin_named(session, "ada")
     first = accounts.make_recovery_codes(session, me.id, datetime.now(UTC))[0]
     confirmed = admin_client.post(
         paths.CONFIRM, data={guards.CONFIRM_FIELD: first, "next": ADMINS}
     )
-    assert confirmed.status_code == 303
+    assert confirmed.status_code == HTTPStatus.SEE_OTHER
     asked = admin_client.post(f"{ADMINS}/{ben.id}/retire", data=single_use())
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     form = with_code(session)
-    assert admin_client.post(f"{ADMINS}/{ben.id}/retire", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ADMINS}/{ben.id}/retire", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     retire_carol = admin_client.post(f"{ADMINS}/{carol.id}/retire", data=single_use())
-    assert retire_carol.status_code == 303
+    assert retire_carol.status_code == HTTPStatus.SEE_OTHER
 
 
 def test_a_link_page_offers_a_copy_and_a_qr_code(

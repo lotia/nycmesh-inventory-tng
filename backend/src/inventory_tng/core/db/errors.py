@@ -4,6 +4,7 @@ logged and counted here, once, whichever page made it (_attempted)."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, Literal, Unpack, cast
 
 import structlog
@@ -222,7 +223,7 @@ class UnavailableReply(BaseModel):
 
 # Declared for every route, since any of them can meet it (app.py).
 UNAVAILABLE: dict[int | str, dict[str, Any]] = {
-    503: {
+    HTTPStatus.SERVICE_UNAVAILABLE: {
         "model": UnavailableReply,
         "description": "The database cannot answer; try again",
     }
@@ -261,4 +262,6 @@ def install(app: FastAPI) -> None:
             pool_timeouts.add(1, {"db.client.connection.pool.name": pool})
         log.warning("database unavailable", **describe_error(error))
         body = UnavailableReply(reason="database_unavailable")
-        return JSONResponse(body.model_dump(), status_code=503)
+        return JSONResponse(
+            body.model_dump(), status_code=HTTPStatus.SERVICE_UNAVAILABLE
+        )

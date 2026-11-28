@@ -6,6 +6,7 @@ test_query_counts.test_every_page_names_items_and_packages_as_shown."""
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -106,7 +107,7 @@ def test_the_form_edits_the_name_as_typed_and_says_how_it_is_shown(
     typed = f"Box {mark} 10,000 ft"
     shown = f"Box {mark} 10{THIN}000{NB}ft"
     form = item_form(cables, name=typed)
-    assert admin_client.post(ITEMS, data=form).status_code == 303
+    assert admin_client.post(ITEMS, data=form).status_code == HTTPStatus.SEE_OTHER
     item = named(session, Item, typed)
     assert item.name_shown == shown
     response = admin_client.get(f"{ITEMS}/{item.id}")

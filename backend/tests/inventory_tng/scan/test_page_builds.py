@@ -1,6 +1,7 @@
 """Which build of the scan page sent a batch, and a build too old held back,
 not refused (scan/page_builds.py)."""
 
+from http import HTTPStatus
 from typing import cast
 
 import pytest
@@ -67,7 +68,7 @@ def test_the_oldest_build_is_none_or_a_builds_id() -> None:
 
 def test_a_reply_names_the_servers_build(served: TestClient, place: Place) -> None:
     response = served.post(URL, json=place.batch(), headers={HEADER: SERVERS})
-    assert response.status_code == 201
+    assert response.status_code == HTTPStatus.CREATED
     assert response.headers[HEADER] == SERVERS
 
 
@@ -75,7 +76,7 @@ def test_without_a_build_a_reply_names_none(
     registered_client: TestClient, place: Place
 ) -> None:
     response = registered_client.post(URL, json=place.batch())
-    assert response.status_code == 201
+    assert response.status_code == HTTPStatus.CREATED
     assert HEADER not in response.headers
 
 
@@ -91,7 +92,7 @@ def test_a_batch_from_a_build_too_old_is_held_back_before_it_is_checked(
             URL, json=batch, headers={HEADER: "2026-11-12T09:00:00.000Z"}
         )
     assert (response.status_code, response.json()) == (
-        409,
+        HTTPStatus.CONFLICT,
         {
             "reason": "build_too_old",
             "build": "2026-11-12T09:00:00.000Z",
@@ -113,7 +114,7 @@ def test_a_batch_naming_no_build_is_from_another_client_and_saved(
     """Only the scan page sends HEADER: a client of the API is never too
     old."""
     response = served.post(URL, json=place.batch())
-    assert response.status_code == 201
+    assert response.status_code == HTTPStatus.CREATED
 
 
 @pytest.mark.usefixtures("oldest")
@@ -125,7 +126,7 @@ def test_a_batch_naming_no_build_is_told_which_field_it_lacks(
     (inventory-tng-57u8)."""
     batch = place.batch(lines=[{"item_id": place.item.id, "quantity": "3"}])
     response = served.post(URL, json=batch)
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     (problem,) = response.json()["detail"]
     assert problem["loc"] == ["body", "lines", 0, "unit"]
 
@@ -135,7 +136,7 @@ def test_a_batch_from_a_build_new_enough_is_saved(
     served: TestClient, place: Place
 ) -> None:
     response = served.post(URL, json=place.batch(), headers={HEADER: OLDEST})
-    assert response.status_code == 201
+    assert response.status_code == HTTPStatus.CREATED
 
 
 @pytest.mark.usefixtures("oldest")

@@ -5,6 +5,7 @@ theirs (db/sessions.set_actor). The rules are in accounts.py.
 """
 
 from collections.abc import Mapping
+from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request
@@ -75,7 +76,7 @@ def _account_page(
     *,
     problems: Mapping[str, Words] | None = None,
     values: Mapping[str, str] | None = None,
-    status_code: int = 200,
+    status_code: int = HTTPStatus.OK,
 ) -> HTMLResponse:
     admin_id = signed.admin.id
     authenticators = accounts.authenticators(session, admin_id)
@@ -121,7 +122,7 @@ def _refused(
         signed,
         problems=problems,
         values=values,
-        status_code=400,
+        status_code=HTTPStatus.BAD_REQUEST,
     )
 
 

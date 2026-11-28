@@ -1,4 +1,5 @@
 import re
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -53,7 +54,7 @@ def test_echoes_the_id_and_logs_the_request(client: TestClient) -> None:
     (line,) = [entry for entry in logs if entry["event"] == "request"]
     assert line["request_id"] == "abc-1"
     assert line["path"] == "/api/healthz"
-    assert line["status"] == 200
+    assert line["status"] == HTTPStatus.OK
 
 
 def test_a_failure_is_logged_at_error_and_answered_with_the_id(
@@ -71,13 +72,13 @@ def test_a_failure_is_logged_at_error_and_answered_with_the_id(
     ):
         response = client.get("/boom", headers={"X-Request-ID": "abc-2"})
 
-    assert response.status_code == 500
+    assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert response.headers["x-request-id"] == "abc-2"
     (line,) = [entry for entry in logs if entry["event"] == "request failed"]
     assert line["log_level"] == "error"
     assert line["exc_info"] is True
     assert line["request_id"] == "abc-2"
-    assert line["status"] == 500
+    assert line["status"] == HTTPStatus.INTERNAL_SERVER_ERROR
 
 
 @pytest.mark.parametrize("on", [True, False])
@@ -107,4 +108,7 @@ def test_a_failing_health_check_always_shows() -> None:
     with capture_logs() as logs:
         out_of_reach(LogConfig(health_checks=False)).get("/api/healthz")
     (line,) = [entry for entry in logs if entry["event"] == "request"]
-    assert (line["status"], line["log_level"]) == (503, "info")
+    assert (line["status"], line["log_level"]) == (
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        "info",
+    )

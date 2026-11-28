@@ -3,6 +3,7 @@
 them, opened in a new tab in the administrator's own browser, hidden while
 both are blank."""
 
+from http import HTTPStatus
 from urllib.parse import parse_qs, urlsplit
 
 from fastapi.testclient import TestClient
@@ -78,7 +79,7 @@ def test_a_form_sent_back_searches_for_what_was_typed(
     and so does the link."""
     typed = {"manufacturer": "MikroTik", "part_number": "RB5009UG+S+IN"}
     refused = admin_client.post(ITEMS, data={"name": "", "unit": "each"} | typed)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     found = search(refused.text)
     assert "hidden" not in found.attrs
     assert searched_for(found) == "MikroTik RB5009UG+S+IN"
@@ -90,5 +91,5 @@ def test_a_form_sent_back_searches_for_what_was_typed(
         f"{ITEMS}/{item.id}",
         data=shown_item_form(item, name="", **typed),
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert searched_for(search(refused.text)) == "MikroTik RB5009UG+S+IN"

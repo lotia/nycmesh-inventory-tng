@@ -5,6 +5,7 @@ inventory-tng-8i4.74)."""
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -69,7 +70,7 @@ def sent_twice_with_codes(
 
 
 def assert_sent_again(again: Response, back: str) -> None:
-    assert again.status_code == 409
+    assert again.status_code == HTTPStatus.CONFLICT
     assert again.headers["cache-control"] == "no-store"
     assert AGAIN in text(again)
     assert back in addresses(again.text)
@@ -89,7 +90,7 @@ def test_registration_codes_are_made_once(
     form = {"uses": "1", "days": "1", "label": label, "count": str(count)}
     with capture_logs() as logs:
         made, again = sent_twice(admin_client, DEVICES, CODES, **form)
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     assert CANT_SHOW in text(made)
     assert_sent_again(again, DEVICES)
     assert str(SENT_AGAIN[said]) in text(again)
@@ -188,16 +189,16 @@ def test_bringing_back_and_inviting_are_sent_once(
     accounts.retire_admin(session, ben.id, me.id, datetime.now(UTC), NO_MAIL)
     page = f"{ADMINS}/{ben.id}"
     made, again = sent_twice_with_codes(admin_client, session, page, f"{page}/restore")
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     assert_sent_again(again, page)
     made, again = sent_twice(admin_client, ADMINS, ADMINS, username="grace")
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     assert_sent_again(again, ADMINS)
 
 
 def test_a_form_without_its_key_is_a_bad_request(admin_client: TestClient) -> None:
     refused = admin_client.post(CODES, data={"uses": "1", FIELD: "not a key"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
 
 
 def test_a_key_that_is_not_text_is_none() -> None:

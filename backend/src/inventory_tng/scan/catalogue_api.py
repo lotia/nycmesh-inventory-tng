@@ -12,6 +12,7 @@ devices only, since it names volunteers, and those names are never logged.
 import math
 import uuid
 from collections.abc import Sequence
+from http import HTTPStatus
 from typing import Annotated
 
 import structlog
@@ -203,7 +204,7 @@ def open_to_take(session: Session, item_ids: set[int]) -> list[OpenPackageEntry]
 @router.get(
     PATH,
     responses={
-        403: {
+        HTTPStatus.FORBIDDEN: {
             "model": DeviceRefusedReply,
             "description": "This device is not registered",
         }

@@ -4,6 +4,7 @@ line written at the place it was found in."""
 
 import uuid
 from decimal import Decimal
+from http import HTTPStatus
 from urllib.parse import urlencode
 
 import pytest
@@ -72,7 +73,7 @@ def test_a_store_count_writes_one_count_at_each_place(
         f"at_{made.bin.id}_counted_{cable}": "5",
     }
     done = admin_client.post(made.path, data=form)
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert done.headers["location"].startswith(f"{made.path}?notice=counted")
     assert expected(session, made.store.id) == {item: Decimal(4)}
     assert expected(session, made.shelf.id) == {item: Decimal(3)}
@@ -88,7 +89,7 @@ def test_a_store_count_writes_one_count_at_each_place(
     (unchanged,) = counts_at(session, made.empty)
     assert unchanged.idempotency_key == uuid.uuid5(key, str(made.empty.id))
     # Sent again: nothing more.
-    assert admin_client.post(made.path, data=form).status_code == 303
+    assert admin_client.post(made.path, data=form).status_code == HTTPStatus.SEE_OTHER
     assert len(counts_at(session, made.bin)) == 1
 
 
@@ -111,7 +112,7 @@ def test_something_found_goes_to_the_area_picked_which_comes_back_picked(
         "extra_quantity": "7",
     }
     done = admin_client.post(made.path, data=form)
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, made.empty.id) == {cable: Decimal(7)}
     again = admin_client.get(done.headers["location"])
     assert "Counted. The records now match what you found." in text(again)
@@ -140,7 +141,7 @@ def test_something_else_here_listed_in_the_area_picked_is_refused(
         "extra_quantity": "2",
     }
     refused = admin_client.post(made.path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     name = made.place.item.name_shown
     assert (
         f"{name} is already listed under {made.shelf.name}. Type what you found "
@@ -173,7 +174,7 @@ def test_something_else_here_listed_in_the_area_picked_is_refused(
         made.path,
         data=form | {line: "6", "extra_item_id": "", "extra_quantity": ""},
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, made.shelf.id) == {item: Decimal(6)}
 
 
@@ -202,7 +203,7 @@ def test_something_else_here_listed_is_said_as_the_form_names_the_place(
         "extra_quantity": "1",
     }
     refused = admin_client.post(made.path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert f"{item.name_shown} is already listed under {named}." in text(refused)
     shown = read(refused.text)
     assert shown.one("span", id=f"{line}-problem").text == str(TYPE_IT_HERE)
@@ -225,7 +226,7 @@ def test_something_else_here_listed_in_another_place_is_counted_where_picked(
         "extra_item_id": str(item),
         "extra_quantity": "2",
     }
-    assert admin_client.post(made.path, data=form).status_code == 303
+    assert admin_client.post(made.path, data=form).status_code == HTTPStatus.SEE_OTHER
     assert expected(session, made.empty.id) == {item: Decimal(2)}
 
 
@@ -244,7 +245,7 @@ def test_an_item_on_an_area_twice_and_found_there_too_is_said_twice(
         "extra_quantity": "2",
     }
     refused = admin_client.post(made.path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "An item is on this form more than once." in text(refused)
     assert str(ON_THE_FORM_TWICE) in text(refused)
     assert counts_at(session, made.shelf) == []
@@ -276,7 +277,7 @@ def test_a_retired_area_holding_stock_is_shown_retired_and_counted(
     picker = shown.one("select", name="extra_location_id")
     assert str(made.empty.id) not in [value for value, _, _ in options(picker)]
     form = count_form(page) | {f"at_{made.empty.id}_counted_{item}": "0"}
-    assert admin_client.post(made.path, data=form).status_code == 303
+    assert admin_client.post(made.path, data=form).status_code == HTTPStatus.SEE_OTHER
     assert expected(session, made.empty.id) == {}
 
 
@@ -301,7 +302,7 @@ def test_a_move_between_two_areas_during_a_count_is_counted_again_at_both(
             f"at_{made.bin.id}_counted_{cable}": "2",
         },
     )
-    assert asked.status_code == 409
+    assert asked.status_code == HTTPStatus.CONFLICT
     assert "Saved 2 lines. These moved while you counted" in text(asked)
     again = count_form(asked)
     assert again[f"at_{made.shelf.id}_items"] == str(item)
@@ -328,7 +329,7 @@ def test_a_move_between_two_areas_during_a_count_is_counted_again_at_both(
             f"at_{made.bin.id}_counted_{item}": "3",
         },
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, made.shelf.id) == {item: Decimal(1)}
     assert expected(session, made.bin.id) == {item: Decimal(3), cable: Decimal(2)}
     # The store itself, not on the recount, was counted once.
@@ -358,7 +359,7 @@ def test_a_recount_of_areas_refused_for_a_bad_number_keeps_their_figures(
     refused = admin_client.post(
         made.path, data=again | {f"at_{made.bin.id}_counted_{item}": "x"}
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = text(refused)
     assert "0 in, 1 out; you typed 3" in page
     assert "1 in, 0 out; you typed 1" in page
@@ -399,7 +400,7 @@ def test_something_else_here_held_in_an_area_but_not_recounted_is_refused(
         made.path,
         data=again | recounted | {"extra_location_id": str(made.bin.id)},
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     where = PATH_BETWEEN.join([made.shelf.name, made.bin.name])
     name = made.place.cable.name_shown
     assert f"{name} is already listed under {where}." in text(refused)
@@ -419,7 +420,7 @@ def test_something_else_here_held_in_an_area_but_not_recounted_is_refused(
         made.path,
         data=again | recounted | {"extra_location_id": str(made.shelf.id)},
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, made.shelf.id) == {item: Decimal(1), cable: Decimal(1)}
     assert expected(session, made.bin.id) == {item: Decimal(3), cable: Decimal(2)}
 
@@ -440,7 +441,7 @@ def test_a_save_at_an_area_as_the_form_was_shown_refuses_the_whole_count(
         f"at_{made.shelf.id}_counted_{item}": "9",
     }
     refused = admin_client.post(made.path, data=form)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert (
         read(refused.text)
         .one("input", name=f"at_{made.shelf.id}_counted_{item}")
@@ -507,7 +508,7 @@ def test_a_filtered_store_count_counts_only_the_areas_typed_in(
     assert made.empty.name not in headings
     assert made.shelf.name not in headings
     form = count_form(page) | {f"at_{made.bin.id}_counted_{cable}": "2"}
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
     assert len(counts_at(session, made.bin)) == 1
     assert counts_at(session, made.empty) == []
     assert counts_at(session, made.shelf) == []
@@ -533,7 +534,7 @@ def test_a_filtered_store_count_with_nothing_typed_is_shown_again(
         f"at_{made.bin.id}_counted_{cable.id}": "",
     }
     refused = admin_client.post(path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "Nothing was typed, so nothing was counted." in text(refused)
     assert ("post", path) in forms(refused.text)
     picker = read(refused.text).one("select", name="extra_location_id")
@@ -553,7 +554,7 @@ def test_a_store_count_filtered_to_nothing_and_sent_is_shown_again(
     made = Store(session)
     path = f"{made.path}?q=nothing-{tag()}"
     refused = admin_client.post(path, data=count_form(admin_client.get(path)))
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "Nothing was typed, so nothing was counted." in text(refused)
     for place in made.every_place:
         assert counts_at(session, place) == [], place.name
@@ -572,7 +573,7 @@ def test_a_filtered_store_count_with_only_something_else_here_is_counted(
         "extra_item_id": str(made.place.item.id),
         "extra_quantity": "1",
     }
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
     assert len(counts_at(session, made.empty)) == 1
     for place in (made.store, made.shelf, made.bin):
         assert counts_at(session, place) == [], place.name
@@ -585,7 +586,7 @@ def test_an_unfiltered_store_count_with_nothing_typed_is_still_counted(
     place, as a count of one place does."""
     made = Store(session)
     done = admin_client.post(made.path, data=count_form(admin_client.get(made.path)))
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     for place in made.every_place:
         assert len(counts_at(session, place)) == 1, place.name
 
@@ -611,7 +612,7 @@ def test_a_recount_at_an_area_retired_since_asks_no_more_there(
             "extra_quantity": "1",
         },
     )
-    assert asked.status_code == 409
+    assert asked.status_code == HTTPStatus.CONFLICT
     again = count_form(asked)
     assert sorted(again["places"].split()) == sorted(
         [str(made.shelf.id), str(made.empty.id)]
@@ -623,7 +624,7 @@ def test_a_recount_at_an_area_retired_since_asks_no_more_there(
         f"at_{made.empty.id}_counted_{item}": "0",
     }
     refused = admin_client.post(made.path, data=recount)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert f"Not saved: {made.empty.name} was emptied while you counted" in text(
         refused
     )
@@ -639,7 +640,7 @@ def test_a_recount_at_an_area_retired_since_asks_no_more_there(
     done = admin_client.post(
         made.path, data=last | {f"at_{made.shelf.id}_counted_{item}": "2"}
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, made.shelf.id) == {item: Decimal(3)}
 
 
@@ -663,7 +664,7 @@ def test_an_open_package_nobody_recorded_is_made_in_the_area_picked(
     shelf = add(session, area("Shelf", spools.store))
     path = f"{COUNTS}/{spools.store.id}"
     form = count_form(admin_client.get(path)) | found_on(shelf, spools.spool)
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
     found = session.scalars(
         select(OpenPackage).where(
             OpenPackage.key == uuid.uuid5(uuid.UUID(form["key"]), "found")
@@ -693,7 +694,7 @@ def test_an_open_package_found_in_an_area_its_item_moved_into_is_asked_again(
         Entry(cable, Decimal(5)),
     )
     asked = admin_client.post(path, data=form)
-    assert asked.status_code == 409
+    assert asked.status_code == HTTPStatus.CONFLICT
     assert "These moved while you counted" in text(asked)
     assert count_form(asked)[f"at_{shelf.id}_items"] == str(cable)
     made = select(OpenPackage).where(
@@ -712,7 +713,7 @@ def test_something_found_at_a_place_not_on_the_form_is_refused(
         "extra_quantity": "1",
     }
     refused = admin_client.post(made.path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     picker = read(refused.text).one("select", name="extra_location_id")
     problem = read(refused.text).one("span", id="extra_location_id-problem")
     assert problem.text == str(PICK_A_PLACE)
@@ -734,10 +735,13 @@ def test_an_area_moved_out_while_counted_stays_on_the_form(
     session.flush()
     typed = f"at_{made.shelf.id}_counted_{item}"
     back = admin_client.post(made.path, data=form | {typed: "lots"})
-    assert back.status_code == 400
+    assert back.status_code == HTTPStatus.BAD_REQUEST
     headings = [th.text for th in read(back.text).all("th", scope="rowgroup")]
     assert headings[-1] == made.shelf.name
-    assert admin_client.post(made.path, data=form | {typed: "2"}).status_code == 303
+    assert (
+        admin_client.post(made.path, data=form | {typed: "2"}).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert expected(session, made.shelf.id) == {item: Decimal(2)}
 
 
@@ -746,4 +750,4 @@ def test_a_form_listing_a_place_that_is_no_id_is_not_found(
 ) -> None:
     made = Store(session)
     form = count_form(admin_client.get(made.path)) | {"places": f"{made.store.id} x"}
-    assert admin_client.post(made.path, data=form).status_code == 404
+    assert admin_client.post(made.path, data=form).status_code == HTTPStatus.NOT_FOUND

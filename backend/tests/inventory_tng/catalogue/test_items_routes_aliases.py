@@ -3,6 +3,7 @@ with names, kept on a rename, and unchanged while the item is retired."""
 
 from collections.abc import Callable
 from functools import partial
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -39,7 +40,7 @@ def test_a_refused_alias_is_marked_invalid(
     refused = admin_client.post(
         f"{ITEMS}/{item.id}/aliases", data={"alias_name": "- ?"}
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = read(refused.text)
     assert problem(page, "alias_name")
     alias = page.one("form", action=f"{ITEMS}/{item.id}/aliases")
@@ -164,7 +165,7 @@ def test_the_items_form_adds_and_removes_aliases(
     page = text(admin_client.get(f"{ITEMS}/{item.id}"))
     assert "Tough  cable 305\u00a0m" in page
     refused = admin_client.post(path, data={"alias_name": "- ?"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(NO_LETTERS) in text(refused)
     with capture_logs() as logs:
         done = admin_client.post(f"{path}/{alias.id}/remove")
@@ -175,10 +176,16 @@ def test_the_items_form_adds_and_removes_aliases(
     (line,) = [line for line in logs if line["event"] == "alias removed"]
     assert (line["item_id"], line["item_alias_id"]) == (item.id, alias.id)
     # Removed already, or another item's: not found.
-    assert admin_client.post(f"{path}/{alias.id}/remove").status_code == 404
+    assert (
+        admin_client.post(f"{path}/{alias.id}/remove").status_code
+        == HTTPStatus.NOT_FOUND
+    )
     other = new_item(session, radios, "Rocket")
     (theirs,) = aliased(session, other, "RM5")
-    assert admin_client.post(f"{path}/{theirs.id}/remove").status_code == 404
+    assert (
+        admin_client.post(f"{path}/{theirs.id}/remove").status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_a_clash_with_an_alias_names_the_item(
@@ -228,7 +235,7 @@ def test_a_clash_with_an_alias_names_the_item(
         ),
     ):
         refused = admin_client.post(target, data=form)
-        assert refused.status_code == 400, target
+        assert refused.status_code == HTTPStatus.BAD_REQUEST, target
         assert problem(refused.text, field) == said, said
 
 
@@ -241,10 +248,19 @@ def test_an_alias_added_or_removed_refuses_no_save_of_the_item(
     item = new_item(session, radios, "NanoBeam")
     form = shown_item_form(item, name="NanoBeam M5")
     path = f"{ITEMS}/{item.id}/aliases"
-    assert admin_client.post(path, data={"alias_name": "NBE"}).status_code == 303
+    assert (
+        admin_client.post(path, data={"alias_name": "NBE"}).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     (alias,) = items.aliases(session, item.id)
-    assert admin_client.post(f"{path}/{alias.id}/remove").status_code == 303
-    assert admin_client.post(f"{ITEMS}/{item.id}", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{path}/{alias.id}/remove").status_code
+        == HTTPStatus.SEE_OTHER
+    )
+    assert (
+        admin_client.post(f"{ITEMS}/{item.id}", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(item)
     assert item.name == "NanoBeam M5"
     actions = [entry.action for entry in history(session, "item", item.id)]
@@ -264,7 +280,7 @@ def test_an_alias_clash_gone_meanwhile_is_said_in_general(
     monkeypatch.setattr(items, "alias_taken_by", lambda *_: None)
     path = f"{ITEMS}/{item.id}/aliases"
     refused = admin_client.post(path, data={"alias_name": "litebeam"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(TAKEN) in text(refused)
     assert items.aliases(session, item.id) == []
 
@@ -282,11 +298,11 @@ def test_a_retired_items_page_refuses_alias_changes(
         admin_client.post(path, data={"alias_name": "Nano"}),
         admin_client.post(f"{path}/{alias.id}/remove"),
     ):
-        assert refused.status_code == 409
+        assert refused.status_code == HTTPStatus.CONFLICT
         assert "Bring it back first" in text(refused)
     assert current_aliases(session, item) == ["NBE"]
     missing = admin_client.post(f"{ITEMS}/0/aliases", data={"alias_name": "X"})
-    assert missing.status_code == 404
+    assert missing.status_code == HTTPStatus.NOT_FOUND
 
 
 def test_a_rename_keeps_the_old_name_as_an_alias(
@@ -336,7 +352,7 @@ def test_a_rename_keeps_the_old_name_as_an_alias(
     assert current_aliases(session, item) == ["LiteBeam 5AC"]
     # The administrator may remove it.
     path = f"{ITEMS}/{item.id}/aliases/{alias.id}/remove"
-    assert admin_client.post(path).status_code == 303
+    assert admin_client.post(path).status_code == HTTPStatus.SEE_OTHER
     assert current_aliases(session, item) == []
 
 
@@ -355,7 +371,7 @@ def test_renaming_to_its_own_alias_swaps_them(
     form = shown_item_form(item, name="tough cable PRO")
     with capture_logs() as logs:
         done = admin_client.post(f"{ITEMS}/{item.id}", data=form)
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     session.refresh(item)
     session.refresh(pro)
     assert item.name == "tough cable PRO"
@@ -387,7 +403,7 @@ def test_a_rename_refused_keeps_its_aliases(
     for name in ("Tough Cable Pro", "Tough Cable Max"):
         form = shown_item_form(item, name=name, old_code="NYCM-9", different=name)
         refused = admin_client.post(f"{ITEMS}/{item.id}", data=form)
-        assert refused.status_code == 400, name
+        assert refused.status_code == HTTPStatus.BAD_REQUEST, name
         taken = TAKEN_FIELDS["old_code"]("Rocket")
         assert problem(refused.text, "old_code").startswith(taken)
         session.refresh(item)

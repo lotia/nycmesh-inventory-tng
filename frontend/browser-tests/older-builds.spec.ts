@@ -5,7 +5,9 @@
  * add to the cart and save again, on a phone's width. The cable is the
  * test's own (own-rows.ts).
  */
+
 import { expect, type Locator, type Page } from "@playwright/test";
+import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { holdSaves } from "./held-saves";
 import { itemIdOf, ownCable, record } from "./own-rows";
@@ -84,7 +86,7 @@ async function leave(page: Page, ...saves: unknown[][]) {
 /** Saves the cart anew, and what it sent. */
 async function save(page: Page) {
   const response = await record(page);
-  expect(response.status()).toBe(201);
+  expect(response.status()).toBe(HTTP_STATUS.CREATED);
   return response.request().postDataJSON();
 }
 
@@ -257,7 +259,7 @@ async function leaveSaved(page: Page, itemId: number) {
   const first = await page.request.post("/api/transactions", {
     data: left.body,
   });
-  expect(first.status()).toBe(201);
+  expect(first.status()).toBe(HTTP_STATUS.CREATED);
   await page.reload();
   await expect(page.getByText(PUT_BACK)).toBeVisible();
   return (await first.json()).transaction_id as number;
@@ -291,7 +293,7 @@ test("a save an older build's tab saved meanwhile is saved once, under its key; 
 
   const saved = await leaveSaved(page, itemId);
   const replayed = await record(page);
-  expect(replayed.status()).toBe(200);
+  expect(replayed.status()).toBe(HTTP_STATUS.OK);
   expect(await replayed.json()).toEqual({ transaction_id: saved });
 
   const first = await leaveSaved(page, itemId);
@@ -299,7 +301,8 @@ test("a save an older build's tab saved meanwhile is saved once, under its key; 
   let refusedYet = false;
   const refused = page.waitForResponse((response) => {
     refusedYet ||=
-      response.url().endsWith("/api/transactions") && response.status() === 409;
+      response.url().endsWith("/api/transactions") &&
+      response.status() === HTTP_STATUS.CONFLICT;
     return refusedYet;
   });
   // Then the page asks for the stock again at once, which shows what the
@@ -309,7 +312,7 @@ test("a save an older build's tab saved meanwhile is saved once, under its key; 
     (response) =>
       refusedYet &&
       response.url().includes("/api/catalogue") &&
-      response.status() === 200,
+      response.status() === HTTP_STATUS.OK,
   );
   await page.getByRole("button", { name: "Record" }).click();
   await refused;
@@ -361,7 +364,7 @@ test("what a save another tab recorded first adds waits on a button while the ca
   await settled(page);
   await pick(page, cable);
   await page.getByLabel(/^Loose/).fill("5");
-  const refused = answered(page, 409);
+  const refused = answered(page, HTTP_STATUS.CONFLICT);
   release();
   await refused;
   await page.unroute("**/api/transactions");
@@ -392,7 +395,7 @@ test("a save another tab recorded first, taken down since, says an administrator
   await page.goto("/scan");
   const first = await leaveSaved(page, itemId);
   await page.getByLabel(/^Loose/).fill("1");
-  const refused = answered(page, 409);
+  const refused = answered(page, HTTP_STATUS.CONFLICT);
   await page.getByRole("button", { name: "Record" }).click();
   await refused;
   const entry = refusedEntry(page);
@@ -447,13 +450,13 @@ test("a cart this build filled, which its tab recorded as a newer build took it 
       lines: [{ item_id: itemId, quantity: "2", unit: "m" }],
     },
   });
-  expect(first.status()).toBe(201);
+  expect(first.status()).toBe(HTTP_STATUS.CREATED);
   const saved = (await first.json()).transaction_id as number;
   await page.reload();
   await expect(page.getByText(PUT_BACK)).toBeVisible();
   const response = await record(page);
   expect(response.request().postDataJSON().key).toBe(key);
-  expect(response.status()).toBe(200);
+  expect(response.status()).toBe(HTTP_STATUS.OK);
   expect(await response.json()).toEqual({ transaction_id: saved });
 });
 

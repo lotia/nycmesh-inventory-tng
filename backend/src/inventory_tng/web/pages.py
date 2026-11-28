@@ -3,6 +3,7 @@ page or a redirect is sent."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from http import HTTPStatus
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, NoReturn, cast
@@ -145,7 +146,7 @@ def page(
     request: Request,
     template: str,
     context: Mapping[str, Any],
-    status_code: int = 200,
+    status_code: int = HTTPStatus.OK,
 ) -> HTMLResponse:
     """A page, never cached: some show secrets once, and all show what only
     the person signed in may see. Forms read `problems` and `values`. A page
@@ -183,7 +184,7 @@ def page(
 def not_found() -> NoReturn:
     """There is no such page, or nothing here by that id: answered as
     install() says."""
-    raise HTTPException(status_code=404)
+    raise HTTPException(status_code=HTTPStatus.NOT_FOUND)
 
 
 def redirect(
@@ -204,7 +205,7 @@ def redirect(
         path += ("&" if "?" in path else "?") + urlencode(query)
     if section is not None:
         path += f"#{section}"
-    return RedirectResponse(path, status_code=303)
+    return RedirectResponse(path, status_code=HTTPStatus.SEE_OTHER)
 
 
 # What a page answering an error says, by status code: 400 for any other
@@ -223,10 +224,10 @@ COULD_NOT_DO = lazy_gettext(
     "tell whoever looks after it."
 )
 ERRORS = {
-    400: (DID_NOT_WORK, NOT_TAKEN),
-    404: (NOT_FOUND, NOTHING_HERE),
-    405: (NOT_HERE, NOT_AT_THIS_ADDRESS),
-    500: (WENT_WRONG, COULD_NOT_DO),
+    HTTPStatus.BAD_REQUEST: (DID_NOT_WORK, NOT_TAKEN),
+    HTTPStatus.NOT_FOUND: (NOT_FOUND, NOTHING_HERE),
+    HTTPStatus.METHOD_NOT_ALLOWED: (NOT_HERE, NOT_AT_THIS_ADDRESS),
+    HTTPStatus.INTERNAL_SERVER_ERROR: (WENT_WRONG, COULD_NOT_DO),
 }
 
 
@@ -246,7 +247,14 @@ class ErrorPages:
         return self._under(request, self.api)
 
     def page(self, request: Request, status: int) -> Response:
-        title, words = ERRORS.get(status) or ERRORS[400 if status < 500 else 500]
+        title, words = (
+            ERRORS.get(status)
+            or ERRORS[
+                HTTPStatus.BAD_REQUEST
+                if status < HTTPStatus.INTERNAL_SERVER_ERROR
+                else HTTPStatus.INTERNAL_SERVER_ERROR
+            ]
+        )
         under_admin = self._under(request, self.admin)
         context: dict[str, Any] = {
             "title": title,
@@ -267,8 +275,10 @@ class ErrorPages:
         """A request that raised (request_logging.RequestLogging)."""
         request = Request(scope)
         if self.in_api(request):
-            return JSONResponse({"detail": "Internal Server Error"}, 500)
-        return self.page(request, 500)
+            return JSONResponse(
+                {"detail": "Internal Server Error"}, HTTPStatus.INTERNAL_SERVER_ERROR
+            )
+        return self.page(request, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def install(self, app: FastAPI) -> None:
         @app.exception_handler(Gone)
@@ -276,12 +286,14 @@ class ErrorPages:
             """What a change was for is not as the page found it any more:
             there is nothing here by that id, as there would be on a fresh
             look."""
-            return await http_error(request, HTTPException(status_code=404))
+            return await http_error(
+                request, HTTPException(status_code=HTTPStatus.NOT_FOUND)
+            )
 
         @app.exception_handler(HTTPException)
         async def http_error(request: Request, error: HTTPException) -> Response:
             # Below 400 (a 304, say) is no error page's to answer.
-            if self.in_api(request) or error.status_code < 400:
+            if self.in_api(request) or error.status_code < HTTPStatus.BAD_REQUEST:
                 return await http_exception_handler(request, error)
             answer = self.page(request, error.status_code)
             answer.headers.update(error.headers or {})

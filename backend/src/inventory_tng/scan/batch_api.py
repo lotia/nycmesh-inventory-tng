@@ -2,6 +2,8 @@
 a volunteer's batch, for its rules (batch.record) to write
 (docs/decisions/0003), and the replies to one refused."""
 
+from http import HTTPStatus
+
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
@@ -28,14 +30,14 @@ PATH = "/transactions"
 
 @router.post(
     PATH,
-    status_code=201,
+    status_code=HTTPStatus.CREATED,
     responses={
-        200: {"model": Saved, "description": "Already written with this key"},
-        403: {
+        HTTPStatus.OK: {"model": Saved, "description": "Already written with this key"},
+        HTTPStatus.FORBIDDEN: {
             "model": DeviceRefusedReply,
             "description": "This device is not registered",
         },
-        422: {
+        HTTPStatus.UNPROCESSABLE_CONTENT: {
             "model": BatchRefusedReply | BodyRefusedReply,
             "description": "Refused: each problem's kind (type) and where "
             "(loc), never in words, which the page makes from the kind. A "
@@ -43,7 +45,7 @@ PATH = "/transactions"
             "(BodyRefusedReply), with pydantic's types and words, a line's "
             "package size among them (SizeProblem)",
         },
-        409: {
+        HTTPStatus.CONFLICT: {
             "model": KeyReusedReply | BuildTooOldReply,
             "description": "The key was used for another batch "
             "(key_reused), or the page's build is too old for this server "
@@ -81,7 +83,7 @@ def save_batch(
     transaction_id = transaction.id
     session.commit()
     if not written:
-        response.status_code = 200
+        response.status_code = HTTPStatus.OK
     return Saved(transaction_id=transaction_id)
 
 
@@ -95,9 +97,13 @@ def install(app: FastAPI) -> None:
             BatchProblem(type=kind, loc=["body", *loc]) for loc, kind in error.problems
         ]
         body = BatchRefusedReply(detail=detail)
-        return JSONResponse(body.model_dump(mode="json"), status_code=422)
+        return JSONResponse(
+            body.model_dump(mode="json"), status_code=HTTPStatus.UNPROCESSABLE_CONTENT
+        )
 
     @app.exception_handler(KeyReused)
     def key_reused(_request: Request, error: KeyReused) -> JSONResponse:
         body = KeyReusedReply(reason="key_reused", recorded=error.recorded)
-        return JSONResponse(body.model_dump(mode="json"), status_code=409)
+        return JSONResponse(
+            body.model_dump(mode="json"), status_code=HTTPStatus.CONFLICT
+        )

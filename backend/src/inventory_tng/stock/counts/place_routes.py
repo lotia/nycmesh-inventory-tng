@@ -75,6 +75,7 @@ import uuid
 from collections.abc import Callable, Collection, Mapping, Sequence
 from decimal import Decimal
 from functools import cache, partial
+from http import HTTPStatus
 from typing import Annotated, NamedTuple
 from urllib.parse import urlencode
 
@@ -538,7 +539,7 @@ def _count_page(
             "problems": problems,
             "values": values,
         },
-        status_code or (400 if problems else 200),
+        status_code or (HTTPStatus.BAD_REQUEST if problems else HTTPStatus.OK),
     )
 
 
@@ -875,7 +876,9 @@ def count(
         count_refused(
             "count refused: nothing typed", reason="nothing_typed", location_id=place.id
         )
-        return as_sent(alert=NOTHING_TYPED, left=left(), status_code=400)
+        return as_sent(
+            alert=NOTHING_TYPED, left=left(), status_code=HTTPStatus.BAD_REQUEST
+        )
 
     # Bound again, as checked, for put_right.
     sent_key, across = key, place_ids
@@ -974,7 +977,7 @@ def count(
                 gone=gone,
                 tree=tree,
                 caution=said,
-                status_code=409,
+                status_code=HTTPStatus.CONFLICT,
             )
         if broken == CHANGED:
             # What was typed may be of before that save or after it, of
@@ -986,7 +989,7 @@ def count(
                 problems=changed,
                 alert=SAVED_AS_SHOWN,
                 caution=said,
-                status_code=409,
+                status_code=HTTPStatus.CONFLICT,
             )
         # Checked again, the units as they are now mark the lines it broke;
         # a rule that marks none is said above the form, and a unit or size
@@ -1002,7 +1005,7 @@ def count(
             alert=said if marked else RULES[broken],
             caution=None if marked else said,
             left=left(),
-            status_code=400,
+            status_code=HTTPStatus.BAD_REQUEST,
         )
     assert result is not None
     session.commit()
@@ -1032,7 +1035,7 @@ def count(
         alert=moved_meanwhile(saved),
         # Saved: the moves from the areas gone are in the records now.
         gone=NONE_GONE,
-        status_code=409,
+        status_code=HTTPStatus.CONFLICT,
     )
 
 
@@ -1234,7 +1237,7 @@ def bring_back(
             alert=RULES[broken],
             tree=tree,
             left=left(),
-            status_code=409,
+            status_code=HTTPStatus.CONFLICT,
         )
     session.commit()
     # Shown with it, as of the same moment: what it saw there counted too,
@@ -1250,5 +1253,5 @@ def bring_back(
         left=left(),
         alert=said,
         caution=brought_back(label),
-        status_code=200,
+        status_code=HTTPStatus.OK,
     )

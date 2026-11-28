@@ -12,6 +12,7 @@ import {
 } from "../testing/outbox";
 import { keep, storeOutbox } from "../testing/saves";
 import { Builds } from "./build";
+import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
 import { Entry, Kept, Outbox, SAVED_MOST, STORAGE_KEY } from "./outbox";
 import { PROBLEMS } from "./outbox-notes";
@@ -62,7 +63,9 @@ describe("storage", () => {
         msg: "package_size is required when package_id is given: the size, in the item's unit, the package was counted in, from the catalogue",
       },
     ];
-    const { api, sent } = answering(() => json({ detail }, 422));
+    const { api, sent } = answering(() =>
+      json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT),
+    );
     const outbox = new Outbox(api);
     await outbox.send();
     expect((await bodies(sent))[0].lines).toEqual(lines);
@@ -81,7 +84,9 @@ describe("storage", () => {
       },
     ];
     store(entry());
-    const outbox = new Outbox(answering(() => json({ detail }, 422)).api);
+    const outbox = new Outbox(
+      answering(() => json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT)).api,
+    );
     await outbox.send();
     expect(reasonSaid(outbox)).toBe(
       "Not recorded. Line 1: A loose line says a package's size: load the page again, and count it again",
@@ -93,7 +98,9 @@ describe("storage", () => {
       { type: "package_resized", loc: ["body", "lines", 0, "package_size"] },
     ];
     store(entry());
-    const outbox = new Outbox(answering(() => json({ detail }, 422)).api);
+    const outbox = new Outbox(
+      answering(() => json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT)).api,
+    );
     await outbox.send();
     expect(reasonSaid(outbox)).toBe(
       `Not recorded. Line 1: ${say(PROBLEMS.package_resized)}`,
@@ -117,7 +124,8 @@ describe("storage", () => {
 
   test("what is kept is stamped with the build that wrote it", () => {
     const outbox = new Outbox(
-      answering(() => json({ reason: "unregistered" }, 403)).api,
+      answering(() => json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN))
+        .api,
       localStorage,
       new Builds("2026-11-12T10:00:00.000Z"),
     );
@@ -359,7 +367,9 @@ describe("storage", () => {
   });
 
   test("another tab's batch is not lost when this tab writes", async () => {
-    const { api } = answering(() => json({ reason: "unregistered" }, 403));
+    const { api } = answering(() =>
+      json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN),
+    );
     const here = new Outbox(api);
     const there = new Outbox(api);
     there.queue(draft(), named("there"));

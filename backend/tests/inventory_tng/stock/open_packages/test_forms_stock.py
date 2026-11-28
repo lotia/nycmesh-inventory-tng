@@ -4,6 +4,7 @@ the stock pages, and a package's settings on its item's page."""
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -236,18 +237,18 @@ def test_a_packages_settings_are_set_on_its_items_page(
         ({"minimum_sealed": "lots"}, WHOLE_PACKAGES),
     ):
         refused = admin_client.post(path, data=bad | {"unit_shown": "m"})
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert words is None or str(words) in text(refused)
     other = f"/admin/items/{spools.place.item.id}/packages/{spools.spool.id}/settings"
-    assert admin_client.post(other, data={}).status_code == 404
+    assert admin_client.post(other, data={}).status_code == HTTPStatus.NOT_FOUND
     # Its item retired: read only.
     spools.cable.retired_at = datetime.now(UTC)
     session.flush()
-    assert admin_client.post(path, data={}).status_code == 409
+    assert admin_client.post(path, data={}).status_code == HTTPStatus.CONFLICT
     spools.cable.retired_at = None
     spools.spool.retired_at = datetime.now(UTC)
     session.flush()
-    assert admin_client.post(path, data={}).status_code == 404
+    assert admin_client.post(path, data={}).status_code == HTTPStatus.NOT_FOUND
 
 
 # What only both batches together show (the combined review).

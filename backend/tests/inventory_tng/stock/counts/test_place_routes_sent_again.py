@@ -5,6 +5,7 @@ whole, nothing is written, and Counts says it was saved already (Ali,
 2026-11-22, inventory-tng-53im, inventory-tng-kro9)."""
 
 import uuid
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -60,10 +61,10 @@ class SentAgain:
     def refused(self, first: dict[str, str], again: dict[str, str]) -> None:
         """Saved with `first`, then sent again with `again`: refused, and
         nothing more written."""
-        assert self.send(first).status_code == 303
+        assert self.send(first).status_code == HTTPStatus.SEE_OTHER
         before = self.written()
         sent = self.send(again)
-        assert sent.status_code == 303
+        assert sent.status_code == HTTPStatus.SEE_OTHER
         assert sent.headers["location"].startswith(
             f"{COUNTS}?notice=count_saved_already"
         )
@@ -203,7 +204,7 @@ def test_a_count_of_one_place_sent_again_with_other_figures_is_refused(
     form = count_form(admin_client.get(path))
     item = spools.place.item.id
     first = admin_client.post(path, data=form | {f"counted_{item}": "1"})
-    assert first.status_code == 303
+    assert first.status_code == HTTPStatus.SEE_OTHER
     before = counts_at(session, spools.van)
     sent = admin_client.post(path, data=form | {f"counted_{item}": "2"})
     assert sent.headers["location"].startswith(f"{COUNTS}?notice=count_saved_already")
@@ -226,10 +227,10 @@ def test_a_count_held_back_in_part_and_sent_again_unchanged_is_asked_again(
         f"at_{made.bin.id}_counted_{cable}": "4",
     }
     first = admin_client.post(made.path, data=typed)
-    assert first.status_code == 409
+    assert first.status_code == HTTPStatus.CONFLICT
     assert "Saved 1 line. These moved while you counted" in text(first)
     before = [counts_at(session, place) for place in made.every_place]
     again = admin_client.post(made.path, data=typed)
-    assert again.status_code == 409
+    assert again.status_code == HTTPStatus.CONFLICT
     assert "Saved 1 line. These moved while you counted" in text(again)
     assert [counts_at(session, place) for place in made.every_place] == before

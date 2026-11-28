@@ -6,6 +6,7 @@
  * What a component says only in some states has a part of its own below
  * for those states.
  */
+
 import { signal } from "@preact/signals";
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, expect, test, vi } from "vitest";
@@ -26,6 +27,7 @@ import { HELD } from "./scan/OutboxList";
 import { Scanner } from "./scan/Scanner";
 import { ScanPage } from "./scan/ScanPage";
 import { UPGRADE } from "./shared/build";
+import { HTTP_STATUS } from "./shared/http-status";
 import { say, speak } from "./shared/i18n";
 import {
   type Entry,
@@ -162,13 +164,13 @@ const CATALOGUE: Catalogue = {
 
 /** The scan page, its catalogue answered with `status`; batches never
  * answered, so each stays as stored. */
-function scanPage(status = 200): Outbox {
+function scanPage(status: number = HTTP_STATUS.OK): Outbox {
   const never = deferred();
   const { api } = answering((request) =>
     new URL(request.url).pathname !== "/api/catalogue"
       ? never.promise
-      : status === 200
-        ? json(CATALOGUE, 200)
+      : status === HTTP_STATUS.OK
+        ? json(CATALOGUE, HTTP_STATUS.OK)
         : json({ reason: "revoked" }, status),
   );
   const outbox = new Outbox(api);
@@ -289,7 +291,9 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
     return [document.body];
   },
   "the registration page, refused": async () => {
-    const { api } = answering(() => json({ reason: "unknown" }, 400));
+    const { api } = answering(() =>
+      json({ reason: "unknown" }, HTTP_STATUS.BAD_REQUEST),
+    );
     window.history.replaceState(null, "", "/register?code=a-b-c-d-e");
     render(<RegisterPage api={api} />);
     fireEvent.submit(screen.getByRole("button"));
@@ -297,7 +301,9 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
     return [document.body];
   },
   "the registration page, registered": async () => {
-    const { api } = answering(() => json({ device_id: 4 }, 201));
+    const { api } = answering(() =>
+      json({ device_id: 4 }, HTTP_STATUS.CREATED),
+    );
     window.history.replaceState(null, "", "/register?code=a-b-c-d-e");
     const outbox = {
       entries: signal([{ state: "waiting" }, { state: "waiting" }]),
@@ -388,12 +394,12 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
     return [document.body];
   },
   "the scan page, unregistered": async () => {
-    scanPage(403);
+    scanPage(HTTP_STATUS.FORBIDDEN);
     await screen.findByRole("alert");
     return [document.body];
   },
   "the scan page, the catalogue not loaded": async () => {
-    scanPage(500);
+    scanPage(HTTP_STATUS.INTERNAL_SERVER_ERROR);
     await screen.findByRole("alert");
     return [document.body];
   },
@@ -442,8 +448,16 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
       null,
       { code: "no_answer" },
       { code: "unavailable" },
-      { code: "unexpected", status: 500, tries: 1 },
-      { code: "unexpected", status: 500, tries: 6 },
+      {
+        code: "unexpected",
+        status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        tries: 1,
+      },
+      {
+        code: "unexpected",
+        status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        tries: 6,
+      },
       { code: "must_upgrade" },
     ];
     const entries = [

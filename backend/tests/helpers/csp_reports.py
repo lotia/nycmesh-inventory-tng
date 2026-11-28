@@ -1,6 +1,8 @@
 """Content security policy reports as browsers send them, each shape with
 its content type and the directives the backend finds in it."""
 
+from http import HTTPStatus
+
 # report-uri's one report, as most browsers send it.
 REPORT_URI = {
     "csp-report": {
@@ -20,7 +22,7 @@ WEBKIT_REPORT_URI = {
         "effectiveDirective": "style-src-attr",
         "blockedURL": "inline",
         "disposition": "enforce",
-        "statusCode": 200,
+        "statusCode": HTTPStatus.OK,
     },
 }
 # The Reporting API's list, which carries reports of other types too.

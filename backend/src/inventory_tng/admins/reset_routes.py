@@ -10,6 +10,7 @@ the account exists or has an address happens after the reply, so neither
 the words nor the time taken tell anyone which accounts there are.
 """
 
+from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request
@@ -55,7 +56,7 @@ def _forgot_page(
     *,
     notice: Words | None = None,
     alert: Words | None = None,
-    status_code: int = 200,
+    status_code: int = HTTPStatus.OK,
 ) -> HTMLResponse:
     return page(
         request,
@@ -85,11 +86,13 @@ def forgot(
 ) -> Response:
     config = request.app.state.settings.mail
     if config is None or not notify.on:
-        return _forgot_page(request, status_code=404)
+        return _forgot_page(request, status_code=HTTPStatus.NOT_FOUND)
     if not accounts.may_ask_for_reset(
         session, rate_key(request), request.app.state.settings.rate_limits
     ):
-        return _forgot_page(request, alert=TOO_MANY, status_code=429)
+        return _forgot_page(
+            request, alert=TOO_MANY, status_code=HTTPStatus.TOO_MANY_REQUESTS
+        )
     site_url = config.site_url
     notify.later(lambda mailer: _email_reset(sessions, mailer, site_url, username))
     return _forgot_page(request, notice=ASKED)
@@ -115,7 +118,7 @@ def _reset_page(
     link: ResetLink | None,
     *,
     problems: dict[str, Words] | None = None,
-    status_code: int = 200,
+    status_code: int = HTTPStatus.OK,
 ) -> HTMLResponse:
     """The form for a usable link, or, as a 404, why it is not."""
     return page(
@@ -129,7 +132,7 @@ def _reset_page(
             and accounts.sign_in_settings(session).totp_required,
             "problems": problems or {},
         },
-        status_code if link else 404,
+        status_code if link else HTTPStatus.NOT_FOUND,
     )
 
 
@@ -156,7 +159,12 @@ def reset(
         problems = {"password": TOO_MANY}
         link = found[0] if found else None
         return _reset_page(
-            request, session, token, link, problems=problems, status_code=429
+            request,
+            session,
+            token,
+            link,
+            problems=problems,
+            status_code=HTTPStatus.TOO_MANY_REQUESTS,
         )
     # Locked until the request's session ends, used or not.
     found = accounts.find_reset_link(session, token, at, lock=True)
@@ -165,7 +173,12 @@ def reset(
     link, admin = found
     if problems := accounts.password_problems(password, password_again):
         return _reset_page(
-            request, session, token, link, problems=problems, status_code=400
+            request,
+            session,
+            token,
+            link,
+            problems=problems,
+            status_code=HTTPStatus.BAD_REQUEST,
         )
     accounts.use_reset_link(session, link, password, at)
     session.commit()
@@ -181,7 +194,7 @@ def _recover_page(
     username: str = "",
     problems: dict[str, Words] | None = None,
     alert: Words | None = None,
-    status_code: int = 200,
+    status_code: int = HTTPStatus.OK,
 ) -> HTMLResponse:
     return page(
         request,
@@ -231,11 +244,17 @@ def recover(
     except accounts.TokenRefused as refused:
         if refused.reason == "rate_limited":
             return _recover_page(
-                request, username=username, alert=TOO_MANY, status_code=429
+                request,
+                username=username,
+                alert=TOO_MANY,
+                status_code=HTTPStatus.TOO_MANY_REQUESTS,
             )
         field, words = REFUSED[refused.reason]
         return _recover_page(
-            request, username=username, problems={field: str(words)}, status_code=400
+            request,
+            username=username,
+            problems={field: str(words)},
+            status_code=HTTPStatus.BAD_REQUEST,
         )
     session.commit()
     return redirect(RESET, token=link)

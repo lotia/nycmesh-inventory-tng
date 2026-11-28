@@ -6,6 +6,7 @@ lost or found where it went, nothing against the area it left; and the
 place's own lines count what it held before the moves."""
 
 from decimal import Decimal
+from http import HTTPStatus
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -53,7 +54,7 @@ class Moved:
         # Filtered, Shelf C counted, so it is refused for it.
         typed = {field(self.gone, made.store, f"counted_{self.item}"): "2"}
         refused = client.post(self.path, data=shown | (typed if only else {}))
-        assert refused.status_code == 409
+        assert refused.status_code == HTTPStatus.CONFLICT
         self.page = read(refused.text)
         self.form = count_form(refused)
 
@@ -66,7 +67,10 @@ class Moved:
 
 
 def saved(client: TestClient, path: str, form: dict[str, str]) -> None:
-    assert client.post(path, data=form, follow_redirects=False).status_code == 303
+    assert (
+        client.post(path, data=form, follow_redirects=False).status_code
+        == HTTPStatus.SEE_OTHER
+    )
 
 
 def test_a_move_left_alone_writes_nothing(
@@ -206,7 +210,7 @@ def test_a_fix_that_is_no_number_is_said_beside_its_box(
 ) -> None:
     moved = Moved(session, admin_client)
     page = admin_client.post(moved.path, data=moved.form | {moved.arrived(): "1.5"})
-    assert page.status_code == 400
+    assert page.status_code == HTTPStatus.BAD_REQUEST
     (details,) = [
         each
         for each in read(page.text).all("details")
@@ -240,7 +244,7 @@ def test_a_box_for_no_such_move_is_left_alone(
     assert expected(session, moved.there.id) == {moved.item: Decimal(2)}
     nothing = {field(moved.there, store, f"arrived_{moved.gone.id}_loose_999999"): "1"}
     page = admin_client.post(moved.path, data=moved.form | nothing)
-    assert page.status_code == 400
+    assert page.status_code == HTTPStatus.BAD_REQUEST
 
 
 class SpoolsMoved:
@@ -272,7 +276,7 @@ class SpoolsMoved:
         shown = count_form(client.get(self.path))
         self._move(self.gone, self.shelf, lines)
         refused = client.post(self.path, data=shown)
-        assert refused.status_code == 409
+        assert refused.status_code == HTTPStatus.CONFLICT
         self.page = read(refused.text)
         self.form = count_form(refused)
 
@@ -359,7 +363,7 @@ def test_a_package_count_that_is_not_whole_is_said_beside_its_box(
     """1.5 spools: refused, the box shown open with what was typed."""
     moved = SpoolsMoved(session, admin_client, spools=2)
     page = admin_client.post(moved.path, data=moved.form | {moved.sealed: "1.5"})
-    assert page.status_code == 400
+    assert page.status_code == HTTPStatus.BAD_REQUEST
     shown = read(page.text)
     (details,) = [
         each for each in shown.all("details") if each.all("input", name=moved.sealed)
@@ -382,14 +386,14 @@ def test_a_recount_says_what_was_typed_with_what_arrived(
     moved.made.move(session, moved.made.store, moved.there)
     typed = {moved.counted(): "3", moved.arrived(): "1"}
     page = admin_client.post(moved.path, data=moved.form | typed)
-    assert page.status_code == 409
+    assert page.status_code == HTTPStatus.CONFLICT
     assert "1 in, 0 out; you typed 4" in text(page)
     assert expected(session, moved.there.id) == {moved.item: Decimal(5)}
     # Refused for a bad number, it says so still (inventory-tng-up4h).
     refused = admin_client.post(
         moved.path, data=count_form(page) | {moved.counted(): "x"}
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "1 in, 0 out; you typed 4" in text(refused)
 
 
@@ -420,7 +424,7 @@ def test_a_place_counted_by_form_counts_its_own_spools_apart(
         spool,
     )
     refused = admin_client.post(path, data=shown)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     page = read(refused.text)
     box = page.one("input", name=f"sealed_{cable}_{spools.spool.id}").attrs
     assert (box["value"], box["data-per"]) == ("1", "305")
@@ -473,7 +477,7 @@ def test_an_arrival_typed_as_the_amount_that_arrived_leaves_its_box_closed(
     moved = SpoolsMoved(session, admin_client, spools=1, metres=10)
     typed = {moved.sealed: "1", moved.loose: "10.0", f"loose_{moved.cable}": "x"}
     page = admin_client.post(moved.path, data=moved.form | typed)
-    assert page.status_code == 400
+    assert page.status_code == HTTPStatus.BAD_REQUEST
     (details,) = [
         each
         for each in read(page.text).all("details")

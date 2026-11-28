@@ -4,6 +4,7 @@ asked about first, and retiring and bringing one back."""
 
 import uuid
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -109,10 +110,16 @@ def test_an_item_name_needs_more_than_punctuation(
     """Punctuation alone would be one name with every other such."""
     form = item_form(radios)
     refused = admin_client.post(ITEMS, data=form | {"name": "- ?"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(NO_LETTERS) in text(refused)
-    assert admin_client.post(ITEMS, data=form | {"name": "Câble ½"}).status_code == 303
-    assert admin_client.post(ITEMS, data=form | {"name": "1234"}).status_code == 303
+    assert (
+        admin_client.post(ITEMS, data=form | {"name": "Câble ½"}).status_code
+        == HTTPStatus.SEE_OTHER
+    )
+    assert (
+        admin_client.post(ITEMS, data=form | {"name": "1234"}).status_code
+        == HTTPStatus.SEE_OTHER
+    )
 
 
 def test_a_name_of_signs_beyond_ascii_needs_a_letter_or_digit(
@@ -125,16 +132,16 @@ def test_a_name_of_signs_beyond_ascii_needs_a_letter_or_digit(
     path = f"{ITEMS}/{item.id}/packages"
     for name in ("\u2013", "\u201c \u2014 \u201d", "\u00b1\u00b0"):
         refused = admin_client.post(ITEMS, data=form | {"name": name})
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert str(NO_LETTERS) in text(refused)
         refused = admin_client.post(path, data={"package_name": name, "size": "1"})
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert str(NO_LETTERS) in text(refused)
     assert (
         admin_client.post(
             path, data={"package_name": "\u00b2", "size": "1", "unit_shown": "each"}
         ).status_code
-        == 303
+        == HTTPStatus.SEE_OTHER
     )
 
 
@@ -144,7 +151,7 @@ def test_an_item_needs_a_name_and_a_current_category(
     radios.retired_at = radios.created_at
     session.flush()
     refused = admin_client.post(ITEMS, data=item_form(radios, name=""))
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = text(refused)
     assert name_up_to(NAME_MAX) in page
     assert str(PICK_A_CATEGORY) in page
@@ -177,7 +184,7 @@ def test_names_and_part_numbers_are_unique_naming_the_other(
         ),
     ):
         refused = admin_client.post(ITEMS, data=item_form(radios) | form)
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert problem(refused.text, field) == words
 
 
@@ -193,9 +200,12 @@ def test_a_name_pasted_with_look_alikes_clashes_naming_the_other(
         ("Ubiquiti's dish", "Ubiquiti\u2019s dish"),
         ("Patch\u2014cord", "Patch-cord"),
     ):
-        assert admin_client.post(ITEMS, data=form | {"name": kept}).status_code == 303
+        assert (
+            admin_client.post(ITEMS, data=form | {"name": kept}).status_code
+            == HTTPStatus.SEE_OTHER
+        )
         refused = admin_client.post(ITEMS, data=form | {"name": pasted})
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert problem(refused.text, "name") == TAKEN_FIELDS["name"](kept)
     assert named(session, Item, "Patch\u2014cord").name_key == "patchcord"
 
@@ -213,10 +223,10 @@ def test_a_saved_item_is_refused_what_another_has_its_own_respelt(
     form = shown_item_form(item, name="Lite Beam")
     path = f"{ITEMS}/{item.id}"
     refused = admin_client.post(path, data=form | {"old_code": "NYCM-1"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     taken = TAKEN_FIELDS["old_code"](other.name)
     assert problem(refused.text, "old_code") == f"{taken} {IS_RETIRED}"
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
     session.refresh(item)
     assert item.name == "Lite Beam"
 
@@ -230,22 +240,24 @@ def test_a_name_is_checked_and_saved_in_canonical_spelling(
     form = item_form(radios)
     assert (
         admin_client.post(ITEMS, data=form | {"name": "Cap 10\u00b5F"}).status_code
-        == 303
+        == HTTPStatus.SEE_OTHER
     )
     item = named(session, Item, "Cap 10\u03bcF")
     refused = admin_client.post(ITEMS, data=form | {"name": "cap 10\u00b5f"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert TAKEN_FIELDS["name"]("Cap 10\u00a0\u03bcF") in refused.text
     path = f"{ITEMS}/{item.id}"
     edit = form | {"version": shown(item)}
     saved = admin_client.post(path, data=edit | {"name": "Cap 10\u00b5F"})
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     # Close names, asked about, then sent again as the form sends them.
     add(session, Item(name="Cap 10\u03bcF 50V", category_id=radios.id))
     asked = admin_client.post(ITEMS, data=form | {"name": "Cap 10\u00b5F 5OV"})
     assert "A different item?" in text(asked)
     again = {"name": "Cap 10\u00b5F 5OV", "different": "Cap 10\u00b5F 5OV"}
-    assert admin_client.post(ITEMS, data=form | again).status_code == 303
+    assert (
+        admin_client.post(ITEMS, data=form | again).status_code == HTTPStatus.SEE_OTHER
+    )
     named(session, Item, "Cap 10\u03bcF 5OV")
 
 
@@ -272,12 +284,12 @@ def test_a_number_and_its_unit_are_judged_as_search_reads_them(
     name reading alike with another's, naming it."""
     form = item_form(radios)
     asking = admin_client.post(ITEMS, data=form | {"name": asked})
-    assert asking.status_code == 400
+    assert asking.status_code == HTTPStatus.BAD_REQUEST
     question = f"\u201c{legend}\u201d is new. Is it a unit?"
     assert read(asking.text).all("legend", question)
     add(session, Item(name="Cap 1000 uF", category_id=radios.id))
     refusing = admin_client.post(ITEMS, data=form | {"name": refused})
-    assert refusing.status_code == 400
+    assert refusing.status_code == HTTPStatus.BAD_REQUEST
     assert TAKEN_FIELDS["name"]("Cap 1000\u00a0uF") in refusing.text
 
 
@@ -290,7 +302,7 @@ def test_a_package_name_is_checked_in_canonical_spelling(
     added = admin_client.post(
         path, data={"package_name": "\u2103", "size": "1", "unit_shown": "each"}
     )
-    assert added.status_code == 303
+    assert added.status_code == HTTPStatus.SEE_OTHER
     package = named(session, ItemPackage, "\u00b0C")
     resent = admin_client.post(
         f"{path}/{package.id}",
@@ -300,7 +312,7 @@ def test_a_package_name_is_checked_in_canonical_spelling(
             "package_version": shown(package),
         },
     )
-    assert resent.status_code == 303
+    assert resent.status_code == HTTPStatus.SEE_OTHER
 
 
 def test_a_clash_gone_meanwhile_is_said_in_general(
@@ -377,7 +389,7 @@ def test_a_package_takes_its_items_unit_and_follows_a_change_to_it(
     saved = admin_client.post(
         f"{ITEMS}/{item.id}", data=shown_item_form(item, unit="ft")
     )
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     for row in (reel, offer):
         session.refresh(row)
     assert (reel.unit, reel.size, offer.unit) == ("ft", Decimal(305), "ft")
@@ -406,17 +418,17 @@ def test_the_unit_is_fixed_once_stock_has_moved(
     assert ("unit", "each") in hidden_fields(page)
     form = shown_item_form(item, unit="m")
     refused = admin_client.post(f"{ITEMS}/{item.id}", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(RULES["item_unit_fixed"]) in text(refused)
     assert item.unit == "each"
     # The form sends the fixed unit back as it is, so the rest still saves.
     kept = admin_client.post(f"{ITEMS}/{item.id}", data=form | {"unit": "each"})
-    assert kept.status_code == 303
+    assert kept.status_code == HTTPStatus.SEE_OTHER
     # A form without a unit is refused, rather than keeping the one stored.
     unitless = admin_client.post(f"{ITEMS}/{item.id}", data=form | {"unit": ""})
     assert str(PICK_A_UNIT) in text(unitless)
     negative = admin_client.post(f"{ITEMS}/{item.id}", data=form | {"minimum": "-1"})
-    assert negative.status_code == 400
+    assert negative.status_code == HTTPStatus.BAD_REQUEST
 
 
 def unit_options(page: str) -> list[str]:
@@ -452,21 +464,24 @@ def test_the_unit_is_fixed_once_a_spools_label_is_printed(
     assert [a.attrs["href"] for a in revoke] == [item_labels(cable.id)] * 2
     form = shown_item_form(cable, unit="each")
     refused = admin_client.post(f"{ITEMS}/{cable.id}", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(RULES["item_unit_labelled"]) in text(refused)
     asked = admin_client.post(f"{ITEMS}/{cable.id}", data=form | {"unit": "ft"})
-    assert asked.status_code == 200
+    assert asked.status_code == HTTPStatus.OK
     assert "Were the recorded amounts really in m?" in words_on(asked.text)
     assert (cable.unit, spool.size) == ("m", 305)
     kept = admin_client.post(f"{ITEMS}/{cable.id}", data=form | {"unit": "m"})
-    assert kept.status_code == 303
+    assert kept.status_code == HTTPStatus.SEE_OTHER
     # Its labels revoked, a mistaken unit is corrected (Ali, 2026-11-23,
     # inventory-tng-37dj), unasked, the spool's number as it was.
     assert labels.revoke(session, label.id, NOW)
     page = admin_client.get(f"{ITEMS}/{cable.id}").text
     assert unit_options(page) == ["m", "each", "ft"]
     form = shown_item_form(cable, unit="ft")
-    assert admin_client.post(f"{ITEMS}/{cable.id}", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{cable.id}", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert (cable.unit, spool.size, spool.unit) == ("ft", 305, "ft")
 
 
@@ -523,9 +538,12 @@ def test_retiring_and_bringing_back(
     assert "Retired" in text(admin_client.get(ITEMS, params={"show": "retired"}))
     # Its name stays its own while it is retired, so it can come back.
     taken = admin_client.post(ITEMS, data=item_form(radios, name=item.name))
-    assert taken.status_code == 400
+    assert taken.status_code == HTTPStatus.BAD_REQUEST
     assert f"{TAKEN_FIELDS['name'](item.name)} {IS_RETIRED}" in text(taken)
-    assert admin_client.post(f"{ITEMS}/{item.id}/restore").status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{item.id}/restore").status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(item)
     assert item.retired_at is None
 
@@ -536,16 +554,29 @@ def test_unknown_items_and_others_packages_are_not_found(
     item = new_item(session, radios)
     other = new_item(session, radios, "Other")
     theirs = add(session, ItemPackage(item_id=other.id, name="Box", size=4))
-    assert admin_client.get(f"{ITEMS}/999999").status_code == 404
-    assert admin_client.post(f"{ITEMS}/999999", data={}).status_code == 404
-    assert admin_client.post(f"{ITEMS}/999999/packages").status_code == 404
-    assert admin_client.post(f"{ITEMS}/999999/retire").status_code == 404
-    assert admin_client.post(f"{ITEMS}/999999/restore").status_code == 404
+    assert admin_client.get(f"{ITEMS}/999999").status_code == HTTPStatus.NOT_FOUND
+    assert (
+        admin_client.post(f"{ITEMS}/999999", data={}).status_code
+        == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{ITEMS}/999999/packages").status_code
+        == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{ITEMS}/999999/retire").status_code == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{ITEMS}/999999/restore").status_code == HTTPStatus.NOT_FOUND
+    )
     # A current item is not brought back.
-    assert admin_client.post(f"{ITEMS}/{item.id}/restore").status_code == 404
+    assert (
+        admin_client.post(f"{ITEMS}/{item.id}/restore").status_code
+        == HTTPStatus.NOT_FOUND
+    )
     path = f"{ITEMS}/{item.id}/packages/{theirs.id}"
     for action in ("/retire", "/restore", ""):
-        assert admin_client.post(f"{path}{action}").status_code == 404
+        assert admin_client.post(f"{path}{action}").status_code == HTTPStatus.NOT_FOUND
 
 
 def test_a_retired_item_says_what_is_left(
@@ -580,7 +611,7 @@ def test_an_item_comes_back_only_into_a_current_category(
     radios.retired_at = radios.created_at
     session.flush()
     refused = admin_client.post(f"{ITEMS}/{item.id}/restore")
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "Its category is retired" in text(refused)
     assert item.retired_at is not None
 
@@ -645,7 +676,7 @@ def test_a_refused_item_box_is_marked_invalid(
     sent_back = admin_client.post(
         f"{ITEMS}/{item.id}", data=shown_item_form(item, **sent)
     )
-    assert sent_back.status_code == 400
+    assert sent_back.status_code == HTTPStatus.BAD_REQUEST
     page = read(sent_back.text)
     assert all(problem(page, name) for name in refused)
     marked = _item_boxes_invalid(page, item)
@@ -663,7 +694,7 @@ def test_a_refused_bring_back_marks_no_item_box(
     radios.retired_at = radios.created_at
     session.flush()
     refused = admin_client.post(f"{ITEMS}/{item.id}/restore")
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = read(refused.text)
     assert problem(page, "name")
     assert set(_item_boxes_invalid(page, item).values()) == {None}
@@ -677,7 +708,7 @@ def test_an_edit_with_a_problem_changes_nothing(
         f"{ITEMS}/{item.id}",
         data=shown_item_form(item, name=""),
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     session.refresh(item)
     assert item.name == "LiteBeam"
 
@@ -742,7 +773,7 @@ def test_a_name_close_to_others_asks_first(
     new_item(session, radios, "Patch cable")
     form = item_form(radios, name="LiteBeam 5AC Gen2")
     asked = admin_client.post(ITEMS, data=form)
-    assert asked.status_code == 200
+    assert asked.status_code == HTTPStatus.OK
     warning = read(asked.text).one("p", class_="warning", role="status")
     said = warning.text
     assert ("LiteBeam 5AC Gen1", f"{ITEMS}/{gen1.id}") in links(warning)
@@ -758,7 +789,7 @@ def test_a_name_close_to_others_asks_first(
     gen3 = form | {"name": "LiteBeam 5AC Gen3", "different": form["name"]}
     assert "A different item?" in text(admin_client.post(ITEMS, data=gen3))
     added = admin_client.post(ITEMS, data=form | {"different": form["name"]})
-    assert added.status_code == 303
+    assert added.status_code == HTTPStatus.SEE_OTHER
     named(session, Item, "LiteBeam 5AC Gen2")
 
 
@@ -781,7 +812,7 @@ def test_other_refusals_come_before_the_question(
     session.flush()
     form = item_form(radios, name="LiteBeam 5AC Gen2")
     refused = admin_client.post(ITEMS, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "A different item?" not in text(refused)
 
 
@@ -793,20 +824,20 @@ def test_renaming_close_to_another_asks_first(
     item = new_item(session, radios, "Radio")
     form = shown_item_form(item, notes="On the shelf")
     path = f"{ITEMS}/{item.id}"
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
     form["version"] = shown(item)
     asked = admin_client.post(path, data=form | {"name": "LiteBeam 5AC Gen2"})
     assert "A different item? Save it again." in text(asked)
     session.refresh(item)
     assert item.name == "Radio"
     form |= {"name": "LiteBeam 5AC Gen2", "different": "LiteBeam 5AC Gen2"}
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
     session.refresh(item)
     assert item.name == "LiteBeam 5AC Gen2"
     # Respelling its own name is the same name: nothing is asked.
     form = {k: v for k, v in form.items() if k != "different"}
     form |= {"name": "Litebeam-5AC-Gen2", "version": shown(item)}
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
 
 
 @pytest.mark.usefixtures("radios")
@@ -826,7 +857,7 @@ def test_a_name_asked_about_saves_however_it_was_spaced(
     asked = admin_client.post(ITEMS, data=form)
     assert "LiteBeam 5AC Gen2" in box_values(asked.text, "different")
     again = admin_client.post(ITEMS, data=form | {"different": "LiteBeam 5AC Gen2"})
-    assert again.status_code == 303
+    assert again.status_code == HTTPStatus.SEE_OTHER
 
 
 def test_a_name_asked_about_stays_answered_through_another_refusal(
@@ -847,8 +878,8 @@ def test_a_name_asked_about_stays_answered_through_another_refusal(
         different="LiteBeam 5AC Gen2",
     )
     refused = admin_client.post(ITEMS, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "LiteBeam 5AC Gen2" in box_values(refused.text, "different")
     assert "A different item?" not in text(refused)
     added = admin_client.post(ITEMS, data=form | {"part_number": "Q"})
-    assert added.status_code == 303
+    assert added.status_code == HTTPStatus.SEE_OTHER

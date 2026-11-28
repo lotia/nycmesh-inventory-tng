@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 from typing import Any
 
 import pytest
@@ -101,7 +102,10 @@ def test_an_unregistered_device_is_refused(
     make_client_without_database: Callable[..., TestClient],
 ) -> None:
     response = make_client_without_database().get(URL)
-    assert (response.status_code, response.json()) == (403, {"reason": "unregistered"})
+    assert (response.status_code, response.json()) == (
+        HTTPStatus.FORBIDDEN,
+        {"reason": "unregistered"},
+    )
 
 
 def test_holds_whats_current(registered_client: TestClient, rows: Rows) -> None:
@@ -386,7 +390,10 @@ def test_says_which_batches_asked_about_are_saved(
     assert reply.json()["saved"] == [str(saved)]
     assert registered_client.get(URL).json()["saved"] == []
     too_many = [str(uuid.uuid4()) for _ in range(catalogue_api.MOST_KEYS + 1)]
-    assert registered_client.get(URL, params={"key": too_many}).status_code == 422
+    assert (
+        registered_client.get(URL, params={"key": too_many}).status_code
+        == HTTPStatus.UNPROCESSABLE_CONTENT
+    )
 
 
 def test_a_snapshot_is_never_asked_for_after_a_change(session: Session) -> None:

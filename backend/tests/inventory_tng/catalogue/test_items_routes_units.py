@@ -3,6 +3,7 @@
 asked about where nothing settles them, and corrected with Not right?."""
 
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -33,7 +34,7 @@ def test_a_name_is_saved_as_typed_and_its_units_said_under_it(
     it."""
     form = item_form(radios)
     done = admin_client.post(ITEMS, data=form | {"name": "Cable 305 m, 10 \u00b5F"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     item = named(session, Item, "Cable 305 m, 10 \u03bcF")
     response = admin_client.get(f"{ITEMS}/{item.id}")
     page = text(response)
@@ -57,7 +58,7 @@ def test_a_spelling_nothing_settles_is_asked_once(
     form = item_form(radios, name="Box 10g")
     with capture_logs() as logs:
         asked = admin_client.post(ITEMS, data=form)
-    assert asked.status_code == 400
+    assert asked.status_code == HTTPStatus.BAD_REQUEST
     page = text(asked)
     assert str(ASK_UNIT) in page
     assert read(asked.text).all("legend", "“10g” is new. Is it a unit?")
@@ -77,7 +78,7 @@ def test_a_spelling_nothing_settles_is_asked_once(
     assert session.scalars(select(ReadingRule)).all() == []
     again = answered | {"different": "Box 10g"}
     with capture_logs() as logs:
-        assert admin_client.post(ITEMS, data=again).status_code == 303
+        assert admin_client.post(ITEMS, data=again).status_code == HTTPStatus.SEE_OTHER
     item = named(session, Item, "Box 10g")
     (rule,) = session.scalars(select(ReadingRule)).all()
     assert (rule.token, rule.reading, rule.respell) == ("g", "Gbit/s", False)
@@ -88,7 +89,7 @@ def test_a_spelling_nothing_settles_is_asked_once(
     # The spare, saved before, reads so too.
     assert "10Gbit/s" in named(session, Item, "Box 10g spare").search_text
     shelf = form | {"name": "Shelf 40 g", "different": "Shelf 40 g"}
-    assert admin_client.post(ITEMS, data=shelf).status_code == 303
+    assert admin_client.post(ITEMS, data=shelf).status_code == HTTPStatus.SEE_OTHER
     page = text(admin_client.get(f"{ITEMS}/{named(session, Item, 'Shelf 40 g').id}"))
     assert "Read as 40Gbps · data rate." in page
 
@@ -104,11 +105,11 @@ def test_not_right_corrects_a_reading_for_every_name(
     form = shown_item_form(item)
     # What it is read as already: no rule.
     same = admin_client.post(f"{ITEMS}/{item.id}", data=form | {"unit:m": "m"})
-    assert same.status_code == 303
+    assert same.status_code == HTTPStatus.SEE_OTHER
     assert session.scalars(select(ReadingRule)).all() == []
     form["version"] = shown(item)
     done = admin_client.post(f"{ITEMS}/{item.id}", data=form | {"unit:m": "none"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     rule = session.scalars(select(ReadingRule)).one()
     assert (rule.token, rule.reading) == ("m", None)
     assert other.unit_key == "spare25m"
@@ -122,7 +123,10 @@ def test_not_right_corrects_a_reading_for_every_name(
     session.flush()
     form["version"] = shown(item)
     renamed = form | {"name": "Tape 25 m!", "unit:m": "none"}
-    assert admin_client.post(f"{ITEMS}/{item.id}", data=renamed).status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{item.id}", data=renamed).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert (rule.reading, rule.respell) == (None, False)
 
 
@@ -139,7 +143,10 @@ def test_not_right_is_offered_where_words_decide_and_its_rule_wins(
     assert "Read as 305m · length, by “spool”." in page
     assert "Mbit/s" in box_values(response.text, "unit:M")
     form = shown_item_form(item) | {"unit:M": "Mbit/s"}
-    assert admin_client.post(f"{ITEMS}/{item.id}", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{item.id}", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     rule = session.scalars(select(ReadingRule)).one()
     assert (rule.token, rule.reading) == ("M", "Mbit/s")
     assert other.unit_key == "cablereel100mbits"
@@ -155,7 +162,10 @@ def test_a_rename_the_forms_answer_reads_as_its_own_name_asks_nothing(
     item = new_item(session, radios, "Box 10Gbps")
     new_item(session, radios, "Box 10g spare")
     form = shown_item_form(item, name="Box 10g") | {"unit:g": "Gbit/s"}
-    assert admin_client.post(f"{ITEMS}/{item.id}", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{item.id}", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert item.name == "Box 10g"
     assert items.aliases(session, item.id) == []
 
@@ -171,17 +181,17 @@ def test_a_name_taken_once_read_as_answered_names_the_item(
     said = TAKEN_FIELDS["name"]("Box 10\u00a0Gbps")
     form = item_form(radios) | {"unit:g": "Gbit/s"}
     added = admin_client.post(ITEMS, data=form | {"name": "Box 10g"})
-    assert added.status_code == 400
+    assert added.status_code == HTTPStatus.BAD_REQUEST
     assert said in words_on(added.text)
     renamed = form | {"name": "Box 10g", "version": shown(item)}
     saved = admin_client.post(f"{ITEMS}/{item.id}", data=renamed)
-    assert saved.status_code == 400
+    assert saved.status_code == HTTPStatus.BAD_REQUEST
     assert said in words_on(saved.text)
     alias = admin_client.post(
         f"{ITEMS}/{item.id}/aliases",
         data={"alias_name": "Box 10g", "unit:g": "Gbit/s"},
     )
-    assert alias.status_code == 400
+    assert alias.status_code == HTTPStatus.BAD_REQUEST
     assert said in words_on(alias.text)
     assert session.scalars(select(ReadingRule)).all() == []
     assert other.name == "Box 10Gbps"
@@ -208,7 +218,7 @@ def test_a_correction_reading_names_alike_is_refused_naming_them(
         (f"{base}/aliases", {"alias_name": "Extra 10g"}, "alias_name"),
     ):
         refused = admin_client.post(path, data=form | {"unit:g": "Gbit/s"})
-        assert refused.status_code == 400, path
+        assert refused.status_code == HTTPStatus.BAD_REQUEST, path
         assert problem(refused.text, field).startswith(said), path
     assert session.scalars(select(ReadingRule)).all() == []
     box = add(session, ItemPackage(item_id=spare.id, name="Box", size=Decimal(1)))
@@ -232,7 +242,7 @@ def test_a_read_alike_refusal_with_none_left_to_name_says_so(
     monkeypatch.setattr(items, "read_alike", lambda *_: [])
     form = {"alias_name": "Extra 10g", "unit:g": "Gbit/s"}
     refused = admin_client.post(f"{ITEMS}/{spare.id}/aliases", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(READ_AS_ONE) in text(refused)
 
 
@@ -246,7 +256,7 @@ def test_an_alias_answer_refused_is_not_the_items_name_answer(
     new_item(session, radios, "Box 10 Gbps")
     form = {"alias_name": "Extra 10g", "unit:g": "Gbit/s"}
     refused = admin_client.post(f"{ITEMS}/{box.id}/aliases", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert checked(refused.text, "unit:g") == ["Gbit/s"]
 
 
@@ -258,7 +268,7 @@ def test_a_package_name_reads_units_too(
     item = new_item(session, radios, "Brass")
     path = f"{ITEMS}/{item.id}/packages"
     added = admin_client.post(path, data={"package_name": "Bag 5 MG", "size": "2"})
-    assert added.status_code == 400
+    assert added.status_code == HTTPStatus.BAD_REQUEST
     assert "mg" in box_values(added.text, "unit:MG")
     assert "Mg" not in checked(added.text, "unit:MG")
     chosen = {
@@ -267,7 +277,7 @@ def test_a_package_name_reads_units_too(
         "unit:MG": "Mg",
         "unit_shown": "each",
     }
-    assert admin_client.post(path, data=chosen).status_code == 303
+    assert admin_client.post(path, data=chosen).status_code == HTTPStatus.SEE_OTHER
     package = named(session, ItemPackage, "Bag 5 MG")
     page = text(admin_client.get(f"{ITEMS}/{item.id}"))
     assert "Read as 5Mg · mass." in page
@@ -275,10 +285,10 @@ def test_a_package_name_reads_units_too(
     resent = admin_client.post(
         f"{path}/{package.id}", data=renamed | {"package_version": shown(package)}
     )
-    assert resent.status_code == 303
+    assert resent.status_code == HTTPStatus.SEE_OTHER
     assert package.name == "Spool 1000 FT"
     # MG after any number is settled now, by the answer kept as a rule.
     settled = {"package_name": "Bag 7 MG", "size": "2", "unit_shown": "each"}
-    assert admin_client.post(path, data=settled).status_code == 303
+    assert admin_client.post(path, data=settled).status_code == HTTPStatus.SEE_OTHER
     page = text(admin_client.get(f"{ITEMS}/{item.id}"))
     assert "Read as 7Mg · mass." in page

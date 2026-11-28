@@ -4,6 +4,7 @@
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 
 from babel.messages.catalog import Catalog
 from fastapi.testclient import TestClient
@@ -63,7 +64,7 @@ def test_making_a_code_shows_it_once(
     admin_client: TestClient, session: Session
 ) -> None:
     made, phrase = make_code(admin_client)
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     assert made.headers["cache-control"] == "no-store"
     page = text(made)
     assert "Shown only now." in page
@@ -95,7 +96,7 @@ def test_a_code_made_here_registers_a_phone(
     _, phrase = make_code(admin_client)
     phone = make_client(admin_client.app, address="192.0.2.50")
     registered = phone.post("/api/devices", json={"code": phrase})
-    assert registered.status_code == 201
+    assert registered.status_code == HTTPStatus.CREATED
     code = session.scalars(select(RegistrationCode)).one()
     page = text(admin_client.get(f"{CODES}/{code.id}"))
     assert "1 of 2 used" in page
@@ -110,7 +111,7 @@ def test_limits_on_a_code(admin_client: TestClient) -> None:
         ({"label": "x" * (NAME_MAX + 1)}, up_to(NAME_MAX)),
     ):
         refused, _ = make_code(admin_client, **form)
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert str(problem) in text(refused)
 
 
@@ -138,15 +139,17 @@ def test_a_code_is_revoked_after_a_confirmation(
     path = f"{CODES}/{code.id}"
     assert ("get", f"{path}/revoke") in forms(admin_client.get(path).text)
     asked = admin_client.get(f"{path}/revoke")
-    assert asked.status_code == 200
+    assert asked.status_code == HTTPStatus.OK
     words = words_on(asked.text)
     assert "Once revoked, Open day registers no more devices" in words
     assert "danger" in button(asked.text, "Revoke").classes
     assert ("Keep it", path) in links(asked.text)
     assert code.revoked_at is None  # Only its button revokes.
     admin_client.post(f"{path}/revoke")
-    assert admin_client.get(f"{path}/revoke").status_code == 404
-    assert admin_client.get(f"{CODES}/999999/revoke").status_code == 404
+    assert admin_client.get(f"{path}/revoke").status_code == HTTPStatus.NOT_FOUND
+    assert (
+        admin_client.get(f"{CODES}/999999/revoke").status_code == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_changes_here_ask_for_a_fresh_code(
@@ -154,7 +157,7 @@ def test_changes_here_ask_for_a_fresh_code(
 ) -> None:
     confirmed_long_ago(session)
     asked, _ = make_code(admin_client)
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert "needs a fresh" in text(asked)
     assert session.scalars(select(RegistrationCode)).first() is None
 
@@ -169,7 +172,7 @@ def test_up_to_four_codes_are_made_together_on_one_sheet(
     made = admin_client.post(
         CODES, data=single_use(uses="1", days="1", label="Training", count="4")
     )
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     shown = read(made.text)
     phrases = [key.text for key in shown.all("p", class_="key")]
     assert len(set(phrases)) == 4
@@ -184,7 +187,10 @@ def test_up_to_four_codes_are_made_together_on_one_sheet(
     assert len({c.expires_at for c in codes}) == 1
     for n, phrase in enumerate(phrases):
         phone = make_client(admin_client.app, address=f"192.0.2.{60 + n}")
-        assert phone.post("/api/devices", json={"code": phrase}).status_code == 201
+        assert (
+            phone.post("/api/devices", json={"code": phrase}).status_code
+            == HTTPStatus.CREATED
+        )
 
 
 def test_one_code_fills_its_sheet(admin_client: TestClient) -> None:
@@ -197,7 +203,7 @@ def test_one_code_fills_its_sheet(admin_client: TestClient) -> None:
 def test_how_many_codes_is_limited(admin_client: TestClient, session: Session) -> None:
     for count in ("0", "5", "many"):
         refused, _ = make_code(admin_client, count=count)
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert str(codes_problem(4)) in text(refused)
     assert session.scalars(select(RegistrationCode)).first() is None
 
@@ -218,7 +224,7 @@ def test_another_like_a_code_has_what_it_has_left(
     path = f"{CODES}/{old.id}"
     assert ("post", f"{path}/another") in forms(admin_client.get(path).text)
     made, other = make_another(admin_client, old.id)
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     assert made.headers["cache-control"] == "no-store"
     assert other
     assert other != phrase
@@ -253,7 +259,9 @@ def test_another_is_offered_while_a_code_has_uses_and_time_left(
         assert session.scalars(select(RegistrationCode)).all() == [code]
         code.uses, code.expires_at = 0, datetime.now(UTC) - timedelta(minutes=1)
         session.flush()
-    assert admin_client.post(f"{CODES}/999999/another").status_code == 404
+    assert (
+        admin_client.post(f"{CODES}/999999/another").status_code == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_another_asks_for_a_fresh_code_and_is_made_once(
@@ -262,20 +270,28 @@ def test_another_asks_for_a_fresh_code_and_is_made_once(
     make_code(admin_client)
     code = session.scalars(select(RegistrationCode)).one()
     form = single_use()
-    assert admin_client.post(f"{CODES}/{code.id}/another", data=form).status_code == 200
+    assert (
+        admin_client.post(f"{CODES}/{code.id}/another", data=form).status_code
+        == HTTPStatus.OK
+    )
     again = admin_client.post(f"{CODES}/{code.id}/another", data=form)
-    assert again.status_code == 409
+    assert again.status_code == HTTPStatus.CONFLICT
     assert len(session.scalars(select(RegistrationCode)).all()) == 2
     confirmed_long_ago(session)
     asked, _ = make_another(admin_client, code.id)
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert len(session.scalars(select(RegistrationCode)).all()) == 2
 
 
 def test_unknown_codes_and_devices_are_not_found(admin_client: TestClient) -> None:
-    assert admin_client.get(f"{CODES}/999999").status_code == 404
-    assert admin_client.post(f"{CODES}/999999/revoke").status_code == 404
-    assert admin_client.post(f"{DEVICES}/999999/revoke").status_code == 404
+    assert admin_client.get(f"{CODES}/999999").status_code == HTTPStatus.NOT_FOUND
+    assert (
+        admin_client.post(f"{CODES}/999999/revoke").status_code == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{DEVICES}/999999/revoke").status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 # Every device, filtered, and revoking many at once (ph9)
@@ -304,7 +320,7 @@ def test_devices_are_listed_by_when_they_registered(
     assert f"Device {old.id}" in text(by_code)
     assert f"Device {new.id}" not in text(by_code)
     bad = admin_client.get(DEVICE_LIST, params={"since": "soon", "code": "x"})
-    assert bad.status_code == 400
+    assert bad.status_code == HTTPStatus.BAD_REQUEST
     assert "A date and time" in text(bad)
     assert "A code's number" in words_on(bad.text)
 
@@ -323,7 +339,7 @@ def test_revoking_the_ticked_ones_asks_first(
     assert revoke_many_title(2) in text(asked)
     assert a.revoked_at is None
     done = admin_client.post(BULK_REVOKE, data=ticked | {"sure": "yes"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert "notice=devices_revoked" in done.headers["location"]
     assert a.revoked_at is not None
     assert b.revoked_at is not None
@@ -347,7 +363,7 @@ def test_one_device_is_asked_about_in_the_singular(
 
 def test_a_date_past_what_a_time_holds_is_refused(admin_client: TestClient) -> None:
     refused = admin_client.get(DEVICE_LIST, params={"since": "9999-12-31T23:59"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
 
 
 def test_the_devices_page_links_to_every_device(admin_client: TestClient) -> None:
@@ -382,10 +398,10 @@ def test_a_bulk_revoke_is_sent_once(admin_client: TestClient, session: Session) 
     form = single_use(sure="yes")
     assert (
         admin_client.post(BULK_REVOKE, data=form | {"device": str(a.id)}).status_code
-        == 303
+        == HTTPStatus.SEE_OTHER
     )
     again = admin_client.post(BULK_REVOKE, data=form | {"device": str(b.id)})
-    assert again.status_code == 409
+    assert again.status_code == HTTPStatus.CONFLICT
     assert b.revoked_at is None
 
 
@@ -401,7 +417,7 @@ def test_each_device_has_a_page_reached_from_both_lists(
     page = admin_client.get(f"{DEVICES}/{device.id}").text
     assert f"{CODES}/{device.registration_code_id}" in addresses(page)
     assert "Revoke this device" in words_on(page)
-    assert admin_client.get(f"{DEVICES}/999999").status_code == 404
+    assert admin_client.get(f"{DEVICES}/999999").status_code == HTTPStatus.NOT_FOUND
 
 
 def test_naming_a_device(admin_client: TestClient, session: Session) -> None:
@@ -414,17 +430,18 @@ def test_naming_a_device(admin_client: TestClient, session: Session) -> None:
     assert device.label == "Store tablet"
     # A form shown before that save is refused, not undoing it.
     stale = admin_client.post(path, data={"label": "Old", "version": version})
-    assert stale.status_code == 409
+    assert stale.status_code == HTTPStatus.CONFLICT
     long = admin_client.post(
         path, data={"label": "x" * (NAME_MAX + 1), "version": str(device.edit_version)}
     )
-    assert long.status_code == 400
+    assert long.status_code == HTTPStatus.BAD_REQUEST
     # Blank, it goes by its number again.
     admin_client.post(path, data={"label": "", "version": str(device.edit_version)})
     session.refresh(device)
     assert device.label is None
     assert (
-        admin_client.post(f"{DEVICES}/999999", data={"label": "x"}).status_code == 404
+        admin_client.post(f"{DEVICES}/999999", data={"label": "x"}).status_code
+        == HTTPStatus.NOT_FOUND
     )
 
 
@@ -445,11 +462,11 @@ def test_a_device_is_revoked_after_a_confirmation(
     assert read(page).all("span", "Revoked", class_="tag")
     assert "Revoke this device" not in page
     assert not read(page).all("button", "Save")
-    assert admin_client.get(f"{path}/revoke").status_code == 404
+    assert admin_client.get(f"{path}/revoke").status_code == HTTPStatus.NOT_FOUND
     refused = admin_client.post(
         path, data={"label": "Lost", "version": str(device.edit_version)}
     )
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
 
 
 def listed_ids(page: str | Element) -> list[int]:
@@ -481,10 +498,10 @@ def test_devices_are_listed_between_two_times(
     assert f"{len(shown)} listed" in page
     backwards = {"since": "2026-11-05T10:30", "until": "2026-11-05T09:00"}
     refused = admin_client.get(DEVICE_LIST, params=backwards)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(AFTER_FROM) in text(refused)
     bad = admin_client.get(DEVICE_LIST, params={"until": "later"})
-    assert bad.status_code == 400
+    assert bad.status_code == HTTPStatus.BAD_REQUEST
 
 
 def test_devices_are_sorted_by_registered_or_last_used(
@@ -592,7 +609,7 @@ def test_an_end_at_the_last_minute_there_is_lists_without_an_end(
     session.flush()
     device = device_at(session, datetime(2026, 11, 5, 12, tzinfo=UTC))
     listed = admin_client.get(DEVICE_LIST, params={"until": "9999-12-31T23:59"})
-    assert listed.status_code == 200
+    assert listed.status_code == HTTPStatus.OK
     assert device.id in listed_ids(listed.text)
 
 

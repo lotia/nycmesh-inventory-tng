@@ -6,6 +6,7 @@ is refused and asked again in the new ones, never converted."""
 import uuid
 from collections.abc import Callable
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -105,16 +106,16 @@ def test_a_batch_line_shown_in_m_saved_after_a_switch_to_ft_is_refused(
     )
     to_feet(session, place.cable)
     response = registered_client.post(URL, json=receipt)
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert problems_of(response) == [(["lines", 0, "unit"], "unit_changed")]
     assert expected(session, place.store.id) == {}
     # Saying no unit, it is refused as the schema says; shown in ft, saved.
     unsaid = {"item_id": place.cable.id, "quantity": "50"}
     response = registered_client.post(URL, json=receipt | {"lines": [unsaid]})
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert response.json()["detail"][0]["loc"] == ["body", "lines", 0, "unit"]
     again = receipt | {"key": str(uuid.uuid4()), "lines": [{**line, "unit": "ft"}]}
-    assert registered_client.post(URL, json=again).status_code == 201
+    assert registered_client.post(URL, json=again).status_code == HTTPStatus.CREATED
 
 
 def test_a_batch_line_shown_whole_in_each_is_read_in_each(
@@ -410,7 +411,7 @@ def test_a_count_refused_otherwise_after_a_switch_says_both(
     if switched:
         to_feet(session, session.get_one(Item, item_id))
     response = admin_client.post(f"{COUNTS}/{place_id}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     said = now_counted_in("ft", other) if switched else str(other)
     assert problem(response.text, field) == said
     assert counts_written(session) == []
@@ -439,7 +440,7 @@ def test_a_count_listed_elsewhere_after_a_switch_says_both_alerts(
     if switched:
         to_feet(session, spools.cable)
     response = admin_client.post(f"{COUNTS}/{store}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     where = place_routes.already_listed(spools.cable.name_shown, spools.store.name)
     assert (
         alerts_on(response.text) == [now_counted_in("ft")] * switched + [where] * listed
@@ -464,7 +465,7 @@ def test_a_count_named_twice_after_a_switch_says_both_alerts(
     if switched:
         to_feet(session, session.get_one(Item, cable))
     response = admin_client.post(f"{COUNTS}/{place_id}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert (
         alerts_on(response.text)
         == [str(place_routes.TWICE)] * twice + [now_counted_in("ft")] * switched
@@ -478,7 +479,9 @@ def _used_up_meanwhile(
     """The open package `opened_id` said used up on another copy of the
     count form `at`, so closed while this one was being typed."""
     shut = at | {f"opened_{opened_id}": "", f"state_{opened_id}": "used_up"}
-    assert client.post(f"{COUNTS}/{store}", data=shut).status_code == 303
+    assert (
+        client.post(f"{COUNTS}/{store}", data=shut).status_code == HTTPStatus.SEE_OTHER
+    )
 
 
 @pytest.mark.parametrize(
@@ -511,7 +514,7 @@ def test_a_count_of_a_package_closed_meanwhile_and_one_resized_says_both(
         }
         resized_to_twelve(session, box)
     response = admin_client.post(f"{COUNTS}/{store}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert (
         alerts_on(response.text)
         == [str(RULES[CLOSED_MEANWHILE])] * closed
@@ -541,7 +544,7 @@ def test_a_count_closed_meanwhile_switched_and_listed_says_all_three(
     }
     to_feet(session, spools.cable)
     response = admin_client.post(f"{COUNTS}/{store}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     where = place_routes.already_listed(spools.cable.name_shown, spools.store.name)
     assert alerts_on(response.text) == [
         str(RULES[CLOSED_MEANWHILE]),
@@ -572,7 +575,7 @@ def test_a_count_of_50_m_saved_after_a_switch_to_ft_is_asked_again(
     }
     to_feet(session, place.cable)
     response = admin_client.post(f"{COUNTS}/{place.store.id}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert now_counted_in("ft") in text(response)
     assert box_values(response.text, "extra_quantity") == ["50"]
     assert f"{place.cable.id}:ft" in dict(hidden_fields(response.text))["units"]
@@ -585,7 +588,7 @@ def test_a_count_of_50_m_saved_after_a_switch_to_ft_is_asked_again(
     sent = admin_client.post(
         f"{COUNTS}/{place.store.id}", data=again, follow_redirects=False
     )
-    assert sent.status_code == 303
+    assert sent.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, place.store.id) == {place.cable.id: Decimal(50)}
 
 
@@ -602,7 +605,7 @@ def test_a_count_box_not_read_after_a_switch_to_ft_says_so(
     }
     to_feet(session, place.cable)
     response = admin_client.post(f"{COUNTS}/{place.store.id}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert problem(response.text, "extra_quantity") == now_counted_in(
         "ft", use_separator(".")
     )
@@ -623,7 +626,7 @@ def test_a_count_box_below_0_after_a_switch_to_ft_says_both(
     }
     to_feet(session, place.cable)
     response = admin_client.post(f"{COUNTS}/{place.store.id}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert problem(response.text, "extra_quantity") == (
         "This item is now counted in ft. Check the amount and save again. "
         "Use 0 or more."
@@ -651,7 +654,7 @@ def test_a_count_refused_by_a_rule_after_a_switch_says_both(
 
     monkeypatch.setattr(place_routes, "refusal", refused_once)
     response = admin_client.post(f"{COUNTS}/{place.store.id}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert str(RULES[refusals.ONCE]) in text(response)
     assert problem(response.text, "extra_quantity") == now_counted_in("ft")
     assert box_values(response.text, "extra_quantity") == ["50"]
@@ -672,7 +675,7 @@ def test_a_count_saved_then_sent_again_after_a_switch_is_answered_as_saved(
     }
     path = f"{COUNTS}/{place.store.id}"
     saved = admin_client.post(path, data=form, follow_redirects=False)
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     to_feet(session, place.cable)
     again = admin_client.post(path, data=form, follow_redirects=False)
     assert again.headers["location"] == saved.headers["location"]
@@ -695,7 +698,7 @@ def test_a_count_of_a_box_of_ten_saved_once_it_holds_twelve_is_asked_again(
     resized_to_twelve(session, box)
     with capture_logs() as logs:
         response = admin_client.post(f"{COUNTS}/{place.store.id}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     # No box of it is shown again: said above the form.
     assert now_holds(Decimal(12), "each") in text(response)
     assert counts_written(session) == []
@@ -743,7 +746,7 @@ def test_a_sealed_box_wrong_otherwise_says_so_after_its_new_size(
         field: typed,
     }
     response = admin_client.post(f"{COUNTS}/{store}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert problem(response.text, field) == said
     assert counts_written(session) == []
 
@@ -764,7 +767,7 @@ def test_a_sealed_box_of_another_items_package_is_not_said_resized(
     }
     with capture_logs() as logs:
         response = admin_client.post(f"{COUNTS}/{store}", data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert now_holds(Decimal(10), "each") not in text(response)
     assert "save refused: shown otherwise" not in [each["event"] for each in logs]
     assert counts_written(session) == []
@@ -783,7 +786,7 @@ def test_an_adjustment_of_50_m_saved_after_a_switch_to_ft_is_asked_again(
     assert form["units"] == f"{place.cable.id}:m"
     to_feet(session, place.cable)
     response = admin_client.post(ADJUSTMENTS, data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert now_counted_in("ft") in text(response)
     assert counts_written(session) == []
     shown = dict(hidden_fields(admin_client.get(COUNTS).text))
@@ -793,7 +796,7 @@ def test_an_adjustment_of_50_m_saved_after_a_switch_to_ft_is_asked_again(
         data=form | {"units": f"{place.cable.id}:ft"},
         follow_redirects=False,
     )
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
 
 
 def test_an_adjustment_shown_in_m_says_so_whatever_else_is_wrong(
@@ -808,7 +811,7 @@ def test_an_adjustment_shown_in_m_says_so_whatever_else_is_wrong(
     )
     to_feet(session, place.cable)
     response = admin_client.post(ADJUSTMENTS, data=form | {"reason_id": ""})
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert now_counted_in("ft") in text(response)
     assert counts_written(session) == []
 
@@ -837,7 +840,7 @@ def test_an_adjustment_wrong_after_a_switch_says_what_in_any_unit(
     place.cable.unit = unit
     session.flush()
     response = admin_client.post(ADJUSTMENTS, data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert problem(response.text, "amount") == said
     assert counts_written(session) == []
 
@@ -865,7 +868,7 @@ def test_an_adjustment_refused_otherwise_says_a_switch_since(
 
     monkeypatch.setattr(adjustments_routes, "refusal", switched_after)
     response = admin_client.post(ADJUSTMENTS, data=form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert problem(response.text, "amount") == now_counted_in("ft")
     assert box_values(response.text, "amount") == ["50"]
     assert counts_written(session) == []
@@ -879,7 +882,7 @@ def test_a_confirmed_count_shown_in_another_unit_is_asked_again(
     spools = Spools(session)
     moved_whole(registered_client, spools)
     _, response = counted(admin_client, session, "300", unit="ft")
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert now_counted_in("m") in text(response)
     assert checks(session)[0].settled_at is None
     assert adjustments(session) == []
@@ -907,7 +910,7 @@ def test_a_confirmed_count_in_another_unit_says_what_is_wrong_in_any(
     moved_whole(registered_client, spools)
     with capture_logs() as logs:
         check, response = counted(admin_client, session, typed, unit="ft")
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert problem(response.text, f"count-{check.id}") == said
     refused = [each for each in logs if each["event"] == "number refused"]
     assert len(refused) == (typed == "1,5")
@@ -922,5 +925,5 @@ def test_a_confirmed_count_wrong_only_in_its_new_unit_says_only_the_unit(
     spools = Spools(session, cable_unit="each")
     moved_whole(registered_client, spools)
     check, response = counted(admin_client, session, "0.5", unit="m")
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert problem(response.text, f"count-{check.id}") == now_counted_in("each")

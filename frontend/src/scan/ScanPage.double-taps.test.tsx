@@ -6,8 +6,10 @@
  * in ScanPage.older-build-list and ScanPage.outbox, the name check's and a
  * place question's kept space in ScanPage.names and ScanPage.camera.
  */
+
 import { fireEvent, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import type { Outbox } from "../shared/outbox";
 import { SETTLE_MS } from "../shared/settling";
@@ -288,9 +290,12 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
     const { api } = answering(() => {
       if (first) {
         first = false;
-        return json({ reason: "database_unavailable" }, 503);
+        return json(
+          { reason: "database_unavailable" },
+          HTTP_STATUS.SERVICE_UNAVAILABLE,
+        );
       }
-      return json(CATALOGUE, 200);
+      return json(CATALOGUE, HTTP_STATUS.OK);
     });
     open(api);
     await screen.findByText(say(COULD_NOT_LOAD));

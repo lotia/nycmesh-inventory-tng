@@ -4,6 +4,7 @@ or a size that cannot be is refused."""
 
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -28,8 +29,8 @@ def test_sealed_packages_saved_arrive_sealed(
         {"item_id": spools.cable.id, "quantity": "5", "unit": spools.cable.unit},
     ]
     batch = spools.place.batch(lines=lines)
-    assert registered_client.post(URL, json=batch).status_code == 201
-    assert registered_client.post(URL, json=batch).status_code == 200
+    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
+    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
     assert quantities_by_form(session, spools.cable) == {
         (store, spool, None): 305,
         (store, None, None): -5,
@@ -37,14 +38,14 @@ def test_sealed_packages_saved_arrive_sealed(
         (van, None, None): 5,
     }
     other = batch | {"lines": [sealed_line(spools, "610")]}
-    assert registered_client.post(URL, json=other).status_code == 409
+    assert registered_client.post(URL, json=other).status_code == HTTPStatus.CONFLICT
     receipt = spools.place.batch(
         kind="receipt",
         from_location_id=None,
         to_location_id=store,
         lines=[sealed_line(spools, "305")],
     )
-    assert registered_client.post(URL, json=receipt).status_code == 201
+    assert registered_client.post(URL, json=receipt).status_code == HTTPStatus.CREATED
     assert quantities_by_form(session, spools.cable)[(store, spool, None)] == 610
 
 
@@ -54,7 +55,7 @@ def test_a_batch_saved_before_packages_were_kept_sealed_saves_loose(
     """An outbox's batch from an older page, of units alone."""
     lines = [{"item_id": spools.cable.id, "quantity": "305", "unit": spools.cable.unit}]
     response = registered_client.post(URL, json=spools.place.batch(lines=lines))
-    assert response.status_code == 201
+    assert response.status_code == HTTPStatus.CREATED
     assert quantities_by_form(session, spools.cable)[(spools.van.id, None, None)] == 305
 
 
@@ -82,7 +83,7 @@ def test_a_line_sent_in_a_size_its_package_no_longer_has_is_refused(
     session.flush()
     for batch in (built, opening):
         response = registered_client.post(URL, json=batch)
-        assert response.status_code == 422
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
         assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
             (["lines", 0, "package_size"], "package_resized")
         ]
@@ -124,7 +125,7 @@ def test_a_line_sent_in_a_size_its_package_no_longer_has_is_refused(
         ] == problems
     # In the size it has: saved.
     now = spools.place.batch(lines=[line | {"package_size": "25.000"}])
-    assert registered_client.post(URL, json=now).status_code == 201
+    assert registered_client.post(URL, json=now).status_code == HTTPStatus.CREATED
 
 
 def test_a_size_is_said_only_of_a_package_of_the_lines_item(
@@ -174,7 +175,7 @@ def test_a_size_is_said_only_of_a_package_of_the_lines_item(
     ]
     for line, (kind, words) in cases:
         response = registered_client.post(URL, json=spools.place.batch(lines=[line]))
-        assert response.status_code == 422
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
         # As the schema says it: a SizeProblem, of a kind the page words.
         refused = BodyRefusedReply.model_validate(response.json())
         assert [(type(p), p.loc[1:], p.type, p.msg) for p in refused.detail] == [
@@ -182,7 +183,7 @@ def test_a_size_is_said_only_of_a_package_of_the_lines_item(
         ]
     bad = sealed_line(spools, "305") | {"package_id": 0}
     response = registered_client.post(URL, json=spools.place.batch(lines=[bad]))
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
         (["lines", 0, "package_id"], "greater_than")
     ]
@@ -207,7 +208,7 @@ def test_a_refusal_names_each_bad_package_line(
         {"item_id": spools.cable.id, "quantity": "1", "unit": spools.cable.unit},
     ]
     response = registered_client.post(URL, json=spools.place.batch(lines=lines))
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
         (["lines", 0, "item_id"], "repeated"),
         (["lines", 0, "quantity"], "not_whole_packages"),
@@ -229,7 +230,7 @@ def test_a_retired_package_is_never_received(
         lines=[sealed_line(spools, "305")],
     )
     response = registered_client.post(URL, json=receipt)
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
         (["lines", 0, "package_id"], "retired_package")
     ]
@@ -244,13 +245,13 @@ def test_a_retired_package_with_none_left_sealed_is_never_taken(
     gone = spools.place.batch(
         kind="install", to_location_id=None, lines=[sealed_line(spools, "610")]
     )
-    assert registered_client.post(URL, json=gone).status_code == 201
+    assert registered_client.post(URL, json=gone).status_code == HTTPStatus.CREATED
     retire(session, spools.spool)
     before = quantities_by_form(session, spools.cable)
     loose = {"item_id": spools.cable.id, "quantity": "5", "unit": spools.cable.unit}
     move = spools.place.batch(lines=[loose, sealed_line(spools, "305")])
     response = registered_client.post(URL, json=move)
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
         (["lines", 1, "package_id"], "retired_package_none_left")
     ]

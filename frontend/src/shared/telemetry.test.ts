@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "./http-status";
 
 // Each callback the page gives web-vitals, by the vital it reports.
 const vitals = vi.hoisted(() => new Map<string, (metric: object) => void>());
@@ -228,7 +229,7 @@ describe("sending", () => {
 
   test("by a fetch that outlives the page where there is no beacon", () => {
     const sent = vi.fn(() =>
-      Promise.resolve(new Response(null, { status: 204 })),
+      Promise.resolve(new Response(null, { status: HTTP_STATUS.NO_CONTENT })),
     );
     vi.stubGlobal("navigator", {});
     vi.stubGlobal("fetch", sent);

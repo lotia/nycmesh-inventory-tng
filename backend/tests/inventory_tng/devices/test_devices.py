@@ -5,6 +5,7 @@ import json
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 from ipaddress import ip_address
 
 import pytest
@@ -195,7 +196,7 @@ def test_the_endpoint_sets_a_cookie_only_the_server_can_read(
     client: TestClient, phrase: str
 ) -> None:
     response = client.post("/api/devices", json={"code": phrase})
-    assert response.status_code == 201
+    assert response.status_code == HTTPStatus.CREATED
     cookie = response.headers["set-cookie"].lower()
     assert cookie.startswith(f"{COOKIE}=")
     for attribute in ("httponly", "secure", "samesite=lax", "max-age=34560000"):
@@ -216,7 +217,10 @@ def test_the_endpoint_says_why_a_code_is_refused(
 ) -> None:
     reason, phrase = refused
     response = client.post("/api/devices", json={"code": phrase})
-    assert (response.status_code, response.json()) == (400, {"reason": reason})
+    assert (response.status_code, response.json()) == (
+        HTTPStatus.BAD_REQUEST,
+        {"reason": reason},
+    )
 
 
 def test_good_codes_do_not_use_up_the_limit(session: Session) -> None:
@@ -255,12 +259,18 @@ def test_too_many_attempts_are_a_429(client: TestClient) -> None:
     for _ in range(devices.ATTEMPTS.amount):
         client.post("/api/devices", json={"code": "wrong-guess"})
     response = client.post("/api/devices", json={"code": "wrong-guess"})
-    assert (response.status_code, response.json()) == (429, {"reason": "rate_limited"})
+    assert (response.status_code, response.json()) == (
+        HTTPStatus.TOO_MANY_REQUESTS,
+        {"reason": "rate_limited"},
+    )
 
 
 def test_an_unregistered_device_is_refused(client: TestClient) -> None:
     response = client.get("/api/whoami")
-    assert (response.status_code, response.json()) == (403, {"reason": "unregistered"})
+    assert (response.status_code, response.json()) == (
+        HTTPStatus.FORBIDDEN,
+        {"reason": "unregistered"},
+    )
     client.cookies.set(COOKIE, "made-up")
     response = client.get("/api/whoami")
     assert response.request.headers["cookie"] == f"{COOKIE}=made-up"
@@ -272,10 +282,13 @@ def test_revoking_a_device_refuses_its_next_request(
 ) -> None:
     """The cookie alone is never enough: the row is read on every request."""
     device_id = client.post("/api/devices", json={"code": phrase}).json()["device_id"]
-    assert client.get("/api/whoami").status_code == 200
+    assert client.get("/api/whoami").status_code == HTTPStatus.OK
     assert devices.revoke_device(session, device_id)
     response = client.get("/api/whoami")
-    assert (response.status_code, response.json()) == (403, {"reason": "revoked"})
+    assert (response.status_code, response.json()) == (
+        HTTPStatus.FORBIDDEN,
+        {"reason": "revoked"},
+    )
 
 
 def test_revoking_a_code_leaves_its_devices_registered(
@@ -285,7 +298,7 @@ def test_revoking_a_code_leaves_its_devices_registered(
     device = session.get(Device, device_id)
     assert device is not None
     assert devices.revoke_code(session, device.registration_code_id)
-    assert client.get("/api/whoami").status_code == 200
+    assert client.get("/api/whoami").status_code == HTTPStatus.OK
     rejected = client.post("/api/devices", json={"code": phrase})
     assert rejected.json() == {"reason": "revoked"}
 
@@ -324,7 +337,7 @@ def test_last_seen_moves_at_most_hourly_even_when_nothing_is_saved(
             update(Device).where(Device.id == device_id).values(last_seen_at=long_ago)
         )
     client.cookies.set(COOKIE, token)
-    assert client.get("/api/whoami").status_code == 200
+    assert client.get("/api/whoami").status_code == HTTPStatus.OK
     with Session(engine) as other:
         seen = other.scalar(select(Device.last_seen_at).where(Device.id == device_id))
     assert seen is not None

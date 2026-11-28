@@ -10,6 +10,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -82,7 +83,7 @@ class Arrived:
         self.move(self.gone.id, self.shelf.id, *lines)
         then(self)
         refused = client.post(self.path, data=shown)
-        assert refused.status_code == 409
+        assert refused.status_code == HTTPStatus.CONFLICT
         self.html = refused.text
         self.page = read(refused.text)
         self.form = count_form(refused)
@@ -154,7 +155,7 @@ class Arrived:
     def save(self, typed: dict[str, str] | None = None) -> None:
         sent = self.form | {self.field(n): value for n, value in (typed or {}).items()}
         posted = self.client.post(self.path, data=sent)
-        assert posted.status_code == 303, text(posted)
+        assert posted.status_code == HTTPStatus.SEE_OTHER, text(posted)
 
     def at_shelf(self, session: Session) -> dict[tuple[int, Form], Decimal]:
         """What the records hold at Shelf B, by item and form."""
@@ -403,7 +404,7 @@ def test_a_recount_says_what_the_place_holds_of_a_spool_cut_there(
     moved.bring(metres=3)
     typed = {moved.field(moved.counted): "2"}
     page = admin_client.post(moved.path, data=moved.form | typed)
-    assert page.status_code == 409
+    assert page.status_code == HTTPStatus.CONFLICT
     assert "3 in, 0 out; you typed 257" in text(page)
 
 
@@ -438,7 +439,7 @@ def test_a_spool_opened_after_the_form_s_moment_says_nothing_of_it(
     page = admin_client.post(
         moved.path, data=moved.form | {moved.field(moved.arrived_box()): "x"}
     )
-    assert page.status_code == 400
+    assert page.status_code == HTTPStatus.BAD_REQUEST
     moved.page = read(page.text)
     assert opened_since(moved) == []
 

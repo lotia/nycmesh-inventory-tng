@@ -15,6 +15,7 @@ refused form still links where it should.
 
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from http import HTTPStatus
 from typing import Annotated, Any, cast
 from urllib.parse import urlencode
 
@@ -76,7 +77,11 @@ def admin_page(
     given.setdefault("sent_back", "values" in given)
     if status_code is None:
         status_code = (
-            409 if given.get("alert") else 400 if given.get("problems") else 200
+            HTTPStatus.CONFLICT
+            if given.get("alert")
+            else HTTPStatus.BAD_REQUEST
+            if given.get("problems")
+            else HTTPStatus.OK
         )
     return page(request, template, {"admin": signed.admin} | given, status_code)
 

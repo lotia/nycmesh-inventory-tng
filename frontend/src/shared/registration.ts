@@ -1,8 +1,10 @@
 /** Registering this browser with a phrase (docs/decisions/0009). */
+
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { type Api, check, type Schemas } from "../api/client";
 import { CodeRefusedReply, RateLimitedReply, Registered } from "../api/replies";
+import { HTTP_STATUS } from "./http-status";
 
 type Rejection =
   | Schemas["CodeRefusedReply"]["reason"]
@@ -45,15 +47,15 @@ export async function register(api: Api, typed: string): Promise<Outcome> {
     return { kind: "blank" };
   }
   const reply = await check(api.POST("/api/devices", { body: { code } }), {
-    201: Registered,
-    400: CodeRefusedReply,
-    429: RateLimitedReply,
+    [HTTP_STATUS.CREATED]: Registered,
+    [HTTP_STATUS.BAD_REQUEST]: CodeRefusedReply,
+    [HTTP_STATUS.TOO_MANY_REQUESTS]: RateLimitedReply,
   });
   switch (reply.status) {
-    case 201:
+    case HTTP_STATUS.CREATED:
       return { kind: "registered", deviceId: reply.body.device_id };
-    case 400:
-    case 429:
+    case HTTP_STATUS.BAD_REQUEST:
+    case HTTP_STATUS.TOO_MANY_REQUESTS:
       return { kind: "refused", reason: reply.body.reason };
     case "unavailable":
       return { kind: "unavailable" };

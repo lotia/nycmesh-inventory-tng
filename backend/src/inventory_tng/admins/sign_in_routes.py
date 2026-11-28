@@ -9,6 +9,7 @@ it there holds it for these pages too.
 
 from collections.abc import Mapping
 from datetime import UTC
+from http import HTTPStatus
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Form, Request
@@ -110,7 +111,7 @@ def _setup_page(
     key: str | None = None,
     values: Mapping[str, str] | None = None,
     problems: Mapping[str, Words] | None = None,
-    status_code: int = 200,
+    status_code: int = HTTPStatus.OK,
     alert: Words | None = None,
 ) -> HTMLResponse:
     values = values or {}
@@ -130,7 +131,12 @@ def _setup_page(
 
 
 def _setup_off(request: Request) -> HTMLResponse:
-    return page(request, "admins/setup.html", {"title": SET_UP_TITLE, "off": True}, 403)
+    return page(
+        request,
+        "admins/setup.html",
+        {"title": SET_UP_TITLE, "off": True},
+        HTTPStatus.FORBIDDEN,
+    )
 
 
 def _totp_optional(session: DbSession) -> bool:
@@ -195,7 +201,9 @@ def setup(
             values=values,
             problems={} if limited else {"token": NOT_THE_TOKEN},
             alert=TOO_MANY if limited else None,
-            status_code=429 if limited else 400,
+            status_code=HTTPStatus.TOO_MANY_REQUESTS
+            if limited
+            else HTTPStatus.BAD_REQUEST,
         )
     values["token"] = token
     now = guards._now()
@@ -211,7 +219,7 @@ def setup(
             key=key,
             values=values,
             problems=problems,
-            status_code=400,
+            status_code=HTTPStatus.BAD_REQUEST,
         )
     try:
         first = accounts.create_first_admin(
@@ -259,7 +267,7 @@ def _sign_in_page(
     *,
     username: str = "",
     alert: Words | None = None,
-    status_code: int = 200,
+    status_code: int = HTTPStatus.OK,
 ) -> HTMLResponse:
     return page(
         request,
@@ -311,7 +319,9 @@ def sign_in(
             next,
             username=username,
             alert=str(TOO_MANY if limited else DID_NOT_MATCH),
-            status_code=429 if limited else 400,
+            status_code=HTTPStatus.TOO_MANY_REQUESTS
+            if limited
+            else HTTPStatus.BAD_REQUEST,
         )
     session.commit()
     request_logging.bind(admin_id=row.admin_id, sign_in_id=row.id)
@@ -388,7 +398,7 @@ def _new_authenticator_page(
     key: str | None = None,
     name: str | None = None,
     problems: Mapping[str, Words] | None = None,
-    status_code: int = 200,
+    status_code: int = HTTPStatus.OK,
 ) -> HTMLResponse:
     totp = _totp_context(
         key or authenticator_totp.new_totp_key(), signed.admin.username, optional=False
@@ -464,7 +474,12 @@ def new_authenticator(
     if problems:
         session.rollback()
         return _new_authenticator_page(
-            request, signed, key=key, name=name, problems=problems, status_code=400
+            request,
+            signed,
+            key=key,
+            name=name,
+            problems=problems,
+            status_code=HTTPStatus.BAD_REQUEST,
         )
     codes = accounts.make_recovery_codes(session, admin_id, now) if first else []
     changed(signed, session)

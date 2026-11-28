@@ -9,6 +9,7 @@ import sys
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 from io import StringIO
 from types import SimpleNamespace
 from typing import get_args
@@ -844,7 +845,7 @@ def test_a_page_whose_words_have_moved_says_none_in_plain_english(
         where = path(WORDED[page], world.world)
         with speaking(PSEUDO):
             response = client.get(where)
-        assert response.status_code == 200, where
+        assert response.status_code == HTTPStatus.OK, where
         left = {
             word
             for word in english(response.text)
@@ -862,7 +863,7 @@ def test_a_page_signed_out_says_none_in_plain_english(
     with speaking(PSEUDO):
         response = client.get(where)
     # A reset link that doesn't work says so, as not found.
-    assert response.status_code in {200, 404}, where
+    assert response.status_code in {HTTPStatus.OK, HTTPStatus.NOT_FOUND}, where
     assert english(response.text) == []
 
 

@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { STORAGE_KEY as OUTBOX_KEY } from "../shared/outbox";
 import { SETTLE_MS } from "../shared/settling";
@@ -326,7 +327,7 @@ describe("what an older build left", () => {
   test("one an older build left under this build's key, held back as too old, goes back in the empty cart, and this tab is not too old", async () => {
     storeOutbox([outboxEntry({ build: OLDER, queuedAt: AT })], OLDER);
     // A server whose oldest build is after OLDER.
-    const { api } = server(() => json(TOO_OLD, 409));
+    const { api } = server(() => json(TOO_OLD, HTTP_STATUS.CONFLICT));
     const outbox = open(api);
     await ready();
     await screen.findByText(ADDED_BACK);

@@ -1,5 +1,7 @@
 /** Fakes for the API, shared by the tests. Never bundled. */
+
 import { makeApi } from "../api/client";
+import { HTTP_STATUS } from "../shared/http-status";
 
 /** A JSON reply with this status. */
 export const json = (body: unknown, status: number): Response =>
@@ -7,7 +9,7 @@ export const json = (body: unknown, status: number): Response =>
 
 /** The batch endpoint saving a batch as this transaction. */
 export const saved = (transactionId = 77): Response =>
-  json({ transaction_id: transactionId }, 201);
+  json({ transaction_id: transactionId }, HTTP_STATUS.CREATED);
 
 /** The batch endpoint's answer to a batch from a build too old. */
 export const TOO_OLD = {
@@ -69,5 +71,5 @@ export const keyReused = (
         ...recorded,
       },
     },
-    409,
+    HTTP_STATUS.CONFLICT,
   );

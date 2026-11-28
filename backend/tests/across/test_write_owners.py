@@ -13,6 +13,7 @@ import ast
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from decimal import Decimal
+from http import HTTPStatus
 from pathlib import Path
 
 import argon2
@@ -558,8 +559,8 @@ def test_the_apps_requests_in_a_test_are_guarded_and_its_setup_is_not(
         capture_logs() as logs,
     ):
         # The app answers its own errors: the guard's refusal is a 500.
-        assert client.post("/unlocked").status_code == 500
-        assert client.post("/unflushed").status_code == 200
+        assert client.post("/unlocked").status_code == HTTPStatus.INTERNAL_SERVER_ERROR
+        assert client.post("/unflushed").status_code == HTTPStatus.OK
     assert not session.new
     assert not session.deleted
     assert radios in session

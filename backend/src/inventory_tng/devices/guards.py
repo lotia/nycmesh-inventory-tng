@@ -5,6 +5,7 @@ needing one declare. The rules are in devices.py.
 """
 
 from datetime import UTC, datetime
+from http import HTTPStatus
 from typing import Annotated, Unpack
 
 import structlog
@@ -92,4 +93,4 @@ def install_device_refused(app: FastAPI) -> None:
     @app.exception_handler(DeviceRefused)
     def device_refused(_request: Request, error: DeviceRefused) -> JSONResponse:
         body = DeviceRefusedReply(reason=error.reason)
-        return JSONResponse(body.model_dump(), status_code=403)
+        return JSONResponse(body.model_dump(), status_code=HTTPStatus.FORBIDDEN)

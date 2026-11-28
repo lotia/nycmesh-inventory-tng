@@ -4,6 +4,7 @@ back what the form showed (inventory-tng-8i4.123, models.base.Versioned)."""
 
 from collections.abc import Callable
 from decimal import Decimal
+from http import HTTPStatus
 from typing import NamedTuple
 
 import pytest
@@ -130,13 +131,13 @@ def test_a_save_after_another_since_the_form_was_shown_is_refused(
     setattr(row, column, meanwhile)
     session.flush()
     refused = admin_client.post(path, data=form)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(RULES[CHANGED]) in text(refused)
     session.refresh(row)
     assert getattr(row, column) == meanwhile
     # Shown again as it is now, the form saves.
     form = sends | {field: shown(row)}
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
 
 
 # A field of each form, sent wrong: every form in FORMS has one.
@@ -165,12 +166,12 @@ def test_a_stale_form_says_so_before_its_fields_problems(
     form = sends | WRONG[name] | {field: shown(row)}
     # Sent while current, the field is refused: it really is wrong.
     refused = admin_client.post(path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(RULES[CHANGED]) not in text(refused)
     setattr(row, column, meanwhile)
     session.flush()
     refused = admin_client.post(path, data=form)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(RULES[CHANGED]) in text(refused)
 
 
@@ -180,7 +181,7 @@ def test_a_form_without_its_version_is_refused(
 ) -> None:
     path, sends, row, _ = _category(session)
     refused = admin_client.post(path, data=sends | {"version": version})
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert getattr(row, "name") == "Radios"  # noqa: B009
 
 

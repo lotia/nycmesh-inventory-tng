@@ -7,6 +7,7 @@ current package of it holds, or is too short to use below, a fraction
 
 from collections.abc import Callable
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -45,7 +46,11 @@ def test_its_amount_boxes_show_the_keypad_its_unit_takes(
 
 
 @pytest.mark.parametrize(
-    ("unit", "status", "kept"), [("each", 400, None), ("m", 303, Decimal("2.5"))]
+    ("unit", "status", "kept"),
+    [
+        ("each", HTTPStatus.BAD_REQUEST, None),
+        ("m", HTTPStatus.SEE_OTHER, Decimal("2.5")),
+    ],
 )
 def test_reorder_at_is_whole_for_an_item_counted_each(
     admin_client: TestClient,
@@ -78,7 +83,7 @@ def test_the_database_refusing_a_fractional_reorder_at_says_so_beside_it(
     with capture_logs() as logs:
         refused = admin_client.post(f"{ITEMS}/{item.id}", data=form)
     session.refresh(item)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "minimum") == str(WHOLE_UNITS)
     assert item.minimum is None
     # The form's own check let it by: said, by id.
@@ -95,7 +100,7 @@ def test_reorder_at_is_checked_against_the_unit_sent(
     form = shown_item_form(item, unit="each", minimum="2.5")
     refused = admin_client.post(f"{ITEMS}/{item.id}", data=form)
     session.refresh(item)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "minimum") == str(WHOLE_UNITS)
     assert (item.unit, item.minimum) == ("m", None)
     box = read(refused.text).one("input", name="minimum")
@@ -147,7 +152,7 @@ def test_a_change_to_each_is_refused_while_a_package_has_a_fraction(
     form = shown_item_form(cable, unit="each", minimum="2.5")
     refused = admin_client.post(f"{ITEMS}/{cable.id}", data=form)
     session.refresh(cable)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "unit") == switching
     assert problem(refused.text, "minimum") == str(WHOLE_UNITS)
     assert cable.unit == "m"
@@ -213,7 +218,10 @@ def test_a_unit_change_is_saved_while_no_current_package_breaks_it(
 ) -> None:
     cable, _ = _packaged(session, radios, **package)
     form = shown_item_form(cable, unit=unit)
-    assert admin_client.post(f"{ITEMS}/{cable.id}", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{cable.id}", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(cable)
     assert cable.unit == unit
 
@@ -251,7 +259,7 @@ def test_a_fraction_on_a_package_meanwhile_refuses_a_change_to_each(
     form = shown_item_form(cable, unit="each")
     refused = admin_client.post(f"{ITEMS}/{cable.id}", data=form)
     session.refresh(cable)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     # The savepoint undid that too, so none is named now.
     assert problem(refused.text, "unit") == str(WHOLE_UNITS)
     assert cable.unit == "m"
@@ -295,7 +303,7 @@ def test_a_package_fraction_is_refused_once_its_item_is_each_meanwhile(
         f"{ITEMS}/{cable.id}/" + path.format(id=reel.id), data=data
     )
     session.refresh(reel)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, field) == str(WHOLE_UNITS)
     assert (reel.size, reel.short_below) == (Decimal(305), None)
 
@@ -366,7 +374,7 @@ def test_a_retired_package_too_short_to_use_below_a_fraction_comes_back_to_set(
         f"{here}/packages/{reel.id}/settings",
         data={"short_below": "1.5", "unit_shown": reel.unit},
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "short_below") == str(WHOLE_UNITS)
 
 
@@ -417,7 +425,7 @@ def test_a_retired_package_holding_a_fraction_is_added_again_instead(
     )
     page = read(refused.text)
     alert = page.one("p", role="alert")
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert alert.text == (
         "The Reel package holds 30.5, which an item counted in each can't hold: "
         "add a new package with a whole number."
@@ -445,7 +453,7 @@ def test_a_retired_package_holding_1_comes_back_without_its_too_short_length(
     done, reel = _restore(
         admin_client, session, radios, size=Decimal(1), short_below=Decimal("0.5")
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert (reel.retired_at, reel.short_below) == (None, None)
     brought_back = history(session, "item_package", reel.id)[-1]
     assert brought_back.old_row is not None

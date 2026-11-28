@@ -6,6 +6,7 @@ saying where its items went, with a way to bring it back."""
 import uuid
 from collections.abc import Callable
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -134,7 +135,7 @@ def test_a_retired_area_emptied_while_counted_says_where_its_items_went(
     setup.made.move(session, gone, made.empty, "2")
     typed = {setup.counted(made.shelf): "3"}
     refused = admin_client.post(made.path, data=setup.shown | typed)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     words = text(refused)
     assert emptied_words(gone.name) in words
     again = count_form(refused)
@@ -206,7 +207,7 @@ def test_items_taken_out_of_the_store_are_listed_with_no_box(
     made = setup.made
     setup.made.move(session, setup.gone, made.place.van, "2")
     refused = admin_client.post(made.path, data=setup.shown)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert heading(refused, f"Taken out of {made.store.name}")
     row = next(
         tr
@@ -230,7 +231,7 @@ def test_bring_it_back_restores_the_area_and_shows_the_form_again(
     refused = admin_client.post(made.path, data=setup.shown)
     typed = {setup.counted(made.shelf): "3", setup.arrived(made.empty): "0"}
     back = bring_back(admin_client, made, refused, typed, gone.id)
-    assert back.status_code == 200
+    assert back.status_code == HTTPStatus.OK
     session.refresh(gone)
     assert gone.retired_at is None
     alert = read(back.text).one("p", class_="warning", role="status")
@@ -258,7 +259,7 @@ def test_bring_it_back_restores_the_area_and_shows_the_form_again(
         "extra_quantity": "2",
     }
     saved = admin_client.post(made.path, data=form | typed | found)
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, gone.id) == {setup.item: Decimal(2)}
     assert expected(session, made.empty.id) == {}
 
@@ -287,7 +288,7 @@ def test_bring_it_back_after_a_switch_to_m_asks_again_in_m(
     typed = {box: "50", setup.arrived(made.empty): "2"}
     typed |= in_ft(count_form(refused), cable.id)
     back = bring_back(admin_client, made, refused, typed, gone.id)
-    assert back.status_code == 200
+    assert back.status_code == HTTPStatus.OK
     session.refresh(gone)
     assert gone.retired_at is None
     assert problem(back.text, box) == now_counted_in("m")
@@ -331,7 +332,7 @@ def test_a_count_refused_as_an_area_is_gone_says_a_switch_since(
     monkeypatch.setattr(place_routes, "refusal", switched_after)
     again = admin_client.post(made.path, data=shown | found)
     # Refused as the area is gone, as without the switch.
-    assert again.status_code == 409
+    assert again.status_code == HTTPStatus.CONFLICT
     assert emptied_words(setup.gone.name) in text(again)
     assert problem(again.text, "extra_quantity") == now_counted_in("ft")
     assert box_values(again.text, "extra_quantity") == ["50"]
@@ -348,7 +349,7 @@ def test_bring_it_back_of_an_area_back_already_shows_the_form(
     gone.retired_at = None
     session.flush()
     back = bring_back(admin_client, made, refused, {}, gone.id)
-    assert back.status_code == 200
+    assert back.status_code == HTTPStatus.OK
     assert str(gone.id) in count_form(back)["places"].split()
 
 
@@ -370,7 +371,7 @@ def test_bring_it_back_refused_by_a_rule_says_so(
     assert emptied_words(label) in text(refused)
     with counting(session) as sent:
         back = bring_back(admin_client, made, refused, {}, inner.id)
-    assert back.status_code == 409
+    assert back.status_code == HTTPStatus.CONFLICT
     # Nothing changed: the tree and what left the areas, as read already.
     assert [reads(sent, each) for each in (TREE, MOVES, PACKAGES)] == [1, 1, 1]
     assert "Bring it back" in back.text
@@ -396,7 +397,7 @@ def test_bring_it_back_refused_by_a_rule_after_a_switch_answers_409(
     box = field(made.bin, made.store, f"counted_{cable.id}")
     typed = {box: "50"} | in_ft(count_form(refused), cable.id)
     back = bring_back(admin_client, made, refused, typed, inner.id)
-    assert back.status_code == 409
+    assert back.status_code == HTTPStatus.CONFLICT
     assert problem(back.text, box) == now_counted_in("m")
 
 
@@ -415,14 +416,14 @@ def test_an_area_gone_and_moved_out_of_the_store_since_is_named_by_its_own_name(
     retire(session, inner)
     setup.made.move(session, inner, made.empty, "1")
     refused = admin_client.post(made.path, data=shown)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     label = PATH_BETWEEN.join([shelf.name, inner.name])
     assert f"From {label}" in text(refused)
     inner.parent_id = Store(session).store.id
     session.flush()
     wrong = {setup.counted(made.shelf): "x"}
     again = admin_client.post(made.path, data=count_form(refused) | wrong)
-    assert again.status_code == 400
+    assert again.status_code == HTTPStatus.BAD_REQUEST
     assert f"From {inner.name}" in text(again)
     assert f"From {label}" not in text(again)
 
@@ -444,12 +445,12 @@ def test_an_area_gone_and_moved_out_of_the_store_is_named_after_its_own(
     made.move(session, gone, made.empty, "2")
     made.move(session, inner, made.empty, "1")
     refused = admin_client.post(made.path, data=shown)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     inner.parent_id = Store(session).store.id
     session.flush()
     wrong = {setup.counted(made.shelf): "x"}
     again = admin_client.post(made.path, data=count_form(refused) | wrong)
-    assert again.status_code == 400
+    assert again.status_code == HTTPStatus.BAD_REQUEST
     words = text(again)
     assert words.index(f"From {gone.name}") < words.index(f"From {inner.name}")
     assert f"{gone.name} and {inner.name} aren't offered: they're retired." in words
@@ -466,10 +467,13 @@ def test_bring_it_back_of_an_area_not_gone_from_the_form_is_not_found(
     for area_id in (str(made.empty.id), "x"):
         sent = form | {"area_id": area_id}
         assert admin_client.post(f"{made.path}/bring-back", data=sent).status_code == (
-            404
+            HTTPStatus.NOT_FOUND
         )
     unread = form | {"area_id": str(setup.gone.id), "gone_since": "x"}
-    assert admin_client.post(f"{made.path}/bring-back", data=unread).status_code == 404
+    assert (
+        admin_client.post(f"{made.path}/bring-back", data=unread).status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_an_empty_area_retired_while_counted_is_said_removed(
@@ -483,7 +487,7 @@ def test_an_empty_area_retired_while_counted_is_said_removed(
     form = count_form(admin_client.get(made.path)) | typed
     retire(session, made.empty)
     refused = admin_client.post(made.path, data=form)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert (
         f"Not saved: {made.empty.name} was retired while you counted, so it is no "
         "longer on this form. What you typed for the other areas is kept: check "
@@ -559,7 +563,7 @@ def test_a_moved_item_the_filter_leaves_out_is_not_shown(
     )
     typed = {f"at_{gone.id}_counted_{cable}": "1"}
     refused = admin_client.post(path, data=shown | typed)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert emptied_words(gone.name) in text(refused)
     assert heading(refused, f"Moved to {made.empty.name}")
     page = read(refused.text)
@@ -579,14 +583,14 @@ def test_a_recount_at_an_area_emptied_since_lists_what_left_it(
     setup.made.move(session, gone, made.shelf, "1")
     typed = {setup.counted(made.shelf): "3", setup.counted(gone): "2"}
     asked = admin_client.post(made.path, data=setup.shown | typed)
-    assert asked.status_code == 409
+    assert asked.status_code == HTTPStatus.CONFLICT
     recount = count_form(asked)
     assert sorted(recount["places"].split()) == sorted(
         [str(made.shelf.id), str(gone.id)]
     )
     setup.made.move(session, gone, made.place.van, "1")
     refused = admin_client.post(made.path, data=recount | typed)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert emptied_words(gone.name) in text(refused)
     assert count_form(refused)["places"] == str(made.shelf.id)
     assert heading(refused, f"Taken out of {made.store.name}")
@@ -606,7 +610,7 @@ def test_an_item_moved_from_two_areas_to_one_place_has_a_part_each(
     setup.made.move(session, gone, made.empty, "2")
     setup.made.move(session, other, made.empty, "1")
     refused = admin_client.post(made.path, data=shown)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     item = made.place.item.name_shown
     assert cells_by(refused, setup.arrived(made.empty))[0] == f"{item} · 2 moved"
     assert cells_by(refused, setup.arrived(made.empty, other))[0] == (
@@ -632,7 +636,7 @@ def test_bring_it_back_of_a_place_not_in_the_store_is_not_found(
     for place in (elsewhere, made.store):
         sent = form | {"gone": f"{setup.gone.id} {place.id}", "area_id": str(place.id)}
         assert admin_client.post(f"{made.path}/bring-back", data=sent).status_code == (
-            404
+            HTTPStatus.NOT_FOUND
         )
         session.refresh(place)
         assert place.retired_at is not None
@@ -649,7 +653,7 @@ def test_an_area_brought_back_since_the_refusal_is_still_said_gone(
     setup.made.move(session, gone, made.empty, "2")
     monkeypatch.setattr(queries, "not_countable", lambda *_: set())
     refused = admin_client.post(made.path, data=setup.shown)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert emptied_words(gone.name) in text(refused)
     assert count_form(refused)["gone"] == str(gone.id)
 
@@ -667,7 +671,7 @@ def test_a_recount_shows_what_went_to_an_area_it_does_not_ask_at(
     recount = count_form(admin_client.post(made.path, data=setup.shown | typed))
     setup.made.move(session, gone, made.empty, "1")
     refused = admin_client.post(made.path, data=recount | typed)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     again = count_form(refused)
     assert sorted(again["places"].split()) == sorted(
         [str(made.shelf.id), str(made.empty.id)]
@@ -676,7 +680,7 @@ def test_a_recount_shows_what_went_to_an_area_it_does_not_ask_at(
     assert read(refused.text).all("th", text=f"Taken out of {made.store.name}") == []
     # Saved as shown, the move left alone: Shelf B keeps the radio.
     saved = admin_client.post(made.path, data=again)
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, made.empty.id) == {setup.item: Decimal(1)}
 
 
@@ -691,11 +695,11 @@ def test_a_form_shown_again_reads_what_left_the_areas_gone_once(
     made.move(session, setup.gone, made.empty, "2")
     typed = {setup.counted(made.shelf): "3"}
     refused = admin_client.post(made.path, data=setup.shown | typed)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     wrong = {setup.counted(made.shelf): "x"}
     with counting(session) as sent:
         again = admin_client.post(made.path, data=count_form(refused) | wrong)
-    assert again.status_code == 400
+    assert again.status_code == HTTPStatus.BAD_REQUEST
     assert heading(again, f"Moved to {made.empty.name}")
     assert [reads(sent, each) for each in (TREE, MOVES, PACKAGES)] == [1, 1, 1]
 
@@ -711,7 +715,7 @@ def test_a_send_refused_as_an_area_is_gone_reads_what_left_it_once(
     typed = {setup.counted(made.shelf): "3"}
     with counting(session) as sent:
         refused = admin_client.post(made.path, data=setup.shown | typed)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert heading(refused, f"Moved to {made.empty.name}")
     assert [reads(sent, each) for each in (TREE, MOVES, PACKAGES)] == [1, 1, 1]
 
@@ -728,10 +732,10 @@ def test_a_filtered_form_with_nothing_typed_reads_what_left_the_areas_gone_once(
     shown = count_form(admin_client.get(path))
     made.move(session, setup.gone, made.empty, "2")
     refused = admin_client.post(path, data=shown | {setup.counted(setup.gone): "2"})
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     with counting(session) as sent:
         again = admin_client.post(path, data=count_form(refused))
-    assert again.status_code == 400
+    assert again.status_code == HTTPStatus.BAD_REQUEST
     assert "Nothing was typed, so nothing was counted." in text(again)
     assert [reads(sent, each) for each in (TREE, MOVES, PACKAGES)] == [1, 1, 1]
 
@@ -748,7 +752,7 @@ def test_bring_it_back_reads_what_left_the_areas_gone_once(
     refused = admin_client.post(made.path, data=setup.shown)
     with counting(session) as sent:
         back = bring_back(admin_client, made, refused, {}, gone.id)
-    assert back.status_code == 200
+    assert back.status_code == HTTPStatus.OK
     assert heading(back, f"Moved to {made.empty.name}")
     assert [reads(sent, each) for each in (TREE, MOVES, PACKAGES)] == [2, 1, 1]
 
@@ -763,7 +767,7 @@ def test_something_else_here_listed_with_an_area_gone_reads_what_left_it_once(
     made = setup.made
     made.move(session, setup.gone, made.empty, "2")
     refused = admin_client.post(made.path, data=setup.shown)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     found = {
         setup.counted(made.shelf): "3",
         "extra_location_id": str(made.shelf.id),
@@ -772,7 +776,7 @@ def test_something_else_here_listed_with_an_area_gone_reads_what_left_it_once(
     }
     with counting(session) as sent:
         again = admin_client.post(made.path, data=count_form(refused) | found)
-    assert again.status_code == 400
+    assert again.status_code == HTTPStatus.BAD_REQUEST
     assert reads(sent, MOVES) == 1
 
 
@@ -801,7 +805,7 @@ class SpoolArrived:
         recount = count_form(client.post(made.path, data=setup.shown | self.typed))
         made.move(session, gone, made.shelf, "1")
         refused = client.post(made.path, data=recount | self.typed)
-        assert refused.status_code == 409
+        assert refused.status_code == HTTPStatus.CONFLICT
         asked = count_form(refused)
         assert asked["places"] == str(made.shelf.id)
         received = Entry(self.cable, Decimal(305), LOOSE, self.sealed)
@@ -816,7 +820,7 @@ class SpoolArrived:
         insert_transaction(session, uuid.uuid4(), move, [moved])
         unseen = asked | {"seen": str(int(asked["seen"]) - 1)}
         self.page = client.post(made.path, data=unseen | self.typed)
-        assert self.page.status_code == 409
+        assert self.page.status_code == HTTPStatus.CONFLICT
         assert heading(self.page, f"Moved to {made.shelf.name}")
         self.form = count_form(self.page) | self.typed
         self.found = {
@@ -841,7 +845,7 @@ def test_something_else_here_of_what_came_only_from_an_area_gone_is_counted(
     moved = SpoolArrived(session, admin_client, "")
     assert read(moved.page.text).all("input", name=moved.line("counted")) == []
     saved = admin_client.post(moved.made.path, data=moved.form | moved.found)
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     assert moved.at_shelf(session) == {
         (moved.cable, moved.sealed): Decimal(305),
         (moved.cable, LOOSE): Decimal(1),
@@ -856,7 +860,7 @@ def test_something_else_here_of_loose_that_came_only_from_an_area_gone_is_counte
     added to it, as the save adds what came from an area gone."""
     moved = SpoolArrived(session, admin_client, "", sealed=False)
     saved = admin_client.post(moved.made.path, data=moved.form | moved.found)
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     assert moved.at_shelf(session) == {(moved.cable, LOOSE): Decimal(306)}
 
 
@@ -870,7 +874,7 @@ def test_something_else_here_held_before_a_move_from_an_area_gone_marks_its_line
     moved = SpoolArrived(session, admin_client, "2")
     with counting(session) as sent:
         refused = admin_client.post(moved.made.path, data=moved.form | moved.found)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     # Its line marked as the form shown again shows it, read once.
     assert [reads(sent, each) for each in (TREE, MOVES, PACKAGES)] == [1, 1, 1]
     line = moved.line("counted")
@@ -878,7 +882,10 @@ def test_something_else_here_held_before_a_move_from_an_area_gone_marks_its_line
     assert read(refused.text).one("input", name=line).attrs["value"] == "2"
     assert read(refused.text).all("input", name=moved.line("loose")) == []
     retyped = count_form(refused) | moved.typed | {line: "3"}
-    assert admin_client.post(moved.made.path, data=retyped).status_code == 303
+    assert (
+        admin_client.post(moved.made.path, data=retyped).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert moved.at_shelf(session) == {
         (moved.cable, moved.sealed): Decimal(305),
         (moved.cable, LOOSE): Decimal(3),

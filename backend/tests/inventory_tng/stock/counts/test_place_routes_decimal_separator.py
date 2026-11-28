@@ -3,6 +3,7 @@
 as shown (inventory-tng-qnwz)."""
 
 from decimal import Decimal
+from http import HTTPStatus
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -35,5 +36,5 @@ def test_a_count_sent_back_as_filled_in_a_comma_locale_saves(
     saved = admin_client.post(
         path, data=count_form(page) | boxes, headers=GERMAN, follow_redirects=False
     )
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, spools.store.id)[spools.cable.id] == Decimal("620.5")

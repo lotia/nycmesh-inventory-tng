@@ -1,6 +1,7 @@
 """What the tests of lines recorded with more than was moved share
 (tests/inventory_tng/stock/open_packages/test_over_recorded_*.py)."""
 
+from http import HTTPStatus
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -60,9 +61,9 @@ def recorded_then_changed(
     """`first` recorded, then sent again changed under its key, as a page
     sends a cart put back with `first`'s lines (changed_from, unless
     `changed` says otherwise): the 409."""
-    assert client.post(URL, json=first).status_code == 201
+    assert client.post(URL, json=first).status_code == HTTPStatus.CREATED
     response = client.post(URL, json=first | {"changed_from": first["lines"]} | changed)
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     return response.json()
 
 

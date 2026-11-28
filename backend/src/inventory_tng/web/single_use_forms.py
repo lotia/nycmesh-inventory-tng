@@ -11,6 +11,7 @@ would show only the second answer, and the first's secret never.
 """
 
 import uuid
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Unpack, cast
 
 import structlog
@@ -129,7 +130,7 @@ def sent_before(
             made=made,
             admin_id=signed.admin.id,
         )
-        raise HTTPException(status_code=400)
+        raise HTTPException(status_code=HTTPStatus.BAD_REQUEST)
     if spend(session, key):
         return None
     return sent_again(request, signed, made, back)
@@ -150,5 +151,5 @@ def sent_again(
             "said": SENT_AGAIN.get(made),
             "back": back,
         },
-        409,
+        HTTPStatus.CONFLICT,
     )

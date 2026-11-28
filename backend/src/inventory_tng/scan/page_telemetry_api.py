@@ -11,6 +11,7 @@ and registering. A page's numbers are not worth a connection, and a flood
 of them must not hold one up from those.
 """
 
+from http import HTTPStatus
 from typing import Annotated, Literal, Unpack
 
 import structlog
@@ -463,9 +464,12 @@ def record_camera_session(event: CameraSession) -> None:
 # database would want.
 @router.post(
     PATH,
-    status_code=204,
+    status_code=HTTPStatus.NO_CONTENT,
     responses={
-        429: {"model": RateLimitedReply, "description": "Too many reports from here"}
+        HTTPStatus.TOO_MANY_REQUESTS: {
+            "model": RateLimitedReply,
+            "description": "Too many reports from here",
+        }
     },
 )
 async def report(report: Report, request: Request) -> Response:
@@ -477,13 +481,13 @@ async def report(report: Report, request: Request) -> Response:
     if over_limit(request, limit, "telemetry"):
         reports_refused("page report refused", reason="rate_limited")
         body = RateLimitedReply(reason="rate_limited").model_dump()
-        return JSONResponse(body, status_code=429)
+        return JSONResponse(body, status_code=HTTPStatus.TOO_MANY_REQUESTS)
     for event in report.events:
         record(event)
     # One line for a report's errors, however many: the counter has each.
     if errors := sum(isinstance(event, PageError) for event in report.events):
         log.warning("page errors", count=errors)
-    return Response(status_code=204)
+    return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
 def install(app: FastAPI) -> None:

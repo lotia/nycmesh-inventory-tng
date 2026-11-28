@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { CATALOGUE, openSpool } from "../testing/catalogue";
 import { answering, json, saved } from "../testing/fetch";
@@ -335,7 +336,7 @@ describe("open packages", () => {
           : item,
       ),
     };
-    const { api } = answering(() => json(withOld, 200));
+    const { api } = answering(() => json(withOld, HTTP_STATUS.OK));
     open(api);
     await ready();
     tap(screen.getByLabelText(say(KIND_WORDS.open)));

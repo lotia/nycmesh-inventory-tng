@@ -1,8 +1,10 @@
 /** Record checks the cart against the catalogue as it is now before it
  * queues it (Ali, 2026-11-23, inventory-tng-h7ua). */
+
 import type { MessageDescriptor } from "@lingui/core";
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { CATALOGUE, cable, openSpool } from "../testing/catalogue";
 import { answering, deferred, json, saved } from "../testing/fetch";
@@ -67,12 +69,15 @@ async function recordWaiting() {
   let count = 0;
   const { outbox } = page(() => {
     count += 1;
-    return count === 2 ? later.promise : json(CATALOGUE, 200);
+    return count === 2 ? later.promise : json(CATALOGUE, HTTP_STATUS.OK);
   });
   await fifty();
   save();
   await vi.waitFor(() => expect(count).toBe(2));
-  return { outbox, answer: () => later.resolve(json(CATALOGUE, 200)) };
+  return {
+    outbox,
+    answer: () => later.resolve(json(CATALOGUE, HTTP_STATUS.OK)),
+  };
 }
 
 /** Another tab stores the cart with `loose` m of the cable, heard here. */
@@ -110,7 +115,7 @@ async function saidOnly(words: MessageDescriptor) {
 describe("Record checks the cart against the catalogue first", () => {
   test("a unit changed since clears what was typed in it, says so beside the box, and queues nothing until typed again", async () => {
     let shown = CATALOGUE;
-    const { outbox, sent } = page(() => json(shown, 200));
+    const { outbox, sent } = page(() => json(shown, HTTP_STATUS.OK));
     await fifty();
     shown = IN_FEET;
     save();
@@ -143,7 +148,7 @@ describe("Record checks the cart against the catalogue first", () => {
     const { outbox } = page(() => {
       asked += 1;
       return asked === 1
-        ? json(CATALOGUE, 200)
+        ? json(CATALOGUE, HTTP_STATUS.OK)
         : Promise.reject(new TypeError("Failed to fetch"));
     });
     await fifty();
@@ -162,7 +167,7 @@ describe("Record checks the cart against the catalogue first", () => {
       const { outbox } = page(
         () => {
           asked += 1;
-          return asked === 1 ? json(CATALOGUE, 200) : later.promise;
+          return asked === 1 ? json(CATALOGUE, HTTP_STATUS.OK) : later.promise;
         },
         () => deferred().promise,
       );
@@ -175,7 +180,7 @@ describe("Record checks the cart against the catalogue first", () => {
       await vi.advanceTimersByTimeAsync(3_000);
       await vi.waitFor(() => expect(outbox.entries.value).toHaveLength(1));
       // Come later, it changes nothing queued.
-      later.resolve(json(IN_FEET, 200));
+      later.resolve(json(IN_FEET, HTTP_STATUS.OK));
       await vi.advanceTimersByTimeAsync(0);
       expect(outbox.entries.value).toHaveLength(1);
       expect(asked).toBe(2);
@@ -195,7 +200,7 @@ describe("Record checks the cart against the catalogue first", () => {
     // Asked on load, by Record, once saved (unanswered), by Record again.
     const { outbox } = page(() => {
       asked += 1;
-      return asked === 3 ? later.promise : json(shown, 200);
+      return asked === 3 ? later.promise : json(shown, HTTP_STATUS.OK);
     });
     await ready();
     fillMove();
@@ -308,14 +313,14 @@ describe("Record checks the cart against the catalogue first", () => {
           return Promise.reject(new TypeError("Failed to fetch"));
         }
         // Never asked again, as saved meanwhile, would it be shown.
-        return asked === 1 ? json(CATALOGUE, 200) : later.promise;
+        return asked === 1 ? json(CATALOGUE, HTTP_STATUS.OK) : later.promise;
       });
       await fifty();
       // A stale catalogue is asked for again, as a page left open does.
       await vi.advanceTimersByTimeAsync(11 * 60_000);
       await vi.waitFor(() => expect(asked).toBe(2));
       await saveQueued(outbox, 1);
-      refresh.resolve(json(IN_FEET, 200));
+      refresh.resolve(json(IN_FEET, HTTP_STATUS.OK));
       await vi.advanceTimersByTimeAsync(0);
       fillMove();
       await screen.findByLabelText("Loose ft");

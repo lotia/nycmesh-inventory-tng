@@ -13,6 +13,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from enum import StrEnum
 from functools import partial
+from http import HTTPStatus
 from typing import Annotated, NamedTuple
 
 import structlog
@@ -627,7 +628,7 @@ def _item_page(
             **_name_field(session, similar),
             **_loose_said(request),
         },
-        status_code=409 if held_back else status_code,
+        status_code=HTTPStatus.CONFLICT if held_back else status_code,
     )
 
 
@@ -1228,7 +1229,7 @@ def save_package(
             problems=problems,
             values=values | {"package_version": str(package.edit_version)},
             form_sent_back=_package_form(package_id),
-            status_code=409,
+            status_code=HTTPStatus.CONFLICT,
         )
     parsed, problems = read()
     if parsed is not None and not problems:

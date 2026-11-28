@@ -4,6 +4,7 @@ it arrived."""
 
 import uuid
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -197,7 +198,7 @@ def test_a_count_not_a_number_is_asked_again(
     moved_whole(registered_client, spools)
     for typed, problem in (("lots", "Type a number"), ("-1", "Use 0 or more.")):
         check, response = counted(admin_client, session, typed)
-        assert response.status_code == 400
+        assert response.status_code == HTTPStatus.BAD_REQUEST
         page = response.text
         assert problem in page
         assert box_values(page, "count") == [typed]

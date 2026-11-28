@@ -5,6 +5,7 @@ inventory-tng-qs8, inventory-tng-r5z)."""
 import uuid
 from decimal import Decimal
 from functools import partial
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -110,7 +111,7 @@ def test_the_count_its_link_opens_counts_the_item_and_closes_it(
     assert not box_values(admin_client.get(link).text, f"counted_{place.cable.id}")
     form = count_form_at(admin_client, place.store.id)
     done = admin_client.post(link, data=form | {f"counted_{place.item.id}": "2"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     (check,) = checks(session)
     assert check.left_count_id is not None
     assert check.settled_at is not None
@@ -173,7 +174,11 @@ def test_a_count_shown_before_it_moved_puts_nothing_right(
     shown = count_form_at(admin_client, place.van.id)
     radios_raised(registered_client, place)
     count_at(
-        admin_client, place.van.id, {f"counted_{place.item.id}": "1"}, shown, status=409
+        admin_client,
+        place.van.id,
+        {f"counted_{place.item.id}": "1"},
+        shown,
+        status=HTTPStatus.CONFLICT,
     )
     (check,) = checks(session)
     assert (check.left_count_id, check.arrived_count_id) == (None, None)
@@ -334,7 +339,7 @@ def test_only_a_report_after_the_batch_that_moved_it_whole_puts_it_right(
     assert check.arrived_count_id is None
     # Reported again at the van, after the move: that report puts it right.
     later = report(spools, length(made, "280")) | {"from_location_id": spools.van.id}
-    assert registered_client.post(URL, json=later).status_code == 201
+    assert registered_client.post(URL, json=later).status_code == HTTPStatus.CREATED
     session.refresh(made)
     assert made.length_reported_in_id is not None
     assert made.length_reported_in_id > moved

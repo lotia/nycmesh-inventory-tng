@@ -3,6 +3,7 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -64,7 +65,7 @@ def test_refuses_what_is_not_minutes(
         "scan_version": shown(session.get_one(ScanSettings, 1)),
     }
     refused = admin_client.post(f"{SETTINGS}/scan", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert whole_minutes(*NAME_CHECK_MINUTES) in refused.text
 
 
@@ -141,7 +142,7 @@ def test_sign_in_settings_refuse_what_cannot_be(
     version = shown(session.get_one(SignInSettings, 1))
     form = SIGN_IN_FORM | {field: typed, "sign_in_version": version}
     refused = admin_client.post(f"{SETTINGS}/sign-in", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert session.get_one(SignInSettings, 1).totp_policy == "required"
 
 
@@ -171,7 +172,7 @@ def test_a_refused_reason_rename_is_tied_to_its_problem(
     other = add(session, AdjustmentReason(name="Donated"))
     form = {"name": "Donated", "version": shown(given), "action": "rename"}
     refused = admin_client.post(f"{SETTINGS}/reasons/{given.id}", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = read(refused.text)
 
     def box(reason: AdjustmentReason) -> Element:
@@ -208,12 +209,12 @@ def test_a_refused_reason_rename_keeps_the_name_typed(
         ]
 
     refused = admin_client.post(path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert names(refused.text) == [["Donated"], ["Lent out"]]
     given.name = "Gifted"
     session.flush()
     stale = admin_client.post(path, data=form | {"name": "Dropped"})
-    assert stale.status_code == 409
+    assert stale.status_code == HTTPStatus.CONFLICT
     assert names(stale.text) == [["Gifted"], ["Lent out"]]
 
 
@@ -231,9 +232,12 @@ def test_a_refused_new_reason_keeps_the_name_typed(
         return box_values(read(page).one("form", action=path), "name")
 
     refused = admin_client.post(path, data={"name": typed})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert new_box(refused.text) == [typed.strip()]
-    assert admin_client.post(path, data={"name": "Lent out"}).status_code == 303
+    assert (
+        admin_client.post(path, data={"name": "Lent out"}).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert new_box(admin_client.get(SETTINGS).text) == [""]
 
 
@@ -250,7 +254,7 @@ def test_a_refused_bring_back_shows_the_name_stored(
     add(session, AdjustmentReason(name="Lent out"))
     form = {"name": typed, "version": shown(given), "action": "restore"}
     refused = admin_client.post(f"{SETTINGS}/reasons/{given.id}", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert text(refused).count(str(REASON_TAKEN)) == 1
     box = read(refused.text).one("form", action=f"{SETTINGS}/reasons/{given.id}")
     assert box_values(box, "name") == ["Lent out"]
@@ -271,13 +275,13 @@ def test_retire_and_bring_back_ignore_the_name_box(
         form = {"name": typed, "version": shown(given), "action": action}
         return admin_client.post(path, data=form).status_code
 
-    assert send("retire") == 303
+    assert send("retire") == HTTPStatus.SEE_OTHER
     assert given.retired_at is not None
-    assert send("restore") == 303
+    assert send("restore") == HTTPStatus.SEE_OTHER
     assert given.retired_at is None
     assert given.name == "Lent out"
     if typed:  # A blank rename keeps the name stored.
-        assert send("rename") == 400
+        assert send("rename") == HTTPStatus.BAD_REQUEST
         assert given.name == "Lent out"
 
 
@@ -286,7 +290,7 @@ def test_sign_in_settings_ask_for_a_fresh_code(
 ) -> None:
     confirmed_long_ago(session)
     asked = admin_client.post(f"{SETTINGS}/sign-in", data=SIGN_IN_FORM)
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert session.get_one(SignInSettings, 1).totp_policy == "required"
 
 
@@ -299,7 +303,7 @@ def test_sign_in_settings_go_on_through_the_confirm_page(
     version = shown(session.get_one(SignInSettings, 1))
     form = SIGN_IN_FORM | {"sign_in_version": version}
     asked = admin_client.post(f"{SETTINGS}/sign-in", data=form)
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert not read(asked.text).all("input", autocomplete="new-password")  # None.
     carried = dict(hidden_fields(asked.text))
     assert carried == form
@@ -333,7 +337,7 @@ def test_the_time_zone(admin_client: TestClient, session: Session) -> None:
     assert not any(line["event"] == "site time zone changed" for line in logs)
     form = {"time_zone": "Mars/Olympus", "site_version": shown(site)}
     refused = admin_client.post(f"{SETTINGS}/site", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(PICK_A_ZONE) in refused.text
 
 
@@ -347,7 +351,10 @@ def test_saving_the_same_sign_in_settings_tells_nobody(
     same |= {"confirm_hours": "24", "confirm_idle_minutes": "60"}
     same |= {"account_change_minutes": "30"}
     same |= {"sign_in_version": shown(session.get_one(SignInSettings, 1))}
-    assert client.post(f"{SETTINGS}/sign-in", data=same).status_code == 303
+    assert (
+        client.post(f"{SETTINGS}/sign-in", data=same).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert list(sent_mail) == []
 
 

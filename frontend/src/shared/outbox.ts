@@ -25,6 +25,7 @@
  * server takes it once. What the page says of each batch is in
  * outbox-notes.ts.
  */
+
 import { msg } from "@lingui/core/macro";
 import { signal } from "@preact/signals";
 import { v4 as uuid } from "uuid";
@@ -40,6 +41,7 @@ import {
   ValidationFailed,
 } from "../api/replies";
 import { Builds, HEADER } from "./build";
+import { HTTP_STATUS } from "./http-status";
 import {
   onStoredChange,
   parseStored,
@@ -708,11 +710,14 @@ export class Outbox {
       () => {},
     );
     return check(call, {
-      200: Saved,
-      201: Saved,
-      403: DeviceRefusedReply,
-      409: v.variant("reason", [KeyReusedReply, BuildTooOldReply]),
-      422: ValidationFailed,
+      [HTTP_STATUS.OK]: Saved,
+      [HTTP_STATUS.CREATED]: Saved,
+      [HTTP_STATUS.FORBIDDEN]: DeviceRefusedReply,
+      [HTTP_STATUS.CONFLICT]: v.variant("reason", [
+        KeyReusedReply,
+        BuildTooOldReply,
+      ]),
+      [HTTP_STATUS.UNPROCESSABLE_CONTENT]: ValidationFailed,
     });
   }
 
@@ -734,12 +739,12 @@ export class Outbox {
     const listed = (changes: Partial<Entry>) =>
       this.settle(entry.body, changes);
     switch (reply.status) {
-      case 200:
+      case HTTP_STATUS.OK:
         this.update((entries) =>
           entries.filter((each) => !sameBatch(each.body, entry.body)),
         );
         return "next";
-      case 201:
+      case HTTP_STATUS.CREATED:
         // What else is under the key was refused for what it held (422),
         // so the server held none: it takes a key of its own, as in
         // queue, so one key names one batch.
@@ -751,9 +756,9 @@ export class Outbox {
           body: sent,
         });
         return "next";
-      case 403:
+      case HTTP_STATUS.FORBIDDEN:
         return "stop";
-      case 409:
+      case HTTP_STATUS.CONFLICT:
         if (reply.body.reason === "key_reused") {
           listed({
             reason: recordedElsewhere(
@@ -770,7 +775,7 @@ export class Outbox {
         }
         listed({ reason: { code: "recorded_elsewhere" } });
         return "next";
-      case 422:
+      case HTTP_STATUS.UNPROCESSABLE_CONTENT:
         listed({ reason: refused(reply.body.detail, entry.body) });
         return "next";
       case "unexpected":
@@ -801,8 +806,8 @@ export class Outbox {
     }
     const reply = await this.post(entry.body, entry.build);
     switch (reply.status) {
-      case 200:
-      case 201:
+      case HTTP_STATUS.OK:
+      case HTTP_STATUS.CREATED:
         this.settle(entry.body, {
           state: "saved",
           waitingFor: null,
@@ -811,7 +816,7 @@ export class Outbox {
           failures: 0,
         });
         return "next";
-      case 403:
+      case HTTP_STATUS.FORBIDDEN:
         // Sent again once the device registers (registration.ts), or when
         // the page next opens.
         // Every waiting batch waits for the same thing.
@@ -827,7 +832,7 @@ export class Outbox {
           ),
         );
         return "stop";
-      case 409:
+      case HTTP_STATUS.CONFLICT:
         if (reply.body.reason === "build_too_old") {
           if (!this.builds.isThisOrNewer(entry.build)) {
             // An older build's, kept under this key: too old itself, not
@@ -865,7 +870,7 @@ export class Outbox {
             : { code: "key_reused" },
         });
         return "next";
-      case 422:
+      case HTTP_STATUS.UNPROCESSABLE_CONTENT:
         this.settle(entry.body, {
           state: "refused",
           waitingFor: null,

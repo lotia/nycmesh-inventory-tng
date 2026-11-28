@@ -3,6 +3,7 @@
 import uuid
 from collections.abc import Callable, MutableMapping
 from decimal import Decimal
+from http import HTTPStatus
 from typing import Any
 
 import pytest
@@ -179,7 +180,7 @@ def test_a_count_refuses_what_is_not_a_quantity(
         box = f"counted_{place.item.id}"
         with capture_logs() as logs:
             refused = admin_client.post(path, data=shown | {box: typed})
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert str(problem) in text(refused)
         assert {
             "event": "form refused for its boxes",
@@ -203,7 +204,7 @@ def test_a_count_naming_an_item_twice_is_refused(
         refused = admin_client.post(
             path, data=shown | {f"counted_0{place.item.id}": "2"}
         )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert {
         "event": "count refused: an item named twice",
         "reason": "named_twice",
@@ -242,7 +243,8 @@ def test_a_count_named_twice_and_closed_meanwhile_says_both_alerts(
     if closed:
         used_up = {f"opened_{made.id}": "", f"state_{made.id}": "used_up"}
         assert (
-            admin_client.post(f"{COUNTS}/{store}", data=at | used_up).status_code == 303
+            admin_client.post(f"{COUNTS}/{store}", data=at | used_up).status_code
+            == HTTPStatus.SEE_OTHER
         )
     written = counts_written(session)
     form = at | {"key": str(uuid.uuid4()), f"opened_{made.id}": "300"}
@@ -250,7 +252,7 @@ def test_a_count_named_twice_and_closed_meanwhile_says_both_alerts(
         form |= {f"counted_{radio}": "3", f"counted_0{radio}": "2"}
     with capture_logs() as logs:
         refused = admin_client.post(f"{COUNTS}/{store}", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert (
         alerts_on(refused.text)
         == [str(place_routes.TWICE)] * twice + [str(RULES[CLOSED_MEANWHILE])] * closed
@@ -278,7 +280,7 @@ def test_something_else_here_listed_on_a_count_of_one_place_is_refused(
     }
     with capture_logs() as logs:
         refused = admin_client.post(path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert {
         "event": "count refused: something else here listed there",
         "reason": "listed_elsewhere",
@@ -351,7 +353,7 @@ def test_an_item_that_moved_while_counted_is_counted_again(
         data=shown
         | {f"counted_{place.item.id}": "5", f"counted_{place.cable.id}": "18"},
     )
-    assert asked.status_code == 409
+    assert asked.status_code == HTTPStatus.CONFLICT
     page = text(asked)
     assert "Saved 1 line. These moved while you counted" in page
     assert "0 in, 3 out; you typed 5" in page
@@ -385,7 +387,7 @@ def test_a_recount_sent_back_with_a_problem_asks_for_its_items_only(
     refused = admin_client.post(
         path, data=again | {f"counted_{place.item.id}": "x", "counted_bad": "1"}
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = refused.text
     assert box_values(page, f"counted_{place.item.id}")
     assert not box_values(page, f"counted_{place.cable.id}")
@@ -405,13 +407,13 @@ def test_a_recount_refused_for_a_bad_number_keeps_its_figures(
     asked = admin_client.post(path, data=shown | {f"counted_{place.item.id}": "5"})
     again = count_form(asked)
     refused = admin_client.post(path, data=again | {f"counted_{place.item.id}": "x"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = text(refused)
     assert "While you counted" in page
     assert "0 in, 3 out; you typed 5" in page
     assert count_form(refused) == again
     done = admin_client.post(path, data=again | {f"counted_{place.item.id}": "1"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, place.store.id)[place.item.id] == Decimal(1)
 
 
@@ -449,7 +451,7 @@ def test_a_recount_figures_sent_changed_change_only_what_is_shown(
         )
         assert " in, " not in text(page), wrong
     done = admin_client.post(path, data=made | {item: "1"})
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert expected(session, place.store.id) == {
         place.item.id: Decimal(1),
         place.cable.id: Decimal(18),
@@ -467,7 +469,7 @@ def test_a_recount_sent_back_leaves_out_an_item_there_is_not(
     again = count_form(asked)
     again["items"] += f" {INTEGER_MAX}"
     refused = admin_client.post(path, data=again | {f"counted_{place.item.id}": "x"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert box_values(refused.text, f"counted_{place.item.id}")
     assert not box_values(refused.text, f"counted_{INTEGER_MAX}")
 
@@ -488,7 +490,7 @@ def test_something_else_here_held_but_not_recounted_is_refused_with_its_line(
     asked = admin_client.post(
         path, data=shown | {f"counted_{radio}": "5", f"counted_{cable}": "20"}
     )
-    assert asked.status_code == 409
+    assert asked.status_code == HTTPStatus.CONFLICT
     again = count_form(asked)
     assert again["items"] == str(radio)
     form = again | {
@@ -498,7 +500,7 @@ def test_something_else_here_held_but_not_recounted_is_refused_with_its_line(
     }
     with capture_logs() as logs:
         refused = admin_client.post(path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert {
         "event": "count refused: something else here listed there",
         "reason": "listed_elsewhere",
@@ -568,7 +570,7 @@ def test_something_else_here_held_by_form_but_not_recounted_marks_its_loose_line
         "extra_quantity": "3",
     }
     refused = admin_client.post(path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = read(refused.text)
     assert page.one("span", id=f"loose_{cable}-problem").text == str(TYPE_IT_HERE)
     assert page.all("input", name=f"sealed_{cable}_{spools.spool.id}")
@@ -598,7 +600,7 @@ def test_something_else_here_with_an_opening_waiting_but_not_recounted_is_refuse
         "extra_quantity": "3",
     }
     refused = admin_client.post(path, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     page = read(refused.text)
     assert page.one("span", id=f"loose_{cable}-problem").text == str(TYPE_IT_HERE)
     assert counts_written(session) == []
@@ -612,7 +614,7 @@ def test_a_count_whose_every_line_moved_writes_nothing(
     shown = count_form(admin_client.get(path))
     write(session, place)  # Three radios to the van.
     asked = admin_client.post(path, data=shown | {f"counted_{place.item.id}": "5"})
-    assert asked.status_code == 409
+    assert asked.status_code == HTTPStatus.CONFLICT
     assert "Saved" not in text(asked)
     assert counts_written(session) == []
 
@@ -628,7 +630,7 @@ def test_a_count_needs_the_moment_it_was_shown(
         refused = admin_client.post(
             path, data=shown | {field: sent, f"counted_{place.item.id}": "5"}
         )
-        assert refused.status_code == 404
+        assert refused.status_code == HTTPStatus.NOT_FOUND
     assert counts_written(session) == []
 
 
@@ -651,7 +653,7 @@ def test_a_count_shown_again_for_a_problem_keeps_its_moment(
         data=shown
         | {f"counted_{place.item.id}": "5", f"counted_{place.cable.id}": "x"},
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert count_form(refused)["as_of"] == shown["as_of"]
     # No recount: no While you counted column (inventory-tng-up4h).
     assert "While you counted" not in refused.text
@@ -667,7 +669,7 @@ def test_a_count_sent_again_after_a_later_move_is_not_asked_again(
     place = stocked(session)
     path = f"{COUNTS}/{place.store.id}"
     form = count_form(admin_client.get(path)) | {f"counted_{place.item.id}": "4"}
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
     write(session, place)  # Three radios to the van.
     again = admin_client.post(path, data=form)
     assert again.headers["location"] == f"{COUNTS}?notice=counted&section=count#count"
@@ -681,7 +683,9 @@ def test_showing_a_count_form_locks_nothing(
     at the place go on while it is shown."""
     place = stocked(session)
     with counting(session) as sent:
-        assert admin_client.get(f"{COUNTS}/{place.store.id}").status_code == 200
+        assert (
+            admin_client.get(f"{COUNTS}/{place.store.id}").status_code == HTTPStatus.OK
+        )
     assert not [each for each in sent if " FOR " in each]
 
 
@@ -701,7 +705,7 @@ def test_a_count_of_a_place_changed_before_its_moment_is_shown_again(
         refused = admin_client.post(
             path, data=unseen | {f"counted_{place.item.id}": "4"}
         )
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(SAVED_AS_SHOWN) in text(refused)
     assert counts_written(session) == []
     again = count_form(refused)
@@ -877,8 +881,8 @@ def test_a_count_form_reads_its_moment_and_figures_on_one_snapshot(
     setup.commit()
     seen = isolation_seen(monkeypatch, place_routes, "moment")
     client = make_client(own_sessions=True)
-    assert sign_in_with(client, key=totp).status_code == 303
-    assert client.get(f"{COUNTS}/{place.store.id}").status_code == 200
+    assert sign_in_with(client, key=totp).status_code == HTTPStatus.SEE_OTHER
+    assert client.get(f"{COUNTS}/{place.store.id}").status_code == HTTPStatus.OK
     assert seen == [("repeatable read", "on")]
 
 
@@ -891,9 +895,9 @@ def test_a_key_written_at_another_place_lets_no_other_place_through(
     retire(session, place.van)
     path = f"{COUNTS}/{place.store.id}"
     form = count_form(admin_client.get(path)) | {f"counted_{place.item.id}": "5"}
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
     elsewhere = admin_client.post(f"{COUNTS}/{place.van.id}", data=form)
-    assert elsewhere.status_code == 404
+    assert elsewhere.status_code == HTTPStatus.NOT_FOUND
     assert len(counts_written(session)) == 1
 
 
@@ -975,7 +979,7 @@ def test_a_count_sent_back_keeps_its_filter(
         path,
         data=count_form(admin_client.get(path)) | {f"counted_{place.cable.id}": "x"},
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert counted_box(refused.text, place.cable.id) == "x"
     assert not box_values(refused.text, f"counted_{place.item.id}")
     assert ("post", path) in forms(refused.text)
@@ -989,7 +993,7 @@ def test_a_recount_keeps_its_filter(admin_client: TestClient, session: Session) 
     shown = count_form(admin_client.get(path))
     write(session, place)  # Three radios to the van.
     asked = admin_client.post(path, data=shown | {f"counted_{place.item.id}": "5"})
-    assert asked.status_code == 409
+    assert asked.status_code == HTTPStatus.CONFLICT
     assert ("post", path) in forms(asked.text)
     assert "Only items matching “litebeam”." in text(asked)
 
@@ -1006,7 +1010,7 @@ def test_a_recount_shows_each_item_it_asks_for_though_the_search_no_longer_finds
     place.item.search_text = "renamed"
     session.commit()
     asked = admin_client.post(path, data=shown | {f"counted_{place.item.id}": "5"})
-    assert asked.status_code == 409
+    assert asked.status_code == HTTPStatus.CONFLICT
     assert box_values(asked.text, f"counted_{place.item.id}")
     assert "Nothing here matches." not in text(asked)
 

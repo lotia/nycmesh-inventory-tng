@@ -4,7 +4,9 @@
  * does not miss (Ali, 2026-11-19, inventory-tng-2lad). The cable is the
  * test's own (own-rows.ts).
  */
+
 import { expect } from "@playwright/test";
+import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { holdSaves } from "./held-saves";
 import { ownCable } from "./own-rows";
@@ -42,7 +44,10 @@ test("a double tap on a refused save's Dismiss dismisses that one only, and focu
   // Each save refused for its key, so all stay listed alike, to dismiss;
   // three, so the page is long enough not to scroll back as one goes.
   await page.route("**/api/transactions", (route) =>
-    route.fulfill({ status: 409, json: { reason: "key_reused" } }),
+    route.fulfill({
+      status: HTTP_STATUS.CONFLICT,
+      json: { reason: "key_reused" },
+    }),
   );
   await page.goto("/scan");
   const list = page.locator("section", {

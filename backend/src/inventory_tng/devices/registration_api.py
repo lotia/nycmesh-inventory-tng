@@ -2,6 +2,8 @@
 registers with a code (devices.register), and its replies to a refused
 code."""
 
+from http import HTTPStatus
+
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
@@ -27,13 +29,16 @@ PATH = "/devices"
 
 @router.post(
     PATH,
-    status_code=201,
+    status_code=HTTPStatus.CREATED,
     responses={
-        400: {
+        HTTPStatus.BAD_REQUEST: {
             "model": CodeRefusedReply,
             "description": "The code is not one that registers",
         },
-        429: {"model": RateLimitedReply, "description": "Too many attempts from here"},
+        HTTPStatus.TOO_MANY_REQUESTS: {
+            "model": RateLimitedReply,
+            "description": "Too many attempts from here",
+        },
     },
 )
 def register_device(
@@ -55,6 +60,6 @@ def install(app: FastAPI) -> None:
     ) -> JSONResponse:
         if error.reason == "rate_limited":
             body = RateLimitedReply(reason=error.reason).model_dump()
-            return JSONResponse(body, status_code=429)
+            return JSONResponse(body, status_code=HTTPStatus.TOO_MANY_REQUESTS)
         body = CodeRefusedReply(reason=error.reason).model_dump()
-        return JSONResponse(body, status_code=400)
+        return JSONResponse(body, status_code=HTTPStatus.BAD_REQUEST)

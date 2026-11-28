@@ -4,6 +4,7 @@ every page names items and packages as shown (inventory-tng-ist.3)."""
 
 import json
 from collections.abc import Callable, Iterator
+from http import HTTPStatus
 
 import pytest
 from fastapi import FastAPI
@@ -137,7 +138,7 @@ def test_a_page_reads_alike_for_one_row_or_eleven(
 
 def ok(client: TestClient, url: str) -> Response:
     response = client.get(url)
-    assert response.status_code == 200, (url, response.status_code)
+    assert response.status_code == HTTPStatus.OK, (url, response.status_code)
     return response
 
 
@@ -222,7 +223,7 @@ def test_every_page_names_items_and_packages_as_shown(
         session.flush()
         url = path(where, one.world)
         response = client.get(url)
-    assert response.status_code == 200, url
+    assert response.status_code == HTTPStatus.OK, url
     if is_json(response):
         reply = response.json()
         # What is searched holds names as typed, matched, never shown.

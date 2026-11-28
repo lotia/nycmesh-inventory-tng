@@ -3,6 +3,7 @@
 
 import uuid
 from datetime import UTC, datetime
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -79,7 +80,7 @@ def test_names_and_emails_are_unique_and_checked(
         ({"name": "Ben", "email": "nope"}, NOT_AN_EMAIL),
     ):
         refused = admin_client.post(VOLUNTEERS, data=form)
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert str(problem) in text(refused)
 
 
@@ -99,7 +100,7 @@ def test_holding_stock_and_stopping(admin_client: TestClient, session: Session) 
     ada = add(session, Volunteer(name="Ada"))
     path = f"{VOLUNTEERS}/{ada.id}"
     with capture_logs() as logs:
-        assert admin_client.post(f"{path}/custody").status_code == 303
+        assert admin_client.post(f"{path}/custody").status_code == HTTPStatus.SEE_OTHER
     assert "custody started" in [line["event"] for line in logs]
     custody = custody_of(session, ada)
     assert custody is not None
@@ -107,7 +108,7 @@ def test_holding_stock_and_stopping(admin_client: TestClient, session: Session) 
     assert "yes" in text(admin_client.get(VOLUNTEERS))
     # Asked again, as from a second tab: the same, and logged once.
     with capture_logs() as logs:
-        assert admin_client.post(f"{path}/custody").status_code == 303
+        assert admin_client.post(f"{path}/custody").status_code == HTTPStatus.SEE_OTHER
     assert custody_of(session, ada) == custody
     assert "custody started" not in [line["event"] for line in logs]
     # Not while they hold something.
@@ -121,7 +122,7 @@ def test_stopping_with_nothing_held(admin_client: TestClient, session: Session) 
     ada = add(session, Volunteer(name="Ada"))
     path = f"{VOLUNTEERS}/{ada.id}"
     admin_client.post(f"{path}/custody")
-    assert admin_client.post(f"{path}/custody/end").status_code == 303
+    assert admin_client.post(f"{path}/custody/end").status_code == HTTPStatus.SEE_OTHER
     assert custody_of(session, ada) is None
 
 
@@ -134,9 +135,9 @@ def test_retiring_needs_custody_stopped_first(
     refused = admin_client.post(f"{path}/retire")
     assert str(RULES["location_custody_volunteer"]) in text(refused)
     admin_client.post(f"{path}/custody/end")
-    assert admin_client.post(f"{path}/retire").status_code == 303
+    assert admin_client.post(f"{path}/retire").status_code == HTTPStatus.SEE_OTHER
     assert ada.retired_at is not None
-    assert admin_client.post(f"{path}/restore").status_code == 303
+    assert admin_client.post(f"{path}/restore").status_code == HTTPStatus.SEE_OTHER
     assert ada.retired_at is None
 
 
@@ -146,7 +147,7 @@ def test_merging_a_duplicate(admin_client: TestClient, session: Session) -> None
     path = f"{VOLUNTEERS}/{dup.id}"
     assert (
         admin_client.post(f"{path}/merge", data={"into_id": str(ada.id)}).status_code
-        == 303
+        == HTTPStatus.SEE_OTHER
     )
     assert (dup.merged_into_id, dup.retired_at is not None) == (ada.id, True)
     assert "merged into Ada" in text(
@@ -168,7 +169,7 @@ def test_merging_asks_to_confirm_first(
     path = f"{VOLUNTEERS}/{dup.id}"
     assert ("get", f"{path}/merge") in forms(admin_client.get(path).text)
     asked = admin_client.get(f"{path}/merge", params={"into_id": str(ada.id)})
-    assert asked.status_code == 200
+    assert asked.status_code == HTTPStatus.OK
     words = words_on(asked.text)
     assert "Ada Lovelace is retired as a duplicate of Ada" in words
     shown = read(asked.text)
@@ -182,9 +183,12 @@ def test_merging_asks_to_confirm_first(
     admin_client.post(f"{path}/merge", data={"into_id": str(ada.id)})
     assert (
         admin_client.get(f"{path}/merge", params={"into_id": str(ada.id)}).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
-    assert admin_client.get(f"{VOLUNTEERS}/999999/merge").status_code == 404
+    assert (
+        admin_client.get(f"{VOLUNTEERS}/999999/merge").status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_merging_needs_a_current_other_volunteer(
@@ -209,12 +213,15 @@ def test_merging_into_one_retired_since_the_page_asked_is_refused(
     into = {"into_id": str(riley.id)}
     offered = (str(riley.id), "Riley", False)
     assert offered in options(admin_client.get(path).text)
-    assert admin_client.get(f"{path}/merge", params=into).status_code == 200
-    assert admin_client.post(f"{VOLUNTEERS}/{riley.id}/retire").status_code == 303
+    assert admin_client.get(f"{path}/merge", params=into).status_code == HTTPStatus.OK
+    assert (
+        admin_client.post(f"{VOLUNTEERS}/{riley.id}/retire").status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert str(PICK_INTO) in text(admin_client.get(f"{path}/merge", params=into))
     before = history(session, "volunteer")
     refused = admin_client.post(f"{path}/merge", data=into)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(PICK_INTO) in text(refused)
     assert str(riley.id) not in [value for value, _, _ in options(refused.text)]
     assert (sam.merged_into_id, sam.retired_at) == (None, None)
@@ -227,7 +234,7 @@ def test_bringing_back_one_whose_name_is_taken_says_so(
     gone = add(session, Volunteer(name="Ada", retired_at=datetime.now(UTC)))
     add(session, Volunteer(name="ADA"))
     refused = admin_client.post(f"{VOLUNTEERS}/{gone.id}/restore")
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(TAKEN) in text(refused)
     assert gone.retired_at is not None
 
@@ -241,7 +248,7 @@ def test_holding_stock_where_the_name_is_taken_says_so(
     ben = add(session, Volunteer(name="Ben"))
     add(session, Location(name="ada", kind="custody", volunteer_id=ben.id))
     refused = admin_client.post(f"{VOLUNTEERS}/{ada.id}/custody")
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(TAKEN) in text(refused)
     assert custody_of(session, ada) is None
 
@@ -252,7 +259,7 @@ def test_saving_needs_a_free_name(admin_client: TestClient, session: Session) ->
     path = f"{VOLUNTEERS}/{ada.id}"
     for name, problem in (("", name_up_to(NAME_MAX)), ("ben", TAKEN)):
         refused = admin_client.post(path, data={"name": name, "version": shown(ada)})
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert str(problem) in text(refused)
     assert ada.name == "Ada"
 
@@ -261,15 +268,24 @@ def test_ending_custody_they_do_not_have_is_not_found(
     admin_client: TestClient, session: Session
 ) -> None:
     ada = add(session, Volunteer(name="Ada"))
-    assert admin_client.post(f"{VOLUNTEERS}/{ada.id}/custody/end").status_code == 404
-    assert admin_client.post(f"{VOLUNTEERS}/0/custody/end").status_code == 404
+    assert (
+        admin_client.post(f"{VOLUNTEERS}/{ada.id}/custody/end").status_code
+        == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{VOLUNTEERS}/0/custody/end").status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 @pytest.mark.parametrize("action", ["custody", "retire", "merge", "restore"])
 def test_an_unknown_volunteer_is_not_found(
     admin_client: TestClient, action: str
 ) -> None:
-    assert admin_client.post(f"{VOLUNTEERS}/0/{action}").status_code == 404
+    assert (
+        admin_client.post(f"{VOLUNTEERS}/0/{action}").status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 @pytest.mark.parametrize("action", ["custody", "merge"])
@@ -279,7 +295,10 @@ def test_a_retired_volunteer_is_not_found(
     """Neither given custody nor merged, whoever the merge names."""
     ada = add(session, Volunteer(name="Ada", retired_at=datetime.now(UTC)))
     path = f"{VOLUNTEERS}/{ada.id}/{action}"
-    assert admin_client.post(path, data={"into_id": "0"}).status_code == 404
+    assert (
+        admin_client.post(path, data={"into_id": "0"}).status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_one_holding_stock_is_not_merged(
@@ -325,7 +344,10 @@ def test_volunteers_sort_filter_and_show_25_50_100_or_all(
     for name in ("Bravo", "Alpha", "Charlie"):
         add(session, Volunteer(name=f"Sorted {mark} {name}"))
     bravo = named(session, Volunteer, f"Sorted {mark} Bravo")
-    assert admin_client.post(f"{VOLUNTEERS}/{bravo.id}/custody").status_code == 303
+    assert (
+        admin_client.post(f"{VOLUNTEERS}/{bravo.id}/custody").status_code
+        == HTTPStatus.SEE_OTHER
+    )
 
     def listed(**query: str) -> list[str]:
         params = {"q": f"Sorted {mark}", "per": "all"} | query

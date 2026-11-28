@@ -3,6 +3,7 @@
 checked asks why and writes nothing (inventory-tng-0gg)."""
 
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -80,7 +81,7 @@ def test_correcting_one_undoes_it_on_each_side(
     form = {"seen": over_recorded.seen(check)}
     with capture_logs() as logs:
         response = admin_client.post(f"{PAGE}/{check.id}/correct", data=form)
-    assert response.status_code == 303
+    assert response.status_code == HTTPStatus.SEE_OTHER
     assert "over_recorded_corrected" in response.headers["location"]
     assert "Corrected." in text(admin_client.get(response.headers["location"]))
     (check,) = checks(session)
@@ -181,7 +182,7 @@ def test_marking_one_checked_asks_why(
     one_bag_waits(registered_client, place, bags)
     with capture_logs() as logs:
         response = mark_checked(admin_client, session, **form)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     (check,) = checks(session)
     assert problem(response.text, f"reason-{check.id}") == str(SAY_WHY)
     # Each reason, and the words, described by it, as the count is.
@@ -249,12 +250,12 @@ def test_words_for_another_reason_are_asked_about(
     typed kept, the problem beside the reasons."""
     waiting_as(form, registered_client, session, place, bags)
     if form == "refusal":
-        assert correct(admin_client, session).status_code == 409
+        assert correct(admin_client, session).status_code == HTTPStatus.CONFLICT
     with capture_logs() as logs:
         response = mark_checked(
             admin_client, session, reason=reason, words=" typed, then not "
         )
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     (check,) = checks(session)
     assert problem(response.text, f"reason-{check.id}") == str(WORDS_FOR_ANOTHER)
     assert len(described(response.text, check)) == 5
@@ -290,7 +291,7 @@ def test_words_too_long_are_asked_again(
 ) -> None:
     one_bag_waits(registered_client, place, bags)
     response = mark_checked(admin_client, session, reason="other", words="x" * 201)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert up_to(200) in response.text
     assert checks(session)[0].settled_at is None
 
@@ -358,7 +359,7 @@ def test_enter_in_the_words_of_a_refusal_marks_checked(
     """Nor brings a place back."""
     from_emptied_store(registered_client, session)
     response = correct(admin_client, session)
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     forms = checked_forms(response.text)
     assert len(forms) == 2
     assert not any(
@@ -388,7 +389,7 @@ def test_one_settled_meanwhile_marked_checked_without_a_reason_says_so(
         f"{PAGE}/{check.id}/checked" + (f"?item={item}" if only else ""),
         data={"seen": seen, "reason": "other"},
     )
-    assert response.status_code == 303
+    assert response.status_code == HTTPStatus.SEE_OTHER
     assert "over_recorded_unchanged" in response.headers["location"]
 
 
@@ -400,7 +401,7 @@ def test_one_moved_whole_marked_checked_without_a_reason_is_asked_again_above(
     spools = Spools(session)
     moved_whole(registered_client, spools)
     response = mark_checked(admin_client, session)
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     (check,) = checks(session)
     answer = f"{PAGE}/{check.id}/checked"
     assert len(read(response.text).all("form", action=answer)) == 1
@@ -433,8 +434,14 @@ def test_only_its_answers_are_taken(
 ) -> None:
     one_bag_waits(registered_client, place, bags)
     (check,) = checks(session)
-    assert admin_client.post(f"{PAGE}/{check.id}/delete").status_code == 404
-    assert admin_client.post(f"{PAGE}/{check.id + 1000}/checked").status_code == 404
+    assert (
+        admin_client.post(f"{PAGE}/{check.id}/delete").status_code
+        == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{PAGE}/{check.id + 1000}/checked").status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 @pytest.mark.concurrency
@@ -505,7 +512,7 @@ def test_what_a_batch_was_changed_from_does_not_make_it_another(
     it says it was changed from."""
     first = place.batch()
     created = registered_client.post(URL, json=first)
-    assert created.status_code == 201
+    assert created.status_code == HTTPStatus.CREATED
     again = registered_client.post(
         URL,
         json=first
@@ -515,5 +522,5 @@ def test_what_a_batch_was_changed_from_does_not_make_it_another(
             ]
         },
     )
-    assert again.status_code == 200
+    assert again.status_code == HTTPStatus.OK
     assert again.json() == created.json()

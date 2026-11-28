@@ -12,6 +12,7 @@ import {
   states,
   store,
 } from "../testing/outbox";
+import { HTTP_STATUS } from "./http-status";
 import { say, speak } from "./i18n";
 import { Outbox, REPORT_AFTER, RETRY_MS, STORAGE_KEY } from "./outbox";
 import {
@@ -31,10 +32,24 @@ describe("sending again", () => {
   afterEach(() => vi.useRealTimers());
 
   test.each([
-    ["a 503", () => json({ reason: "database_unavailable" }, 503)],
-    ["a proxy's 502", () => new Response("<html>502</html>", { status: 502 })],
+    [
+      "a 503",
+      () =>
+        json(
+          { reason: "database_unavailable" },
+          HTTP_STATUS.SERVICE_UNAVAILABLE,
+        ),
+    ],
+    [
+      "a proxy's 502",
+      () =>
+        new Response("<html>502</html>", { status: HTTP_STATUS.BAD_GATEWAY }),
+    ],
     ["no answer", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ["a 500", () => new Response("oops", { status: 500 })],
+    [
+      "a 500",
+      () => new Response("oops", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }),
+    ],
   ])(
     "after %s, it waits, then goes again with the same body",
     async (_name, first) => {
@@ -54,7 +69,7 @@ describe("sending again", () => {
 
   test("an unregistered device waits for registering, then sends the same batch", async () => {
     const { api, sent } = answering(
-      replies(() => json({ reason: "unregistered" }, 403)),
+      replies(() => json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN)),
     );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("a"));
@@ -71,7 +86,9 @@ describe("sending again", () => {
   });
 
   test("an unregistered device notes every waiting batch, and only those", async () => {
-    const { api } = answering(() => json({ reason: "unregistered" }, 403));
+    const { api } = answering(() =>
+      json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN),
+    );
     const done = entry({ state: "saved", transactionId: 1 });
     store(done, entry(), entry());
     const outbox = new Outbox(api);
@@ -86,8 +103,18 @@ describe("sending again", () => {
 
   test.each([
     ["no_answer", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ["unavailable", () => json({ reason: "database_unavailable" }, 503)],
-    ["unexpected", () => new Response("oops", { status: 500 })],
+    [
+      "unavailable",
+      () =>
+        json(
+          { reason: "database_unavailable" },
+          HTTP_STATUS.SERVICE_UNAVAILABLE,
+        ),
+    ],
+    [
+      "unexpected",
+      () => new Response("oops", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }),
+    ],
   ] as const)(
     "a batch to send again is reported as %s",
     async (reason, first) => {
@@ -103,7 +130,7 @@ describe("sending again", () => {
 
   test("a server that can't record just now says so, not that there was no answer", async () => {
     const { api } = answering(() =>
-      json({ reason: "database_unavailable" }, 503),
+      json({ reason: "database_unavailable" }, HTTP_STATUS.SERVICE_UNAVAILABLE),
     );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("a"));
@@ -111,7 +138,9 @@ describe("sending again", () => {
   });
 
   test("a revoked device is told to register again", async () => {
-    const { api } = answering(() => json({ reason: "revoked" }, 403));
+    const { api } = answering(() =>
+      json({ reason: "revoked" }, HTTP_STATUS.FORBIDDEN),
+    );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("a"));
     await vi.waitFor(() => expect(reasonSaid(outbox)).toContain("withdrawn"));
@@ -119,7 +148,12 @@ describe("sending again", () => {
 
   test("no answer holds back the batches after it", async () => {
     const { api, sent } = answering(
-      replies(() => json({ reason: "database_unavailable" }, 503)),
+      replies(() =>
+        json(
+          { reason: "database_unavailable" },
+          HTTP_STATUS.SERVICE_UNAVAILABLE,
+        ),
+      ),
     );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("first"));
@@ -145,7 +179,7 @@ describe("a batch the server keeps failing on", () => {
   test("does not hold back the batches after it", async () => {
     const { api, sent } = answering(async (request) =>
       (await request.clone().json()).volunteer_id === 9
-        ? new Response("oops", { status: 500 })
+        ? new Response("oops", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR })
         : saved(),
     );
     const outbox = new Outbox(api);
@@ -166,7 +200,9 @@ describe("a batch the server keeps failing on", () => {
   });
 
   test("asks for a report after failing again and again, and still keeps it", async () => {
-    const { api } = answering(() => new Response("oops", { status: 500 }));
+    const { api } = answering(
+      () => new Response("oops", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }),
+    );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("stuck"));
     for (let round = 1; round < REPORT_AFTER; round += 1) {
@@ -185,7 +221,10 @@ describe("a batch the server keeps failing on", () => {
 
   test("a success clears its failures", async () => {
     const { api } = answering(
-      replies(() => new Response("oops", { status: 500 })),
+      replies(
+        () =>
+          new Response("oops", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }),
+      ),
     );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("a"));
@@ -199,7 +238,7 @@ describe("a batch the server keeps failing on", () => {
 describe("refusals", () => {
   test("a reused key is refused, and the next batch still goes", async () => {
     const { api } = answering(
-      replies(() => json({ reason: "key_reused" }, 409)),
+      replies(() => json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT)),
     );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("first"));
@@ -212,7 +251,7 @@ describe("refusals", () => {
 
   test("a save put back goes under its key, and refused as reused keeps that another tab recorded it first, not the page's reload words", async () => {
     const { api, sent } = answering(
-      replies(() => json({ reason: "key_reused" }, 409)),
+      replies(() => json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT)),
     );
     const outbox = new Outbox(api);
     const key = "0b7c6a51-9a3d-4d39-8f3e-1d1f2c4b5a61";
@@ -252,7 +291,9 @@ describe("refusals", () => {
       { type: "not_found", loc: ["body", "used_up", 0] },
       { type: "repeated", loc: ["body", "lengths", 0, "open_package_key"] },
     ];
-    const { api } = answering(() => json({ detail }, 422));
+    const { api } = answering(() =>
+      json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT),
+    );
     const outbox = new Outbox(api);
     outbox.queue(draft({ lines }), named("a"));
     await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
@@ -282,7 +323,10 @@ describe("refusals", () => {
     "a problem of kind %s is said in the page's words for it, in the language spoken as it is shown",
     async (kind) => {
       const detail = [{ type: kind, loc: ["body", "lines", 0, "quantity"] }];
-      const outbox = new Outbox(answering(() => json({ detail }, 422)).api);
+      const outbox = new Outbox(
+        answering(() => json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT))
+          .api,
+      );
       outbox.queue(draft(), named("a"));
       await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
       const words = say(PROBLEMS[kind as ProblemKind]);
@@ -299,7 +343,9 @@ describe("refusals", () => {
 
   test("a problem of a kind this build has no words for is not accepted", async () => {
     const detail = [{ type: "made_up", loc: ["body", "lines", 0, "item_id"] }];
-    const outbox = new Outbox(answering(() => json({ detail }, 422)).api);
+    const outbox = new Outbox(
+      answering(() => json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT)).api,
+    );
     outbox.queue(draft(), named("a"));
     await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
     expect(reasonSaid(outbox)).toBe(
@@ -311,11 +357,15 @@ describe("refusals", () => {
     // Kept with a number that is not whole, the entry would no longer
     // read as one, and the next write would drop the batch.
     const detail = [{ type: "not_found", loc: ["body", "used_up", 0.5] }];
-    const outbox = new Outbox(answering(() => json({ detail }, 422)).api);
+    const outbox = new Outbox(
+      answering(() => json({ detail }, HTTP_STATUS.UNPROCESSABLE_CONTENT)).api,
+    );
     outbox.queue(draft(), named("a"));
     await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
     expect(
-      new Outbox(answering(() => json({}, 500)).api).entries.value,
+      new Outbox(
+        answering(() => json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR)).api,
+      ).entries.value,
     ).toEqual(outbox.entries.value);
     expect(reasonSaid(outbox)).toBe(`Not recorded. ${say(PROBLEMS.not_found)}`);
   });
@@ -351,7 +401,9 @@ describe("refusals", () => {
     });
     // The opening gets no good answer: the cut is not tried behind it.
     const { api, sent } = answering(
-      replies(() => new Response("", { status: 500 })),
+      replies(
+        () => new Response("", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }),
+      ),
     );
     const outbox = new Outbox(api);
     outbox.queue(opening, named("opening"));
@@ -383,7 +435,9 @@ describe("refusals", () => {
       ],
     });
     const { api, sent } = answering(
-      replies(() => new Response("", { status: 500 })),
+      replies(
+        () => new Response("", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }),
+      ),
     );
     const outbox = new Outbox(api);
     outbox.queue(cut, named("cut"));
@@ -419,7 +473,9 @@ describe("refusals", () => {
       lengths: [{ open_package_key: key, left: "250", unit: "m" }],
     });
     const { api, sent } = answering(
-      replies(() => new Response("", { status: 500 })),
+      replies(
+        () => new Response("", { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }),
+      ),
     );
     const outbox = new Outbox(api);
     outbox.queue(opening, named("opening"));

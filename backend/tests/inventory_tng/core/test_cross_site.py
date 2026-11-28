@@ -3,6 +3,8 @@ them: Sec-Fetch-Site decides, else Origin (core/cross_site.py,
 docs/decisions/0012). Under Referrer-Policy: same-origin, a browser without
 Sec-Fetch-Site sends the app's own pages' real Origin (inventory-tng-7f6e)."""
 
+from http import HTTPStatus
+
 import pytest
 from fastapi.testclient import TestClient
 from starlette.applications import Starlette
@@ -64,9 +66,9 @@ def client() -> TestClient:
     ("origin", "status"),
     [
         # Safari before 16.4: no Sec-Fetch-Site, and the page's own Origin.
-        pytest.param("http://testserver", 200, id="own-page"),
+        pytest.param("http://testserver", HTTPStatus.OK, id="own-page"),
         # A sandboxed frame, a data: page or another site's redirect.
-        pytest.param("null", 403, id="origin-null"),
+        pytest.param("null", HTTPStatus.FORBIDDEN, id="origin-null"),
     ],
 )
 def test_a_post_without_sec_fetch_site_goes_by_its_origin(

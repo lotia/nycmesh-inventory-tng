@@ -3,6 +3,7 @@ locale (web/decimal_separator.py): read in it, filled in it, and the other
 refused with words naming the one to use (inventory-tng-qnwz)."""
 
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -42,13 +43,13 @@ def test_a_minimum_is_read_in_the_locales_separator(
     answer = admin_client.post(
         path, data=shown_item_form(item, minimum=refused), headers=headers
     )
-    assert answer.status_code == 400
+    assert answer.status_code == HTTPStatus.BAD_REQUEST
     assert problem(answer.text, "minimum") == said
     assert item.minimum is None
     saved = admin_client.post(
         path, data=shown_item_form(item, minimum=read), headers=headers
     )
-    assert saved.status_code == 303
+    assert saved.status_code == HTTPStatus.SEE_OTHER
     assert item.minimum == Decimal("1.5")
 
 
@@ -75,14 +76,17 @@ def test_an_unchanged_box_posts_back_valid_in_a_comma_locale(
     assert box_values(page, "size")[0] == "305,5"
     assert box_values(page, "short_below") == ["10,25"]
     shown = shown_item_form(item, minimum="2,5")
-    assert admin_client.post(path, data=shown, headers=GERMAN).status_code == 303
+    assert (
+        admin_client.post(path, data=shown, headers=GERMAN).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert item.minimum == Decimal("2.5")
     settings = admin_client.post(
         f"{path}/packages/{package.id}/settings",
         data={"short_below": "10,25", "minimum_sealed": "", "unit_shown": "m"},
         headers=GERMAN,
     )
-    assert settings.status_code == 303
+    assert settings.status_code == HTTPStatus.SEE_OTHER
     assert package.short_below == Decimal("10.25")
 
 
@@ -119,7 +123,7 @@ def test_amounts_in_words_follow_the_locales_separator(
     refused = admin_client.post(
         path, data=shown_item_form(item, unit="each"), headers=headers
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "unit") == (
         f"The Reel package has a fraction ({fraction}): set it to a whole number "
         f"from 1 to {highest} before switching the item count to each."

@@ -6,6 +6,8 @@ tap that sent the form lands on nothing (Ali, 2026-11-27, inventory-tng-
 not marked. The redirect after a save is told by the browser
 (frontend/src/admin/settle-on-load.ts)."""
 
+from http import HTTPStatus
+
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
@@ -29,7 +31,7 @@ def test_a_form_refused_is_sent_back_waiting(admin_client: TestClient) -> None:
     name = f"Found {tag()}"
     assert admin_client.post(f"{SETTINGS}/reasons", data={"name": name}).is_redirect
     refused = admin_client.post(f"{SETTINGS}/reasons", data={"name": name})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert settles(refused)
     # What an ignored tap focuses, there being no notice.
     read(refused.text).one("h1", tabindex="-1")
@@ -37,5 +39,5 @@ def test_a_form_refused_is_sent_back_waiting(admin_client: TestClient) -> None:
 
 def test_an_error_answering_a_form_waits_too(admin_client: TestClient) -> None:
     gone = admin_client.post(f"{SETTINGS}/reasons/999999", data={"action": "retire"})
-    assert gone.status_code == 404
+    assert gone.status_code == HTTPStatus.NOT_FOUND
     assert settles(gone)

@@ -7,6 +7,7 @@ unit. No converts nothing; each and a length never convert. Converted
 once, an item stays fixed (Ali, 2026-11-25, inventory-tng-l26i)."""
 
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -86,7 +87,7 @@ def test_m_to_ft_asks_then_converts_every_amount(
     asked = admin_client.post(
         f"{ITEMS}/{cable.id}", data=shown_item_form(cable, unit="ft")
     )
-    assert asked.status_code == 200
+    assert asked.status_code == HTTPStatus.OK
     page = read(asked.text)
     assert QUESTION in words_on(page)
     assert (
@@ -103,7 +104,7 @@ def test_m_to_ft_asks_then_converts_every_amount(
     done = admin_client.post(
         f"{ITEMS}/{cable.id}", data=unit_answered(cable, unit="ft", minimum="100")
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     session.refresh(cable)
     assert (cable.unit, cable.minimum, cable.on_order) == (
         "ft",
@@ -152,7 +153,7 @@ def test_no_converts_nothing_and_says_what_to_do(
     cable = place.cable
     answered = unit_answered(cable, "no", unit="ft")
     declined = admin_client.post(f"{ITEMS}/{cable.id}", data=answered)
-    assert declined.status_code == 400
+    assert declined.status_code == HTTPStatus.BAD_REQUEST
     assert problem(declined.text, "unit").startswith("The unit is still m.")
     unit_problem = read(declined.text).one("span", id="unit-problem")
     unit_problem.one("a", "recount it in ft", href=unit_recount(cable.id, "ft"))
@@ -188,7 +189,7 @@ def test_each_and_a_length_never_convert(
         refused = admin_client.post(
             f"{ITEMS}/{item.id}", data=unit_answered(item, unit=unit)
         )
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert problem(refused.text, "unit") == str(RULES[rule])
     assert (place.item.unit, place.cable.unit) == ("each", "m")
 
@@ -211,7 +212,7 @@ def test_refused_while_a_line_recorded_with_more_than_moved_waits(
         unit_answered(place.cable, unit="ft"),
     ):
         refused = admin_client.post(f"{ITEMS}/{place.cable.id}", data=form)
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert QUESTION not in words_on(refused.text)
         assert problem(refused.text, "unit") == str(RULES[changes.UNIT_CHECKS_WAITING])
     assert place.cable.unit == "m"
@@ -226,7 +227,7 @@ def test_refused_when_an_amount_would_not_keep_in_the_new_unit(
     cable = _shelf_a(session).cable
     huge = unit_answered(cable, unit="ft", minimum="400000000")
     refused = admin_client.post(f"{ITEMS}/{cable.id}", data=huge)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "unit") == str(RULES[changes.UNIT_OUT_OF_RANGE])
     session.refresh(cable)
     assert (cable.unit, cable.minimum) == ("m", 100)
@@ -269,7 +270,10 @@ def test_a_length_check_shown_before_the_change_is_not_set(
     seen = open_packages.check_seen(made, "m")
     cable = spools.cable
     followed = unit_answered(cable, unit="ft", track_opened="on")
-    assert admin_client.post(f"{ITEMS}/{cable.id}", data=followed).status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{cable.id}", data=followed).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     before = counts_written(session)
     form = {"left": "300", "seen": seen, "showed": "305", "as_of": "1"}
     admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
@@ -297,7 +301,10 @@ def test_packages_keep_their_size_and_move_whole_in_the_new_unit(
     cable = spools.cable
     # Still followed once opened: unticked, its open one would be made loose.
     followed = unit_answered(cable, unit="ft", track_opened="on")
-    assert admin_client.post(f"{ITEMS}/{cable.id}", data=followed).status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{cable.id}", data=followed).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(spools.spool)
     session.refresh(made)
     assert (spools.spool.size, spools.spool.unit) == (Decimal(305), "m")
@@ -328,7 +335,7 @@ def test_a_form_shown_before_the_change_is_refused(
     session.flush()
     assert shown(cable) != before["version"]
     refused = admin_client.post(f"{ITEMS}/{cable.id}", data=before)
-    assert refused.status_code != 303
+    assert refused.status_code != HTTPStatus.SEE_OTHER
     assert cable.unit == "m"
 
 
@@ -468,7 +475,7 @@ def test_no_for_a_labelled_item_says_to_revoke_its_labels(
     unit_problem.one("a", "revoke its label", href=item_labels(place.cable.id))
     assert labels.revoke(session, label.id, NOW)
     again = admin_client.post(f"{ITEMS}/{place.cable.id}", data=answered)
-    assert again.status_code == 200
+    assert again.status_code == HTTPStatus.OK
     assert "The unit is still m." not in words_on(again.text)
     assert place.cable.unit == "m"
 
@@ -609,4 +616,4 @@ def test_no_for_a_converted_item_with_no_stock_links_to_the_recount(
     declined = admin_client.post(path, data=unit_answered(cable, "no", unit="m"))
     unit_problem = read(declined.text).one("span", id="unit-problem")
     unit_problem.one("a", "recount it in m", href=unit_recount(cable.id, "m"))
-    assert admin_client.get(unit_recount(cable.id, "m")).status_code == 200
+    assert admin_client.get(unit_recount(cable.id, "m")).status_code == HTTPStatus.OK

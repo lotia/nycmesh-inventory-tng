@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -120,7 +121,10 @@ def test_changing_the_email(
     done = client.post(f"{ACCOUNT}/email", data={"email": "ada@example.org"})
     assert done.headers["location"] == f"{ACCOUNT}?notice=email&section=email#email"
     assert admin.email == "ada@example.org"
-    assert client.post(f"{ACCOUNT}/email", data={"email": ""}).status_code == 303
+    assert (
+        client.post(f"{ACCOUNT}/email", data={"email": ""}).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert admin.email is None
 
 
@@ -132,7 +136,7 @@ def test_an_email_another_admin_uses_is_refused(
     session.add(Admin(username="ben", email="ben@example.org"))
     session.flush()
     refused = client.post(f"{ACCOUNT}/email", data={"email": "BEN@example.org"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(EMAIL_TAKEN) in text(refused)
 
 
@@ -163,7 +167,7 @@ def test_a_short_password_is_refused(
 ) -> None:
     form = {"password": "short", "password_again": "short"}
     refused = client.post(f"{ACCOUNT}/password", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     problem = accounts.password_problems("short", "short")["password"]
     assert str(problem) in text(refused)
 
@@ -176,14 +180,14 @@ def test_renaming_an_authenticator(
     (authenticator,) = accounts.authenticators(session, ada[0].id)
     path = f"{ACCOUNT}/authenticators/{authenticator.id}/name"
     renamed = client.post(path, data={"authenticator_name": "Pixel"})
-    assert renamed.status_code == 303
+    assert renamed.status_code == HTTPStatus.SEE_OTHER
     assert authenticator.name == "Pixel"
     # Its own words, not the item page's about an alias (inventory-tng-80j6).
     page = read(client.get(renamed.headers["location"]).text)
     (said,) = page.all("p", role="status")
     assert said.text == str(AUTHENTICATOR_RENAMED)
     blank = client.post(path, data={"authenticator_name": " "})
-    assert blank.status_code == 400
+    assert blank.status_code == HTTPStatus.BAD_REQUEST
 
 
 def test_an_authenticator_keeps_a_name_of_its_own(
@@ -198,7 +202,7 @@ def test_an_authenticator_keeps_a_name_of_its_own(
     )
     path = f"{ACCOUNT}/authenticators/{first.id}/name"
     refused = client.post(path, data={"authenticator_name": "Spare"})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(NAME_TAKEN) in text(refused)
 
 
@@ -218,7 +222,7 @@ def test_a_refused_authenticator_rename_is_tied_to_its_problem(
 
     assert tied(client.get(ACCOUNT).text) == (None, None)
     refused = client.post(path, data={"authenticator_name": " "})
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     problem = f"authenticator_{authenticator.id}-problem"
     assert tied(refused.text) == (problem, "true")
     said = read(refused.text).one("*", id=problem).text
@@ -253,7 +257,7 @@ def test_a_refused_authenticator_rename_keeps_the_name_typed(
 
     for typed in ("Spare", "x" * (accounts.AUTHENTICATOR_NAME_MAX + 1)):
         refused = client.post(path, data={"authenticator_name": typed})
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert names(refused.text) == [[typed], ["Spare"]]
 
 
@@ -268,7 +272,7 @@ def test_recovery_codes_need_an_authenticator(
     # Sent from a page shown before its last authenticator went: refused,
     # with nothing made, and said by the authenticators, as the page now has
     # no recovery codes section.
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(CODES_NEED_TOTP) in text(refused)
     assert not accounts.has_recovery_codes(session, admin.id)
 
@@ -282,9 +286,9 @@ def test_another_admins_authenticator_is_not_found(
     (theirs,) = accounts.authenticators(session, ben.id)
     for action, form in (("name", {"authenticator_name": "Mine"}), ("remove", {})):
         path = f"{ACCOUNT}/authenticators/{theirs.id}/{action}"
-        assert client.post(path, data=form).status_code == 404
+        assert client.post(path, data=form).status_code == HTTPStatus.NOT_FOUND
     remove = f"{ACCOUNT}/authenticators/{theirs.id}/remove"
-    assert client.get(remove).status_code == 404
+    assert client.get(remove).status_code == HTTPStatus.NOT_FOUND
     assert theirs.name == "Phone"
     assert theirs.retired_at is None
 
@@ -298,7 +302,7 @@ def test_the_last_authenticator_stays_while_totp_is_required(
     path = f"{ACCOUNT}/authenticators/{authenticator.id}/remove"
     # Not asked to confirm what would be refused.
     for refused in (client.get(path), client.post(path)):
-        assert refused.status_code == 400
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert "TOTP is required here" in text(refused)
     assert authenticator.retired_at is None
 
@@ -315,7 +319,7 @@ def test_removing_one_of_two_wipes_its_key_after_a_confirmation(
     path = f"{ACCOUNT}/authenticators/{spare.id}/remove"
     assert ("get", path) in forms(client.get(ACCOUNT).text)
     asked = client.get(path)
-    assert asked.status_code == 200
+    assert asked.status_code == HTTPStatus.OK
     words = words_on(asked.text)
     assert "Remove Spare?" in words
     assert "Once removed, Spare's codes no longer sign you in" in words
@@ -357,7 +361,7 @@ def test_removing_the_last_while_optional_turns_totp_off(
     assert not accounts.uses_totp(session, admin.id)
     assert accounts.recovery_codes_left(session, admin.id) == 0
     client.cookies.clear()
-    assert sign_in_with(client).status_code == 303
+    assert sign_in_with(client).status_code == HTTPStatus.SEE_OTHER
 
 
 def test_a_late_removal_asks_for_the_code_on_its_confirmation(
@@ -373,14 +377,14 @@ def test_a_late_removal_asks_for_the_code_on_its_confirmation(
     confirmed_long_ago(session)
     path = f"{ACCOUNT}/authenticators/{spare.id}/remove"
     asked = client.get(path)
-    assert asked.status_code == 200
+    assert asked.status_code == HTTPStatus.OK
     assert box_values(asked.text, guards.CONFIRM_FIELD) == [None]
     # A recovery code has letters: the full keyboard.
     assert read(asked.text).one("input", name=guards.CONFIRM_FIELD, inputmode="text")
     with app_clock() as at:
         typed = {guards.CONFIRM_FIELD: code(key, at + TIME_STEP)}
         done = client.post(path, data=typed)
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert spare.retired_at is not None
 
 
@@ -392,7 +396,7 @@ def test_new_recovery_codes(
     """With a code from the authenticator, each time, even with the window
     open."""
     asked = client.post(f"{ACCOUNT}/recovery-codes", data=single_use())
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert "or a recovery code" not in text(asked)
     # Only digits will do, so a phone shows its number keypad.
     assert read(asked.text).one("input", name=guards.CONFIRM_FIELD, inputmode="numeric")
@@ -417,12 +421,12 @@ def test_a_recovery_code_does_not_make_new_ones(
     sign_in_with(client, code=first)
     form = single_use(**{guards.CONFIRM_FIELD: second})
     refused = client.post(f"{ACCOUNT}/recovery-codes", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert accounts.recovery_codes_left(session, ada.id) == accounts.RECOVERY_CODES - 1
     with app_clock() as at:
         form = single_use(**{guards.CONFIRM_FIELD: code(key, at + TIME_STEP)})
         made = client.post(f"{ACCOUNT}/recovery-codes", data=form)
-    assert made.status_code == 200
+    assert made.status_code == HTTPStatus.OK
     assert "recovery_codes_made" in [m.kind for m in sent_mail]
 
 
@@ -465,7 +469,10 @@ def test_the_owner_is_told_when_an_authenticator_comes_or_goes(
             "key": new_key,
             "code": code(new_key, at),
         }
-        assert client.post(paths.NEW_AUTHENTICATOR, data=form).status_code == 303
+        assert (
+            client.post(paths.NEW_AUTHENTICATOR, data=form).status_code
+            == HTTPStatus.SEE_OTHER
+        )
     laptop = session.scalars(
         select(Authenticator).where(Authenticator.name == "Laptop")
     ).one()
@@ -509,7 +516,7 @@ def test_ending_another_session_and_this_one(
     assert other.ended_at is not None
     out = client.post(f"{ACCOUNT}/sessions/{mine.id}/end")
     assert out.headers["location"] == paths.SIGN_IN
-    assert client.get(ACCOUNT).status_code == 303
+    assert client.get(ACCOUNT).status_code == HTTPStatus.SEE_OTHER
 
 
 def test_signing_out_everywhere_else(
@@ -531,7 +538,10 @@ def test_another_admins_session_is_not_found(
 ) -> None:
     ben, _ = new_admin(session, "ben")
     theirs = other_session(session, ben)
-    assert client.post(f"{ACCOUNT}/sessions/{theirs.id}/end").status_code == 404
+    assert (
+        client.post(f"{ACCOUNT}/sessions/{theirs.id}/end").status_code
+        == HTTPStatus.NOT_FOUND
+    )
     assert theirs.ended_at is None
 
 
@@ -546,7 +556,7 @@ def test_a_late_form_asks_for_a_code_and_keeps_what_was_typed(
     admin, key = ada
     confirmed_long_ago(session)
     asked = client.post(f"{ACCOUNT}/email", data={"email": "ada@example.org"})
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert ("post", f"{ACCOUNT}/email") in forms(asked.text)
     assert "ada@example.org" in box_values(asked.text, "email")
     assert admin.email is None
@@ -555,7 +565,7 @@ def test_a_late_form_asks_for_a_code_and_keeps_what_was_typed(
         f"{ACCOUNT}/email",
         data={"email": "ada@example.org", guards.CONFIRM_FIELD: "nope"},
     )
-    assert wrong.status_code == 400
+    assert wrong.status_code == HTTPStatus.BAD_REQUEST
     assert "ada@example.org" in box_values(wrong.text, "email")
     with app_clock() as at:
         later = code(key, at + TIME_STEP)
@@ -575,7 +585,7 @@ def test_a_late_password_form_never_writes_the_password_into_the_page(
     confirmed_long_ago(session)
     form = {"password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
     asked = client.post(f"{ACCOUNT}/password", data=form)
-    assert asked.status_code == 403
+    assert asked.status_code == HTTPStatus.FORBIDDEN
     assert NEW_PASSWORD not in asked.text
     page = text(asked)
     assert "type the passwords you gave again" in page
@@ -603,7 +613,7 @@ def test_a_late_form_never_carries_a_secret_into_the_page(
     form = {"email": "ada@example.org", name: "hunter2"}
     with capture_logs() as logs:
         refused = client.post(f"{ACCOUNT}/email", data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert "hunter2" not in refused.text
     (line,) = [entry for entry in logs if entry["event"] == "secret field refused"]
     assert line["log_level"] == "warning"
@@ -622,7 +632,9 @@ def test_a_form_with_a_secret_field_is_refused_while_the_window_is_open(
     joins guards.RETYPED."""
     admin, _ = ada
     form = {"email": "ada@example.org", name: "hunter2"}
-    assert client.post(f"{ACCOUNT}/email", data=form).status_code == 400
+    assert (
+        client.post(f"{ACCOUNT}/email", data=form).status_code == HTTPStatus.BAD_REQUEST
+    )
     assert admin.email is None
 
 
@@ -656,7 +668,7 @@ def test_viewing_the_account_never_asks(
     session: Session,
 ) -> None:
     confirmed_long_ago(session)
-    assert client.get(ACCOUNT).status_code == 200
+    assert client.get(ACCOUNT).status_code == HTTPStatus.OK
 
 
 @pytest.mark.usefixtures("ada")

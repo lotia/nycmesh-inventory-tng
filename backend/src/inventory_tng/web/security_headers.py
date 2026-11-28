@@ -28,6 +28,7 @@ import hashlib
 import json
 import secrets
 from collections.abc import Iterable
+from http import HTTPStatus
 from typing import Literal, Unpack
 
 import structlog
@@ -293,7 +294,7 @@ async def _body(request: Request) -> bytes | None:
 
 
 # Async: it works in memory only, as page_telemetry_api.report does.
-@router.post(REPORTS, status_code=204, include_in_schema=False)
+@router.post(REPORTS, status_code=HTTPStatus.NO_CONTENT, include_in_schema=False)
 async def report(request: Request) -> Response:
     """Count what a browser reports its policy refused."""
     # A page's violations come a few at a time, and each is one request in
@@ -302,22 +303,22 @@ async def report(request: Request) -> Response:
     if over_limit(request, limit, "csp"):
         reports_refused("policy report refused", reason="rate_limited")
         body = RateLimitedReply(reason="rate_limited").model_dump()
-        return JSONResponse(body, status_code=429)
+        return JSONResponse(body, status_code=HTTPStatus.TOO_MANY_REQUESTS)
     content_type = request.headers.get("content-type", "").split(";")[0]
     if content_type.strip().lower() not in REPORT_TYPES:
         reports_refused("policy report refused", reason="not_a_report_type")
-        return Response(status_code=415)
+        return Response(status_code=HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
     raw = await _body(request)
     if raw is None:
         reports_refused("policy report refused", reason="too_large")
-        return Response(status_code=413)
+        return Response(status_code=HTTPStatus.CONTENT_TOO_LARGE)
     try:
         found = violated(json.loads(raw))
     except ValueError, RecursionError:
         found = []
     if not found:
         reports_refused("policy report refused", reason="not_a_report")
-        return Response(status_code=400)
+        return Response(status_code=HTTPStatus.BAD_REQUEST)
     for directive in found:
         violations.add(1, {"directive": directive})
     log.warning(
@@ -325,4 +326,4 @@ async def report(request: Request) -> Response:
         directives=sorted(set(found)),
         count=len(found),
     )
-    return Response(status_code=204)
+    return Response(status_code=HTTPStatus.NO_CONTENT)

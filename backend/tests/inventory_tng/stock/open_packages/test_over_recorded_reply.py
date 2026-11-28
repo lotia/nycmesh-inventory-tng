@@ -5,6 +5,7 @@ it checked, under "Needs your action"."""
 
 import uuid
 from decimal import Decimal
+from http import HTTPStatus
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -168,9 +169,9 @@ def test_said_again_while_waiting_it_says_the_newest_and_settled_stays(
         response = registered_client.post(
             URL, json=first | {"lines": lines, "changed_from": first["lines"]}
         )
-        assert response.status_code == 409
+        assert response.status_code == HTTPStatus.CONFLICT
 
-    assert registered_client.post(URL, json=first).status_code == 201
+    assert registered_client.post(URL, json=first).status_code == HTTPStatus.CREATED
     less("4")
     less("2")
     (check,) = checks(session)
@@ -391,7 +392,7 @@ def test_the_reply_to_another_client_leaves_out_nothing_it_holds(
     )
     response = registered_client.post(URL, json=place.batch(key=str(key)))
     assert (response.status_code, response.json()) == (
-        409,
+        HTTPStatus.CONFLICT,
         {"reason": "key_reused", "recorded": None},
     )
 
@@ -410,5 +411,7 @@ def test_a_check_and_its_correction_keep_the_unit_its_line_was_recorded_in(
     assert [line["unit"] for line in reply["recorded"]["lines"]] == ["m"]
     (check,) = checks(session)
     assert check.unit == "m"
-    assert answered(admin_client, session, "correct").status_code == 303
+    assert (
+        answered(admin_client, session, "correct").status_code == HTTPStatus.SEE_OTHER
+    )
     assert adjustment_units(session) == ["m", "m"]

@@ -1,9 +1,11 @@
 /** Loading the scan page's catalogue, and what came of it (Loaded). */
+
 import { type Api, check } from "../api/client";
 import {
   Catalogue as CatalogueReply,
   DeviceRefusedReply,
 } from "../api/replies";
+import { HTTP_STATUS } from "../shared/http-status";
 import type { Outbox } from "../shared/outbox";
 import type { Catalogue } from "./cart";
 import { keysToAsk } from "./unseen-batches";
@@ -20,12 +22,15 @@ export async function loadCatalogue(api: Api, outbox: Outbox): Promise<Loaded> {
   const key = keysToAsk(outbox.entries.value);
   const reply = await check(
     api.GET("/api/catalogue", { params: { query: { key } } }),
-    { 200: CatalogueReply, 403: DeviceRefusedReply },
+    {
+      [HTTP_STATUS.OK]: CatalogueReply,
+      [HTTP_STATUS.FORBIDDEN]: DeviceRefusedReply,
+    },
   );
   switch (reply.status) {
-    case 200:
+    case HTTP_STATUS.OK:
       return { state: "ready", catalogue: reply.body };
-    case 403:
+    case HTTP_STATUS.FORBIDDEN:
       return { state: "unregistered", reason: reply.body.reason };
     default:
       return { state: "unavailable" };

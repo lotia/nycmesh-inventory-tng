@@ -3,7 +3,9 @@
  * inventory-tng-e0y): what it refuses fails a test, and what the pages
  * need, it allows.
  */
+
 import { expect, type Page } from "@playwright/test";
+import { HTTP_STATUS } from "../src/shared/http-status";
 import { settled, test } from "./csp-violations";
 
 /** Adds an inline script to `page`, which the policy refuses. */
@@ -137,7 +139,7 @@ test("a <select> is refused nothing, and keeps its ellipsis", async ({
   // its reports by the Reporting API, over HTTPS only.
   await expect
     .poll(() => answers)
-    .toEqual(browserName === "webkit" ? [204] : []);
+    .toEqual(browserName === "webkit" ? [HTTP_STATUS.NO_CONTENT] : []);
   // The reports after ours, the screenshots' below, go to the backend
   // unwatched: WebKit sends them late, and a handler still fetching one
   // when the test ends fails it.

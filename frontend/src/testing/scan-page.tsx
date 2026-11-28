@@ -1,6 +1,7 @@
 /** What the scan page's tests (ScanPage.*.test.tsx) share. Never bundled.
  * Each of them mocks ./camera itself, as only a test file can, and
  * importing this module makes `camera` the fake that mock opens. */
+
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { expect, vi } from "vitest";
 import { FROM, RECORD, TO, YOUR_NAME } from "../scan/CartForm";
@@ -8,6 +9,7 @@ import { openCamera } from "../scan/camera";
 import { STORAGE_KEY as CART_KEY, type Catalogue } from "../scan/cart";
 import { FIND } from "../scan/Finder";
 import { ScanPage } from "../scan/ScanPage";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { Outbox } from "../shared/outbox";
 import { SETTLE_MS, stopIgnoringTaps } from "../shared/settling";
@@ -28,7 +30,7 @@ export function server(
   catalogue: Catalogue = CATALOGUE,
 ) {
   return answering((request) =>
-    isCatalogue(request) ? json(catalogue, 200) : save(),
+    isCatalogue(request) ? json(catalogue, HTTP_STATUS.OK) : save(),
   );
 }
 

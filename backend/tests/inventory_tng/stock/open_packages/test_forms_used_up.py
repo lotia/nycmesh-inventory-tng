@@ -5,6 +5,7 @@ administrators confirm or clear reports, or close one directly."""
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -35,8 +36,8 @@ def test_a_cut_reports_its_open_package_used_up_and_it_is_offered_no_more(
 ) -> None:
     made = spools.opened()
     batch = spools.place.batch(lines=[cut(made, "305")], used_up=[str(made.key)])
-    assert registered_client.post(URL, json=batch).status_code == 201
-    assert registered_client.post(URL, json=batch).status_code == 200
+    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
+    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
     session.refresh(made)
     assert made.reported_by_volunteer_id == spools.place.volunteer.id
     assert made.reported_at is not None
@@ -77,9 +78,15 @@ def test_a_batch_sent_again_with_other_reports_is_refused(
     def reporting(marks: str) -> dict[str, object]:
         return batch | {"used_up": [str(keys[mark]) for mark in marks]}
 
-    assert registered_client.post(URL, json=reporting(first)).status_code == 201
+    assert (
+        registered_client.post(URL, json=reporting(first)).status_code
+        == HTTPStatus.CREATED
+    )
     response = registered_client.post(URL, json=reporting(again))
-    assert (response.status_code, response.json()["reason"]) == (409, "key_reused")
+    assert (response.status_code, response.json()["reason"]) == (
+        HTTPStatus.CONFLICT,
+        "key_reused",
+    )
 
 
 def test_a_batch_sent_again_with_its_reports_in_another_order_is_replayed(
@@ -88,10 +95,10 @@ def test_a_batch_sent_again_with_its_reports_in_another_order_is_replayed(
     one, two = spools.opened(), spools.opened()
     first = report(spools, used_up=[one.key, two.key])
     saved = registered_client.post(URL, json=first)
-    assert saved.status_code == 201
+    assert saved.status_code == HTTPStatus.CREATED
     again = first | {"used_up": [str(two.key), str(one.key)]}
     replayed = registered_client.post(URL, json=again)
-    assert (replayed.status_code, replayed.json()) == (200, saved.json())
+    assert (replayed.status_code, replayed.json()) == (HTTPStatus.OK, saved.json())
     # Kept as sent.
     written = session.get_one(LedgerTransaction, saved.json()["transaction_id"])
     assert written.used_up == [one.key, two.key]
@@ -107,11 +114,11 @@ def test_a_report_sent_again_after_it_was_cleared_is_replayed(
     made = spools.opened()
     sent = report(spools, used_up=[made.key])
     saved = registered_client.post(URL, json=sent)
-    assert saved.status_code == 201
+    assert saved.status_code == HTTPStatus.CREATED
     cleared = admin_client.post(f"{USED_UP}/{made.id}/clear")
-    assert cleared.status_code == 303
+    assert cleared.status_code == HTTPStatus.SEE_OTHER
     replayed = registered_client.post(URL, json=sent)
-    assert (replayed.status_code, replayed.json()) == (200, saved.json())
+    assert (replayed.status_code, replayed.json()) == (HTTPStatus.OK, saved.json())
     # Replayed, not reported again.
     session.refresh(made)
     assert made.reported_at is None
@@ -124,9 +131,9 @@ def test_a_report_of_one_reported_already_sent_again_is_replayed(
     made = reported(session, spools)
     sent = report(spools, used_up=[made.key])
     saved = registered_client.post(URL, json=sent)
-    assert saved.status_code == 201
+    assert saved.status_code == HTTPStatus.CREATED
     replayed = registered_client.post(URL, json=sent)
-    assert (replayed.status_code, replayed.json()) == (200, saved.json())
+    assert (replayed.status_code, replayed.json()) == (HTTPStatus.OK, saved.json())
 
 
 def test_the_button_reports_one_alone(
@@ -135,7 +142,7 @@ def test_the_button_reports_one_alone(
     made = spools.opened()
     sent = report(spools, used_up=[made.key])
     response = registered_client.post(URL, json=sent)
-    assert response.status_code == 201
+    assert response.status_code == HTTPStatus.CREATED
     written = session.get_one(LedgerTransaction, response.json()["transaction_id"])
     assert (written.kind, written.from_location_id) == ("report", spools.store.id)
     session.refresh(made)
@@ -143,7 +150,7 @@ def test_the_button_reports_one_alone(
     assert reported_at is not None
     # Reported again, by another batch: as it was.
     again = sent | {"key": str(uuid.uuid4())}
-    assert registered_client.post(URL, json=again).status_code == 201
+    assert registered_client.post(URL, json=again).status_code == HTTPStatus.CREATED
     session.refresh(made)
     assert made.reported_at == reported_at
 
@@ -153,7 +160,7 @@ def test_a_report_that_cannot_be_is_refused(
 ) -> None:
     unknown = report(spools, used_up=[uuid.uuid4()])
     response = registered_client.post(URL, json=unknown)
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
         (["used_up", 0], "not_found")
     ]
@@ -171,7 +178,10 @@ def test_a_report_that_cannot_be_is_refused(
             kind="report", to_location_id=None, used_up=[str(uuid.uuid4())]
         ),
     ):
-        assert registered_client.post(URL, json=batch).status_code == 422
+        assert (
+            registered_client.post(URL, json=batch).status_code
+            == HTTPStatus.UNPROCESSABLE_CONTENT
+        )
 
 
 def test_a_report_names_what_is_where_it_is_said_and_not_moving(
@@ -182,7 +192,7 @@ def test_a_report_names_what_is_where_it_is_said_and_not_moving(
 
     def refused(batch: dict[str, object]) -> list[object]:
         response = registered_client.post(URL, json=batch)
-        assert response.status_code == 422
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
         return [(p["loc"][1:], p["type"]) for p in response.json()["detail"]]
 
     elsewhere = spools.place.batch(
@@ -201,7 +211,10 @@ def test_a_report_names_what_is_where_it_is_said_and_not_moving(
         to_location_id=spools.store.id,
         used_up=[key],
     )
-    assert registered_client.post(URL, json=receipt).status_code == 422
+    assert (
+        registered_client.post(URL, json=receipt).status_code
+        == HTTPStatus.UNPROCESSABLE_CONTENT
+    )
 
 
 # Administrators confirm or clear reports, or close directly (8i4.133.6).
@@ -375,9 +388,18 @@ def test_reports_ticked_are_answered_together(
         assert row.closed_at is not None
     none = admin_client.post(USED_UP, data={"do": "clear"})
     assert none.headers["location"] == f"{USED_UP}?notice=used_up_none"
-    assert admin_client.post(USED_UP, data={"do": "maybe"}).status_code == 404
-    assert admin_client.post(f"{USED_UP}/{one.id}/maybe").status_code == 404
-    assert admin_client.post(f"{USED_UP}/999999/confirm").status_code == 404
+    assert (
+        admin_client.post(USED_UP, data={"do": "maybe"}).status_code
+        == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{USED_UP}/{one.id}/maybe").status_code
+        == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{USED_UP}/999999/confirm").status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_an_open_package_is_closed_from_its_items_page(
@@ -400,14 +422,14 @@ def test_an_open_package_is_closed_from_its_items_page(
     # The last one closed: its section is there to say so.
     shown = admin_client.get(done.headers["location"]).text
     assert read(shown).all("*", id="open-packages")
-    assert admin_client.get(path).status_code == 404
+    assert admin_client.get(path).status_code == HTTPStatus.NOT_FOUND
     session.refresh(made)
     assert made.closed_at is not None
     assert (spools.store.id, None, made.id) not in quantities_by_form(
         session, spools.cable
     )
     other = f"/admin/items/{spools.place.item.id}/open-packages/{made.id}/close"
-    assert admin_client.post(other).status_code == 404
+    assert admin_client.post(other).status_code == HTTPStatus.NOT_FOUND
 
 
 def test_the_used_up_reason_is_there_whatever_administrators_did(

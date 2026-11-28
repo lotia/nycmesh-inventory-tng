@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 from typing import Any, Protocol
 
 from fastapi.testclient import TestClient
@@ -475,7 +476,7 @@ def count_at(
     lines: dict[str, str],
     shown: dict[str, str] | None = None,
     *,
-    status: int = 303,
+    status: int = HTTPStatus.SEE_OTHER,
 ) -> Response:
     """A count of a place sent with `lines`, from its form as shown now, or
     as `shown`, answered with `status`: saved, unless said otherwise."""

@@ -5,6 +5,7 @@ docs/decisions/0018."""
 import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 
 import pytest
 from fastapi import BackgroundTasks
@@ -105,10 +106,10 @@ def test_let_in_brings_one_back_with_a_link_that_resets_everything(
     assert [(m.to, m.kind) for m in sent_mail] == [("ada@example.org", "let_in")]
     form = {"token": token, "password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
     client = make_client()
-    assert client.post(paths.RESET, data=form).status_code == 303
+    assert client.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
     # The old authenticator is gone: in with the password, then set one up.
-    assert sign_in_with(client, "ada", key=key).status_code == 400
-    assert sign_in_with(client, "ada", NEW_PASSWORD).status_code == 303
+    assert sign_in_with(client, "ada", key=key).status_code == HTTPStatus.BAD_REQUEST
+    assert sign_in_with(client, "ada", NEW_PASSWORD).status_code == HTTPStatus.SEE_OTHER
     assert client.get(paths.HOME).headers["location"] == paths.NEW_AUTHENTICATOR
 
 
@@ -183,7 +184,7 @@ def test_with_authenticators_retired_a_recovery_code_is_still_asked_for(
     ada, _ = new_admin(session)
     first = accounts.make_recovery_codes(session, ada.id, NOW)[0]
     accounts.retire_authenticators(session, TOTP_KEYS, NOW, every=True, notify=NO_MAIL)
-    assert sign_in_with(client).status_code == 400
+    assert sign_in_with(client).status_code == HTTPStatus.BAD_REQUEST
     # In, and asked to set up an authenticator there and then, even with
     # TOTP optional: else a code each sign-in until none were left.
     policy(session, "optional")
@@ -263,10 +264,13 @@ def test_retiring_authenticators_asks_each_to_set_one_up_again(
     assert not accounts.has_password(session, ben.id)
     policy(session, "optional")
     client = make_client()
-    assert sign_in_with(client, code=left[0]).status_code == 303
+    assert sign_in_with(client, code=left[0]).status_code == HTTPStatus.SEE_OTHER
     assert client.get(paths.HOME).headers["location"] == paths.NEW_AUTHENTICATOR
     # The last code used, not set up: the password alone does not get in.
-    assert sign_in_with(make_client(address="192.0.2.95")).status_code == 400
+    assert (
+        sign_in_with(make_client(address="192.0.2.95")).status_code
+        == HTTPStatus.BAD_REQUEST
+    )
 
 
 def test_setting_up_again_keeps_the_printed_codes(
@@ -284,7 +288,10 @@ def test_setting_up_again_keeps_the_printed_codes(
             "key": new_key,
             "code": code(new_key, at),
         }
-        assert client.post(paths.NEW_AUTHENTICATOR, data=form).status_code == 303
+        assert (
+            client.post(paths.NEW_AUTHENTICATOR, data=form).status_code
+            == HTTPStatus.SEE_OTHER
+        )
     assert not ada.must_set_up_totp
     assert accounts.recovery_codes_left(session, ada.id) == 2
 

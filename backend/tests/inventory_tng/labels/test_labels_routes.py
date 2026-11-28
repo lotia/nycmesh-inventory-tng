@@ -3,6 +3,7 @@ revoked from the labels page (labels/labels_routes.py)."""
 
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 from urllib.parse import parse_qs, urlencode
 
 import pytest
@@ -72,7 +73,7 @@ def made(
     page it is sent on to."""
     form = {key: str(value) for key, value in names.items()} | {"copies": copies}
     done = client.post(LABELS, data=form)
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     path, query = address(done.headers["location"])
     assert path == PRINT
     return query
@@ -141,7 +142,7 @@ def test_no_label_for_another_items_package(
     """A current package of another item: none of this one's."""
     other = add(session, Item(name="Radio", category_id=cable.category_id))
     sent = {"item_id": str(other.id), "package_id": str(reel.id), "copies": "1"}
-    assert admin_client.post(LABELS, data=sent).status_code == 404
+    assert admin_client.post(LABELS, data=sent).status_code == HTTPStatus.NOT_FOUND
     assert labels_of(session) == []
 
 
@@ -169,13 +170,15 @@ def test_no_labels_for_what_is_retired_or_a_volunteers_custody(
         {},
     ):
         sent = {key: str(value) for key, value in form.items()} | {"copies": "1"}
-        assert admin_client.post(LABELS, data=sent).status_code == 404, form
+        assert (
+            admin_client.post(LABELS, data=sent).status_code == HTTPStatus.NOT_FOUND
+        ), form
     assert labels_of(session) == []
     assert "Print labels" not in text(admin_client.get(f"{LOCATIONS}/{shelf.id}"))
     cable.retired_at = cable.created_at
     session.flush()
     retired = {"item_id": str(cable.id), "copies": "1"}
-    assert admin_client.post(LABELS, data=retired).status_code == 404
+    assert admin_client.post(LABELS, data=retired).status_code == HTTPStatus.NOT_FOUND
     assert "Print labels" not in text(admin_client.get(f"{ITEMS}/{cable.id}"))
 
 
@@ -186,7 +189,7 @@ def test_the_sheet_prints_each_copy_twelve_to_a_page(
     place_label = add(session, Label(location_id=shelf.id))
     query = {"label": [item_label.id, place_label.id, item_label.id], "copies": 7}
     page = admin_client.get(PRINT, params=query)
-    assert page.status_code == 200
+    assert page.status_code == HTTPStatus.OK
     shown = read(page.text)
     assert len(shown.all("*", class_="print-sheet label-sheet")) == 2  # 14 labels
     assert len(shown.all("*", class_="print-label")) == 14
@@ -244,7 +247,7 @@ def test_revoking_asks_to_confirm_first(
     link = listed.one("a", f"Revoke {label.code}", href=confirm)
     assert link.one("span", class_="sr-only").text == label.code
     page = admin_client.get(confirm)
-    assert page.status_code == 200
+    assert page.status_code == HTTPStatus.OK
     words = words_on(page.text)
     asked = read(page.text)
     assert asked.one("span", label.code, class_="key")
@@ -256,8 +259,8 @@ def test_revoking_asks_to_confirm_first(
     session.refresh(label)
     assert label.revoked_at is None  # Only its button revokes.
     admin_client.post(confirm)
-    assert admin_client.get(confirm).status_code == 404
-    assert admin_client.get(f"{LABELS}/0/revoke").status_code == 404
+    assert admin_client.get(confirm).status_code == HTTPStatus.NOT_FOUND
+    assert admin_client.get(f"{LABELS}/0/revoke").status_code == HTTPStatus.NOT_FOUND
 
 
 def test_revoking_voids_the_code_and_the_next_labels_get_a_new_one(
@@ -268,7 +271,10 @@ def test_revoking_voids_the_code_and_the_next_labels_get_a_new_one(
     assert revoked.headers["location"] == f"{LABELS}?notice=label_revoked"
     session.refresh(label)
     assert label.revoked_at is not None
-    assert admin_client.post(f"{LABELS}/{label.id}/revoke").status_code == 404
+    assert (
+        admin_client.post(f"{LABELS}/{label.id}/revoke").status_code
+        == HTTPStatus.NOT_FOUND
+    )
     made(admin_client, item_id=cable.id)
     old, new = labels_of(session, item_id=cable.id)
     assert old == label
@@ -310,7 +316,7 @@ def test_a_sheet_has_a_limit(
     label = add(session, Label(item_id=cable.id))
     monkeypatch.setattr(labels, "MAX_LABELS", 4)
     four = admin_client.get(PRINT, params={"label": label.id, "copies": 4})
-    assert four.status_code == 200
+    assert four.status_code == HTTPStatus.OK
     five = admin_client.get(PRINT, params={"label": label.id, "copies": 5})
     assert five.headers["location"] == f"{LABELS}?notice=too_many"
 
@@ -579,10 +585,13 @@ def test_a_retired_packages_label_is_revoked_from_its_items_labels(
     assert address(done) == revoked_to(address(item_labels(cable.id))[1])
     assert label.revoked_at is not None
     form = shown_item_form(cable, unit="ft")
-    assert admin_client.post(f"{ITEMS}/{cable.id}", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{cable.id}", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert cable.unit == "ft"
     # Revoked, it is offered to revoke no more, nor listed there.
-    assert admin_client.get(revoke).status_code == 404
+    assert admin_client.get(revoke).status_code == HTTPStatus.NOT_FOUND
     assert codes_listed(admin_client.get(item_labels(cable.id)).text) == []
 
 
@@ -636,7 +645,9 @@ def test_revoking_an_items_labels_goes_back_to_its_labels_each_time(
         listed = admin_client.get(done.headers["location"]).text
         assert codes_listed(listed) == left
         changed = admin_client.post(f"{ITEMS}/{cable.id}", data=form)
-        assert changed.status_code == (303 if not left else 400)
+        assert changed.status_code == (
+            HTTPStatus.SEE_OTHER if not left else HTTPStatus.BAD_REQUEST
+        )
     assert cable.unit == "each"
 
 
@@ -669,7 +680,7 @@ def test_hiding_revoked_labels_is_offered_only_where_they_are_listed(
         ({"revoked": "no"}, False),
     ):
         page = admin_client.get(LABELS, params=query)
-        assert page.status_code == 200
+        assert page.status_code == HTTPStatus.OK
         assert (hide in words_on(page.text)) == offered, query
 
 

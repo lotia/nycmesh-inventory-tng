@@ -6,6 +6,7 @@ rest exactly (inventory-tng-4fjq, inventory-tng-77eu)."""
 
 import uuid
 from decimal import Decimal
+from http import HTTPStatus
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -46,7 +47,7 @@ def _to_ft(admin_client: TestClient, item: Item, **fields: str) -> None:
     answered = admin_client.post(
         f"{ITEMS}/{item.id}", data=unit_answered(item, unit="ft", **fields)
     )
-    assert answered.status_code == 303
+    assert answered.status_code == HTTPStatus.SEE_OTHER
 
 
 def _sent_again_after_ft(
@@ -60,10 +61,10 @@ def _sent_again_after_ft(
 ) -> None:
     """`first` recorded in m, the item changed to ft, then `first` sent
     again with `lines` under its key: its check is raised in m."""
-    assert client.post(URL, json=first).status_code == 201
+    assert client.post(URL, json=first).status_code == HTTPStatus.CREATED
     _to_ft(admin_client, item, **fields)
     again = first | {"changed_from": first["lines"], "lines": lines}
-    assert client.post(URL, json=again).status_code == 409
+    assert client.post(URL, json=again).status_code == HTTPStatus.CONFLICT
     assert [check.unit for check in checks(session)] == ["m"]
 
 
@@ -110,13 +111,13 @@ def _spools_sent_again_in_ft(
     cable = Spools(session)
     cable.receive(uuid.uuid4(), spools=18)
     first = cable.place.batch(lines=[sealed_line(cable, "6100")])
-    assert client.post(URL, json=first).status_code == 201
+    assert client.post(URL, json=first).status_code == HTTPStatus.CREATED
     _to_ft(admin_client, cable.cable, track_opened="on")
     in_ft = sealed_line(cable, str(Decimal("1000.656") * spools)) | {
         "package_size": "1000.656"
     }
     again = first | {"changed_from": first["lines"], "lines": [in_ft]}
-    assert client.post(URL, json=again).status_code == 409
+    assert client.post(URL, json=again).status_code == HTTPStatus.CONFLICT
     return checks(session)
 
 

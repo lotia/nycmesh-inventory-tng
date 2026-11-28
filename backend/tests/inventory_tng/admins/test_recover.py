@@ -3,6 +3,7 @@ locked-out administrator gets back in with a settings change and a browser."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -35,17 +36,17 @@ def test_a_locked_out_administrator_gets_back_in(
     ada, _ = new_admin(session, email="ada@example.org")
     theirs = accounts.start_session(session, ada.id, None, datetime.now(UTC))[0]
     made = client.post(RECOVER, data={"token": TOKEN, "username": "ADA"})
-    assert made.status_code == 303
+    assert made.status_code == HTTPStatus.SEE_OTHER
     link = made.headers["location"]
     assert link.startswith(f"{paths.RESET}?token=")
     token = link.split("token=")[1]
     form = {"token": token, "password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
-    assert client.post(paths.RESET, data=form).status_code == 303
+    assert client.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
     assert accounts.check_password(session, ada.id, NEW_PASSWORD)
     assert theirs.ended_at is not None
     assert not accounts.uses_totp(session, ada.id)
     # Signing in asks for a new authenticator, as TOTP is required.
-    assert sign_in_with(client, "ada", NEW_PASSWORD).status_code == 303
+    assert sign_in_with(client, "ada", NEW_PASSWORD).status_code == HTTPStatus.SEE_OTHER
     assert client.get(paths.HOME).headers["location"] == paths.NEW_AUTHENTICATOR
     assert "recovery_link_made" in [m.kind for m in sent_mail]
     made_row = history(session, "reset_link")[0]
@@ -58,10 +59,10 @@ def test_each_token_works_once(client: TestClient, session: Session) -> None:
     new_admin(session)
     assert (
         client.post(RECOVER, data={"token": TOKEN, "username": "ada"}).status_code
-        == 303
+        == HTTPStatus.SEE_OTHER
     )
     again = client.post(RECOVER, data={"token": TOKEN, "username": "ada"})
-    assert again.status_code == 400
+    assert again.status_code == HTTPStatus.BAD_REQUEST
     assert str(REFUSED["used"][1]) in text(again)
     assert len(session.scalars(select(ResetLink)).all()) == 1
 
@@ -78,7 +79,7 @@ def test_what_is_refused(
 ) -> None:
     new_admin(session)
     refused = client.post(RECOVER, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(words) in text(refused)
     assert session.scalars(select(ResetLink)).first() is None
 
@@ -89,22 +90,24 @@ def test_tries_are_limited(client: TestClient, session: Session) -> None:
         client.post(RECOVER, data={"token": "wrong", "username": "ada"}).status_code
         for _ in range(11)
     ]
-    assert statuses[-1] == 429
+    assert statuses[-1] == HTTPStatus.TOO_MANY_REQUESTS
 
 
 def test_without_the_setting_there_is_no_page(
     make_client_without_database: Callable[..., TestClient],
 ) -> None:
     client = make_client_without_database()
-    assert client.get(RECOVER).status_code == 404
-    assert client.post(RECOVER, data={"token": TOKEN}).status_code == 404
+    assert client.get(RECOVER).status_code == HTTPStatus.NOT_FOUND
+    assert (
+        client.post(RECOVER, data={"token": TOKEN}).status_code == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_the_page_is_there_with_the_setting(
     make_client_without_database: Callable[..., TestClient], sent_mail: SentMail
 ) -> None:
     client = make_client_without_database(recovery_token=TOKEN, mailer=sent_mail)
-    assert client.get(RECOVER).status_code == 200
+    assert client.get(RECOVER).status_code == HTTPStatus.OK
 
 
 def test_a_short_token_is_refused() -> None:

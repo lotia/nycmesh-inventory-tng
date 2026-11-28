@@ -4,6 +4,7 @@ administrator, and used on the reset page (docs/decisions/0012)."""
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 
 import pytest
 from fastapi import FastAPI
@@ -39,7 +40,7 @@ def with_email(session: Session) -> tuple[Admin, str | None]:
 
 def ask(client: TestClient, username: str = "ada", **headers: str) -> str:
     response = client.post(paths.FORGOT, data={"username": username}, headers=headers)
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     return text(response)
 
 
@@ -65,7 +66,7 @@ def test_an_emailed_link_resets_the_password(
     assert sent_mail[0].to == "ada@example.org"
 
     form = client.get(link.removeprefix(SITE_MAIL.site_url))
-    assert form.status_code == 200
+    assert form.status_code == HTTPStatus.OK
     done = client.post(
         paths.RESET,
         data={
@@ -82,9 +83,12 @@ def test_an_emailed_link_resets_the_password(
     assert [m.kind for m in sent_mail] == ["reset_link", "password_changed"]
     # TOTP is still asked for.
     client.cookies.clear()
-    assert sign_in_with(client, password=NEW_PASSWORD).status_code == 400
+    assert (
+        sign_in_with(client, password=NEW_PASSWORD).status_code
+        == HTTPStatus.BAD_REQUEST
+    )
     again = sign_in_with(client, password=NEW_PASSWORD, key=key, later=True)
-    assert again.status_code == 303
+    assert again.status_code == HTTPStatus.SEE_OTHER
 
 
 def test_the_answer_is_the_same_for_anyone(
@@ -105,8 +109,8 @@ def test_a_link_works_once(
     ask(client)
     token = token_of(the_link(sent_mail))
     form = {"token": token, "password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
-    assert client.post(paths.RESET, data=form).status_code == 303
-    assert client.post(paths.RESET, data=form).status_code == 404
+    assert client.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
+    assert client.post(paths.RESET, data=form).status_code == HTTPStatus.NOT_FOUND
     assert "doesn't work any more" in text(client.get(f"{paths.RESET}?token={token}"))
 
 
@@ -117,8 +121,10 @@ def test_a_newer_link_voids_the_older(
     ask(client)
     ask(client)
     older, newer = (token_of(re.findall(r"https://\S+", m.body)[0]) for m in sent_mail)
-    assert client.get(f"{paths.RESET}?token={older}").status_code == 404
-    assert client.get(f"{paths.RESET}?token={newer}").status_code == 200
+    assert (
+        client.get(f"{paths.RESET}?token={older}").status_code == HTTPStatus.NOT_FOUND
+    )
+    assert client.get(f"{paths.RESET}?token={newer}").status_code == HTTPStatus.OK
 
 
 def test_an_expired_link_does_not_work(
@@ -131,7 +137,9 @@ def test_an_expired_link_does_not_work(
     assert link.expires_at - link.created_at <= timedelta(hours=1, seconds=5)
     link.expires_at = datetime.now(UTC) - timedelta(seconds=1)
     session.flush()
-    assert client.get(f"{paths.RESET}?token={token}").status_code == 404
+    assert (
+        client.get(f"{paths.RESET}?token={token}").status_code == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_the_link_never_comes_from_the_requests_host(
@@ -151,8 +159,8 @@ def test_a_short_password_is_refused_and_the_link_kept(
     ask(client)
     token = token_of(the_link(sent_mail))
     short = {"token": token, "password": "short", "password_again": "short"}
-    assert client.post(paths.RESET, data=short).status_code == 400
-    assert client.get(f"{paths.RESET}?token={token}").status_code == 200
+    assert client.post(paths.RESET, data=short).status_code == HTTPStatus.BAD_REQUEST
+    assert client.get(f"{paths.RESET}?token={token}").status_code == HTTPStatus.OK
 
 
 def test_asking_is_rate_limited(
@@ -162,7 +170,7 @@ def test_asking_is_rate_limited(
     for _ in range(10):
         ask(client, "nobody")
     limited = client.post(paths.FORGOT, data={"username": "ada"})
-    assert limited.status_code == 429
+    assert limited.status_code == HTTPStatus.TOO_MANY_REQUESTS
     assert sent_mail == []
 
 
@@ -173,7 +181,7 @@ def test_without_mail_there_is_no_emailed_reset(
         assert "Forgot your password?" not in text(client.get(paths.SIGN_IN))
         assert "isn't set up here" in text(client.get(paths.FORGOT))
         refused = client.post(paths.FORGOT, data={"username": "ada"})
-        assert refused.status_code == 404
+        assert refused.status_code == HTTPStatus.NOT_FOUND
 
 
 def test_the_sign_in_page_offers_it_with_mail(
@@ -204,7 +212,7 @@ def test_a_made_link_sets_a_password_and_tells_the_owner(
     admin, _ = with_email(session)
     token = made_link(session, admin)
     form = {"token": token, "password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
-    assert client.post(paths.RESET, data=form).status_code == 303
+    assert client.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
     assert accounts.check_password(session, admin.id, NEW_PASSWORD)
     assert not accounts.uses_totp(session, admin.id)
     assert [m.kind for m in sent_mail] == ["password_changed"]
@@ -230,7 +238,7 @@ def test_an_authenticator_added_after_a_reset_goes_when_its_link_is_used(
     token = made_link(session, admin)
     accounts.add_authenticator(session, TOTP_KEYS, admin.id, "thief", "KEY", 0)
     form = {"token": token, "password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
-    assert client.post(paths.RESET, data=form).status_code == 303
+    assert client.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
     assert not accounts.uses_totp(session, admin.id)
 
 
@@ -242,7 +250,7 @@ def test_asking_by_mail_never_undoes_a_reset_another_made(
     token = made_link(session, admin)
     ask(client)
     assert sent_mail == []
-    assert client.get(f"{paths.RESET}?token={token}").status_code == 200
+    assert client.get(f"{paths.RESET}?token={token}").status_code == HTTPStatus.OK
     # One asked for just as the reset was made, so not voided by it, fails.
     emailed = reset_link(session, admin)
     assert accounts.find_reset_link(session, emailed, datetime.now(UTC)) is None
@@ -271,4 +279,4 @@ def test_using_reset_links_is_rate_limited(
     for _ in range(10):
         client.post(paths.RESET, data=short)
     limited = client.post(paths.RESET, data=short)
-    assert limited.status_code == 429
+    assert limited.status_code == HTTPStatus.TOO_MANY_REQUESTS

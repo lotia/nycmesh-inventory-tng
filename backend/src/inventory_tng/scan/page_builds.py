@@ -18,6 +18,7 @@ of the API, never the page, so it is checked as any other: a field it
 lacks is a 422 that names it.
 """
 
+from http import HTTPStatus
 from typing import Annotated, Literal, Unpack, cast
 
 import structlog
@@ -127,4 +128,6 @@ def install(app: FastAPI) -> None:
             oldest=cast(str, OLDEST_BUILD),
             message=WHAT_TO_DO,
         ).model_dump()
-        return JSONResponse(body, status_code=409, headers=own_build(request))
+        return JSONResponse(
+            body, status_code=HTTPStatus.CONFLICT, headers=own_build(request)
+        )

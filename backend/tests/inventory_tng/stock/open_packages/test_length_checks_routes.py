@@ -7,6 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import partial
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -116,9 +117,9 @@ def test_a_volunteer_reports_what_is_on_it_and_nothing_moves(
 ) -> None:
     made = spools.opened()
     batch = report(spools, length(made, "250.5"))
-    assert registered_client.post(URL, json=batch).status_code == 201
+    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
     # Sent again, as sent: the same transaction.
-    assert registered_client.post(URL, json=batch).status_code == 200
+    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
     session.refresh(made)
     assert made.length_reported == Decimal("250.5")
     assert made.length_reported_by_volunteer_id == spools.place.volunteer.id
@@ -127,10 +128,10 @@ def test_a_volunteer_reports_what_is_on_it_and_nothing_moves(
     assert left_on(session, made) == 305
     # Sent again with another figure: refused as the key reused.
     other = batch | {"lengths": [length(made, "200")]}
-    assert registered_client.post(URL, json=other).status_code == 409
+    assert registered_client.post(URL, json=other).status_code == HTTPStatus.CONFLICT
     # Or in another unit (inventory-tng-fs50).
     in_ft = batch | {"lengths": [length(made, "250.5", "ft")]}
-    assert registered_client.post(URL, json=in_ft).status_code == 409
+    assert registered_client.post(URL, json=in_ft).status_code == HTTPStatus.CONFLICT
 
 
 def test_a_resend_of_a_report_kept_without_its_unit_is_refused(
@@ -144,9 +145,9 @@ def test_a_resend_of_a_report_kept_without_its_unit_is_refused(
     as_kept = {"open_package_key": str(made.key), "left": "250.5"}
     with monkeypatch.context() as earlier:
         earlier.setattr(scan_batch, "_lengths_as_kept", lambda _: [as_kept])
-        assert registered_client.post(URL, json=batch).status_code == 201
+        assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
     resent = registered_client.post(URL, json=batch)
-    assert resent.status_code == 409
+    assert resent.status_code == HTTPStatus.CONFLICT
     assert resent.json()["recorded"]["lengths"] == [as_kept | {"unit": ""}]
 
 
@@ -155,7 +156,7 @@ def test_a_report_rides_with_a_cut(
 ) -> None:
     made = spools.opened()
     batch = spools.place.batch(lines=[cut(made, "310")], lengths=[length(made, "12")])
-    assert registered_client.post(URL, json=batch).status_code == 201
+    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
     session.refresh(made)
     assert (made.length_reported, made.below_zero_at is not None) == (12, True)
 
@@ -167,7 +168,7 @@ def test_a_report_that_cannot_be_is_refused(
 
     def refused(batch: dict[str, object]) -> list[tuple[list[object], str]]:
         response = registered_client.post(URL, json=batch)
-        assert response.status_code == 422
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
         return [(p["loc"][1:], p["type"]) for p in response.json()["detail"]]
 
     nobody = {"open_package_key": str(uuid.uuid4()), "left": "1", "unit": "m"}
@@ -189,7 +190,10 @@ def test_a_report_that_cannot_be_is_refused(
     negative = report(spools, length(made, "-1"))
     empty = spools.place.batch(kind="report", to_location_id=None, lines=[])
     for batch in (receipt, negative, empty):
-        assert registered_client.post(URL, json=batch).status_code == 422
+        assert (
+            registered_client.post(URL, json=batch).status_code
+            == HTTPStatus.UNPROCESSABLE_CONTENT
+        )
 
 
 def test_a_cut_below_zero_raises_a_check_once(
@@ -200,18 +204,18 @@ def test_a_cut_below_zero_raises_a_check_once(
         registered_client.post(
             URL, json=spools.place.batch(lines=[cut(made, "305")])
         ).status_code
-        == 201
+        == HTTPStatus.CREATED
     )
     session.refresh(made)
     # Nothing left is not less than nothing.
     assert made.below_zero_at is None
     below = spools.place.batch(lines=[cut(made, "5")])
-    assert registered_client.post(URL, json=below).status_code == 201
+    assert registered_client.post(URL, json=below).status_code == HTTPStatus.CREATED
     session.refresh(made)
     raised = made.below_zero_at
     assert raised is not None
     again = spools.place.batch(lines=[cut(made, "5")])
-    assert registered_client.post(URL, json=again).status_code == 201
+    assert registered_client.post(URL, json=again).status_code == HTTPStatus.CREATED
     session.refresh(made)
     assert made.below_zero_at == raised
 
@@ -325,9 +329,16 @@ def test_leave_it_and_what_is_refused(
         assert refused.headers["location"] == (f"{LENGTHS}{only}&notice=length_bad")
     none = admin_client.post(f"{LENGTHS}{only}", data={"do": "leave"})
     assert none.headers["location"] == f"{LENGTHS}{only}&notice=length_none"
-    assert admin_client.post(LENGTHS, data={"do": "maybe"}).status_code == 404
-    assert admin_client.post(f"{LENGTHS}/999999/leave").status_code == 404
-    assert admin_client.post(f"{LENGTHS}/999999/set").status_code == 404
+    assert (
+        admin_client.post(LENGTHS, data={"do": "maybe"}).status_code
+        == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{LENGTHS}/999999/leave").status_code == HTTPStatus.NOT_FOUND
+    )
+    assert (
+        admin_client.post(f"{LENGTHS}/999999/set").status_code == HTTPStatus.NOT_FOUND
+    )
     left = admin_client.post(
         LENGTHS, data={"open_package": ticked(session, made), "do": "leave"}
     )
@@ -411,7 +422,7 @@ def test_each_kind_has_its_page(
     gone = admin_client.get(f"{LENGTHS}/below-zero{only}").text
     assert "said 250 m" not in gone
     assert ("Show all", f"{LENGTHS}/below-zero") in links(gone)
-    assert admin_client.get(f"{LENGTHS}/nothing").status_code == 404
+    assert admin_client.get(f"{LENGTHS}/nothing").status_code == HTTPStatus.NOT_FOUND
 
 
 def test_a_count_leaves_a_check_to_be_answered_but_a_close_ends_it(
@@ -426,7 +437,10 @@ def test_a_count_leaves_a_check_to_be_answered_but_a_close_ends_it(
     registered_client.post(URL, json=report(spools, length(made, "250")))
     store = spools.store.id
     count = count_form_at(admin_client, store) | {f"opened_{made.id}": "305"}
-    assert admin_client.post(f"/admin/counts/{store}", data=count).status_code == 303
+    assert (
+        admin_client.post(f"/admin/counts/{store}", data=count).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(made)
     assert made.length_reported == 250
     closer = new_admin_id(session)
@@ -444,7 +458,7 @@ def test_one_reported_used_up_is_not_also_below_zero(
     """Its shortfall shows on the confirm page's line."""
     made = spools.opened()
     over = spools.place.batch(lines=[cut(made, "310")], used_up=[str(made.key)])
-    assert registered_client.post(URL, json=over).status_code == 201
+    assert registered_client.post(URL, json=over).status_code == HTTPStatus.CREATED
     home = text(admin_client.get("/admin"))
     assert "Needs your action (1)" in home
     assert str(length_checks_routes.KINDS[1].title) not in home
@@ -521,14 +535,14 @@ def test_what_is_in_an_open_box_of_pieces_is_whole(
     response = registered_client.post(
         URL, json=report(spools, length(made, "2.5", "each"))
     )
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
         (["lengths", 0, "left"], "not_whole")
     ]
     session.refresh(made)
     assert made.length_reported is None
     said = registered_client.post(URL, json=report(spools, length(made, "300", "each")))
-    assert said.status_code == 201
+    assert said.status_code == HTTPStatus.CREATED
     # The check page words it for pieces too, with the number keypad.
     page = admin_client.get(LENGTHS)
     assert "Amounts to check" in text(page)
@@ -667,7 +681,7 @@ def test_the_page_locks_nothing(
     at_van = select(OpenPackage).where(OpenPackage.location_id == spools.van.id)
     assert session.scalars(at_van).first() is not None
     with counting(session) as sent:
-        assert admin_client.get(LENGTHS).status_code == 200
+        assert admin_client.get(LENGTHS).status_code == HTTPStatus.OK
     assert sent
     assert not [each for each in sent if " FOR " in each]
 
@@ -794,7 +808,7 @@ def test_ticked_boxes_that_name_no_package_are_passed_over(
 ) -> None:
     for sent in ("07 x/", "\N{SUPERSCRIPT TWO} x", "99999999999999999999 x", "x y"):
         done = admin_client.post(LENGTHS, data={"open_package": [sent], "do": "set"})
-        assert done.status_code == 303
+        assert done.status_code == HTTPStatus.SEE_OTHER
 
 
 def test_recent_cuts_leave_out_a_move_of_it_whole(

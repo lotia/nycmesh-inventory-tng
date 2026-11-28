@@ -6,6 +6,7 @@ import re
 import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 
 import pyotp
 import pytest
@@ -108,7 +109,7 @@ def signed_in_admin(session: Session, client: TestClient) -> TestClient:
     """`client` signed in as a new administrator, Ada, with the
     confirmation window open."""
     _, key = new_admin(session)
-    assert sign_in_with(client, key=key).status_code == 303
+    assert sign_in_with(client, key=key).status_code == HTTPStatus.SEE_OTHER
     return client
 
 

@@ -12,6 +12,7 @@ import {
   stored,
 } from "../testing/outbox";
 import { refusing } from "../testing/storage";
+import { HTTP_STATUS } from "./http-status";
 import { batchId, type Entry, Outbox } from "./outbox";
 
 /** Storage that reads but refuses every write. */
@@ -35,7 +36,9 @@ describe("queueing", () => {
   });
 
   test("each batch queued gets a key of its own", () => {
-    const { api } = answering(() => json({ reason: "unregistered" }, 403));
+    const { api } = answering(() =>
+      json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN),
+    );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("a"));
     outbox.queue(draft(), named("b"));
@@ -60,7 +63,7 @@ describe("queueing", () => {
     const { api, sent } = answering(
       replies(
         () => answer.promise,
-        () => json({ reason: "key_reused" }, 409),
+        () => json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT),
       ),
     );
     const outbox = new Outbox(api);
@@ -133,7 +136,7 @@ describe("queueing", () => {
     const { api, sent } = answering(
       replies(
         () => saved(41),
-        () => json({ reason: "key_reused" }, 409),
+        () => json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT),
       ),
     );
     const outbox = new Outbox(api);
@@ -185,7 +188,7 @@ describe("queueing", () => {
   });
 
   test("a cart's key whose batch was refused for what it held (422) is sent with another (inventory-tng-e2d)", async () => {
-    let reply = json({ detail: [] }, 422);
+    let reply = json({ detail: [] }, HTTP_STATUS.UNPROCESSABLE_CONTENT);
     const { api, sent } = answering(() => reply);
     const outbox = new Outbox(api);
     const key = uuid();

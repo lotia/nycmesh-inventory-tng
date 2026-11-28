@@ -6,6 +6,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from babel.messages.catalog import Catalog
@@ -161,7 +162,7 @@ def test_an_adjustment_says_what_is_missing(
     place = stocked(session)
     form = adjustment_form(session, place.store, place.item) | change
     refused = admin_client.post(ADJUSTMENTS, data=form)
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(problem) in text(refused)
 
 
@@ -254,12 +255,15 @@ def test_reasons_can_be_added_renamed_retired_and_brought_back(
     taken = admin_client.post(f"{SETTINGS}/reasons", data={"name": "damaged"})
     assert str(REASON_TAKEN) in text(taken)
     too_long = form | {"name": "x" * 1000, "version": shown(given), "action": "rename"}
-    assert admin_client.post(path, data=too_long).status_code == 400
+    assert admin_client.post(path, data=too_long).status_code == HTTPStatus.BAD_REQUEST
     assert given.name == "Donated"
     unnamed = admin_client.post(f"{SETTINGS}/reasons", data={"name": "  "})
-    assert unnamed.status_code == 400
+    assert unnamed.status_code == HTTPStatus.BAD_REQUEST
     assert "Give it a name" in text(unnamed)
-    assert admin_client.post(f"{SETTINGS}/reasons/999999").status_code == 404
+    assert (
+        admin_client.post(f"{SETTINGS}/reasons/999999").status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_leftovers_of_a_retired_item_can_be_written_off(
@@ -272,7 +276,7 @@ def test_leftovers_of_a_retired_item_can_be_written_off(
     form = adjustment_form(
         session, place.store, place.item, reason="Lost or stolen", amount="5"
     )
-    assert admin_client.post(ADJUSTMENTS, data=form).status_code == 303
+    assert admin_client.post(ADJUSTMENTS, data=form).status_code == HTTPStatus.SEE_OTHER
     assert expected(session, place.store.id) == {}
 
 
@@ -323,7 +327,7 @@ def test_a_unit_changed_to_each_as_the_page_writes_is_asked_again(
     setup.commit()
     page = own_committed.session()
     client = make_client(on=page)
-    assert sign_in_with(client, key=totp).status_code == 303
+    assert sign_in_with(client, key=totp).status_code == HTTPStatus.SEE_OTHER
     if kind == "count":
         path = f"{COUNTS}/{place.store.id}"
         form = count_form(client.get(path)) | {
@@ -348,7 +352,7 @@ def test_a_unit_changed_to_each_as_the_page_writes_is_asked_again(
     changing.commit()
     answer = worker.finished().result
     assert isinstance(answer, Response)
-    assert answer.status_code == 400
+    assert answer.status_code == HTTPStatus.BAD_REQUEST
     assert now_counted_in("each") in text(answer)
     assert counts_written(own_committed.session()) == []
 
@@ -365,7 +369,7 @@ def signals(client: TestClient, place: Place) -> dict[str, bool]:
         "badge": badge(stock) == badge_of(1),
         "stock": retired_holding(1) in stock,
         "counts": f"{place.van.name} (retired)" in text(client.get(COUNTS)),
-        "form": client.get(f"{COUNTS}/{place.van.id}").status_code == 200,
+        "form": client.get(f"{COUNTS}/{place.van.id}").status_code == HTTPStatus.OK,
     }
 
 
@@ -396,11 +400,11 @@ def test_stock_at_a_retired_place_can_be_written_off(
     form = adjustment_form(
         session, place.van, place.item, reason="Lost or stolen", amount="3"
     )
-    assert admin_client.post(ADJUSTMENTS, data=form).status_code == 303
+    assert admin_client.post(ADJUSTMENTS, data=form).status_code == HTTPStatus.SEE_OTHER
     assert expected(session, place.van.id) == {}
     assert not any(signals(admin_client, place).values())
     # Sent again, it is answered as the first send was, writing nothing.
-    assert admin_client.post(ADJUSTMENTS, data=form).status_code == 303
+    assert admin_client.post(ADJUSTMENTS, data=form).status_code == HTTPStatus.SEE_OTHER
     assert len(counts_written(session)) == 1
 
 
@@ -410,7 +414,9 @@ def test_a_retired_place_holding_nothing_is_not_offered(
     place = stocked(session)
     retire(session, place.van)
     assert place.van.name not in text(admin_client.get(COUNTS))
-    assert admin_client.get(f"{COUNTS}/{place.van.id}").status_code == 404
+    assert (
+        admin_client.get(f"{COUNTS}/{place.van.id}").status_code == HTTPStatus.NOT_FOUND
+    )
 
 
 def test_a_form_for_a_retired_place_holding_nothing_writes_nothing(
@@ -430,10 +436,10 @@ def test_a_form_for_a_retired_place_holding_nothing_writes_nothing(
             f"counted_{place.item.id}": "2",
         },
     )
-    assert counted.status_code == 404
+    assert counted.status_code == HTTPStatus.NOT_FOUND
     form = adjustment_form(session, place.van, place.item, direction="found")
     adjusted = admin_client.post(ADJUSTMENTS, data=form)
-    assert adjusted.status_code == 400
+    assert adjusted.status_code == HTTPStatus.BAD_REQUEST
     assert str(RULES["location_countable"]) in text(adjusted)
     assert counts_written(session) == []
 

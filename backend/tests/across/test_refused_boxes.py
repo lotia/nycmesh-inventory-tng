@@ -12,6 +12,7 @@ whose problems are page-wide, such as a retire refused with its problem
 beside the name, marks nothing."""
 
 from collections.abc import Callable
+from http import HTTPStatus
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
@@ -434,7 +435,7 @@ def test_a_refused_box_is_marked_invalid_only_in_the_form_sent(
         response = sent.client.get(sent.path, params=sent.data)
     else:
         response = sent.client.post(sent.path, data=sent.data)
-    assert response.status_code == 400, response.text
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
     page = read(response.text)
     forms = [
         form

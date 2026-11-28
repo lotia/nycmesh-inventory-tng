@@ -6,7 +6,9 @@
  * saying to upgrade; empty, it shows no bar (Ali, 2026-11-24,
  * inventory-tng-2l6n, inventory-tng-0w3n, inventory-tng-j3wt).
  */
+
 import { expect, type Locator, type Page } from "@playwright/test";
+import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { prepared } from "./prepared";
 import { looseBox, pick, startMove } from "./scan-page";
@@ -38,7 +40,10 @@ test("too old, the camera's line says to upgrade in its room, and its link goes 
   test.skip(browserName !== "chromium", "only Chromium has a fake camera");
   // The server holds back the cart's save as from a build too old.
   await page.route("**/api/transactions", (route) =>
-    route.fulfill({ status: 409, json: { reason: "build_too_old" } }),
+    route.fulfill({
+      status: HTTP_STATUS.CONFLICT,
+      json: { reason: "build_too_old" },
+    }),
   );
   await page.goto("/scan");
   await startMove(page);

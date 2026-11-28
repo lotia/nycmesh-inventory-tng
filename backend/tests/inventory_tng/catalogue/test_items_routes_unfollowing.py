@@ -7,6 +7,7 @@ inventory-tng-j89e)."""
 
 from collections.abc import Callable
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -58,7 +59,10 @@ def test_too_short_to_use_is_shown_only_where_opened_ones_are_followed(
     page = f"{ITEMS}/{spools.cable.id}"
     assert box_values(admin_client.get(page).text, "short_below") == []
     settings = f"{page}/packages/{spools.spool.id}/settings"
-    assert admin_client.post(settings, data={"minimum_sealed": "2"}).status_code == 303
+    assert (
+        admin_client.post(settings, data={"minimum_sealed": "2"}).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(spools.spool)
     assert (spools.spool.short_below, spools.spool.minimum_sealed) == (Decimal(5), 2)
     tracking = f"{page}/packages/{spools.spool.id}/tracking"
@@ -90,7 +94,10 @@ def test_a_hidden_too_short_to_use_keeps_what_was_set_meanwhile(
         then(forms.package_settings_fields, set_meanwhile),
     )
     page = f"{ITEMS}/{spools.cable.id}/packages/{spools.spool.id}/settings"
-    assert admin_client.post(page, data={"minimum_sealed": "2"}).status_code == 303
+    assert (
+        admin_client.post(page, data={"minimum_sealed": "2"}).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     session.refresh(spools.spool)
     assert (spools.spool.short_below, spools.spool.minimum_sealed) == (Decimal(7), 2)
 
@@ -110,7 +117,7 @@ def test_a_box_to_set_whole_is_shown_where_opened_ones_are_not_followed(
     page = f"{ITEMS}/{cable.id}"
     assert box_values(admin_client.get(page).text, "short_below") == []
     refused = admin_client.post(page, data=shown_item_form(cable, unit="each"))
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert box_values(refused.text, "short_below") == ["2.5"]
 
 
@@ -131,7 +138,7 @@ def test_a_resize_refused_for_a_hidden_too_short_to_use_shows_its_box(
         f"{page}/packages/{reel.id}",
         data={"package_name": "Reel", "size": "20", "package_version": "1"},
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert box_values(refused.text, "short_below") == ["20"]
 
 
@@ -240,7 +247,10 @@ def test_an_item_saved_with_answers_locks_its_places_before_reading_again(
     row = spools.opened()
     cable = spools.cable
     form = shown_item_form(cable, name="Cable 10g") | {"unit:g": "Gbit/s"}
-    assert admin_client.post(f"{ITEMS}/{cable.id}", data=form).status_code == 303
+    assert (
+        admin_client.post(f"{ITEMS}/{cable.id}", data=form).status_code
+        == HTTPStatus.SEE_OTHER
+    )
     assert taken == ["places", "rules"]
     session.refresh(row)
     assert row.closed_at is not None

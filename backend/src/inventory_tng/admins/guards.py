@@ -35,6 +35,7 @@ import dataclasses
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from http import HTTPStatus
 from typing import Annotated, Any, Literal, Unpack, cast
 from urllib.parse import quote
 
@@ -270,7 +271,7 @@ class ConfirmHere(Exception):
         signed: SignedIn,
         carried: list[tuple[str, str]],
         alert: Words | None = None,
-        status_code: int = 403,
+        status_code: int = HTTPStatus.FORBIDDEN,
         *,
         recovery: bool = True,
     ) -> None:
@@ -373,7 +374,7 @@ async def _confirmed(
             reason="secret_field",
             admin_id=signed.admin.id,
         )
-        raise HTTPException(status_code=400)
+        raise HTTPException(status_code=HTTPStatus.BAD_REQUEST)
     was_open = need.window(signed.row, signed.settings, _now())
     # A form sent again, as Back then Forward offers, while a code would be
     # asked for: said so before one is spent on it. Otherwise its route
@@ -492,7 +493,11 @@ def _refused(outcome: accounts.Confirmation, signed: SignedIn) -> Words:
 
 
 def _status(outcome: accounts.Confirmation) -> int:
-    return 429 if outcome == "rate_limited" else 400
+    return (
+        HTTPStatus.TOO_MANY_REQUESTS
+        if outcome == "rate_limited"
+        else HTTPStatus.BAD_REQUEST
+    )
 
 
 # Setting up TOTP comes before AdminSignedIn lets anyone in, so its pages
@@ -542,7 +547,7 @@ def _confirm_page(
     action: str,
     carried: list[tuple[str, str]],
     alert: Words | None = None,
-    status_code: int = 200,
+    status_code: int = HTTPStatus.OK,
     navigation: list[tuple[str, str | LazyProxy, Badge | None]] | None = None,
     recovery: bool = True,
 ) -> HTMLResponse:

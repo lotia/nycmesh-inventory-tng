@@ -4,6 +4,7 @@ is refused."""
 
 import re
 from datetime import UTC, datetime
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -55,7 +56,9 @@ def test_a_retired_records_page_says_when_and_by_whom_and_is_read_only(
     assert any(
         b.text.startswith("Save") for b in page.all("button", class_="primary")
     ) or any(b.text.endswith("Rename") for b in page.all("button"))
-    assert admin_client.post(f"{path}/{row.id}/retire").status_code == 303
+    assert (
+        admin_client.post(f"{path}/{row.id}/retire").status_code == HTTPStatus.SEE_OTHER
+    )
 
     page = read(admin_client.get(f"{path}/{row.id}").text)
     (line,) = [p.text for p in page.all("p") if p.all("span", "Retired", class_="tag")]
@@ -96,7 +99,7 @@ def test_a_save_to_a_retired_record_is_refused(
     if isinstance(row, Item):
         form |= {"category_id": str(row.category_id), "unit": row.unit}
     refused = admin_client.post(f"{path}/{row.id}{save}", data=form)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(RULES[RETIRED]) in text(refused)
     session.refresh(row)
     assert row.name == was
@@ -110,7 +113,7 @@ def test_a_package_is_not_added_to_a_retired_item(
     refused = admin_client.post(
         f"/admin/items/{item.id}/packages", data={"package_name": "Box", "size": "10"}
     )
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(RULES[RETIRED]) in text(refused)
 
 
@@ -121,7 +124,7 @@ def test_a_retired_items_package_is_not_retired(
     package = add(session, ItemPackage(item_id=item.id, name="Box", size=10))
     admin_client.post(f"/admin/items/{item.id}/retire")
     refused = admin_client.post(f"/admin/items/{item.id}/packages/{package.id}/retire")
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(RULES[RETIRED]) in text(refused)
     session.refresh(package)
     assert package.retired_at is None

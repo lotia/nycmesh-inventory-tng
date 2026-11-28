@@ -7,6 +7,7 @@ import asyncio
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
+from http import HTTPStatus
 from types import SimpleNamespace
 from typing import Annotated, cast
 from unittest.mock import patch
@@ -78,7 +79,7 @@ def test_more_requests_than_threads_and_connections_do_not_stall(
     started = time.monotonic()
     try:
         for path in ("/api/healthz", "/api/reads-first"):
-            assert asyncio.run(at_once(path)) == [200] * 40, path
+            assert asyncio.run(at_once(path)) == [HTTPStatus.OK] * 40, path
     finally:
         app.state.db.dispose()
     assert time.monotonic() - started < sessions.POOL_TIMEOUT / 2
@@ -116,7 +117,7 @@ def test_no_place_for_a_session_in_time_is_a_503(database_url: str) -> None:
             return (await client.get("/api/healthz")).status_code
 
     try:
-        assert asyncio.run(full()) == 503
+        assert asyncio.run(full()) == HTTPStatus.SERVICE_UNAVAILABLE
     finally:
         app.state.db.dispose()
 

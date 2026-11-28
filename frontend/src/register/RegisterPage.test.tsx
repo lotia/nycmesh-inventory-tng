@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { expect, test, vi } from "vitest";
 import { BUILD } from "../shared/build";
+import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { Outbox, STORAGE_KEY } from "../shared/outbox";
 import { REFUSALS } from "../shared/registration";
@@ -19,7 +20,7 @@ function openAt(path: string) {
 
 const phrase = () => screen.getByLabelText<HTMLInputElement>(say(PHRASE));
 const button = () => screen.getByRole<HTMLButtonElement>("button");
-const registered = () => json({ device_id: 4 }, 201);
+const registered = () => json({ device_id: 4 }, HTTP_STATUS.CREATED);
 
 test("the QR code's link fills in the phrase, and nothing is sent until asked", () => {
   const { api, sent } = answering(registered);
@@ -90,7 +91,7 @@ test("the button waits while the phrase is checked", async () => {
   fireEvent.submit(button());
   expect(button().disabled).toBe(true);
   expect(button().textContent).toBe(say(REGISTERING));
-  reply.resolve(json({ reason: "expired" }, 400));
+  reply.resolve(json({ reason: "expired" }, HTTP_STATUS.BAD_REQUEST));
   await screen.findByRole("alert");
   expect(button().disabled).toBe(false);
 });
@@ -108,7 +109,9 @@ test("a second tap while the first is sent does not send again", async () => {
 });
 
 test("a refusal is explained, and the phrase stays to correct", async () => {
-  const { api } = answering(() => json({ reason: "used_up" }, 400));
+  const { api } = answering(() =>
+    json({ reason: "used_up" }, HTTP_STATUS.BAD_REQUEST),
+  );
   openAt("/register?code=x");
   render(<RegisterPage api={api} />);
   fireEvent.submit(button());
@@ -120,12 +123,23 @@ test("a refusal is explained, and the phrase stays to correct", async () => {
 });
 
 test.each([
-  ["a refused phrase", () => json({ reason: "unknown" }, 400), "x", true],
+  [
+    "a refused phrase",
+    () => json({ reason: "unknown" }, HTTP_STATUS.BAD_REQUEST),
+    "x",
+    true,
+  ],
   ["a blank phrase", registered, "%20", true],
-  ["too many tries", () => json({ reason: "rate_limited" }, 429), "x", false],
+  [
+    "too many tries",
+    () => json({ reason: "rate_limited" }, HTTP_STATUS.TOO_MANY_REQUESTS),
+    "x",
+    false,
+  ],
   [
     "an unavailable database",
-    () => json({ reason: "database_unavailable" }, 503),
+    () =>
+      json({ reason: "database_unavailable" }, HTTP_STATUS.SERVICE_UNAVAILABLE),
     "x",
     false,
   ],
@@ -148,7 +162,7 @@ test.each([
 
 test("trying again clears the last refusal while it waits", async () => {
   const second = deferred();
-  const replies = [json({ reason: "expired" }, 400)];
+  const replies = [json({ reason: "expired" }, HTTP_STATUS.BAD_REQUEST)];
   const { api } = answering(() => replies.shift() ?? second.promise);
   openAt("/register?code=x");
   render(<RegisterPage api={api} />);
@@ -156,7 +170,7 @@ test("trying again clears the last refusal while it waits", async () => {
   await screen.findByRole("alert");
   fireEvent.submit(button());
   expect(screen.queryByRole("alert")).toBeNull();
-  second.resolve(json({ reason: "expired" }, 400));
+  second.resolve(json({ reason: "expired" }, HTTP_STATUS.BAD_REQUEST));
   expect((await screen.findByRole("alert")).textContent).toBe(
     say(REFUSALS.expired),
   );
@@ -165,7 +179,8 @@ test("trying again clears the last refusal while it waits", async () => {
 test.each([
   [
     "an unavailable database",
-    () => json({ reason: "database_unavailable" }, 503),
+    () =>
+      json({ reason: "database_unavailable" }, HTTP_STATUS.SERVICE_UNAVAILABLE),
     "can't answer just now",
   ],
   [
@@ -184,8 +199,8 @@ test.each([
 test("registering sends the batches that waited for it", async () => {
   const { api, sent } = answering((request) =>
     new URL(request.url).pathname === "/api/devices"
-      ? json({ device_id: 4 }, 201)
-      : json({ transaction_id: 12 }, 201),
+      ? json({ device_id: 4 }, HTTP_STATUS.CREATED)
+      : json({ transaction_id: 12 }, HTTP_STATUS.CREATED),
   );
   const waiting = {
     body: {

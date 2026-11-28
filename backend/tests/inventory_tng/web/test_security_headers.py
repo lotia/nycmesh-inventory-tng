@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Callable, MutableMapping
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
@@ -96,13 +97,13 @@ def built(
 @pytest.mark.parametrize(
     ("method", "path", "status"),
     [
-        ("GET", "/scan", 200),
-        ("GET", "/register", 200),
-        ("GET", "/admin/sign-in", 200),
-        ("GET", "/nowhere", 404),
-        ("GET", "/api/nowhere", 404),
-        ("GET", "/static/assets/scan-a.js", 200),
-        ("GET", "/", 302),
+        ("GET", "/scan", HTTPStatus.OK),
+        ("GET", "/register", HTTPStatus.OK),
+        ("GET", "/admin/sign-in", HTTPStatus.OK),
+        ("GET", "/nowhere", HTTPStatus.NOT_FOUND),
+        ("GET", "/api/nowhere", HTTPStatus.NOT_FOUND),
+        ("GET", "/static/assets/scan-a.js", HTTPStatus.OK),
+        ("GET", "/", HTTPStatus.FOUND),
     ],
 )
 def test_every_kind_of_response_is_protected(
@@ -115,19 +116,19 @@ def test_every_kind_of_response_is_protected(
 
 def test_a_signed_in_page_is_protected(admin_client: TestClient) -> None:
     response = admin_client.get("/admin")
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert_protected(response)
 
 
 def test_a_refused_cross_site_request_is_protected(built: TestClient) -> None:
     response = built.post("/admin/sign-in", headers={"Sec-Fetch-Site": "cross-site"})
-    assert response.status_code == 403
+    assert response.status_code == HTTPStatus.FORBIDDEN
     assert_protected(response)
 
 
 def test_a_failure_page_is_protected(failing: TestClient) -> None:
     response = failing.get("/broken")
-    assert response.status_code == 500
+    assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert_protected(response)
 
 
@@ -188,7 +189,7 @@ def test_the_api_docs_load_swagger_with_a_nonce_in_development(
     kept, as the nonce is this response's only."""
     client = make_client_without_database(development=True)
     response = client.get(security_headers.DOCS)
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert response.headers["cache-control"] == "no-store"
     policy = directives(response)
     scripts = read(response.text).all("script")
@@ -206,9 +207,9 @@ def test_no_api_docs_outside_development(built: TestClient) -> None:
     is no docs page, and its address has the policy every page has. The
     schema stays."""
     response = built.get(security_headers.DOCS)
-    assert response.status_code == 404
+    assert response.status_code == HTTPStatus.NOT_FOUND
     assert_protected(response)
-    assert built.get("/api/schema").status_code == 200
+    assert built.get("/api/schema").status_code == HTTPStatus.OK
 
 
 def test_the_pages_render_without_this_module() -> None:
@@ -298,7 +299,7 @@ def test_a_report_is_counted_by_directive_and_nothing_it_says_is_kept(
 ) -> None:
     with capture_logs() as logs:
         response = send(reports, report, content_type)
-    assert (response.status_code, response.content) == (204, b"")
+    assert (response.status_code, response.content) == (HTTPStatus.NO_CONTENT, b"")
     assert security_headers.violated(report) == found
     ours = [line for line in logs if line["event"] != "request"]
     assert ours == [
@@ -339,7 +340,7 @@ def test_what_is_no_report_is_refused(reports: TestClient, body: bytes) -> None:
             content=body,
             headers={"Content-Type": "application/csp-report"},
         )
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert refusals(logs) == ["not_a_report"]
     assert_protected(response)
 
@@ -356,7 +357,7 @@ def test_a_report_of_another_type_is_refused(
         response = reports.post(
             security_headers.REPORTS, content=json.dumps(REPORT_URI), headers=headers
         )
-    assert response.status_code == 415
+    assert response.status_code == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
     assert refusals(logs) == ["not_a_report_type"]
     assert_protected(response)
 
@@ -366,7 +367,7 @@ def test_a_report_too_large_is_refused(reports: TestClient) -> None:
     padded = {"csp-report": {"effective-directive": "img-src", "sample": long}}
     with capture_logs() as logs:
         response = send(reports, padded, "application/csp-report")
-    assert response.status_code == 413
+    assert response.status_code == HTTPStatus.CONTENT_TOO_LARGE
     assert refusals(logs) == ["too_large"]
 
 
@@ -381,7 +382,10 @@ def test_reports_count_against_their_address_up_to_a_setting(
     """RATE_LIMIT_CSP_REPORTS, read as each report comes."""
     client = make_client_without_database(rate_limits=RateLimits(csp_reports=3))
     for _ in range(3):
-        assert send(client, REPORT_URI, "application/csp-report").status_code == 204
+        assert (
+            send(client, REPORT_URI, "application/csp-report").status_code
+            == HTTPStatus.NO_CONTENT
+        )
     refused = send(client, REPORT_URI, "application/csp-report")
-    assert refused.status_code == 429
+    assert refused.status_code == HTTPStatus.TOO_MANY_REQUESTS
     assert refused.json() == {"reason": "rate_limited"}

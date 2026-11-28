@@ -7,6 +7,7 @@ test_items_routes_unit_conversion.py's."""
 
 import uuid
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -34,7 +35,7 @@ def _declined(client: TestClient, item: Item, unit: str) -> str:
     assert session is not None
     session.expire_all()
     page = client.post(f"{ITEMS}/{item.id}", data=unit_answered(item, "no", unit=unit))
-    assert page.status_code == 400
+    assert page.status_code == HTTPStatus.BAD_REQUEST
     return page.text
 
 
@@ -293,7 +294,7 @@ def test_no_to_a_change_not_between_lengths_asks_afresh(
     cable = place.cable
     answered = unit_answered(cable, "no", unit="each")
     page = admin_client.post(f"{ITEMS}/{cable.id}", data=answered)
-    assert page.status_code == 200
+    assert page.status_code == HTTPStatus.OK
     assert read(page.text).all("span", id="unit-problem") == []
     session.refresh(cable)
     assert cable.unit == "m"
@@ -309,12 +310,12 @@ def test_no_with_a_field_wrong_from_a_page_changed_since_says_so_first(
     cable = _moved(session, "m", "300", "5").cable
     answered = unit_answered(cable, "no", unit="ft", minimum="-1")
     wrong = admin_client.post(f"{ITEMS}/{cable.id}", data=answered)
-    assert wrong.status_code == 400
+    assert wrong.status_code == HTTPStatus.BAD_REQUEST
     assert problem(wrong.text, "minimum")
     cable.name = "Patch cable"
     session.flush()
     page = admin_client.post(f"{ITEMS}/{cable.id}", data=answered)
-    assert page.status_code == 409
+    assert page.status_code == HTTPStatus.CONFLICT
     assert str(RULES[CHANGED]) in text(page)
     assert read(page.text).all("span", class_="problem") == []
 
@@ -328,7 +329,7 @@ def test_labels_revoked_since_the_unit_was_read_asks_afresh(
     monkeypatch.setattr(changes, "unit_fixed", lambda *_: "labelled")
     answered = unit_answered(cable, "no", unit="ft")
     page = admin_client.post(f"{ITEMS}/{cable.id}", data=answered)
-    assert page.status_code == 200
+    assert page.status_code == HTTPStatus.OK
     assert read(page.text).all("span", id="unit-problem") == []
 
 
@@ -481,7 +482,7 @@ def _retired_declined(client: TestClient, item: Item, unit: str) -> str:
     assert session is not None
     retire(session, item)
     page = client.post(f"{ITEMS}/{item.id}", data=answered)
-    assert page.status_code == 400
+    assert page.status_code == HTTPStatus.BAD_REQUEST
     note = read(page.text).one("span", id="unit-problem")
     assert note.all("a") == []
     return page.text

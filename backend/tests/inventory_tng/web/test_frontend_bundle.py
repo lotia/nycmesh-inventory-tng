@@ -1,5 +1,6 @@
 import json
 from collections.abc import Callable, Iterator
+from http import HTTPStatus
 from pathlib import Path
 
 import pytest
@@ -77,7 +78,7 @@ def build(dist: Path) -> None:
 def assert_not_built(response: Response) -> None:
     """The scan page's own 503, saying there is no build."""
     assert (response.status_code, response.text) == (
-        503,
+        HTTPStatus.SERVICE_UNAVAILABLE,
         "The scan page is not built yet.",
     )
 
@@ -179,7 +180,7 @@ def test_the_dev_server_serves_the_sources_instead(dist: Path) -> None:
 )
 def test_each_page_loads_its_entry(pages: TestClient, path: str, script: str) -> None:
     response = pages.get(path)
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert response.headers["content-type"].startswith("text/html")
     assert response.headers["cache-control"] == "no-cache"
     page = read(response.text)
@@ -243,7 +244,7 @@ def test_static_files_are_served_compressed_and_cached_for_good(
     response = pages.get(
         "/static/assets/decoder-9e1f3a2b.wasm", headers={"Accept-Encoding": "br, gzip"}
     )
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert response.headers["content-type"] == "application/wasm"
     assert response.headers["content-encoding"] == "br"
     assert response.headers["vary"] == "Accept-Encoding"
@@ -268,7 +269,7 @@ def test_a_browser_without_brotli_gets_gzip_or_the_plain_file(
 
 def test_the_pages_answer_head_too(pages: TestClient) -> None:
     response = pages.head("/scan")
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert response.content == b""
 
 
@@ -276,7 +277,7 @@ def test_the_pages_answer_head_too(pages: TestClient) -> None:
     "path", ["/static/.vite/manifest.json", "/static/assets/scan-old.js"]
 )
 def test_the_manifest_and_missing_files_are_404s(pages: TestClient, path: str) -> None:
-    assert pages.get(path).status_code == 404
+    assert pages.get(path).status_code == HTTPStatus.NOT_FOUND
 
 
 def test_a_dist_that_is_not_a_directory_is_no_build(
@@ -342,7 +343,10 @@ def test_outside_development_the_build_is_the_one_at_startup(
     ) as client:
         build(tmp_path)
         assert_not_built(client.get("/scan"))
-        assert client.get("/static/assets/scan-Bk6ZGfA8.js").status_code == 404
+        assert (
+            client.get("/static/assets/scan-Bk6ZGfA8.js").status_code
+            == HTTPStatus.NOT_FOUND
+        )
 
 
 def test_development_serves_each_new_build(
@@ -354,8 +358,10 @@ def test_development_serves_each_new_build(
     with TestClient(app) as client:
         assert_not_built(client.get("/scan"))
         build(tmp_path)
-        assert client.get("/scan").status_code == 200
-        assert client.get("/static/assets/scan-Bk6ZGfA8.js").status_code == 200
+        assert client.get("/scan").status_code == HTTPStatus.OK
+        assert (
+            client.get("/static/assets/scan-Bk6ZGfA8.js").status_code == HTTPStatus.OK
+        )
         # A rebuild names new files; the page follows it.
         rebuilt = json.loads((tmp_path / MANIFEST).read_text())
         rebuilt["src/scan.tsx"]["file"] = "assets/scan-N3wHa5h0.js"

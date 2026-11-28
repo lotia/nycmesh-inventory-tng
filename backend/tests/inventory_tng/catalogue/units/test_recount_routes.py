@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
@@ -59,7 +60,7 @@ from helpers.stock import (
 
 def _page(client: TestClient, item_id: int, unit: str = "ft") -> Response:
     page = client.get(unit_recount(item_id, unit))
-    assert page.status_code == 200
+    assert page.status_code == HTTPStatus.OK
     return page
 
 
@@ -195,7 +196,7 @@ def test_recount_brings_each_place_to_zero_and_switches_the_unit(
         on_order="150",
         **{f"per_order_{offer.id}": "1000"},
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     session.expire_all()
     assert cable.unit == "ft"
     assert (cable.minimum, cable.on_order) == (Decimal(300), Decimal(150))
@@ -231,7 +232,7 @@ def test_recount_brings_each_place_to_zero_and_switches_the_unit(
     items.add_package(session, cable, "Spool", Decimal(1000), shown_unit="ft")
     # Reloaded once its packages in ft are added, it offers them still.
     after = admin_client.get(done.headers["location"])
-    assert after.status_code == 200
+    assert after.status_code == HTTPStatus.OK
     page = read(after.text)
     page.one(
         "a", f"Count it at {store.name}", href=f"{COUNTS}/{store.id}?item={cable.id}"
@@ -267,7 +268,7 @@ def test_an_item_that_holds_nothing_changes_only_its_amounts(
     done = admin_client.post(
         unit_recount(spools.cable.id, "ft"), data=_sent(page, minimum="")
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     session.expire_all()
     assert len(counts_written(session)) == before
     assert (spools.cable.unit, spools.cable.minimum) == ("ft", None)
@@ -287,7 +288,7 @@ def test_a_part_of_a_thousandth_left_by_a_conversion_is_brought_to_zero(
     received(session, place, [{"item_id": cable.id, "quantity": "1", "unit": "ft"}])
     cable.unit = "m"
     session.flush()
-    assert _recount(admin_client, cable.id).status_code == 303
+    assert _recount(admin_client, cable.id).status_code == HTTPStatus.SEE_OTHER
     session.expire_all()
     written = counts_written(session)
     lines = session.execute(
@@ -327,7 +328,7 @@ def test_a_place_holding_only_a_part_of_a_thousandth_is_not_counted_again(
     assert _balance(session, store.id, cable.id) == 0
     with capture_logs() as logs:
         done = _recount(admin_client, cable.id)
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     (logged,) = [each for each in logs if each["event"] == "item unit recounted"]
     assert (logged["location_ids"], logged["residue_location_ids"]) == (
         [van.id],
@@ -384,7 +385,7 @@ def test_a_part_of_a_thousandth_on_an_open_package_gone_is_found_loose(
     session.flush()
     page = _page(admin_client, cable.id)
     done = admin_client.post(unit_recount(cable.id, "ft"), data=_sent(page))
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     session.expire_all()
     assert cable.unit == "ft"
     assert expected(session, spools.store.id) == {}
@@ -412,7 +413,7 @@ def test_refused_if_anything_changed_since_shown(
         refused = admin_client.post(
             unit_recount(spools.cable.id, "ft"), data=_sent(page)
         )
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert [each for each in logs if each["event"] == "unit recount refused"] == [
         {
             "event": "unit recount refused",
@@ -436,7 +437,7 @@ def test_a_label_printed_since_shown_changes_nothing(
     label = labels.make_for_item(session, spools.cable.id)
     assert label is not None
     done = admin_client.post(unit_recount(spools.cable.id, "ft"), data=_sent(page))
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     session.expire_all()
     assert (spools.cable.unit, label.revoked_at) == ("ft", None)
 
@@ -458,7 +459,7 @@ def test_refused_while_a_line_recorded_with_more_than_moved_waits(
         "key": str(uuid.uuid4()),
     }
     refused = admin_client.post(unit_recount(spools.cable.id, "ft"), data=sent)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert waiting in words_on(refused.text)
     assert spools.cable.unit == "m"
 
@@ -473,7 +474,7 @@ def test_amounts_are_checked(admin_client: TestClient, session: Session) -> None
         minimum="-1",
         **{f"per_order_{offer.id}": "0"},
     )
-    assert refused.status_code == 400
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "minimum") == "Use 0 or more."
     assert problem(refused.text, f"per_order_{offer.id}") == "Use a number above 0."
     assert alerts_on(refused.text) == []
@@ -494,7 +495,7 @@ def test_a_stale_form_says_so_before_its_amounts_problems(
         refused = admin_client.post(
             unit_recount(spools.cable.id, "ft"), data=_sent(page, minimum="-5")
         )
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert alerts_on(refused.text) == [str(RULES["changed_since_shown"])]
     assert read(refused.text).all("span", class_="problem") == []
     assert box_values(refused.text, "minimum") == [""]
@@ -543,10 +544,13 @@ def test_only_a_current_item_whose_stock_moved_is_recounted(
 
 
 def test_no_such_item(admin_client: TestClient) -> None:
-    assert admin_client.get(unit_recount(0, "ft")).status_code == 404
-    assert admin_client.post(unit_recount(0, "ft"), data={}).status_code == 404
+    assert admin_client.get(unit_recount(0, "ft")).status_code == HTTPStatus.NOT_FOUND
+    assert (
+        admin_client.post(unit_recount(0, "ft"), data={}).status_code
+        == HTTPStatus.NOT_FOUND
+    )
     path = UNIT_RECOUNTED.format(item_id=0)
-    assert admin_client.get(path).status_code == 404
+    assert admin_client.get(path).status_code == HTTPStatus.NOT_FOUND
 
 
 def test_a_recount_sent_twice_is_done_once(
@@ -556,7 +560,7 @@ def test_a_recount_sent_twice_is_done_once(
     page = _page(admin_client, spools.cable.id)
     form = _sent(page)
     path = unit_recount(spools.cable.id, "ft")
-    assert admin_client.post(path, data=form).status_code == 303
+    assert admin_client.post(path, data=form).status_code == HTTPStatus.SEE_OTHER
     again = admin_client.post(path, data=form)
     assert again.headers["location"] == f"{ITEMS}/{spools.cable.id}"
     assert len(counts_written(session)) == 1
@@ -578,7 +582,7 @@ def test_refused_if_it_reached_a_place_since_its_places_were_read(
 
     monkeypatch.setattr(recounts, "_places_of", stale_first)
     refused = admin_client.post(unit_recount(spools.cable.id, "ft"), data=_sent(page))
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert spools.cable.unit == "m"
 
 
@@ -667,7 +671,7 @@ def test_a_converted_item_is_recounted_by_its_amounts_and_package_sizes(
                 },
             ),
         )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     session.expire_all()
     assert (cable.unit, cable.on_order, cable.unit_converted) == ("m", 610, True)
     assert (offer.units_per_order, offer.unit) == (305, "m")
@@ -706,7 +710,7 @@ def test_a_converted_item_with_no_labels_revokes_none(
         unit_recount(place.cable.id, "m"),
         data=_sent(page, **{f"size_{reel.id}": "300"}),
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert "labels=" not in done.headers["location"]
     after = admin_client.get(done.headers["location"])
     assert "revoked" not in words_on(after.text)
@@ -723,12 +727,12 @@ def test_a_converted_items_page_after_offers_no_packages_once_stock_moves(
         unit_recount(place.cable.id, "m"),
         data=_sent(page, **{f"size_{reel.id}": "300"}),
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     received(
         session, place, [{"item_id": place.cable.id, "quantity": "1", "unit": "m"}]
     )
     after = admin_client.get(done.headers["location"])
-    assert after.status_code == 200
+    assert after.status_code == HTTPStatus.OK
     assert "Add its packages" not in words_on(after.text)
 
 
@@ -746,7 +750,7 @@ def test_the_page_after_names_the_unit_recounted_into_once_changed_since(
     spools = _spools(session)
     cable = spools.cable
     done = _recount(admin_client, cable.id)
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert address(done.headers["location"])[1]["unit"] == ["ft"]
     session.expire_all()
     cable.unit = "m"
@@ -774,7 +778,7 @@ def test_the_page_after_adds_nothing_while_the_unit_is_unchanged(
 
 def _after(client: TestClient, item_id: int, query: str) -> Element:
     page = client.get(f"{UNIT_RECOUNTED.format(item_id=item_id)}?{query}")
-    assert page.status_code == 200
+    assert page.status_code == HTTPStatus.OK
     return read(page.text)
 
 
@@ -813,7 +817,7 @@ def test_a_converted_items_package_sizes_are_checked(
         path,
         data=_sent(page, **{f"size_{reel.id}": "", f"short_below_{reel.id}": "0"}),
     )
-    assert blank.status_code == 400
+    assert blank.status_code == HTTPStatus.BAD_REQUEST
     assert problem(blank.text, f"size_{reel.id}") == (
         "How many of the item's unit it holds."
     )
@@ -846,7 +850,7 @@ def test_a_size_typed_against_a_package_resized_since_is_not_kept(
     refused = admin_client.post(
         unit_recount(cable.id, "m"), data=_sent(page, **{f"size_{reel.id}": size})
     )
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert alerts_on(refused.text) == [str(RULES["changed_since_shown"])]
     assert box_values(refused.text, f"size_{reel.id}") == ["500"]
     session.expire_all()
@@ -863,7 +867,7 @@ def test_a_converted_items_package_added_since_shown_is_refused(
     page = _page(admin_client, cable.id, "m")
     box = items.add_package(session, cable, "Box", Decimal(500), shown_unit="ft")
     refused = admin_client.post(unit_recount(cable.id, "m"), data=_sent(page))
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(RULES["changed_since_shown"]) in words_on(refused.text)
     assert box_values(refused.text, f"size_{box.id}") == ["500"]
     assert cable.unit == "ft"
@@ -879,7 +883,7 @@ def test_a_label_printed_on_a_package_to_resize_since_shown_is_refused(
     label = labels.make_for_item(session, cable.id, reel.id)
     assert label is not None
     refused = admin_client.post(unit_recount(cable.id, "m"), data=_sent(page))
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     session.expire_all()
     assert (cable.unit, label.revoked_at) == ("ft", None)
 
@@ -895,7 +899,7 @@ def test_a_converted_items_package_size_not_sent_is_refused(
     form = _sent(page)
     del form[f"size_{reel.id}"]
     refused = admin_client.post(unit_recount(cable.id, "m"), data=form)
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     session.expire_all()
     assert (cable.unit, reel.unit) == ("ft", "ft")
 
@@ -966,7 +970,7 @@ def test_a_refused_size_is_marked_invalid_and_keeps_its_unit(
     session.flush()
     sent = _sent(_page(admin_client, cable.id), **{f"{refused}_{reel.id}": "lots"})
     sent_back = admin_client.post(unit_recount(cable.id, "ft"), data=sent)
-    assert sent_back.status_code == 400
+    assert sent_back.status_code == HTTPStatus.BAD_REQUEST
     page = read(sent_back.text)
     assert problem(page, f"{refused}_{reel.id}")
     names = {name: f"{name}_{reel.id}" for name in ("size", "short_below")}
@@ -1018,7 +1022,7 @@ def test_a_refused_amount_is_marked_invalid(
         "per_order": f"per_order_{_offer(session, cable.id).id}",
     }
     sent = _recount(admin_client, cable.id, **{names[refused]: "lots"})
-    assert sent.status_code == 400
+    assert sent.status_code == HTTPStatus.BAD_REQUEST
     page = read(sent.text)
     assert problem(page, names[refused])
     assert marked(
@@ -1052,7 +1056,7 @@ def test_a_converted_items_retired_package_is_resized_and_stays_retired(
         unit_recount(cable.id, "m"),
         data=_sent(page, **{f"size_{reel.id}": "300", f"size_{box.id}": "304.8"}),
     )
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     session.expire_all()
     assert (reel.size, reel.unit, reel.retired_at) == (300, "m", None)
     assert (box.name, box.size, box.unit, box.retired_at) == (
@@ -1126,7 +1130,7 @@ def test_only_a_retired_packages_labels_revoked_are_said_alone(
     assert before in words_on(page.text)
     assert "current package" not in words_on(page.text)
     done = admin_client.post(unit_recount(cable.id, "m"), data=_sent(page, **sizes))
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     after = words_on(admin_client.get(done.headers["location"]).text)
     assert said in after
     assert "was revoked: print a new one." not in after
@@ -1157,7 +1161,7 @@ def test_several_packages_labels_revoked_are_said_by_name(
         "packages too: new ones can be printed once they are brought back;"
     ) in words_on(page.text)
     done = admin_client.post(unit_recount(cable.id, "m"), data=_sent(page, **sizes))
-    assert done.status_code == 303
+    assert done.status_code == HTTPStatus.SEE_OTHER
     after = read(admin_client.get(done.headers["location"]).text)
     assert (
         "The printed labels of Drum and Reel were revoked: print new ones."
@@ -1204,7 +1208,7 @@ def test_a_package_retired_or_brought_back_since_shown_is_refused(
         items.retire_package(session, box, datetime.now(UTC))
     session.flush()
     refused = admin_client.post(unit_recount(cable.id, "m"), data=_sent(page))
-    assert refused.status_code == 409
+    assert refused.status_code == HTTPStatus.CONFLICT
     assert str(RULES["changed_since_shown"]) in words_on(refused.text)
     session.expire_all()
     assert (cable.unit, reel.unit, box.unit) == ("ft", "ft", "ft")

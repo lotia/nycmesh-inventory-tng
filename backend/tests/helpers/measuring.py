@@ -5,6 +5,7 @@ statements it sends, and how long a request takes."""
 import statistics
 import time
 from collections.abc import Callable
+from http import HTTPStatus
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -53,13 +54,13 @@ def timed(
 ) -> tuple[list[float], Response]:
     """Milliseconds each of TIMES GETs of `path` took, after one to warm
     up, and the last reply."""
-    assert client.get(path, params=params).status_code == 200
+    assert client.get(path, params=params).status_code == HTTPStatus.OK
     took = []
     for _ in range(TIMES):
         start = time.perf_counter()
         reply = client.get(path, params=params)
         took.append((time.perf_counter() - start) * 1000)
-        assert reply.status_code == 200
+        assert reply.status_code == HTTPStatus.OK
     return took, reply
 
 

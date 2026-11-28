@@ -12,6 +12,7 @@ import {
   store,
 } from "../testing/outbox";
 import { Builds } from "./build";
+import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
 import { type Entry, Outbox } from "./outbox";
 import { KEY_REUSED, noteOf, SOME_NOT_RECORDED } from "./outbox-notes";
@@ -120,7 +121,10 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
   });
 
   test.each([
-    ["before it is asked about", () => json({}, 500)],
+    [
+      "before it is asked about",
+      () => json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR),
+    ],
     ["once the server said what it recorded", () => recordedReply()],
   ])(
     "the same cart recorded again, listed recorded elsewhere %s, is listed once (inventory-tng-3iy review)",
@@ -136,7 +140,9 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
   );
 
   test("the same cart recorded again, sent under its key and refused as recorded elsewhere, is listed once (inventory-tng-3iy review)", async () => {
-    const { api } = answering(() => json({ reason: "key_reused" }, 409));
+    const { api } = answering(() =>
+      json({ reason: "key_reused" }, HTTP_STATUS.CONFLICT),
+    );
     const outbox = new Outbox(api);
     const key = uuid();
     outbox.queue(draft(), named("a"), key);
@@ -163,7 +169,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
         () =>
           json(
             { detail: [{ loc: ["body", "lines", 0], type: "x", msg: "No" }] },
-            422,
+            HTTP_STATUS.UNPROCESSABLE_CONTENT,
           ),
         () => saved(42),
       ),
@@ -197,7 +203,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
 
   test("one asked about that is the same as recorded is dropped", async () => {
     const { outbox } = await askedAbout(() =>
-      json({ transaction_id: 41 }, 200),
+      json({ transaction_id: 41 }, HTTP_STATUS.OK),
     );
     await vi.waitFor(() => expect(outbox.entries.value).toHaveLength(1));
     expect(states(outbox)).toEqual(["saved"]);
@@ -207,7 +213,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
     const { outbox } = await askedAbout(() =>
       json(
         { detail: [{ loc: ["body", "lines", 0], type: "x", msg: "No" }] },
-        422,
+        HTTP_STATUS.UNPROCESSABLE_CONTENT,
       ),
     );
     await vi.waitFor(() =>
@@ -231,7 +237,9 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
   });
 
   test("one asked about is not answered as too old: this tab is", async () => {
-    const { outbox } = await askedAbout(() => json(TOO_OLD, 409));
+    const { outbox } = await askedAbout(() =>
+      json(TOO_OLD, HTTP_STATUS.CONFLICT),
+    );
     await vi.waitFor(() => expect(outbox.builds.newer.value).toBe("too_old"));
     expect(second(outbox)).toMatchObject({
       state: "refused",
@@ -249,7 +257,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
       putBack: true,
     });
     store(held);
-    const { api, sent } = answering(() => json(TOO_OLD, 409));
+    const { api, sent } = answering(() => json(TOO_OLD, HTTP_STATUS.CONFLICT));
     const outbox = new Outbox(api, localStorage, new Builds("newer"));
     await outbox.send();
     expect(sent).toHaveLength(1);
@@ -303,7 +311,9 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
   });
 
   test("one listed recorded elsewhere waits to be asked about while the batch under its key waits", async () => {
-    const { api, sent } = answering(() => json({}, 500));
+    const { api, sent } = answering(() =>
+      json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR),
+    );
     const outbox = new Outbox(api);
     const key = uuid();
     outbox.queue(draft(), named("a"), key);
@@ -317,8 +327,11 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
   });
 
   test.each([
-    ["unregistered", () => json({ reason: "unregistered" }, 403)],
-    ["failing", () => json({}, 500)],
+    [
+      "unregistered",
+      () => json({ reason: "unregistered" }, HTTP_STATUS.FORBIDDEN),
+    ],
+    ["failing", () => json({}, HTTP_STATUS.INTERNAL_SERVER_ERROR)],
   ])("one asked about, the device %s, stays as it is", async (_, reply) => {
     const { outbox, sent } = await askedAbout(reply);
     await vi.waitFor(() => expect(sent).toHaveLength(2));
