@@ -30,8 +30,8 @@ from sqlalchemy import (
 from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_base import Base
-from inventory_tng.core.db_errors import (
+from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.errors import (
     LOCK_NOT_AVAILABLE,
     NoSession,
     describe_error,
@@ -73,7 +73,7 @@ class Database:
     and either counts attempts on the limits pool, whose connections wait on
     nothing: each pool's connections wait only on those after it in POOLS
     (tests/conftest.py checks every test keeps to it). Waiting longer than
-    `timeout` for any answers 503 (db_errors.install)."""
+    `timeout` for any answers 503 (errors.install)."""
 
     engine: Engine
     side: Engine
@@ -127,7 +127,7 @@ def database_of(session: Session) -> Database:
         return session.info[DATABASE_INFO]
     except KeyError:
         raise RuntimeError(
-            "a session made without its Database (db_sessions.Database.session)"
+            "a session made without its Database (sessions.Database.session)"
         ) from None
 
 

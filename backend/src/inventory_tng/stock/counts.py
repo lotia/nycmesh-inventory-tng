@@ -17,8 +17,8 @@ from opentelemetry import metrics
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_errors import RuleBroken, enforce
-from inventory_tng.core.db_sessions import exists_where
+from inventory_tng.core.db.errors import RuleBroken, enforce
+from inventory_tng.core.db.sessions import exists_where
 from inventory_tng.core.write_metrics import WriteMetric
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import LedgerTransaction, OpenPackage

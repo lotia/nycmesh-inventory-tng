@@ -5,8 +5,8 @@ the form's fields."""
 
 from sqlalchemy.orm import Session
 
+from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.phrases import Words, lazy_gettext
-from inventory_tng.core.rule_names import RuleName
 from inventory_tng.models.places import Location
 from inventory_tng.web.form_problems import Problem
 from inventory_tng.web.forms import chosen, name_problem

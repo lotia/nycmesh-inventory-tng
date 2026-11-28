@@ -48,8 +48,8 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue import unit_changes, units
 from inventory_tng.catalogue.name_keys import name_key
 from inventory_tng.catalogue.queries import Offer, current_offers
-from inventory_tng.core.db_errors import enforce
-from inventory_tng.core.db_locking import lock_catalogue, locked, relock
+from inventory_tng.core.db.errors import enforce
+from inventory_tng.core.db.locking import lock_catalogue, locked, relock
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.core.write_metrics import WriteMetric
 from inventory_tng.labels import labels
@@ -83,7 +83,7 @@ recounted = WriteMetric(
 
 
 # A recount refused before its save as its records changed since its page
-# (stale_as_read); one a rule refuses as it is saved, core/db_errors.py
+# (stale_as_read); one a rule refuses as it is saved, core/db/errors.py
 # logs and counts. Named apart from inventory.unit_recounts, which is a
 # metric, not a namespace (OpenTelemetry's naming conventions).
 @refusals(
@@ -213,7 +213,7 @@ def planned(session: Session, item: Item) -> Planned:
     # Its packages read again as they are now, not as the session may hold
     # them from the route's read before the locks (stale_as_read), so one
     # renamed or resized in between is changed since (inventory-tng-0w7o;
-    # db_locking, on the identity map).
+    # db/locking.py, on the identity map).
     every = list(
         session.scalars(
             select(ItemPackage)
@@ -381,7 +381,7 @@ def recount(
     # A place it reached since was not held first: started over from its
     # page, which the stock moved since shows otherwise anyway (`seen`).
     if not _places_of(session, item.id) <= places:
-        # Detail of the refusal db_errors logs and counts, by its rule.
+        # Detail of the refusal db/errors.py logs and counts, by its rule.
         log.debug("recount found places added since", item_id=item.id)
         enforce(CHANGED)
     plan = planned(session, item)

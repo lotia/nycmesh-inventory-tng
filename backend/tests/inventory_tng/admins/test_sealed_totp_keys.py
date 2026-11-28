@@ -18,7 +18,7 @@ from inventory_tng.admins.sealed_totp_keys import (
     keys_dir,
 )
 from inventory_tng.app import check_totp_keys
-from inventory_tng.core.db_sessions import Database, make_database
+from inventory_tng.core.db.sessions import Database, make_database
 from inventory_tng.core.settings import SettingsError
 from inventory_tng.models.admins import Authenticator
 

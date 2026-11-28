@@ -15,11 +15,11 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_errors import enforce
-from inventory_tng.core.db_locking import Seen, lock_catalogue, relock, require_current
-from inventory_tng.core.db_once_committed import once_committed
-from inventory_tng.core.db_sessions import exists_where
-from inventory_tng.core.rule_names import RuleName
+from inventory_tng.core.db.errors import enforce
+from inventory_tng.core.db.locking import Seen, lock_catalogue, relock, require_current
+from inventory_tng.core.db.once_committed import once_committed
+from inventory_tng.core.db.rule_names import RuleName
+from inventory_tng.core.db.sessions import exists_where
 from inventory_tng.models.places import STORE_KINDS, Location
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.stock.balance import holds_stock

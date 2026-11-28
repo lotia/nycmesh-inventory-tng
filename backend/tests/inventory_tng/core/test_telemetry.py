@@ -36,8 +36,9 @@ from inventory_tng.catalogue import (
     units,
 )
 from inventory_tng.catalogue.paths import CATEGORIES, ITEMS, READINGS, unit_recount
-from inventory_tng.core import db_locking, db_sessions, mail
-from inventory_tng.core.db_errors import Gone, NoSession, RuleBroken, attempt
+from inventory_tng.core import mail
+from inventory_tng.core.db import locking, sessions
+from inventory_tng.core.db.errors import Gone, NoSession, RuleBroken, attempt
 from inventory_tng.core.masking import MASK, Masker
 from inventory_tng.core.refusals import UNLISTED
 from inventory_tng.core.settings import RateLimits, Settings
@@ -339,7 +340,7 @@ def added(
     }
 
 
-# Changes a rule refused, by its name (core/db_errors.py).
+# Changes a rule refused, by its name (core/db/errors.py).
 RULES_REFUSED = "inventory.changes.refused"
 # A form's own problems a page showed, by form and kind (web/form_problems.py).
 FORM_PROBLEMS = "inventory.forms.problems"
@@ -569,7 +570,7 @@ def never_committed(
 ) -> Generator[list[EventDict]]:
     """The log lines of what runs inside, its commits only flushes and its
     transaction rolled back at the end, so nothing once_committed holds
-    runs (db_once_committed)."""
+    runs (once_committed)."""
     monkeypatch.setattr(session, "commit", session.flush)
     with capture_logs() as logs:
         yield logs
@@ -579,7 +580,7 @@ def never_committed(
 def test_a_count_form_saved_rolled_back_is_neither_measured_nor_logged(
     rolled_back: Recorded, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Measured and logged once committed (db_once_committed): a count form
+    """Measured and logged once committed (once_committed): a count form
     saved, its transaction never committed but rolled back, leaves no trace
     in either (inventory-tng-kebu)."""
     client, _, reader, _ = rolled_back
@@ -649,7 +650,7 @@ def test_counts_the_areas_brought_back_from_a_count_form(
 def test_an_area_brought_back_rolled_back_is_neither_counted_nor_logged(
     rolled_back: Recorded, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Measured and logged once committed (db_once_committed): the count
+    """Measured and logged once committed (once_committed): the count
     form's Bring it back, its transaction never committed but rolled back,
     leaves no trace in either (inventory-tng-kebu)."""
     client, _, reader, _ = rolled_back
@@ -1427,7 +1428,7 @@ def test_counts_changes_refused_by_a_rule_once_by_its_name(
     rolled_back: Recorded, session: Session
 ) -> None:
     """Counted and logged at once, as a refusal writes nothing to commit,
-    in db_errors' attempt(), with the ids it is given: changes to an item's
+    in db/errors.py's attempt(), with the ids it is given: changes to an item's
     unit refused by what fixes it, or, between lengths, a check waiting or
     an amount too large in the new unit; or as fixed or free otherwise than
     its form showed."""
@@ -1582,7 +1583,7 @@ def test_counts_package_forms_refused_as_shown_in_a_unit_left_by_form(
 def test_a_write_rolled_back_is_neither_counted_nor_logged(
     rolled_back: Recorded, session: Session
 ) -> None:
-    """Measured and logged once committed (db_once_committed): a label and
+    """Measured and logged once committed (once_committed): a label and
     a count written, then rolled back, leave no trace in either."""
     _, _, reader, _ = rolled_back
     ada, _ = new_admin(session)
@@ -1622,7 +1623,7 @@ def test_counts_saves_refused_as_changed_since_shown(
     assert refused.status_code == 409
     after = counted(reader, "inventory.edits.stale")[(("table", "category"),)]
     assert after == before + 1
-    # Counted once: not again as a rule refused (db_errors.Stale).
+    # Counted once: not again as a rule refused (errors.Stale).
     assert rules() == {}
     (line,) = [entry for entry in logs if entry["event"].startswith("edit refused")]
     assert (line["table"], line["row_id"]) == ("category", radios.id)
@@ -1630,7 +1631,7 @@ def test_counts_saves_refused_as_changed_since_shown(
 
 def test_counts_requests_that_found_no_free_connection(recorded: Recorded) -> None:
     """A pool too small, or requests stuck holding theirs
-    (db_sessions.POOL_TIMEOUT), shows as a 503 and in this count."""
+    (sessions.POOL_TIMEOUT), shows as a 503 and in this count."""
     client, _, reader, _ = recorded
 
     def no_connection() -> None:
@@ -1676,7 +1677,7 @@ def test_counts_last_seen_skipped_for_a_busy_side_pool(
         database.side.connect(),
         capture_logs() as logs,
     ):
-        db_sessions.record_last_seen(database, Device, -1, datetime.now(UTC))
+        sessions.record_last_seen(database, Device, -1, datetime.now(UTC))
     assert counted(reader, "db.client.connection.timeouts")[key] == before + 1
     assert [line["event"] for line in logs] == ["last seen not recorded"]
 
@@ -2238,7 +2239,7 @@ def test_counts_changes_to_a_row_deleted_meanwhile_by_table(
     session.execute(delete(Category).where(Category.id == category.id))
     gone = since(recorded[2], "inventory.edits.gone")
     with pytest.raises(Gone):
-        db_locking.relock(session, category)
+        locking.relock(session, category)
     assert gone() == {(("table", "category"),): 1}
 
 

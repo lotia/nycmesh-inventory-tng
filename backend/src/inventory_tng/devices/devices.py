@@ -32,10 +32,10 @@ from opentelemetry import metrics
 from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_errors import enforce
-from inventory_tng.core.db_locking import Seen, get_locked, locked, unchanged
-from inventory_tng.core.db_once_committed import once_committed
-from inventory_tng.core.db_sessions import exists_where
+from inventory_tng.core.db.errors import enforce
+from inventory_tng.core.db.locking import Seen, get_locked, locked, unchanged
+from inventory_tng.core.db.once_committed import once_committed
+from inventory_tng.core.db.sessions import exists_where
 from inventory_tng.core.rate_limits import limiter, refund
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.core.write_metrics import WriteMetric

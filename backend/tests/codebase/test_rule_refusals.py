@@ -1,6 +1,6 @@
 """A change a rule refuses is logged and counted once, in
-core/db_errors.py's _attempted(), by the rule's name from
-core/rule_names.py's RuleName (Ali, 2026-11-27, inventory-tng-v8sq).
+core/db/errors.py's _attempted(), by the rule's name from
+core/db/rule_names.py's RuleName (Ali, 2026-11-27, inventory-tng-v8sq).
 
 Deterministic, read from the source:
 
@@ -25,12 +25,12 @@ from functools import cache
 from types import ModuleType
 from typing import get_args
 
-from inventory_tng.core.rule_names import UNIQUE, RuleName
+from inventory_tng.core.db.rule_names import UNIQUE, RuleName
 from inventory_tng.web.forms import RULES
 
 from helpers.source import parsed
 
-DB_ERRORS = "core/db_errors.py"
+DB_ERRORS = "core/db/errors.py"
 LEDGER = "stock/ledger.py"
 RULE_ERRORS = {
     "RuleBroken",
@@ -41,7 +41,7 @@ RULE_ERRORS = {
 }
 # Rule refusals caught outside _attempted, by module and the function
 # catching them.
-STALE = "a stale form, counted by db_locking.unchanged (inventory.edits.stale)"
+STALE = "a stale form, counted by locking.unchanged (inventory.edits.stale)"
 SAME_TIME = "made by a request at the same time, and answered with it"
 CAUGHT_ELSEWHERE = {
     ("scan/batch.py", "record"): "a batch refused, counted as one "
@@ -49,7 +49,7 @@ CAUGHT_ELSEWHERE = {
     ("site_settings/site_settings_routes.py", "save_scan_settings"): STALE,
     ("site_settings/site_settings_routes.py", "save_site_settings"): STALE,
     ("site_settings/site_settings_routes.py", "save_sign_in_settings"): STALE,
-    ("core/db_locking.py", "stale_as_read"): STALE,
+    ("core/db/locking.py", "stale_as_read"): STALE,
     ("stock/adjustment_reasons.py", "seeded"): SAME_TIME,
     ("stock/open_packages.py", "make"): SAME_TIME,
 }
@@ -69,7 +69,7 @@ NAMES_NO_ROW = {
     "counts nothing, loading many rules",
     ("catalogue/items_routes.py", "track_items"): "many items at once",
     ("admins/accounts.py", "invite_by_operator"): NO_ROW_YET,
-    ("core/db_locking.py", "stale_since"): "Stale, which unchanged() logs "
+    ("core/db/locking.py", "stale_since"): "Stale, which unchanged() logs "
     "with its row's id, not _attempted",
 }
 RULE_NAMES = frozenset(get_args(RuleName))
@@ -77,8 +77,8 @@ ATTEMPTS = {"attempt", "refusal", "refusal_naming_index", "unique"}
 # Where a rule is passed on in a variable, named by whoever calls it: by
 # module and function.
 PASSED_ON = {
-    ("core/db_errors.py", "enforce"),
-    ("core/db_locking.py", "require_current"),
+    ("core/db/errors.py", "enforce"),
+    ("core/db/locking.py", "require_current"),
     ("stock/ledger.py", "insert_transaction"),
     ("catalogue/unit_changes.py", "require_fixed_as_shown"),
 }
@@ -127,7 +127,7 @@ def _caught(tree: ast.Module) -> set[str]:
 def _outside_db_errors(
     find: Callable[[ast.Module], set[str]],
 ) -> set[tuple[str, str]]:
-    """The functions `find` finds in every module but db_errors itself, by
+    """The functions `find` finds in every module but db/errors.py itself, by
     module and function."""
     return {
         (where, function)
@@ -184,7 +184,7 @@ def test_finds_a_change_naming_no_row() -> None:
         "def bare():\n"
         "    attempt(session, change)\n"
         "def named():\n"
-        "    db_errors.unique(session, change, item_id=1)\n"
+        "    errors.unique(session, change, item_id=1)\n"
         "def passed_on():\n"
         "    refusal(session, change, RULE, **ids)\n"
     )

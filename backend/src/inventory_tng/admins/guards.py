@@ -28,7 +28,7 @@ A form through any of these (or ConfirmedAny) also holds every administrator's
 lock (accounts.lock_admins) until it commits, so it runs one at a time with the
 others and with resets, retires and restores (inventory-tng-8i4.50.4). It
 commits once, at most: a commit after that fails
-(db_sessions.hold_until_commit). Work after the reply opens its own session.
+(sessions.hold_until_commit). Work after the reply opens its own session.
 """
 
 import dataclasses
@@ -61,7 +61,7 @@ from inventory_tng.admins.paths import (
 )
 from inventory_tng.admins.sealed_totp_keys import TotpKeys
 from inventory_tng.core import masking, request_logging
-from inventory_tng.core.db_sessions import (
+from inventory_tng.core.db.sessions import (
     DbSession,
     hold_until_commit,
     record_last_seen,

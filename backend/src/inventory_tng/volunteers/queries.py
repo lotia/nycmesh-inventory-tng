@@ -8,7 +8,7 @@ from collections.abc import Collection, Sequence
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_lookups import values_by
+from inventory_tng.core.db.lookups import values_by
 from inventory_tng.models.volunteers import Volunteer
 
 

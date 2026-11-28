@@ -21,7 +21,7 @@ services:
     # Room for a test run, an app and the browser tests at once, for each
     # checkout sharing the project (CONTRIBUTING.md, Connections). A whole
     # test run at the checks' most processes was measured at about 70; an
-    # app holds at most its pools (core/db_sessions.py); the superuser keeps
+    # app holds at most its pools (core/db/sessions.py); the superuser keeps
     # 3. Idle slots cost a few MB. A change takes effect at the next
     # `mise run start-database`, which remakes the container, keeping its
     # volume.

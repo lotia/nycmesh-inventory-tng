@@ -16,9 +16,9 @@ from inventory_tng.catalogue import items, queries, reading_rules, units
 from inventory_tng.catalogue.forms import PACKAGE_TAKEN, SHORTER_THAN_WHOLE
 from inventory_tng.catalogue.items_routes import PACKAGE_RETIRED
 from inventory_tng.catalogue.paths import ITEMS
-from inventory_tng.core import db_locking
-from inventory_tng.core.db_base import Base
-from inventory_tng.core.db_errors import RuleBroken, attempt
+from inventory_tng.core.db import locking
+from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.errors import RuleBroken, attempt
 from inventory_tng.labels import labels
 from inventory_tng.labels.paths import item_labels
 from inventory_tng.models.catalogue import Category, Item, ItemPackage, ReadingRule
@@ -198,9 +198,9 @@ def test_a_package_saved_with_answers_locks_it_only_after_reading_again(
     (items.reread), which a stock save holds before its packages: so the
     package is not locked before them, or the two could deadlock."""
     taken: list[str] = []
-    get_locked, decide = db_locking.get_locked, reading_rules.decide
+    get_locked, decide = locking.get_locked, reading_rules.decide
 
-    def locking(session: Session, model: type[Base], ident: object) -> object:
+    def getting_locked(session: Session, model: type[Base], ident: object) -> object:
         if model is ItemPackage:
             taken.append("package")
         return get_locked(session, model, ident)
@@ -211,7 +211,7 @@ def test_a_package_saved_with_answers_locks_it_only_after_reading_again(
         taken.append("rules")
         return decide(session, chosen, admin_id)
 
-    monkeypatch.setattr(db_locking, "get_locked", locking)
+    monkeypatch.setattr(locking, "get_locked", getting_locked)
     monkeypatch.setattr(reading_rules, "decide", deciding)
     item = new_item(session, radios)
     box = add(session, ItemPackage(item_id=item.id, name="Box", size=Decimal(4)))

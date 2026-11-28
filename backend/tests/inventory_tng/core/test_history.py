@@ -23,9 +23,9 @@ import pytest
 from sqlalchemy import Executable, delete, exc, text, update
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_base import Base
-from inventory_tng.core.db_protection import Flag
-from inventory_tng.core.db_sessions import set_actor
+from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.protection import Flag
+from inventory_tng.core.db.sessions import set_actor
 from inventory_tng.core.history import (
     Change,
     change,
@@ -121,7 +121,7 @@ def test_a_secret_changing_is_history_without_the_secret() -> None:
 # Which tables have history, and the columns named for them.
 
 # The tables with history, written out: no table loses its history by a
-# slip in its declaration (db_protection.protection).
+# slip in its declaration (protection.protection).
 HISTORY_TABLES = {
     "category",
     "item",
@@ -230,7 +230,7 @@ def test_the_flagged_columns_are_on_tables_with_history(
 # function, each because history would record nothing of it anyway.
 ALLOWED = {
     # Sets last_seen_at alone, which is not history ("not_a_change").
-    SOURCE / "core" / "db_sessions.py": ("record_last_seen",),
+    SOURCE / "core" / "db" / "sessions.py": ("record_last_seen",),
     # Writes catalogue_history itself.
     SOURCE / "core" / "history.py": ("_after_flush",),
 }
@@ -329,7 +329,7 @@ def test_only_statements_on_tables_with_history_count(line: str, found: bool) ->
 
 @pytest.mark.helper
 def test_the_allowed_writes_are_only_in_their_own_functions(tmp_path: Path) -> None:
-    db = tmp_path / "db_sessions.py"
+    db = tmp_path / "sessions.py"
     db.write_text(
         "from sqlalchemy import update\n"
         "def record_last_seen(model):\n"
@@ -356,7 +356,7 @@ importlib.import_module(sys.argv[1])
 for listener in Session().dispatch.before_flush:
     print(f"{listener.__module__}.{listener.__name__}")
 """
-CHECKED = ("inventory_tng.core.db_locking.", "inventory_tng.core.history.")
+CHECKED = ("inventory_tng.core.db.locking.", "inventory_tng.core.history.")
 
 
 @pytest.mark.parametrize(
@@ -364,9 +364,9 @@ CHECKED = ("inventory_tng.core.db_locking.", "inventory_tng.core.history.")
 )
 def test_the_lock_guard_runs_before_history(entry: str) -> None:
     """History reads a write only once the lock guard has let it through
-    and its edit version has moved: history.py imports db_locking first, so
-    however the app is entered, db_locking's listeners register before its
-    own (models.admins imports db_sessions before models.base)."""
+    and its edit version has moved: history.py imports core.db.locking first, so
+    however the app is entered, core.db.locking's listeners register before its
+    own (models.admins imports core.db.sessions before models.base)."""
     shown = subprocess.run(
         [sys.executable, "-c", FLUSH_LISTENERS, entry],
         capture_output=True,
@@ -375,8 +375,8 @@ def test_the_lock_guard_runs_before_history(entry: str) -> None:
     )
     checked = [line for line in shown.stdout.splitlines() if line.startswith(CHECKED)]
     assert checked == [
-        "inventory_tng.core.db_locking._written_under_lock",
-        "inventory_tng.core.db_locking._next_version",
+        "inventory_tng.core.db.locking._written_under_lock",
+        "inventory_tng.core.db.locking._next_version",
         "inventory_tng.core.history._before_flush",
     ]
 

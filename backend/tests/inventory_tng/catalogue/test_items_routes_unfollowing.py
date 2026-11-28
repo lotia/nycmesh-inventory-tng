@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue import forms, reading_rules
 from inventory_tng.catalogue.items_routes import followed_now, made_loose
 from inventory_tng.catalogue.paths import ITEMS
-from inventory_tng.core.db_errors import RuleBroken
+from inventory_tng.core.db.errors import RuleBroken
 from inventory_tng.models.catalogue import Category, ItemPackage
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import ledger, open_packages

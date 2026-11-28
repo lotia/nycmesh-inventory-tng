@@ -33,9 +33,9 @@ from sqlalchemy.orm import (
 from inventory_tng.catalogue import units
 from inventory_tng.catalogue.amount_rules import COUNTED_WHOLE
 from inventory_tng.catalogue.unit_conversion import converted_kept_sql
-from inventory_tng.core.db_base import Base
-from inventory_tng.core.db_locking import READ_AGAIN_ONCE_LOCKED
-from inventory_tng.core.db_protection import protection
+from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.locking import READ_AGAIN_ONCE_LOCKED
+from inventory_tng.core.db.protection import protection
 from inventory_tng.models.base import (
     MONEY,
     QUANTITY,
@@ -416,7 +416,7 @@ def _rules_forgotten(session: Session, transaction: SessionTransaction) -> None:
 # rules (search_text.Searchable, names.KeyedName). First, so the lock guard and
 # the history see the folded columns too. A row changed in nothing searched is
 # left alone, loading nothing, so a change such as a receipt's to on_order
-# stays only that (db_protection.flush_writes).
+# stays only that (protection.flush_writes).
 @event.listens_for(Session, "before_flush", insert=True)
 def _refold(session: Session, _context: object, _instances: object) -> None:
     changed = (*session.new, *session.dirty)

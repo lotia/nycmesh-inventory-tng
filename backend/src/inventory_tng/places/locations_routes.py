@@ -12,9 +12,9 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins.guards import AdminSignedIn, SignedIn
-from inventory_tng.core.db_errors import attempt
-from inventory_tng.core.db_locking import stale_since
-from inventory_tng.core.db_sessions import DbSession
+from inventory_tng.core.db.errors import attempt
+from inventory_tng.core.db.locking import stale_since
+from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.local_time import zone_at
 from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.core.time_zones import zones

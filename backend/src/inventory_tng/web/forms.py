@@ -15,11 +15,11 @@ from opentelemetry import metrics
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.amount_rules import whole_enough
-from inventory_tng.core.db_base import Base
+from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.metrics_at_once import at_once
 from inventory_tng.core.phrases import Separator, Words, gettext, lazy_gettext, number
 from inventory_tng.core.refusals import Fields, refusals
-from inventory_tng.core.rule_names import RuleName
 from inventory_tng.models.base import (
     INTEGER_MAX,
     QUANTITY_MAX,
@@ -36,8 +36,8 @@ NAME_MAX = 200
 
 WHOLE_UNITS = lazy_gettext("This item is counted in whole units.")
 PICK_A_ZONE = lazy_gettext("Pick a zone from the list.")
-# The rules domain functions check, by the name db_errors.attempt gives one
-# that a change broke (db_errors.RuleBroken's), in words. A page passes its own
+# The rules domain functions check, by the name errors.attempt gives one
+# that a change broke (errors.RuleBroken's), in words. A page passes its own
 # words for "unique", which depend on what it is naming.
 RULES: dict[RuleName, Words] = {
     "location_area_parent": lazy_gettext("An area is part of a store or another area."),
@@ -129,7 +129,7 @@ RULES: dict[RuleName, Words] = {
 }
 BREAKS_A_RULE = lazy_gettext("That breaks one of the inventory's rules.")
 # A save refused as its row changed since its form was shown
-# (db_locking.unchanged): the page shows it again as it is now, with RULES'
+# (locking.unchanged): the page shows it again as it is now, with RULES'
 # words as an alert.
 CHANGED: RuleName = "changed_since_shown"
 # A change to a retired row, which is read only until brought back

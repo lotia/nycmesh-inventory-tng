@@ -24,10 +24,10 @@ from sqlalchemy import Select, and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, aliased
 
-from inventory_tng.core.db_errors import RuleBroken
-from inventory_tng.core.db_locking import get_locked, locked
-from inventory_tng.core.db_lookups import values_by
-from inventory_tng.core.db_once_committed import once_committed
+from inventory_tng.core.db.errors import RuleBroken
+from inventory_tng.core.db.locking import get_locked, locked
+from inventory_tng.core.db.lookups import values_by
+from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.core.phrases import lazy_gettext
 from inventory_tng.core.write_metrics import WriteMetric
 from inventory_tng.models.catalogue import Item

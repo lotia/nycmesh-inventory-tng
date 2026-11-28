@@ -24,7 +24,7 @@ from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_errors import enforce
+from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.sent_forms import digest_spent, spend
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import open_packages, over_recorded

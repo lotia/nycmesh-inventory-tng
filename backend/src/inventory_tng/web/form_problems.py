@@ -5,7 +5,7 @@ counter of those a page shows (Ali, 2026-11-27, inventory-tng-v8sq).
 A form's check says a problem as a Problem, with its kind; web/pages.py's
 page(), which every page with a form is drawn by, counts and logs those
 it shows, once each, by the page's template and the kind. A rule's words
-beside a box are no Problem: core/db_errors.py counts the rule refusing
+beside a box are no Problem: core/db/errors.py counts the rule refusing
 the change. Loads neither FastAPI nor the templates, so each feature's
 forms.py may import it (docs/decisions/0023)."""
 

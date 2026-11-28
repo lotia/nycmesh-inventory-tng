@@ -17,7 +17,7 @@ from starlette.exceptions import HTTPException
 from starlette.types import Scope
 
 from inventory_tng.catalogue.amount_rules import counted_whole
-from inventory_tng.core.db_errors import Gone
+from inventory_tng.core.db.errors import Gone
 from inventory_tng.core.local_time import show, show_day
 from inventory_tng.core.phrases import BRAND, joined, lazy_gettext, number
 from inventory_tng.web.decimal_separator import decimal_separator

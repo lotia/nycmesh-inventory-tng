@@ -19,7 +19,7 @@ from opentelemetry import metrics
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_errors import RuleBroken
+from inventory_tng.core.db.errors import RuleBroken
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.stock.queries import units_of

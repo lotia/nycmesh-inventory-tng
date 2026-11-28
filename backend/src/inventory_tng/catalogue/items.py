@@ -57,17 +57,17 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue import unit_changes, units
 from inventory_tng.catalogue.amount_rules import counted_whole, is_whole, whole_enough
 from inventory_tng.catalogue.name_keys import SPACES, name_key
-from inventory_tng.core.db_errors import enforce
-from inventory_tng.core.db_locking import (
+from inventory_tng.core.db.errors import enforce
+from inventory_tng.core.db.locking import (
     Seen,
     lock_catalogue,
     locked,
     relock,
     require_current,
 )
-from inventory_tng.core.db_once_committed import once_committed
-from inventory_tng.core.db_sessions import exists_where
-from inventory_tng.core.rule_names import RuleName
+from inventory_tng.core.db.once_committed import once_committed
+from inventory_tng.core.db.rule_names import RuleName
+from inventory_tng.core.db.sessions import exists_where
 from inventory_tng.core.write_metrics import WriteMetric
 from inventory_tng.models.catalogue import (
     CURRENT_ALIAS,

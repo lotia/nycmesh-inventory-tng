@@ -1,6 +1,6 @@
 """Why a count form was refused before it was saved, nothing written, and
 the Refusals that logs and measures it, by reason (inventory-tng-w7xt);
-and the rules that may refuse it as it is saved, which core/db_errors.py
+and the rules that may refuse it as it is saved, which core/db/errors.py
 logs and counts (inventory-tng-v8sq). The routes that refuse are
 stock/count_routes.py's."""
 
@@ -9,8 +9,8 @@ from typing import Literal, Unpack
 import structlog
 from opentelemetry import metrics
 
+from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.refusals import Fields, refusals
-from inventory_tng.core.rule_names import RuleName
 from inventory_tng.stock.count_forms import (
     CLOSED_MEANWHILE,
 )

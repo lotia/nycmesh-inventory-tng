@@ -11,9 +11,9 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from inventory_tng.app import create_app
-from inventory_tng.core.db_locking import LOCKS_INFO, UNGUARDED_INFO
-from inventory_tng.core.db_once_committed import PENDING_INFO
-from inventory_tng.core.db_sessions import (
+from inventory_tng.core.db.locking import LOCKS_INFO, UNGUARDED_INFO
+from inventory_tng.core.db.once_committed import PENDING_INFO
+from inventory_tng.core.db.sessions import (
     DbSession,
     get_session,
     get_session_factory,
@@ -34,7 +34,7 @@ def as_the_app(session: Session) -> Generator[Session]:
     1. what the test's setup left unflushed is written, unguarded;
     2. the app's writes meet the guard, knowing only the locks they take;
     3. what the app left unflushed is dropped, as closing its session would,
-       with the work it left waiting for a commit (db_once_committed);
+       with the work it left waiting for a commit (once_committed);
     4. the test's next setup is unguarded again. Nested, it does nothing."""
     if UNGUARDED_INFO not in session.info:
         yield session
@@ -57,7 +57,7 @@ def as_the_app(session: Session) -> Generator[Session]:
 def sessions_of(session: Session) -> Callable[[], Iterator[Session]]:
     """An app's get_session for the test's own session, which outlives each
     request, so it is not closed as the route returns
-    (db_sessions.get_session); a gated request's hold ends with the route, as
+    (sessions.get_session); a gated request's hold ends with the route, as
     its session would."""
 
     def request_session() -> Iterator[Session]:
@@ -79,7 +79,7 @@ def on_session(session: Session) -> dict[Callable[..., Any], Callable[..., Any]]
     """An app's dependency overrides that put its requests, and the work after
     each reply, on the test's session, so they roll back with it, guarded as
     the app's own sessions are (as_the_app). A route reading one snapshot
-    (db_sessions.get_snapshot) reads the test's transaction, whose isolation is
+    (sessions.get_snapshot) reads the test's transaction, whose isolation is
     set: a test of the snapshot itself takes sessions that commit."""
     return {
         get_session: sessions_of(session),
@@ -91,7 +91,7 @@ def on_session(session: Session) -> dict[Callable[..., Any], Callable[..., Any]]
 def out_of_reach(logging: LogConfig | None = None) -> TestClient:
     """A client of an app on its own engine and sessions, whose database is
     out of reach, as one that went away once the app was running. Never
-    started: started, the app would refuse it (database_role.check)."""
+    started: started, the app would refuse it (role.check)."""
     settings = Settings(database_url=NO_DATABASE, logging=logging or LogConfig())
     return TestClient(create_app(settings))
 

@@ -274,7 +274,7 @@ privileges). A migration that creates a table the app must not change
 revokes what it must not do there, as the initial migration does for the
 tables the app only adds to, those it never deletes from, and columns set
 only as a row is made (`READ_AND_ADD`, `NEVER_DELETED` and `UPDATED_ONLY`).
-`tests/inventory_tng/core/test_database_role.py` lists those columns, so a
+`tests/inventory_tng/core/db/test_role.py` lists those columns, so a
 new column the app cannot change fails there until listed. What a migration
 writes is not in the history. Migrations create no trigger, function or view:
 the rules are the app's, and `tests/inventory_tng/models/test_models.py` fails
@@ -285,7 +285,7 @@ on one.
 Every row added, changed or deleted through the ORM, in a table with
 history (see [The catalogue's rules](#the-catalogues-rules)), is written
 to `catalogue_history` as the session flushes, with who did it
-(`db_sessions.set_actor`). So write those tables through the ORM:
+(`sessions.set_actor`). So write those tables through the ORM:
 `session.add`, an object's attributes, `session.delete`. A statement such
 as `update(Item)` is never recorded, and
 `tests/inventory_tng/core/test_history.py` fails on one. The app may only
@@ -294,15 +294,15 @@ add to the history.
 ### The catalogue's rules
 
 Each catalogue table is written only by its own module, the owner its model
-names (`db_protection.protection`, below), such as `catalogue/items.py` for
+names (`protection.protection`, below), such as `catalogue/items.py` for
 items and their packages; saving an item whose unit changes hands what
 that does to its packages, vendor offers and open packages to
 `catalogue/unit_changes.py`, and the guided recount of a unit wrong from
 the start is `catalogue/unit_recounts.py`. Admin pages and the seed call
 those modules' functions, one per kind of change, which take the
 catalogue lock, lock and read what the rules need, and refuse a change
-that breaks one by raising `db_errors.RuleBroken` with the rule's name.
-`db_errors.attempt` returns that name, and `web/forms.py`'s `RULES` says
+that breaks one by raising `errors.RuleBroken` with the rule's name.
+`errors.attempt` returns that name, and `web/forms.py`'s `RULES` says
 it in words. A page reads rows with `session.get` and leaves locking to
 those functions. The ledger is written only by
 `ledger.insert_transaction`, which saves, counts and adjustments all
@@ -312,7 +312,7 @@ check it, the model's own `@validates`, as `SiteSettings` checks the site's
 time zone.
 
 Each model declares who writes its table, holding what, and whether it has
-history, with `db_protection.protection`; `core/db_protection.py` gives the
+history, with `protection.protection`; `core/db/protection.py` gives the
 rules, which the flush and `tests/across/test_write_owners.py` enforce. An
 owner is a domain module, never a page's, as `stock/adjustment_reasons.py`
 is; a settings row, made by its migration, has none, and
@@ -465,12 +465,12 @@ rules by no administrator.
 
 ### Locking a row
 
-Lock rows with `db_locking.locked` (a select) or `db_locking.get_locked`
+Lock rows with `locking.locked` (a select) or `locking.get_locked`
 (`Session.get`), never `with_for_update` itself: they also read the rows
 again as locked, which a plain locking read does not do for a row already
-loaded. `core/db_locking.py` says why; `tests/across/test_locking.py` fails
+loaded. `core/db/locking.py` says why; `tests/across/test_locking.py` fails
 on `with_for_update` anywhere else. Catalogue rows are locked with
-`db_locking.locked_row` or `db_locking.relock`, which take the catalogue
+`locking.locked_row` or `locking.relock`, which take the catalogue
 lock first; `locked_row`'s docstring gives the order every change takes its
 locks in. A row is changed or deleted only once this transaction has locked
 it.
@@ -480,13 +480,13 @@ to its `edit_version`, but one only to columns no form shows (flagged
 `not_a_change` or `row_lock_only`, as an item's `search_text`, which its
 aliases change). The form sends back the one it showed, and the domain
 function, holding the row's lock, refuses a row changed since
-(`changed_since_shown`, `db_locking.unchanged`), so a save never quietly
+(`changed_since_shown`, `locking.unchanged`), so a save never quietly
 undoes another administrator's. Its `seen` argument is required; pass `None`
 only where nothing was shown, as a command. A page parses what its form sent
 with `web/forms.form_version` and shows a refusal as `RULES[CHANGED]`'s
 alert, which `admin_page` answers 409. It compares the version before
 checking what was typed, so a stale form says so first, not after its other
-problems are fixed (`db_locking.stale_since`; `stale_as_read` where the save
+problems are fixed (`locking.stale_since`; `stale_as_read` where the save
 locks other rows first, or locks the row other than as a catalogue row).
 The guided recount's form sends a fingerprint of its whole plan instead,
 compared first the same way, without locks (`unit_recounts.stale_as_read`).
@@ -495,7 +495,7 @@ An administrator's own account is not versioned: only they edit it.
 A request's session comes from the app's request pool; a write in a
 transaction of its own, or work after the reply, takes the side pool, and an
 attempt counted against a rate limit the limits pool
-(`db_sessions.Database`). Take a connection only from a pool after the ones
+(`sessions.Database`). Take a connection only from a pool after the ones
 you hold: every test checks it, and one that breaks the order on purpose is
 marked `breaks_pool_order`.
 
@@ -503,7 +503,7 @@ marked `breaks_pool_order`.
 
 A route that only reads, and whose reads must agree with one another, as
 the catalogue's stock and the batches it says it shows must, takes
-`db_sessions.SnapshotSession`: the request's session, reading one snapshot
+`sessions.SnapshotSession`: the request's session, reading one snapshot
 (REPEATABLE READ, read only). A test's session cannot change its
 isolation, so a test of the snapshot takes sessions that commit
 (`own_committed`, or `make_client(own_sessions=True)`).
@@ -1308,7 +1308,7 @@ runs only those, and `-m "not end_to_end"` skips the ones through the
 whole app. Both are `database` tests too, which a test checks.
 
 A test's own sessions write rows freely to set up what it tests, but the
-app's requests on them meet the lock guard (`db_protection.protection`) as in
+app's requests on them meet the lock guard (`protection.protection`) as in
 production: a route that changes a row it did not lock fails its test
 (`tests/helpers/apps.py`).
 
@@ -1340,7 +1340,7 @@ PostgreSQL, whose `max_connections` (`compose.yaml`) is set so that a
 whole test run, at the most processes the checks use, a dev app and the
 browser tests' two servers fit with room to spare, and so would three
 checkouts sharing `inventory-tng` (Local settings). An app's pools are
-sized in `core/db_sessions.py` (`Database`). Each test database allows
+sized in `core/db/sessions.py` (`Database`). Each test database allows
 twice the most measured on one (`TEST_CONNECTION_LIMIT` in
 `tests/helpers/databases.py`), so a process that leaks connections is
 refused at its own database, not the server's limit, and a test that fails
@@ -1519,7 +1519,7 @@ Make a write's metric a `WriteMetric` (`core/write_metrics.py`): it has
 no `add()` or `record()`, so `ty check` refuses one measured by hand, and
 its `on_commit(session, event, ...)` logs the success line with it. A
 line with no metric goes through `once_committed`
-(`core/db_once_committed.py`). One logged by hand after a commit fails
+(`core/db/once_committed.py`). One logged by hand after a commit fails
 `tests/codebase/test_writes_logged_once_committed.py`; review looks for
 one before. Any other counter or histogram is given to `refusals()`, or
 to `at_once()` (`core/metrics_at_once.py`) with why it measures no
@@ -1532,7 +1532,7 @@ with `@refusals` (`core/refusals.py`), which counts it as it logs it, by
 a reason from a fixed list, a `Literal` that `ty check` holds calls to;
 a refusal logged by hand fails `tests/codebase/test_refusals_counted.py`.
 A change a rule refuses is logged and counted already, by `attempt()`
-and its kin in `core/db_errors.py`: pass them the ids to log, and count
+and its kin in `core/db/errors.py`: pass them the ids to log, and count
 it again nowhere (`tests/codebase/test_rule_refusals.py`). A form's own
 problem with a box is a `Problem` with its kind (`web/form_problems.py`),
 which the page counts as it shows it. A test that calls a write directly

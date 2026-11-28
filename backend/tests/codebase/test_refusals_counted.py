@@ -34,7 +34,7 @@ NOT_COUNTED = {
     ("catalogue/unit_readings.py", "unit readings refused"): COMMAND,
     # The database refusing the app's own login as it starts, which stops
     # it: no request was refused.
-    ("core/database_role.py", "database login refused"): "the app's start",
+    ("core/db/role.py", "database login refused"): "the app's start",
 }
 
 

@@ -10,8 +10,8 @@ from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
+from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.phrases import Separator, Words, lazy_gettext
-from inventory_tng.core.rule_names import RuleName
 from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.stock import OpenPackage

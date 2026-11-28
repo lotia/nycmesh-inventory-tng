@@ -191,7 +191,7 @@ against the same limit.
 
 Each process (one per pod, or each of `--workers`) holds connections to
 PostgreSQL in three pools, none of whose connections ever waits for another
-from a pool that waits on it, each sized by constants in `core/db_sessions.py`:
+from a pool that waits on it, each sized by constants in `core/db/sessions.py`:
 requests (`POOL`, and `OVERFLOW` more under load); recording when a device or
 administrator was last seen, and work after the reply such as a reset email
 (`SIDE_POOL`, `SIDE_OVERFLOW`); and attempts counted against a rate limit

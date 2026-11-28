@@ -12,7 +12,7 @@ from sqlalchemy import ColumnElement, select
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.amount_rules import is_short_end
-from inventory_tng.core.db_lookups import values_by
+from inventory_tng.core.db.lookups import values_by
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import balance

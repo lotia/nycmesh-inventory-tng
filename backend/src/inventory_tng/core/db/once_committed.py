@@ -11,7 +11,7 @@ import structlog
 from sqlalchemy import event
 from sqlalchemy.orm import Session, SessionTransaction
 
-from inventory_tng.core.db_savepoints import innermost, savepoint_undone, within
+from inventory_tng.core.db.savepoints import innermost, savepoint_undone, within
 
 # Where the work waiting for the commit is kept, each with the transaction
 # or savepoint it was asked for in.

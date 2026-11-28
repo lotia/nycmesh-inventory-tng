@@ -12,17 +12,17 @@ import structlog
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_errors import Gone, enforce
-from inventory_tng.core.db_locking import (
+from inventory_tng.core.db.errors import Gone, enforce
+from inventory_tng.core.db.locking import (
     Seen,
     lock_catalogue,
     locked,
     relock,
     require_current,
 )
-from inventory_tng.core.db_once_committed import once_committed
-from inventory_tng.core.db_sessions import exists_where
-from inventory_tng.core.rule_names import RuleName
+from inventory_tng.core.db.once_committed import once_committed
+from inventory_tng.core.db.rule_names import RuleName
+from inventory_tng.core.db.sessions import exists_where
 from inventory_tng.models.places import Location
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.places import locations
@@ -65,9 +65,9 @@ def _lock(
     seen: Seen = None,
 ) -> Location | None:
     """The catalogue lock, then their custody location, then them, each read
-    again as locked (db_locking.locked_row says why in that order): their
+    again as locked (locking.locked_row says why in that order): their
     custody location, if they have one. With `current` and `seen`, as
-    db_locking.relock."""
+    locking.relock."""
     lock_catalogue(session)
     held = session.scalar(locked(_custody(volunteer.id)))
     relock(session, volunteer, current=current, seen=seen)

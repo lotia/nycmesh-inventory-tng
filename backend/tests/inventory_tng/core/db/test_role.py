@@ -1,5 +1,5 @@
 """The app runs only as a login that cannot change the ledger or history,
-cannot empty a settings table, and owns no table (database_role.py;
+cannot empty a settings table, and owns no table (db/role.py;
 DEPLOYMENT.md, Database roles)."""
 
 import uuid
@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
 from inventory_tng.app import create_app
-from inventory_tng.core.database_role import (
+from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.role import (
     APPEND_ONLY,
     FORBIDDEN,
     KEPT,
@@ -22,8 +23,7 @@ from inventory_tng.core.database_role import (
     named,
     refusals,
 )
-from inventory_tng.core.db_base import Base
-from inventory_tng.core.db_sessions import make_engine
+from inventory_tng.core.db.sessions import make_engine
 from inventory_tng.core.settings import Settings
 
 from helpers.databases import NO_DATABASE, OWNER, as_role, superuser_url

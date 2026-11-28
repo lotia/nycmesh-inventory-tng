@@ -18,9 +18,9 @@ from sqlalchemy import select, union_all
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue import items, units
-from inventory_tng.core.db_errors import enforce
-from inventory_tng.core.db_locking import Seen, lock_catalogue, locked, relock
-from inventory_tng.core.db_once_committed import once_committed
+from inventory_tng.core.db.errors import enforce
+from inventory_tng.core.db.locking import Seen, lock_catalogue, locked, relock
+from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.core.phrases import gettext, lazy_gettext
 from inventory_tng.models.catalogue import (
     CURRENT_ALIAS,

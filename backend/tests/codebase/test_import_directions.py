@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 
 # Has every table: helpers.source imports every model.
-from inventory_tng.core.db_base import Base
+from inventory_tng.core.db.base import Base
 
 from helpers.source import SOURCE, TEMPLATES, modules, parsed
 
@@ -35,7 +35,7 @@ type App = Mapping[str, ast.Module]
 # What the module at a path breaks a rule with.
 type Check = Callable[[str, App], set[str]]
 
-# Rules: each table's owner (db_protection.protection), any queries.py,
+# Rules: each table's owner (protection.protection), any queries.py,
 # <thing>_queries.py, forms.py or a feature's <thing>_forms.py, and these,
 # which hold rules but own no table.
 RULES = {
@@ -276,11 +276,11 @@ APP = {
         ),
         (
             "core_imports_a_feature",
-            "core/db_sessions.py",
+            "core/db/sessions.py",
             (
-                "from ..stock import ledger\nfrom inventory_tng import models\n"
+                "from ...stock import ledger\nfrom inventory_tng import models\n"
                 "from inventory_tng.models.places import Location\n"
-                "from . import settings\nimport sqlalchemy"
+                "from .. import settings\nimport sqlalchemy"
             ),
             {"stock/ledger.py"},
         ),

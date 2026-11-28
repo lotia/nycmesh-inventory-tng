@@ -15,19 +15,19 @@ from sqlalchemy.orm import (
     UOWTransaction,
 )
 
-from inventory_tng.core.db_base import Base
-from inventory_tng.core.db_errors import Gone, RuleBroken, Stale, enforce, refusal
-from inventory_tng.core.db_protection import (
+from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.errors import Gone, RuleBroken, Stale, enforce, refusal
+from inventory_tng.core.db.protection import (
     Action,
     Lock,
     flagged,
     flush_writes,
     table_of,
 )
-from inventory_tng.core.db_savepoints import innermost, savepoint_undone, within
-from inventory_tng.core.db_sessions import exists_where
+from inventory_tng.core.db.rule_names import RuleName
+from inventory_tng.core.db.savepoints import innermost, savepoint_undone, within
+from inventory_tng.core.db.sessions import exists_where
 from inventory_tng.core.refusals import Fields, refusals
-from inventory_tng.core.rule_names import RuleName
 
 if TYPE_CHECKING:
     # The type with_for_update takes for `of`, which locked passes on.
@@ -231,7 +231,7 @@ def _savepoint_locks_released(
     session: Session, transaction: SessionTransaction
 ) -> None:
     """Forget the locks taken in a savepoint rolled back, or in one
-    released into it (db_savepoints.savepoint_undone)."""
+    released into it (savepoints.savepoint_undone)."""
     savepoint = savepoint_undone(transaction)
     if savepoint is None:
         return
@@ -261,9 +261,9 @@ def missing_lock(
 
 GUARD_FIXES: dict[Lock, str] = {
     "catalogue": "write it through its owner's functions, which take the"
-    " catalogue lock (db_locking.lock_catalogue, locked_row, relock)",
+    " catalogue lock (locking.lock_catalogue, locked_row, relock)",
     "row": "lock it in this transaction before changing it"
-    " (db_locking.get_locked, locked, settings_row, relock)",
+    " (locking.get_locked, locked, settings_row, relock)",
 }
 
 
@@ -272,7 +272,7 @@ def _written_under_lock(
     session: Session, context: UOWTransaction, _instances: object
 ) -> None:
     """A write to a table whose protection names a lock holds it
-    (db_protection): anything else is a bug, refused before it is written."""
+    (db/protection.py): anything else is a bug, refused before it is written."""
     if session.info.get(UNGUARDED_INFO):
         return
     held = session.info.get(LOCKS_INFO, {})

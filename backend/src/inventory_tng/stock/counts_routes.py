@@ -25,8 +25,8 @@ from sqlalchemy import ColumnElement, case, func
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins.guards import AdminSignedIn, SignedIn
-from inventory_tng.core.db_errors import refusal
-from inventory_tng.core.db_sessions import DbSession, by_name
+from inventory_tng.core.db.errors import refusal
+from inventory_tng.core.db.sessions import DbSession, by_name
 from inventory_tng.core.phrases import Words, in_query, lazy_gettext
 from inventory_tng.core.sent_forms import form_key
 from inventory_tng.models.admins import Admin

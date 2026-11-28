@@ -21,7 +21,7 @@ from opentelemetry.metrics import Counter, Histogram
 from sqlalchemy.orm import Session
 from structlog.typing import FilteringBoundLogger
 
-from inventory_tng.core.db_once_committed import once_committed
+from inventory_tng.core.db.once_committed import once_committed
 
 
 class WriteMetric:

@@ -16,10 +16,10 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.admins import accounts, activity, mail_messages
 from inventory_tng.admins.guards import AdminSignedIn, ConfirmedAdmin, SignedIn, changed
-from inventory_tng.core.db_errors import RuleBroken, refusal
-from inventory_tng.core.db_locking import settings_row, stale_as_read
-from inventory_tng.core.db_once_committed import once_committed
-from inventory_tng.core.db_sessions import DbSession
+from inventory_tng.core.db.errors import RuleBroken, refusal
+from inventory_tng.core.db.locking import settings_row, stale_as_read
+from inventory_tng.core.db.once_committed import once_committed
+from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.mail import Notify
 from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.core.time_zones import zones

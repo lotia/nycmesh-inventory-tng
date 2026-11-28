@@ -1,5 +1,5 @@
 """Who writes which table, and holding what: each model declares it
-(db_protection.protection), and db_protection.py says what each declaration
+(protection.protection), and db/protection.py says what each declaration
 means. The app's flush guard is tested here on PostgreSQL. It sees every
 write, by setting an attribute too, but not where a row was made: so the
 first test below reads the app's source with Python's ast module (nothing
@@ -24,9 +24,9 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from structlog.testing import capture_logs
 
 from inventory_tng.admins import accounts
-from inventory_tng.core.db_base import Base
-from inventory_tng.core.db_errors import Gone, attempt, enforce
-from inventory_tng.core.db_locking import (
+from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.errors import Gone, attempt, enforce
+from inventory_tng.core.db.locking import (
     CATALOGUE,
     LOCKS_INFO,
     get_locked,
@@ -35,8 +35,8 @@ from inventory_tng.core.db_locking import (
     missing_lock,
     settings_row,
 )
-from inventory_tng.core.db_protection import Action, Lock, changed_columns, flagged
-from inventory_tng.core.db_sessions import DbSession, Sessions
+from inventory_tng.core.db.protection import Action, Lock, changed_columns, flagged
+from inventory_tng.core.db.sessions import DbSession, Sessions
 from inventory_tng.models.admins import Admin, AdminPassword
 from inventory_tng.models.catalogue import Category, Item
 from inventory_tng.models.site_settings import SiteSettings
@@ -97,7 +97,7 @@ def test_rows_are_written_by_their_owners_only() -> None:
     found = offending(not_owned_writes, ALLOWED)
     assert found == {}, (
         "Write these tables through their owner's domain functions "
-        "(db_protection.protection's owner, test_write_owners.ALLOWED), which"
+        "(protection.protection's owner, test_write_owners.ALLOWED), which"
         f" check the rules: {found}"
     )
 
@@ -111,7 +111,7 @@ def test_each_owner_is_a_domain_module() -> None:
 
 
 def test_every_table_declares_its_protection() -> None:
-    """So a new table cannot be forgotten (db_protection.protection's types say
+    """So a new table cannot be forgotten (protection.protection's types say
     the rest). The catalogue's are made by a module of their own. A table with
     a lock has history, so test_history.py refuses a statement writing it,
     which the guard would not see."""
@@ -126,7 +126,7 @@ def test_every_table_declares_its_protection() -> None:
 
 def test_no_model_has_a_relationship() -> None:
     """The guard and history see only the columns a session was given to change
-    (db_protection.flush_writes), not rows a relationship() changes as it
+    (protection.flush_writes), not rows a relationship() changes as it
     flushes."""
     related = {
         mapper.class_.__name__
@@ -134,7 +134,7 @@ def test_no_model_has_a_relationship() -> None:
         if mapper.relationships
     }
     assert related == set(), (
-        "db_protection.flush_writes and history.py see column changes only:"
+        "protection.flush_writes and history.py see column changes only:"
         f" write the foreign key instead of a relationship() on {related}"
     )
 
@@ -356,7 +356,7 @@ def test_a_row_changed_without_its_lock_is_refused(fresh: Session) -> None:
     with pytest.raises(
         RuntimeError,
         match=r"site_settings update without the row lock: lock it in this"
-        r" transaction before changing it \(db_locking.get_locked",
+        r" transaction before changing it \(locking.get_locked",
     ):
         fresh.flush()
 

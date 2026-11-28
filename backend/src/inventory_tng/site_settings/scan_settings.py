@@ -10,8 +10,8 @@ every ten minutes. Changes are history.
 import structlog
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_locking import Seen, settings_row
-from inventory_tng.core.db_once_committed import once_committed
+from inventory_tng.core.db.locking import Seen, settings_row
+from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.models.site_settings import ScanSettings
 
 log = structlog.get_logger(__name__)

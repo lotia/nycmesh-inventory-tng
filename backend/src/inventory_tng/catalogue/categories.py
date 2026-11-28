@@ -7,10 +7,10 @@ from datetime import datetime
 import structlog
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_errors import enforce
-from inventory_tng.core.db_locking import Seen, lock_catalogue, relock
-from inventory_tng.core.db_once_committed import once_committed
-from inventory_tng.core.db_sessions import exists_where
+from inventory_tng.core.db.errors import enforce
+from inventory_tng.core.db.locking import Seen, lock_catalogue, relock
+from inventory_tng.core.db.once_committed import once_committed
+from inventory_tng.core.db.sessions import exists_where
 from inventory_tng.models.catalogue import Category, Item
 
 log = structlog.get_logger(__name__)

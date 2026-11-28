@@ -1,7 +1,7 @@
 """`ty check` refuses a refusal's reason, a rule's name or a form
 problem's kind that is not on its list, before any test runs (Ali,
 2026-11-27, inventory-tng-vj5h): each is a Literal (core/refusals.py,
-core/rule_names.py's RuleName, web/form_problems.py's Kind). Run on a
+core/db/rule_names.py's RuleName, web/form_problems.py's Kind). Run on a
 small file written for it, with one call of each right and one wrong."""
 
 from pathlib import Path
@@ -11,7 +11,7 @@ from helpers.ty_checked import refused_lines
 CHECKED = """\
 from typing import Any, Literal, Unpack, cast
 
-from inventory_tng.core.db_errors import enforce
+from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.web.form_problems import Problem
 

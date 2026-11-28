@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
-from inventory_tng.core.db_once_committed import once_committed
+from inventory_tng.core.db.once_committed import once_committed
 
 
 def after_a_write(session: Session, work: Callable[[], None]) -> None:

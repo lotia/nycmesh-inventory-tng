@@ -16,9 +16,9 @@ from opentelemetry import metrics
 from sqlalchemy import ColumnElement, exc, or_, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_errors import enforce
-from inventory_tng.core.db_locking import get_locked, lock_catalogue, locked
-from inventory_tng.core.db_once_committed import once_committed
+from inventory_tng.core.db.errors import enforce
+from inventory_tng.core.db.locking import get_locked, lock_catalogue, locked
+from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.core.write_metrics import WriteMetric
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
@@ -375,7 +375,7 @@ def unfollowing[T](
     `change` locks the items or packages FOR UPDATE, which a save at
     their open packages' places holds after those places (stock/ledger.py's
     order). So their places are locked first, after the catalogue lock
-    that every catalogue write takes first (db_locking.locked_row): a cut
+    that every catalogue write takes first (locking.locked_row): a cut
     under way there is counted before the close, and one sent after it
     waits, then is refused, as its open package is closed."""
     lock_catalogue(session)

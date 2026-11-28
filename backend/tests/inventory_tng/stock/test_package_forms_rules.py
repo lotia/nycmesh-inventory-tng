@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import exc, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.rule_names import RuleName
+from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.stock import LedgerTransaction
 from inventory_tng.stock import open_packages

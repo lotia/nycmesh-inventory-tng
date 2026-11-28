@@ -11,8 +11,8 @@ import structlog
 from sqlalchemy import exc, func, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_locking import Seen, get_locked, unchanged
-from inventory_tng.core.db_once_committed import once_committed
+from inventory_tng.core.db.locking import Seen, get_locked, unchanged
+from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.models.stock import AdjustmentReason
 
 log = structlog.get_logger(__name__)

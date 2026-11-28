@@ -17,7 +17,7 @@ from opentelemetry import metrics
 from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_locking import get_locked, locked_row
+from inventory_tng.core.db.locking import get_locked, locked_row
 from inventory_tng.core.metrics_at_once import at_once
 from inventory_tng.core.phrases import PATH_BETWEEN, gettext, lazy_gettext
 from inventory_tng.core.write_metrics import WriteMetric

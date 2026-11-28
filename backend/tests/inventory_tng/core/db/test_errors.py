@@ -5,20 +5,20 @@ from typing import cast
 from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
-from inventory_tng.core.db_errors import (
+from inventory_tng.core.db.errors import (
     Broken,
     Stale,
     attempt,
     refusal,
     refusal_naming_index,
 )
-from inventory_tng.core.rule_names import RuleName
+from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.models.catalogue import Category, Item
 
 from helpers.rows import add
 
 # A check constraint only the database names, no RuleName: a form checks
-# Reorder at first (core/db_errors._broken).
+# Reorder at first (core/db/errors._broken).
 MINIMUM = cast(RuleName, "ck_item_minimum")
 
 
@@ -70,7 +70,7 @@ def test_a_refusal_is_logged_once_with_its_rule_index_and_ids(
 
 
 def test_a_stale_form_is_left_to_its_own_log_line(session: Session) -> None:
-    """Logged and counted by db_locking.unchanged, by table."""
+    """Logged and counted by locking.unchanged, by table."""
 
     def stale() -> None:
         raise Stale

@@ -35,10 +35,11 @@ from inventory_tng.catalogue.items_listing import SEARCHED
 from inventory_tng.catalogue.paths import CATEGORIES, ITEMS, READINGS, unit_recount
 from inventory_tng.catalogue.reading_rules import NOT_A_UNIT
 from inventory_tng.catalogue.unit_conversion import convertible
-from inventory_tng.core.db_errors import refusal, refusal_naming_index
-from inventory_tng.core.db_locking import stale_as_read
-from inventory_tng.core.db_once_committed import once_committed
-from inventory_tng.core.db_sessions import DbSession
+from inventory_tng.core.db.errors import refusal, refusal_naming_index
+from inventory_tng.core.db.locking import stale_as_read
+from inventory_tng.core.db.once_committed import once_committed
+from inventory_tng.core.db.rule_names import RuleName
+from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.local_time import site_zone
 from inventory_tng.core.phrases import (
     Separator,
@@ -46,7 +47,6 @@ from inventory_tng.core.phrases import (
     lazy_gettext,
     ngettext,
 )
-from inventory_tng.core.rule_names import RuleName
 from inventory_tng.labels import labels
 from inventory_tng.labels.paths import item_labels
 from inventory_tng.models.base import INTEGER_MAX, whole

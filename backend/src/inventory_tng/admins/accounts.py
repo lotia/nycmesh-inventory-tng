@@ -33,10 +33,10 @@ from inventory_tng.admins.authenticator_totp import (
     totp_code,
 )
 from inventory_tng.admins.sealed_totp_keys import TotpKeys, open_key
-from inventory_tng.core.db_errors import unique
-from inventory_tng.core.db_locking import get_locked, locked
-from inventory_tng.core.db_once_committed import once_committed
-from inventory_tng.core.db_sessions import exists_where, set_actor
+from inventory_tng.core.db.errors import unique
+from inventory_tng.core.db.locking import get_locked, locked
+from inventory_tng.core.db.once_committed import once_committed
+from inventory_tng.core.db.sessions import exists_where, set_actor
 from inventory_tng.core.mail import Notifier
 from inventory_tng.core.metrics_at_once import at_once
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext, number
@@ -572,7 +572,7 @@ def find_session(
 ) -> tuple[AdminSession, Admin] | None:
     """The current session with this cookie, and its administrator, if
     current, in one query. Reads only: the caller records its use
-    (db_sessions.record_last_seen) once SEEN_EVERY has passed."""
+    (sessions.record_last_seen) once SEEN_EVERY has passed."""
     found = session.execute(
         select(AdminSession, Admin)
         .join(Admin, Admin.id == AdminSession.admin_id)

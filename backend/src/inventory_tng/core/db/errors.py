@@ -14,19 +14,19 @@ from pydantic import BaseModel
 from sqlalchemy import exc
 from sqlalchemy.orm import Session
 
+from inventory_tng.core.db.rule_names import UNIQUE, RuleName
 from inventory_tng.core.metrics_at_once import at_once
 from inventory_tng.core.refusals import Fields, refusals
-from inventory_tng.core.rule_names import UNIQUE, RuleName
 
-if TYPE_CHECKING:  # db_sessions imports this module.
-    from inventory_tng.core.db_sessions import PoolName
+if TYPE_CHECKING:  # db/sessions.py imports this module.
+    from inventory_tng.core.db.sessions import PoolName
 
 log = structlog.get_logger(__name__)
 
 
 class PoolTimeout(exc.TimeoutError):
     """No connection from one of the app's pools, or no place for a
-    request's session, within db_sessions.Database.timeout: which
+    request's session, within sessions.Database.timeout: which
     (pool_timeouts)."""
 
     def __init__(self, pool: PoolName) -> None:
@@ -36,7 +36,7 @@ class PoolTimeout(exc.TimeoutError):
 
 class NoSession(PoolTimeout):
     """No place for the request's session within
-    db_sessions.Database.timeout."""
+    sessions.Database.timeout."""
 
     def __init__(self) -> None:
         super().__init__("requests")
@@ -44,7 +44,7 @@ class NoSession(PoolTimeout):
 
 class RuleBroken(Exception):
     """A change the app's rules refuse (the catalogue's, the ledger's, the
-    site settings'), by the rule's name, a core/rule_names.py RuleName,
+    site settings'), by the rule's name, a core/db/rule_names.py RuleName,
     which web.forms.RULES puts into words. Raised before
     anything is written."""
 
@@ -54,7 +54,7 @@ class RuleBroken(Exception):
 
 
 class Stale(RuleBroken):
-    """changed_since_shown, raised by db_locking.unchanged(), which logs it
+    """changed_since_shown, raised by locking.unchanged(), which logs it
     and counts it by table (inventory.edits.stale): not counted again as a
     rule refused (rule_refused)."""
 
@@ -150,7 +150,7 @@ def attempt[T](
     the check constraint it broke, or the rule a domain function refused it
     by (RuleBroken), so a page can say why in its own words. Any other
     failure is raised. Locks taken in `change` go with the savepoint,
-    however it failed (db_locking._savepoint_locks_released). A refusal
+    however it failed (locking._savepoint_locks_released). A refusal
     is logged with `ids`, those of the rows the change is for."""
     done, broken = _attempted(session, change, ids)
     return done, broken.rule if broken else None
@@ -256,7 +256,7 @@ def install(app: FastAPI) -> None:
             # the limits pool busy. The request pool's own connections are
             # never waited for, as no more requests hold one than it has;
             # the side pool's last seen is skipped
-            # (db_sessions.record_last_seen).
+            # (sessions.record_last_seen).
             pool = error.pool if isinstance(error, PoolTimeout) else "side"
             pool_timeouts.add(1, {"db.client.connection.pool.name": pool})
         log.warning("database unavailable", **describe_error(error))

@@ -1,11 +1,11 @@
-"""Locking a row (db_locking.locked, db_locking.get_locked;
+"""Locking a row (locking.locked, locking.get_locked;
 inventory-tng-8i4.57): every locking read in the app goes through them,
 which read a row the session had already loaded again as locked
-(db_locking.py says why).
+(db/locking.py says why).
 
 The first test reads the app's source with Python's ast module, in the test
 suite only (nothing of it runs in the app), and fails on with_for_update, or a
-lock written in SQL, anywhere but in db_locking.py: Ruff's banned-api rule
+lock written in SQL, anywhere but in db/locking.py: Ruff's banned-api rule
 cannot, as it matches names written out (Select.with_for_update), not methods
 called on an object (query.with_for_update()).
 """
@@ -23,8 +23,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.paths import CATEGORIES, ITEMS
-from inventory_tng.core.db_base import Base
-from inventory_tng.core.db_locking import get_locked, locked
+from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.locking import get_locked, locked
 from inventory_tng.devices import devices
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
 from inventory_tng.models.devices import RegistrationCode
@@ -43,7 +43,7 @@ from helpers.source import SOURCE, offending, outside
 
 # The only code that may lock with with_for_update: the wrappers' bodies.
 WRAPPERS = ("locked", "get_locked")
-DB_LOCKING = SOURCE / "core" / "db_locking.py"
+DB_LOCKING = SOURCE / "core" / "db" / "locking.py"
 # A row lock written in SQL: FOR UPDATE, FOR NO KEY UPDATE, FOR SHARE,
 # FOR KEY SHARE.
 SQL_LOCK = re.compile(
@@ -94,9 +94,9 @@ def lockings(tree: ast.AST, _path: Path | None = None) -> list[int]:
 def test_every_locking_read_goes_through_db_locking() -> None:
     found = offending(lockings, {DB_LOCKING: WRAPPERS})
     assert found == {}, (
-        "Lock rows with db_locking.locked (a select) or db_locking.get_locked"
+        "Lock rows with locking.locked (a select) or locking.get_locked"
         " (Session.get), not with_for_update or FOR UPDATE in SQL"
-        f" (db_locking.py says why): {found}"
+        f" (db/locking.py says why): {found}"
     )
 
 
@@ -174,7 +174,7 @@ def test_what_a_locking_read_returns_for_a_row_loaded_before_it(
 # Each site: what a future change would do (load the row in the request's
 # session before the route locks it) is done by the test, then another
 # connection changes the row and commits, then the route runs. Through
-# db_locking.get_locked (or db_locking.relock, which a catalogue page's domain
+# locking.get_locked (or locking.relock, which a catalogue page's domain
 # function takes) it sees the change; with a plain locking read it would act on
 # the row as first loaded, which these tests fail on. Sites whose outcome does
 # not depend on the row's earlier values have none: saving an item, a

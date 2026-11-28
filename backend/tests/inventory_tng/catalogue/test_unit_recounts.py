@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue import unit_recounts
-from inventory_tng.core.db_errors import RuleBroken
+from inventory_tng.core.db.errors import RuleBroken
 from inventory_tng.stock import open_packages
 from inventory_tng.stock.ledger import Entry, Form
 from inventory_tng.web.forms import RETIRED

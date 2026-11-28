@@ -12,7 +12,7 @@ from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
-from inventory_tng.core.db_errors import RuleBroken
+from inventory_tng.core.db.errors import RuleBroken
 from inventory_tng.core.phrases import speaking
 from inventory_tng.models.admins import Admin
 from inventory_tng.models.base import INTEGER_MAX

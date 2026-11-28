@@ -5,7 +5,7 @@ import os
 
 from sqlalchemy import Connection, Engine, text
 
-from inventory_tng.core.db_sessions import make_engine
+from inventory_tng.core.db.sessions import make_engine
 
 from helpers.databases import OWNER, as_role
 

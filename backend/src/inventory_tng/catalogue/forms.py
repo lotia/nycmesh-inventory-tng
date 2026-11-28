@@ -16,7 +16,7 @@ from inventory_tng.catalogue import items, reading_rules, units
 from inventory_tng.catalogue.amount_rules import becomes_counted_whole, is_whole
 from inventory_tng.catalogue.name_keys import nameless
 from inventory_tng.catalogue.reading_rules import chosen_rule, read_alike_words
-from inventory_tng.core.db_errors import Broken
+from inventory_tng.core.db.errors import Broken
 from inventory_tng.core.phrases import Separator, Words, gettext, lazy_gettext
 from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.catalogue import (
@@ -112,7 +112,7 @@ def taken(
     field, other = found or ("name", None)
     # Beside the name, whose field "alias" is.
     shown = "name" if field == "alias" else field
-    # Detail of the refusal db_errors logged and counted.
+    # Detail of the refusal db/errors.py logged and counted.
     log.debug(
         "item field taken",
         field=field,

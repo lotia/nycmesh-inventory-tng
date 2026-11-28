@@ -11,8 +11,8 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.unit_conversion import at_scale_sql
-from inventory_tng.core.db_lookups import values_by
-from inventory_tng.core.db_sessions import by_name
+from inventory_tng.core.db.lookups import values_by
+from inventory_tng.core.db.sessions import by_name
 from inventory_tng.core.phrases import PATH_BETWEEN
 from inventory_tng.models.admins import Admin
 from inventory_tng.models.catalogue import SMALLEST_PACKAGE_FIRST, Item, ItemPackage

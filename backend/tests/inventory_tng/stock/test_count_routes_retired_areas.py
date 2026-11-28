@@ -12,9 +12,9 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_locking import UNGUARDED_INFO
+from inventory_tng.core.db.locking import UNGUARDED_INFO
+from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.phrases import PATH_BETWEEN
-from inventory_tng.core.rule_names import RuleName
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
 from inventory_tng.stock import count_routes, queries

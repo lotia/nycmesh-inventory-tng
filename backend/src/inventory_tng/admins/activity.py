@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins import mail_messages
-from inventory_tng.core.db_lookups import values_by
+from inventory_tng.core.db.lookups import values_by
 from inventory_tng.core.mail import Notifier, Told
 from inventory_tng.core.phrases import gettext, lazy_gettext
 from inventory_tng.core.write_metrics import WriteMetric

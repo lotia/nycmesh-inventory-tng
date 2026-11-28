@@ -6,10 +6,10 @@ from typing import Literal, NamedTuple
 from sqlalchemy import Column, Table, inspect
 from sqlalchemy.orm import DeclarativeBase, Session, UOWTransaction
 
-from inventory_tng.core.db_base import Base
+from inventory_tng.core.db.base import Base
 
 # Each table's protection, declared once on its model (protection()) and
-# read from Base.metadata by the lock guard (db_locking), by history.py and by
+# read from Base.metadata by the lock guard (db/locking.py), by history.py and by
 # tests/across/test_write_owners.py (docs/decisions/0016). This is the one
 # place its rules are written down.
 # - owner: the one module that makes its rows, or None: made only by its
@@ -17,7 +17,7 @@ from inventory_tng.core.db_base import Base
 #   That test reads the source for rows made, or any deleted, elsewhere.
 # - lock: what a write to it holds, which the guard checks as the session
 #   flushes. "row": a row changed or deleted was locked in this
-#   transaction (db_locking's locked, get_locked, settings_row, relock), or
+#   transaction (db/locking.py's locked, get_locked, settings_row, relock), or
 #   added in it.
 #   "catalogue": that, and the catalogue lock for any write, but one to
 #   columns marked row_lock_only alone. None: no lock, for what is only
@@ -28,10 +28,10 @@ from inventory_tng.core.db_base import Base
 # docs/decisions/0012); "not_a_change", which changing alone is no history
 # (it moves with use, or with another row, as search_text with an item's
 # aliases); and "row_lock_only" (above). Changing either alone moves no
-# edit_version (db_locking._next_version).
+# edit_version (locking._next_version).
 #
 # A test's own session is left alone as the test writes rows to set up what
-# it tests (db_locking.UNGUARDED_INFO; tests/helpers/rows.py, setting_up),
+# it tests (locking.UNGUARDED_INFO; tests/helpers/rows.py, setting_up),
 # but not as the app's requests use it (tests/helpers/apps.py, as_the_app).
 type Lock = Literal["catalogue", "row"]
 type Flag = Literal["secret", "not_a_change", "row_lock_only"]
@@ -97,7 +97,7 @@ _WRITES = "inventory.writes"
 def flush_writes(session: Session, context: UOWTransaction) -> list[Write]:
     """What this flush writes: rows added, rows changed to something new,
     and rows deleted. Loads nothing. Found once per flush, for the lock
-    guard and history.py, before db_locking._next_version changes any row's
+    guard and history.py, before locking._next_version changes any row's
     version."""
     if (found := context.attributes.get(_WRITES)) is not None:
         return found

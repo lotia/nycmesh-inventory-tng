@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from inventory_tng.admins import accounts, mail_messages
 from inventory_tng.admins.guards import TOO_MANY
 from inventory_tng.admins.paths import FORGOT, RECOVER, RESET, SIGN_IN, reset_url
-from inventory_tng.core.db_sessions import DbSession, SessionFactory, Sessions
+from inventory_tng.core.db.sessions import DbSession, SessionFactory, Sessions
 from inventory_tng.core.mail import Mailer, Notify, deliver
 from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.models.admins import ResetLink

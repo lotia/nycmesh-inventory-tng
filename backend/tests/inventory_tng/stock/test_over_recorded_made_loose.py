@@ -14,7 +14,7 @@ from babel.messages.catalog import Catalog
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_errors import RuleBroken
+from inventory_tng.core.db.errors import RuleBroken
 from inventory_tng.core.local_time import show_day, site_zone
 from inventory_tng.core.phrases import compiled, speaking
 from inventory_tng.models.places import Location

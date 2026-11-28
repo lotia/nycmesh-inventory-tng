@@ -30,9 +30,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db_locking import locked
-from inventory_tng.core.db_once_committed import once_committed
-from inventory_tng.core.db_sessions import set_actor
+from inventory_tng.core.db.locking import locked
+from inventory_tng.core.db.once_committed import once_committed
+from inventory_tng.core.db.sessions import set_actor
 from inventory_tng.core.local_env import CLONE
 from inventory_tng.core.settings import SettingsError, is_development
 from inventory_tng.models.admins import CURRENT_TOTP, Authenticator

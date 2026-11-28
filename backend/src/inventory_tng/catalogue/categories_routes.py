@@ -14,9 +14,9 @@ from inventory_tng.admins.guards import AdminSignedIn, SignedIn
 from inventory_tng.catalogue import categories, queries
 from inventory_tng.catalogue.forms import CATEGORY_TAKEN
 from inventory_tng.catalogue.paths import CATEGORIES
-from inventory_tng.core.db_errors import refusal
-from inventory_tng.core.db_locking import stale_since
-from inventory_tng.core.db_sessions import DbSession
+from inventory_tng.core.db.errors import refusal
+from inventory_tng.core.db.locking import stale_since
+from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.phrases import Words
 from inventory_tng.models.catalogue import Category
 from inventory_tng.web.admin_pages import admin_page, now, retirement, undo_retire

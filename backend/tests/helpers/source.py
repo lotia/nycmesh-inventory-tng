@@ -13,7 +13,7 @@ import inventory_tng
 
 # Imported for its mapped classes, so Base has every model.
 from inventory_tng import models  # noqa: F401
-from inventory_tng.core.db_base import Base
+from inventory_tng.core.db.base import Base
 
 SOURCE = Path(inventory_tng.__file__).parent
 TEMPLATES = SOURCE / "templates"
@@ -55,7 +55,7 @@ def modules() -> list[Path]:
 @cache
 def parsed() -> dict[str, ast.Module]:
     """Every module of the app, parsed once for every test, by its path
-    under SOURCE, such as "core/db_errors.py"."""
+    under SOURCE, such as "core/db/errors.py"."""
     return {
         str(path.relative_to(SOURCE)): ast.parse(path.read_text(), str(path))
         for path in modules()

@@ -14,9 +14,9 @@ from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
 from inventory_tng.catalogue import items
-from inventory_tng.core.db_locking import UNGUARDED_INFO
+from inventory_tng.core.db.locking import UNGUARDED_INFO
+from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.phrases import Words
-from inventory_tng.core.rule_names import RuleName
 from inventory_tng.labels import labels
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.stock import count_refusals, count_routes, counts_routes

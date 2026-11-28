@@ -25,9 +25,10 @@ from inventory_tng.catalogue import (
     reading_rules_routes,
     unit_recount_routes,
 )
-from inventory_tng.core import database_role, db_errors, health
+from inventory_tng.core import health
 from inventory_tng.core.cross_site import CrossSiteRefusal
-from inventory_tng.core.db_sessions import Database, make_database
+from inventory_tng.core.db import errors, role
+from inventory_tng.core.db.sessions import Database, make_database
 from inventory_tng.core.mail import SmtpMailer
 from inventory_tng.core.phrases import BRAND
 from inventory_tng.core.request_logging import RequestLogging
@@ -70,7 +71,7 @@ def create_app(
     (app.state.totp_keys); without them, read from TOTP_KEYS_DIR as the app
     starts, not as it is built, so building one for its schema needs none.
     `startup_checks=False` skips what startup reads from the database: the
-    check of its login (core/database_role.py) and of the authenticators' keys.
+    check of its login (core/db/role.py) and of the authenticators' keys.
     For tests, which check the login they use once, and test those apart."""
     settings = settings or Settings.from_environ()
     database = make_database(settings.database_url)
@@ -82,8 +83,8 @@ def create_app(
         # ledger.
         if startup_checks:
             try:
-                database_role.check(database.engine)
-            except database_role.RefusedLogin:
+                role.check(database.engine)
+            except role.RefusedLogin:
                 database.dispose()
                 raise
             check_totp_keys(database, keys)
@@ -102,18 +103,18 @@ def create_app(
         # own.
         docs_url=None,
         redoc_url=None,
-        responses=db_errors.UNAVAILABLE,
+        responses=errors.UNAVAILABLE,
     )
     app.state.db = database
     app.state.settings = settings
     # mail.get_mailer hands it to routes.
     app.state.mailer = SmtpMailer(settings.mail) if settings.mail else None
-    errors = pages.ErrorPages(api=API, scan=frontend_bundle.SCAN, admin=HOME)
-    errors.install(app)
+    error_pages = pages.ErrorPages(api=API, scan=frontend_bundle.SCAN, admin=HOME)
+    error_pages.install(app)
     app.add_middleware(CrossSiteRefusal)
     app.add_middleware(
         RequestLogging,
-        failed=errors.failed,
+        failed=error_pages.failed,
         client_address=settings.logging.client_address,
         # LOG_HEALTH_CHECKS=false quietens successful health checks.
         quiet_paths=frozenset()
@@ -169,7 +170,7 @@ def create_app(
         app.include_router(admin_pages.router, dependencies=[Depends(admin_signed_in)])
     app.include_router(reset_routes.router)
     frontend_bundle.install(app, settings)
-    db_errors.install(app)
+    errors.install(app)
     registration_api.install(app)
     install_device_refused(app)
     batch_api.install(app)
