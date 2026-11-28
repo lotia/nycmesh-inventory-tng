@@ -39,13 +39,13 @@ def zone_named(name: str) -> ZoneInfo:
 
 
 # Deeper than any store's areas nest, so only a loop meets it.
-MOST_NESTED = 64
+NESTED_MAX = 64
 
 
 def zone_at(session: Session, location_id: int | None) -> str:
     """The zone a place is in, by name: its own, else the nearest of its
     parents', else the site's (inventory-tng-dp5); the site's for none. One
-    query, up its parents, at most MOST_NESTED deep, so parents that loop
+    query, up its parents, at most NESTED_MAX deep, so parents that loop
     (locations.no_cycle stops that) end the walk."""
     up = (
         select(Location.parent_id, Location.time_zone, literal(0).label("depth"))
@@ -55,7 +55,7 @@ def zone_at(session: Session, location_id: int | None) -> str:
     up = up.union(
         select(Location.parent_id, Location.time_zone, up.c.depth + 1)
         .join(up, Location.id == up.c.parent_id)
-        .where(up.c.depth < MOST_NESTED)
+        .where(up.c.depth < NESTED_MAX)
     )
     own = (
         select(up.c.time_zone)

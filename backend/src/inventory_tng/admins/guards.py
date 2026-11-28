@@ -73,7 +73,12 @@ from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.core.sent_forms import is_spent
 from inventory_tng.core.settings import RateLimits
-from inventory_tng.models.admins import Admin, AdminSession
+from inventory_tng.models.admins import (
+    AUTHENTICATOR_NAME_LENGTH,
+    USERNAME_LENGTH,
+    Admin,
+    AdminSession,
+)
 from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.web import single_use_forms
 from inventory_tng.web.navigation import Badge, sections
@@ -117,8 +122,8 @@ cast(dict[str, Any], templates.env.globals).update(
     },
     limits={
         "password_min": accounts.PASSWORD_MIN,
-        "username_max": accounts.USERNAME_MAX,
-        "authenticator_name_max": accounts.AUTHENTICATOR_NAME_MAX,
+        "username_max": USERNAME_LENGTH[1],
+        "authenticator_name_max": AUTHENTICATOR_NAME_LENGTH[1],
         "code_max": accounts.CODE_FIELD_MAX,
         "totp_code_max": authenticator_totp.TOTP_FIELD_MAX,
     },

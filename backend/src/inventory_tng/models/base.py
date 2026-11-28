@@ -63,9 +63,13 @@ def one_of(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({', '.join(repr(v) for v in values)})"
 
 
-def between(column: str, bounds: tuple[int, int]) -> CheckConstraint:
+def between(
+    column: str, bounds: tuple[int, int], *, name: str | None = None
+) -> CheckConstraint:
+    """`column`, or an expression of it such as length(name), within
+    `bounds`, lowest and highest. Named for the column unless `name` says."""
     low, high = bounds
-    return CheckConstraint(f"{column} BETWEEN {low} AND {high}", name=column)
+    return CheckConstraint(f"{column} BETWEEN {low} AND {high}", name=name or column)
 
 
 def unique_name(

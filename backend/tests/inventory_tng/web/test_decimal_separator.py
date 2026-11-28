@@ -71,7 +71,7 @@ def test_only_the_most_wanted_languages_are_matched() -> None:
     sends a few and each costs a look through every locale."""
     many = ", ".join(f"x{at};q=0.9" for at in range(30))
     assert languages(f"{many}, de;q=0.5") == languages(many)
-    assert len(languages(many)) == decimal_separator.MOST_LANGUAGES
+    assert len(languages(many)) == decimal_separator.LANGUAGES_MAX
 
 
 @pytest.mark.parametrize(("language", "separator"), [("de", ","), ("en", ".")])

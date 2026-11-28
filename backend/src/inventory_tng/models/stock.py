@@ -22,7 +22,7 @@ from inventory_tng.models.base import (
     unique_current_name,
 )
 from inventory_tng.models.catalogue import Unit, unit_check
-from inventory_tng.models.names import CanonicalName
+from inventory_tng.models.names import NAME_MAX, CanonicalName
 
 # What a transaction is. A count or an adjustment fixes the records, with
 # stock found (NULL to a location) or lost (a location to NULL).
@@ -245,8 +245,8 @@ OVER_RECORDED_SETTLED = ("corrected", "checked", "counted")
 # inventory-tng-zgy): counted where it left, where it arrived, at both ends,
 # or put right another way, said in words of the administrator's.
 OVER_RECORDED_REASONS = ("left", "arrived", "both", "other")
-# Those words, at most as long as a name (web.forms.NAME_MAX).
-OVER_RECORDED_WORDS_MAX = 200
+# Those words, at most as long as a name.
+OVER_RECORDED_WORDS_MAX = NAME_MAX
 
 
 class OverRecorded(Base):

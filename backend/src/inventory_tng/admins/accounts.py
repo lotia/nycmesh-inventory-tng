@@ -47,7 +47,11 @@ from inventory_tng.core.settings import RateLimits
 from inventory_tng.devices import devices
 from inventory_tng.devices.devices import digest
 from inventory_tng.models.admins import (
+    AUTHENTICATOR_NAME_LENGTH,
     CURRENT_TOTP,
+    EMAIL_MAX,
+    USERNAME_LENGTH,
+    USERNAME_PATTERN,
     Admin,
     AdminPassword,
     AdminSession,
@@ -68,11 +72,8 @@ meter = metrics.get_meter(__name__)
 # TOTP is optional. No other rules about what is in it.
 PASSWORD_MIN = 15
 PASSWORD_MAX = 256
-USERNAME_MAX = 64
-USERNAME = re.compile(rf"[A-Za-z0-9._-]{{1,{USERNAME_MAX}}}")
+USERNAME = re.compile(USERNAME_PATTERN)
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+")
-EMAIL_MAX = 254
-AUTHENTICATOR_NAME_MAX = 64
 RECOVERY_CODES = 10
 # From LABEL_ALPHABET's 30 hard-to-misread characters: about 98 bits, so,
 # like a session cookie, a stolen database's SHA-256 of one cannot be
@@ -202,7 +203,7 @@ def username_problem(username: str) -> Problem | None:
     if not USERNAME.fullmatch(username):
         words = gettext(
             "Use 1 to %(max)s letters, digits, dots, dashes or underscores.",
-            max=number(USERNAME_MAX),
+            max=number(USERNAME_LENGTH[1]),
         )
         return Problem(words, "not_valid" if username else "required")
     return None
@@ -293,8 +294,9 @@ def retire(authenticator: Authenticator, now: datetime) -> None:
 
 
 def authenticator_name_problem(name: str) -> Problem | None:
-    if not 1 <= len(name) <= AUTHENTICATOR_NAME_MAX:
-        words = name_up_to(AUTHENTICATOR_NAME_MAX)
+    low, high = AUTHENTICATOR_NAME_LENGTH
+    if not low <= len(name) <= high:
+        words = name_up_to(high)
         return Problem(words, "too_long" if name else "required")
     return None
 

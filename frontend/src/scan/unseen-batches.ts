@@ -7,8 +7,8 @@ import { type Draft, type Entry, fromOpen } from "../shared/outbox";
 import { sent, thousandths } from "../shared/quantity";
 import type { Catalogue } from "./cart";
 
-/** Batch keys a catalogue is asked about (scan/catalogue_api.py, MOST_KEYS). */
-export const MAX_KEYS_ASKED = 100;
+/** Batch keys a catalogue is asked about (scan/catalogue_api.py, KEYS_MAX). */
+export const KEYS_ASKED_MAX = 100;
 
 export function sealedKey(packageId: number, placeId: number): string {
   return `${packageId}@${placeId}`;
@@ -18,11 +18,11 @@ export function sealedKey(packageId: number, placeId: number): string {
 export type Pending = Pick<Entry, "state" | "body" | "queuedAt">;
 
 /** The batch keys a catalogue is asked about (scan/catalogue_api.py,
- * MOST_KEYS): its outbox's saved ones, then those waiting, oldest first. */
+ * KEYS_MAX): its outbox's saved ones, then those waiting, oldest first. */
 export function keysToAsk(outbox: readonly Pending[]): string[] {
   const of = (state: string) =>
     outbox.filter((each) => each.state === state).map((each) => each.body.key);
-  return [...of("saved"), ...of("waiting")].slice(0, MAX_KEYS_ASKED);
+  return [...of("saved"), ...of("waiting")].slice(0, KEYS_ASKED_MAX);
 }
 
 /**

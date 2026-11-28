@@ -54,7 +54,7 @@ it. -#}
   <input type="hidden" name="{{ name }}" value="{{ value }}">
   {% endfor %}
   <label class="relative grow">{{ label }}
-    <input name="q" type="search" value="{{ listing.search }}" maxlength="200" autocomplete="off" data-suggest="{{ listing.suggest_address }}">
+    <input name="q" type="search" value="{{ listing.search }}" maxlength="{{ search_max }}" autocomplete="off" data-suggest="{{ listing.suggest_address }}">
   </label>
   <button>{% trans %}Find{% endtrans %}</button>
 </form>

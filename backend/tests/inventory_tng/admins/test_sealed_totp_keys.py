@@ -90,7 +90,7 @@ def test_a_file_that_is_not_a_key_is_refused_without_showing_it(
 
 def test_a_version_the_database_cannot_hold_is_refused(tmp_path: Path) -> None:
     """authenticator.key_version is a smallint."""
-    newest = str(sealed_totp_keys.MOST_VERSION + 1)
+    newest = str(sealed_totp_keys.VERSION_MAX + 1)
     with pytest.raises(TotpKeysError, match=f"version {newest} is past"):
         TotpKeys.load(keys_in(tmp_path, **{newest: sealed_totp_keys.new_key()}))
 

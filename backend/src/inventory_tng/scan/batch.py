@@ -424,7 +424,7 @@ def _opening_keys(
     return [
         uuid.uuid5(batch.key, f"open {number} {each}" if each else f"open {number}")
         # A page never sent more: a replay of more is another batch's.
-        for each in range(min(count, batch_schemas.MAX_LINES))
+        for each in range(min(count, batch_schemas.LINES_MAX))
     ]
 
 
@@ -630,7 +630,7 @@ def _problems(
     # Never more open packages than a page could have sent a line each for.
     if (
         batch.kind == "open"
-        and _packages_opened(batch, packages) > batch_schemas.MAX_LINES
+        and _packages_opened(batch, packages) > batch_schemas.LINES_MAX
     ):
         problems += [
             (("lines", number, "quantity"), "one_package")

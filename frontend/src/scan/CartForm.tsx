@@ -18,7 +18,7 @@ import { say, sayParts } from "../shared/i18n";
 import { type Body, batchId, type Entry, type Outbox } from "../shared/outbox";
 import { type Said, wordsOf } from "../shared/outbox-notes";
 import { focusInPlace, focusInView, ignoreTaps } from "../shared/settling";
-import { MOST_SECONDS, telemetry } from "../shared/telemetry";
+import { SECONDS_MAX, telemetry } from "../shared/telemetry";
 import { takenOff } from "./add-the-rest";
 import { BackToCamera } from "./BackToCamera";
 import { type Batch, batchWords, toBatch } from "./batch";
@@ -601,7 +601,7 @@ export function CartForm({
       // A cart kept overnight counts as a day, and a clock put back as none.
       const seconds = Math.min(
         Math.max((Date.now() - current.startedAt) / 1000, 0),
-        MOST_SECONDS,
+        SECONDS_MAX,
       );
       telemetry.record({ kind: "scan_to_save", seconds });
     }

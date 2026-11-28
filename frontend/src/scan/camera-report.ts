@@ -10,7 +10,7 @@
  * own, `resumed`.
  */
 import type { Schemas } from "../api/client";
-import { MOST_SECONDS, type Telemetry, telemetry } from "../shared/telemetry";
+import { SECONDS_MAX, type Telemetry, telemetry } from "../shared/telemetry";
 import { DecoderUnavailable } from "./camera";
 import type { DecoderKind } from "./decoder";
 import type { Scanned } from "./label-codes";
@@ -24,8 +24,8 @@ export type LabelKind = keyof Schemas["LabelsRead"];
 
 /** The most of each the backend takes (page_telemetry_api.CameraSession):
  * a number past one would have the whole report refused. */
-export const MOST_OPEN_SECONDS = 120;
-export const MOST_LABELS = 10_000;
+export const OPEN_SECONDS_MAX = 120;
+export const LABELS_MAX = 10_000;
 
 /** What a label read names, as counted: a package's own label apart from
  * its item's. */
@@ -97,7 +97,7 @@ export class CameraReport {
     this.decoder = decoder;
     this.unsent = {
       outcome: "opened",
-      open_seconds: Math.min(this.since(this.from), MOST_OPEN_SECONDS),
+      open_seconds: Math.min(this.since(this.from), OPEN_SECONDS_MAX),
       labels: none(),
     };
   }
@@ -115,7 +115,7 @@ export class CameraReport {
   read(kind: LabelKind): void {
     if (this.unsent !== null) {
       const { labels } = this.unsent;
-      labels[kind] = Math.min(labels[kind] + 1, MOST_LABELS);
+      labels[kind] = Math.min(labels[kind] + 1, LABELS_MAX);
     }
   }
 
@@ -155,7 +155,7 @@ export class CameraReport {
       kind: "camera_session",
       ...unsent,
       decoder: this.decoder,
-      seconds: Math.min(this.since(this.from), MOST_SECONDS),
+      seconds: Math.min(this.since(this.from), SECONDS_MAX),
     });
     this.to.flush();
   }

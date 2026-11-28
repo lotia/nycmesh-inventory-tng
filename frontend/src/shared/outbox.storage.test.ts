@@ -14,7 +14,7 @@ import { keep, storeOutbox } from "../testing/saves";
 import { Builds } from "./build";
 import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
-import { Entry, Kept, Outbox, SAVED_MOST, STORAGE_KEY } from "./outbox";
+import { Entry, Kept, Outbox, SAVED_MAX, STORAGE_KEY } from "./outbox";
 import { PROBLEMS } from "./outbox-notes";
 
 describe("storage", () => {
@@ -333,9 +333,9 @@ describe("storage", () => {
     );
   });
 
-  test("at most SAVED_MOST saved batches are kept, shown or not", async () => {
+  test("at most SAVED_MAX saved batches are kept, shown or not", async () => {
     store(
-      ...Array.from({ length: SAVED_MOST }, (_, n) =>
+      ...Array.from({ length: SAVED_MAX }, (_, n) =>
         entry({
           state: "saved",
           transactionId: n + 1,
@@ -347,7 +347,7 @@ describe("storage", () => {
     outbox.queue(draft(), named("newest"));
     await vi.waitFor(() => expect(states(outbox).at(-1)).toBe("saved"));
     const kept = outbox.entries.value.map((e) => e.summary.from);
-    expect(kept).toHaveLength(SAVED_MOST);
+    expect(kept).toHaveLength(SAVED_MAX);
     expect(kept[0]).toBe("batch 1");
     expect(kept.at(-1)).toBe("newest");
   });

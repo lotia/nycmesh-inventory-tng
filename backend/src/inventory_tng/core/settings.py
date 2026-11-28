@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Literal, Self
+from typing import Final, Literal, Self
 from urllib.parse import urlsplit
 
 from sqlalchemy import make_url
@@ -28,6 +28,8 @@ class SettingsError(Exception):
 # How far away LOG_ or TRACE_REDACTION_OFF_UNTIL may be, unless
 # REDACTION_OFF_MAX_HOURS says otherwise (docs/decisions/0008).
 REDACTION_OFF_MAX_HOURS = 6
+# What REDACTION_OFF_MAX_HOURS may be set to, lowest and highest.
+REDACTION_OFF_HOURS: Final = (1, 7 * 24)
 # How often a process says redaction is off, while it is.
 REDACTION_WARN_EVERY = timedelta(hours=1)
 
@@ -77,7 +79,11 @@ class Redaction:
         if switch not in {"", "on", "off"}:
             raise SettingsError(f"{name} must be on or off, not {environ[name]!r}")
         hours = _whole_number(
-            environ, "REDACTION_OFF_MAX_HOURS", REDACTION_OFF_MAX_HOURS, "hours", 168
+            environ,
+            "REDACTION_OFF_MAX_HOURS",
+            REDACTION_OFF_MAX_HOURS,
+            "hours",
+            REDACTION_OFF_HOURS,
         )
         until = environ.get(f"{name}_OFF_UNTIL", "").strip()
         return cls(
@@ -472,27 +478,32 @@ def _flag(environ: Mapping[str, str], name: str, default: bool) -> bool:
 
 
 # The most attempts a limit may allow: enough for tests run many times over.
-MAX_ATTEMPTS = 1_000_000
+ATTEMPTS_MAX: Final = 1_000_000
 
 
 def _attempts(environ: Mapping[str, str], name: str, default: int) -> int:
-    return _whole_number(environ, name, default, "attempts", MAX_ATTEMPTS)
+    return _whole_number(environ, name, default, "attempts", (1, ATTEMPTS_MAX))
 
 
 def _reports(environ: Mapping[str, str], name: str, default: int) -> int:
-    return _whole_number(environ, name, default, "reports", MAX_ATTEMPTS)
+    return _whole_number(environ, name, default, "reports", (1, ATTEMPTS_MAX))
 
 
 def _whole_number(
-    environ: Mapping[str, str], name: str, default: int, unit: str, most: int
+    environ: Mapping[str, str],
+    name: str,
+    default: int,
+    unit: str,
+    bounds: tuple[int, int],
 ) -> int:
+    low, high = bounds
     value = environ.get(name, "").strip()
     if not value:
         return default
-    if value.isascii() and value.isdigit() and 0 < int(value) <= most:
+    if value.isascii() and value.isdigit() and low <= int(value) <= high:
         return int(value)
     raise SettingsError(
-        f"{name} must be a whole number of {unit} from 1 to {most}, "
+        f"{name} must be a whole number of {unit} from {low} to {high}, "
         f"not {environ[name]!r}"
     )
 

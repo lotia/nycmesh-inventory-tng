@@ -33,11 +33,11 @@ import { indexOf } from "./search";
 
 /** The server's limits (scan/batch_schemas.py), checked here too, so a
  * batch it would refuse is never queued and the cart is kept to fix it. */
-const MAX_ID = 2 ** 31 - 1;
+const ID_MAX = 2 ** 31 - 1;
 /** numeric(12,3): under a billion units, in thousandths. */
-const MAX_AMOUNT = 10 ** 9 * THOUSANDTHS_PER_UNIT;
-/** Lines in a batch (batch_schemas.MAX_LINES): a cart line may be several. */
-const MAX_LINES = 500;
+const AMOUNT_MAX = 10 ** 9 * THOUSANDTHS_PER_UNIT;
+/** Lines in a batch (batch_schemas.LINES_MAX): a cart line may be several. */
+const LINES_MAX = 500;
 
 /** Why a cart cannot be recorded yet (toBatch). Those of a line start
  * with its item's name. */
@@ -181,7 +181,7 @@ export function toBatch(
             places: AMOUNT_PLACES,
           }),
         );
-      } else if (left >= MAX_AMOUNT) {
+      } else if (left >= AMOUNT_MAX) {
         problems.push(sayParts(TOO_MUCH, { name: named }));
       } else if (item !== undefined) {
         // In the unit it was typed in, as its line's amounts are: one
@@ -224,7 +224,7 @@ export function toBatch(
   const install = count(installNumber);
   if (install === null) {
     problems.push([say(INSTALL_DIGITS)]);
-  } else if (installNumber !== "" && (install < 1 || install > MAX_ID)) {
+  } else if (installNumber !== "" && (install < 1 || install > ID_MAX)) {
     problems.push([say(INSTALL_RANGE)]);
   }
   const lines: Draft["lines"] = [];
@@ -273,7 +273,7 @@ export function toBatch(
       if (quantity.refused !== undefined) {
         refused.push(quantity.refused);
       }
-    } else if (quantity.amount >= MAX_AMOUNT) {
+    } else if (quantity.amount >= AMOUNT_MAX) {
       problems.push(sayParts(TOO_MUCH, { name }));
     } else if (
       (cart.kind === "open" || cart.kind === "receipt") &&
@@ -315,7 +315,7 @@ export function toBatch(
   ) {
     problems.push([say(ADD_SOMETHING)]);
   }
-  if (lines.length > MAX_LINES) {
+  if (lines.length > LINES_MAX) {
     problems.push([say(TOO_MUCH_FOR_ONE)]);
   }
   // The volunteer check again only narrows the type; it was reported above.

@@ -26,13 +26,12 @@ from inventory_tng.models.base import (
     QUANTITY_SCALE,
     whole,
 )
-from inventory_tng.models.names import canonical
+from inventory_tng.models.names import NAME_MAX, canonical
 from inventory_tng.web.form_problems import Kind, Problem
 
 log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
-NAME_MAX = 200
 
 WHOLE_UNITS = lazy_gettext("This item is counted in whole units.")
 PICK_A_ZONE = lazy_gettext("Pick a zone from the list.")

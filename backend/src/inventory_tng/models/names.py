@@ -4,6 +4,7 @@ spelling (canonical, CanonicalName), and the keys that compare names
 searched is search_text.py."""
 
 import unicodedata
+from typing import Final
 
 from sqlalchemy import CheckConstraint, Text, literal_column
 from sqlalchemy.orm import Mapped, mapped_column, validates
@@ -11,6 +12,9 @@ from sqlalchemy.orm import Mapped, mapped_column, validates
 from inventory_tng.catalogue import name_keys
 from inventory_tng.catalogue.units import units
 
+# The longest name an administrator may type, in characters, for anything
+# named: an item, a place, a volunteer, a device, a reason.
+NAME_MAX: Final = 200
 # Signs a name is stored without, for the spelling Unicode and the SI
 # Brochure give (docs/decisions/0021, 2026-11-14): the micro sign as the
 # Greek mu, and the one-character degree signs as a degree and a letter.

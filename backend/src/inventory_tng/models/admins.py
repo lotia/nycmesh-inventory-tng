@@ -2,7 +2,7 @@
 are told of."""
 
 from datetime import datetime
-from typing import Literal, get_args
+from typing import Final, Literal, get_args
 
 from sqlalchemy import (
     BigInteger,
@@ -25,10 +25,21 @@ from inventory_tng.models.base import (
     CreatedAt,
     IntId,
     RetiredAt,
+    between,
     one_of,
     reference,
     unique_current_name,
 )
+
+# How long a username and an authenticator's name may be, in characters,
+# lowest and highest, and an email address at most: what their check
+# constraints hold and admins/accounts.py checks as they are typed.
+USERNAME_LENGTH: Final = (1, 64)
+EMAIL_MAX: Final = 254
+AUTHENTICATOR_NAME_LENGTH: Final = (1, 64)
+# A username: letters, digits, dots, underscores and dashes, as both
+# PostgreSQL and Python read it.
+USERNAME_PATTERN: Final = "[A-Za-z0-9._-]{{{},{}}}".format(*USERNAME_LENGTH)
 
 # At this many recovery codes left or fewer, an administrator is told to
 # make new ones: on the account page, in the mail when one is used, and
@@ -85,9 +96,10 @@ class Admin(Base):
             unique=True,
             postgresql_where=text("email IS NOT NULL"),
         ),
-        CheckConstraint("username ~ '^[A-Za-z0-9._-]{1,64}$'", name="username"),
+        CheckConstraint(f"username ~ '^{USERNAME_PATTERN}$'", name="username"),
         CheckConstraint(
-            "email ~ '^[^@[:space:]]+@[^@[:space:]]+$' AND length(email) <= 254",
+            "email ~ '^[^@[:space:]]+@[^@[:space:]]+$'"
+            f" AND length(email) <= {EMAIL_MAX}",
             name="email",
         ),
         protection(owner="admins/accounts.py", lock="row", history=True),
@@ -136,7 +148,7 @@ class Authenticator(Base):
             " AND (key_version IS NULL) = (sealed_key IS NULL)",
             name="key_until_retired",
         ),
-        CheckConstraint("length(name) BETWEEN 1 AND 64", name="name"),
+        between("length(name)", AUTHENTICATOR_NAME_LENGTH, name="name"),
         protection(owner="admins/accounts.py", lock="row", history=True),
     )
 

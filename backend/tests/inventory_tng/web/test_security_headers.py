@@ -328,7 +328,7 @@ def test_a_report_is_counted_by_directive_and_nothing_it_says_is_kept(
         b'{"type": "csp-violation", "body": {}}',
         b'{"type": "deprecation", "body": {"effectiveDirective": "img-src"}}',
         b'{"type": "csp-violation", "body": "img-src"}',
-        # Nested deeper than the parser goes, well inside MOST_BYTES.
+        # Nested deeper than the parser goes, well inside BYTES_MAX.
         b"[" * 10_000 + b"]" * 10_000,
         b"[" * 20_000,
     ],
@@ -363,7 +363,7 @@ def test_a_report_of_another_type_is_refused(
 
 
 def test_a_report_too_large_is_refused(reports: TestClient) -> None:
-    long = "x" * security_headers.MOST_BYTES
+    long = "x" * security_headers.BYTES_MAX
     padded = {"csp-report": {"effective-directive": "img-src", "sample": long}}
     with capture_logs() as logs:
         response = send(reports, padded, "application/csp-report")
@@ -372,8 +372,8 @@ def test_a_report_too_large_is_refused(reports: TestClient) -> None:
 
 
 def test_a_batch_counts_only_so_many() -> None:
-    many = [REPORTING_API[0]] * (security_headers.MOST_REPORTS + 5)
-    assert len(security_headers.violated(many)) == security_headers.MOST_REPORTS
+    many = [REPORTING_API[0]] * (security_headers.REPORTS_MAX + 5)
+    assert len(security_headers.violated(many)) == security_headers.REPORTS_MAX
 
 
 def test_reports_count_against_their_address_up_to_a_setting(

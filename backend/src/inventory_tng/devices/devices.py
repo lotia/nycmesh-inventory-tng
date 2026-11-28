@@ -40,13 +40,14 @@ from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.core.rate_limits import limiter, refund
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.models.devices import Device, RegistrationCode
+from inventory_tng.models.site_settings import COOKIE_DAYS_MAX
 
 log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
 COOKIE = "inventory_device"
-# Chrome's longest; other browsers allow more and are capped to it.
-COOKIE_MAX_AGE = int(timedelta(days=400).total_seconds())
+# As long as a browser keeps one.
+COOKIE_MAX_AGE = int(timedelta(days=COOKIE_DAYS_MAX).total_seconds())
 PHRASE_WORDS = 5  # About 64 bits from this list.
 LAST_SEEN_EVERY = timedelta(hours=1)
 # Guessing a phrase has to go through here, one address at a time, shared

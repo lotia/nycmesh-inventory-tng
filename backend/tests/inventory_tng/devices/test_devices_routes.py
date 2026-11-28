@@ -23,8 +23,9 @@ from inventory_tng.devices.forms import (
 )
 from inventory_tng.devices.paths import BULK_REVOKE, CODES, DEVICE_LIST, DEVICES
 from inventory_tng.models.devices import Device, RegistrationCode
+from inventory_tng.models.names import NAME_MAX
 from inventory_tng.models.site_settings import SiteSettings
-from inventory_tng.web.forms import NAME_MAX, up_to
+from inventory_tng.web.forms import up_to
 
 from helpers.devices import new_device
 from helpers.markup import (

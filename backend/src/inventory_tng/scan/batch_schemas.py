@@ -27,7 +27,7 @@ SIDES: dict[str, tuple[bool, bool]] = {
     # Nothing moves: the place the open packages reported used up are at.
     "report": (True, False),
 }
-MAX_LINES = 500
+LINES_MAX = 500
 # Longer than any unit an item may have (models.catalogue.UNITS).
 UNIT_MAX = 32
 
@@ -151,7 +151,7 @@ class Batch(BaseModel):
     lines: Annotated[
         list[Line],
         Field(
-            max_length=MAX_LINES,
+            max_length=LINES_MAX,
             description="One line per item and package (or loose): a batch "
             "naming one on more than one line is refused, 422 with type repeated "
             "on each of those lines. None only in a report.",
@@ -160,7 +160,7 @@ class Batch(BaseModel):
     used_up: Annotated[
         list[uuid.UUID] | None,
         Field(
-            max_length=MAX_LINES,
+            max_length=LINES_MAX,
             description="Keys of open packages the volunteer says are used up, "
             "for an administrator to confirm (docs/decisions/0020): with a cut "
             "that took all they showed, or alone, in a report.",
@@ -169,7 +169,7 @@ class Batch(BaseModel):
     lengths: Annotated[
         list[LengthReport] | None,
         Field(
-            max_length=MAX_LINES,
+            max_length=LINES_MAX,
             description="What the volunteer says is really on open packages, "
             "by key, for an administrator to check (docs/decisions/0020): "
             "with a cut, or alone, in a report. Never an adjustment.",
@@ -178,7 +178,7 @@ class Batch(BaseModel):
     changed_from: Annotated[
         list[Line] | None,
         Field(
-            max_length=MAX_LINES,
+            max_length=LINES_MAX,
             description="The lines this batch held when its cart was put back "
             "under its key, before the volunteer changed it: what it holds "
             "less of than these, and than another batch recorded under the "

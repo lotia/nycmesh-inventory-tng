@@ -1,6 +1,8 @@
 """The settings administrators set: the scan page's, signing in's and the
 site's, one row each."""
 
+from typing import Final
+
 from sqlalchemy import CheckConstraint, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
@@ -14,10 +16,12 @@ TOTP_POLICIES = ("required", "optional")
 # The settings' ranges, lowest and highest, which their check constraints
 # hold and the pages and commands that set them offer. Unused a day, the
 # scan page would hardly ever ask whose name it is (0 never asks). A
-# session's cookie lasts as long, and browsers keep one 400 days. A code
-# for a sensitive change lasts a week at most.
+# session's cookie lasts as long, so a session lasts COOKIE_DAYS_MAX days at
+# most. A code for a sensitive change lasts a week at most.
 NAME_CHECK_MINUTES = (0, 24 * 60)
-SESSION_DAYS = (1, 400)
+# The longest a browser keeps a cookie: Chrome's, to which others cap theirs.
+COOKIE_DAYS_MAX: Final = 400
+SESSION_DAYS = (1, COOKIE_DAYS_MAX)
 CONFIRM_HOURS = (1, 7 * 24)
 CONFIRM_IDLE_MINUTES = (1, 7 * 24 * 60)
 # 0: a code each time. At most an hour: longer is what confirm_hours is for.

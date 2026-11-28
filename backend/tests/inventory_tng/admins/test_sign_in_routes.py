@@ -35,7 +35,13 @@ from inventory_tng.admins.accounts import (
 from inventory_tng.admins.forms import NOT_THE_TOKEN, code_mismatch
 from inventory_tng.core.masking import Masker
 from inventory_tng.core.settings import RateLimits
-from inventory_tng.models.admins import Admin, AdminSession, Authenticator, RecoveryCode
+from inventory_tng.models.admins import (
+    AUTHENTICATOR_NAME_LENGTH,
+    Admin,
+    AdminSession,
+    Authenticator,
+    RecoveryCode,
+)
 from inventory_tng.models.labels import LABEL_ALPHABET
 from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.web.forms import name_up_to
@@ -654,7 +660,7 @@ def test_a_new_authenticator_needs_a_name(client: TestClient, session: Session) 
             data={"authenticator_name": " ", "key": key, "code": code(key, at)},
         )
     assert blank.status_code == HTTPStatus.BAD_REQUEST
-    assert name_up_to(accounts.AUTHENTICATOR_NAME_MAX) in text(blank)
+    assert name_up_to(AUTHENTICATOR_NAME_LENGTH[1]) in text(blank)
     assert len(session.scalars(select(Authenticator)).all()) == 1
 
 

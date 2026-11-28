@@ -34,7 +34,7 @@ log = structlog.get_logger(__name__)
 # For _labels.html, on an item's or a place's page.
 _globals = cast(dict[str, Any], templates.env.globals)
 _globals["labels_path"] = LABELS
-_globals["max_copies"] = labels.MAX_COPIES
+_globals["copies_max"] = labels.COPIES_MAX
 
 router = APIRouter(include_in_schema=False)
 
@@ -51,13 +51,13 @@ def _too_many() -> str:
     return ngettext(
         "Print up to %(num)s label at once.",
         "Print up to %(num)s labels at once.",
-        labels.MAX_LABELS,
+        labels.LABELS_MAX,
     )
 
 
 def _copies() -> str:
     return gettext(
-        "Print from 1 to %(max)s copies of each.", max=number(labels.MAX_COPIES)
+        "Print from 1 to %(max)s copies of each.", max=number(labels.COPIES_MAX)
     )
 
 
@@ -197,7 +197,7 @@ def make_labels(
     copies: Annotated[str, Form()] = "",
 ) -> Response:
     """Makes the code if it has none, then opens its sheet to print."""
-    count = whole(copies, 1, labels.MAX_COPIES)
+    count = whole(copies, 1, labels.COPIES_MAX)
     if count is None:
         return redirect(LABELS, notice="copies")
     if item_id is not None and location_id is None:
@@ -223,13 +223,13 @@ def print_labels(
 ) -> Response:
     # A refusal goes back to the list as it was, picked from (labels/labels.html).
     back = listing.link()
-    count = whole(copies, 1, labels.MAX_COPIES)
+    count = whole(copies, 1, labels.COPIES_MAX)
     if count is None:
         return redirect(back, notice="copies")
     picked = labels.printable(session, label or [])
     if not picked:
         return redirect(back, notice="pick_labels")
-    if len(picked) * count > labels.MAX_LABELS:
+    if len(picked) * count > labels.LABELS_MAX:
         return redirect(back, notice="too_many")
     total = labels.record_printing(picked, count)
     return admin_page(

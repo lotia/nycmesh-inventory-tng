@@ -16,6 +16,7 @@ from inventory_tng.catalogue.units import reading_rules, units
 from inventory_tng.core.db.base import Base
 from inventory_tng.devices.paths import DEVICES
 from inventory_tng.models.catalogue import Category, Item
+from inventory_tng.models.names import NAME_MAX
 from inventory_tng.models.places import Location
 from inventory_tng.models.site_settings import (
     ScanSettings,
@@ -27,7 +28,7 @@ from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.places.paths import LOCATIONS
 from inventory_tng.site_settings.paths import SETTINGS
 from inventory_tng.volunteers.paths import VOLUNTEERS
-from inventory_tng.web.forms import CHANGED, NAME_MAX, RULES
+from inventory_tng.web.forms import CHANGED, RULES
 
 from helpers.devices import new_device
 from helpers.items import item_form

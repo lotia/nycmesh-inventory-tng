@@ -26,6 +26,7 @@ from inventory_tng.catalogue.paths import CATEGORIES, ITEMS
 from inventory_tng.devices.paths import CODES, DEVICE_LIST, DEVICES
 from inventory_tng.models.admins import Authenticator
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
+from inventory_tng.models.names import NAME_MAX
 from inventory_tng.models.places import Location
 from inventory_tng.models.site_settings import ScanSettings, SignInSettings
 from inventory_tng.models.stock import AdjustmentReason
@@ -33,7 +34,6 @@ from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.places.paths import LOCATIONS
 from inventory_tng.site_settings.paths import SETTINGS
 from inventory_tng.volunteers.paths import VOLUNTEERS
-from inventory_tng.web.forms import NAME_MAX
 
 from helpers.devices import new_device
 from helpers.items import shown_item_form

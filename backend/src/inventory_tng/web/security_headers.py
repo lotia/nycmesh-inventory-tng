@@ -83,8 +83,8 @@ REPORT_TYPES = frozenset(
     {"application/csp-report", "application/reports+json", "application/json"}
 )
 # A report is a few hundred bytes, the Reporting API's a list of them.
-MOST_BYTES = 32 * 1024
-MOST_REPORTS = 20
+BYTES_MAX = 32 * 1024
+REPORTS_MAX = 20
 # The directives counted by name; any other is "other".
 DIRECTIVES = frozenset(
     {
@@ -259,7 +259,7 @@ def docs(request: Request) -> HTMLResponse:
 def violated(report: object) -> list[str]:
     """Each violation's directive, "other" for one not in DIRECTIVES; one
     that names none is left out. A report is report-uri's wrapped one, the
-    Reporting API's list (its csp-violation reports, MOST_REPORTS at most),
+    Reporting API's list (its csp-violation reports, REPORTS_MAX at most),
     or one report of the list's shape, which WebKit sends to report-uri."""
     found: Iterable[object]
     if isinstance(report, dict) and isinstance(body := report.get("csp-report"), dict):
@@ -271,7 +271,7 @@ def violated(report: object) -> list[str]:
         entries = report if isinstance(report, list) else [report]
         found = (
             entry["body"].get("effectiveDirective")
-            for entry in entries[:MOST_REPORTS]
+            for entry in entries[:REPORTS_MAX]
             if isinstance(entry, dict)
             and entry.get("type") == "csp-violation"
             and isinstance(entry.get("body"), dict)
@@ -284,11 +284,11 @@ def violated(report: object) -> list[str]:
 
 
 async def _body(request: Request) -> bytes | None:
-    """The request's body; None past MOST_BYTES."""
+    """The request's body; None past BYTES_MAX."""
     body = bytearray()
     async for chunk in request.stream():
         body += chunk
-        if len(body) > MOST_BYTES:
+        if len(body) > BYTES_MAX:
             return None
     return bytes(body)
 

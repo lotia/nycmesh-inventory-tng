@@ -40,7 +40,7 @@ def test_a_report_is_taken_with_nothing_in_reply(client: TestClient) -> None:
     "events",
     [
         [],
-        [RETRY] * (page_telemetry_api.MOST_EVENTS + 1),
+        [RETRY] * (page_telemetry_api.EVENTS_MAX + 1),
         [{"kind": "page_view"}],
         [RETRY | {"url": "https://example.org/"}],
         [{"kind": "error", "page": "scan", "source": "error", "message": "x"}],
@@ -125,10 +125,10 @@ def test_the_limit_on_reports_is_a_setting(
 @pytest.mark.parametrize(
     ("page", "clamp", "event", "field"),
     [
-        ("shared/telemetry.ts", "MOST_SECONDS", "ScanToSave", "seconds"),
-        ("shared/telemetry.ts", "MOST_SECONDS", "CameraSession", "seconds"),
-        ("scan/camera-report.ts", "MOST_OPEN_SECONDS", "CameraSession", "open_seconds"),
-        ("scan/camera-report.ts", "MOST_LABELS", "LabelsRead", "item"),
+        ("shared/telemetry.ts", "SECONDS_MAX", "ScanToSave", "seconds"),
+        ("shared/telemetry.ts", "SECONDS_MAX", "CameraSession", "seconds"),
+        ("scan/camera-report.ts", "OPEN_SECONDS_MAX", "CameraSession", "open_seconds"),
+        ("scan/camera-report.ts", "LABELS_MAX", "LabelsRead", "item"),
     ],
 )
 def test_the_page_clamps_to_what_is_taken(

@@ -11,15 +11,16 @@ from sqlalchemy.orm import Session
 from inventory_tng.core.local_time import parse_local, site_zone
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext, number
 from inventory_tng.devices import devices
-from inventory_tng.models.base import whole
+from inventory_tng.models.base import INTEGER_MAX, whole
+from inventory_tng.models.names import NAME_MAX
 from inventory_tng.web.form_problems import Problem, whole_problem
-from inventory_tng.web.forms import NAME_MAX, up_to
+from inventory_tng.web.forms import up_to
 
-MAX_USES = 500
-MAX_DAYS = 90
+USES_MAX = 500
+DAYS_MAX = 90
 # Made together, as many as print on one sheet, two by two (Ali,
 # 2026-11-19): a phrase is never kept, so they cannot be gathered later.
-MAX_CODES = 4
+CODES_MAX = 4
 STATES: dict[str, bool | None] = {"current": True, "revoked": False, "all": None}
 
 A_TIME = lazy_gettext("A date and time, such as 2026-11-02 13:05.")
@@ -67,15 +68,15 @@ def code_settings(
     """New codes' settings as typed, or None, and what is wrong with them,
     beside each field."""
     problems: dict[str, Words] = {}
-    max_uses, lifetime = whole(uses, 1, MAX_USES), whole(days, 1, MAX_DAYS)
-    many = whole(count, 1, MAX_CODES)
+    max_uses, lifetime = whole(uses, 1, USES_MAX), whole(days, 1, DAYS_MAX)
+    many = whole(count, 1, CODES_MAX)
     label = label.strip()
     if many is None:
-        problems["count"] = whole_problem(count, codes_problem(MAX_CODES))
+        problems["count"] = whole_problem(count, codes_problem(CODES_MAX))
     if max_uses is None:
-        problems["uses"] = whole_problem(uses, uses_problem(MAX_USES))
+        problems["uses"] = whole_problem(uses, uses_problem(USES_MAX))
     if lifetime is None:
-        problems["days"] = whole_problem(days, days_problem(MAX_DAYS))
+        problems["days"] = whole_problem(days, days_problem(DAYS_MAX))
     if (problem := label_problem(label)) is not None:
         problems["label"] = problem
     if problems or many is None or max_uses is None or lifetime is None:
@@ -108,7 +109,7 @@ def device_filter(
                 end = end.replace(second=0, microsecond=0) + timedelta(minutes=1)
             except OverflowError:
                 end = None
-    code_id = whole(code, 1, 2**31 - 1) if code.strip() else None
+    code_id = whole(code, 1, INTEGER_MAX) if code.strip() else None
     if code.strip() and code_id is None:
         problems["code"] = Problem(A_CODE_NUMBER, "not_valid")
     chosen = devices.DeviceFilter(

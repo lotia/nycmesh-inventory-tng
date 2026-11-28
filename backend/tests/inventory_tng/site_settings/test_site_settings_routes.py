@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
 from inventory_tng.admins import activity, mail_messages
+from inventory_tng.models.names import NAME_MAX
 from inventory_tng.models.site_settings import (
     NAME_CHECK_MINUTES,
     ScanSettings,
@@ -20,7 +21,7 @@ from inventory_tng.models.site_settings import (
 from inventory_tng.models.stock import AdjustmentReason
 from inventory_tng.site_settings.forms import REASON_TAKEN, whole_minutes
 from inventory_tng.site_settings.paths import SETTINGS
-from inventory_tng.web.forms import NAME_MAX, PICK_A_ZONE
+from inventory_tng.web.forms import PICK_A_ZONE
 
 from helpers.mail import SentMail
 from helpers.markup import (

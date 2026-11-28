@@ -25,6 +25,7 @@ from inventory_tng.admins.account_routes import (
 )
 from inventory_tng.admins.guards import NAME_TAKEN
 from inventory_tng.models.admins import (
+    AUTHENTICATOR_NAME_LENGTH,
     Admin,
     AdminPassword,
     AdminSession,
@@ -255,7 +256,7 @@ def test_a_refused_authenticator_rename_keeps_the_name_typed(
             for each in (first.id, spare.id)
         ]
 
-    for typed in ("Spare", "x" * (accounts.AUTHENTICATOR_NAME_MAX + 1)):
+    for typed in ("Spare", "x" * (AUTHENTICATOR_NAME_LENGTH[1] + 1)):
         refused = client.post(path, data={"authenticator_name": typed})
         assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert names(refused.text) == [[typed], ["Spare"]]

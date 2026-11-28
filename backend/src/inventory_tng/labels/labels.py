@@ -31,8 +31,8 @@ log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
 Names = Literal["item", "package", "location"]
-MAX_COPIES = 120  # Ten pages of one label.
-MAX_LABELS = 600  # Fifty pages, of any labels.
+COPIES_MAX = 120  # Ten pages of one label.
+LABELS_MAX = 600  # Fifty pages, of any labels.
 
 made = WriteMetric(
     log,

@@ -69,7 +69,7 @@ the list as shown, to come back to if printing is refused. #}
   {% if listing.shown | selectattr("current") | first %}
   <div class="actions">
     <label>{% trans %}Copies of each{% endtrans %}
-      <input name="copies" form="print-labels" type="number" inputmode="numeric" min="1" max="{{ max_copies }}" value="1" required>
+      <input name="copies" form="print-labels" type="number" inputmode="numeric" min="1" max="{{ copies_max }}" value="1" required>
     </label>
     <button class="primary" form="print-labels">{% trans %}Print the ones picked{% endtrans %}</button>
   </div>

@@ -18,7 +18,7 @@ this one as empty, and record it found there.{% endtrans %}</p>
 with a way to show them all (stock/counts/place_routes.py). #}
 <form method="get" action="{{ here }}" role="search" class="actions">
   <label class="grow">{% trans %}Find items{% endtrans %}
-    <input name="q" type="search" value="{{ shown.search }}" maxlength="200" autocomplete="off">
+    <input name="q" type="search" value="{{ shown.search }}" maxlength="{{ search_max }}" autocomplete="off">
   </label>
   <button>{% trans %}Find{% endtrans %}</button>
 </form>

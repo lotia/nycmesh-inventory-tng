@@ -47,7 +47,7 @@ NONCE_BYTES = 12
 # A version's file name: no sign or leading zero, so each has one name.
 VERSION = re.compile(r"[1-9][0-9]*")
 # The newest version authenticator.key_version (a smallint) holds.
-MOST_VERSION = 32767
+VERSION_MAX = 32767
 
 
 class TotpKeysError(SettingsError):
@@ -120,9 +120,9 @@ class TotpKeys:
         for entry in entries:
             if not VERSION.fullmatch(entry.name):
                 continue
-            if int(entry.name) > MOST_VERSION:
+            if int(entry.name) > VERSION_MAX:
                 raise TotpKeysError(
-                    f"TOTP_KEYS_DIR's version {entry.name} is past {MOST_VERSION}"
+                    f"TOTP_KEYS_DIR's version {entry.name} is past {VERSION_MAX}"
                 )
             try:
                 key = base64.b64decode(entry.read_text().strip(), validate=True)

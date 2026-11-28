@@ -33,9 +33,10 @@ from inventory_tng.models.catalogue import (
     VendorOffer,
     reading_rules_held,
 )
+from inventory_tng.models.names import NAME_MAX
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import LedgerTransaction, Movement
-from inventory_tng.web.forms import NAME_MAX, RULES, name_up_to
+from inventory_tng.web.forms import RULES, name_up_to
 
 from helpers.items import NOW, item_form, new_item, shown_item_form
 from helpers.markup import (

@@ -34,7 +34,7 @@ meter = metrics.get_meter(__name__)
 router = APIRouter()
 
 PATH = "/telemetry"
-MOST_EVENTS = 50
+EVENTS_MAX = 50
 
 Page = Literal["scan", "register"]
 # Seconds a page measured: a day at most.
@@ -215,7 +215,7 @@ Event = Annotated[AnyEvent, Field(discriminator="kind")]
 
 
 class Report(Strict):
-    events: Annotated[list[Event], Field(min_length=1, max_length=MOST_EVENTS)]
+    events: Annotated[list[Event], Field(min_length=1, max_length=EVENTS_MAX)]
 
 
 @refusals(

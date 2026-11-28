@@ -67,7 +67,7 @@ export const HOUR_MS = 3_600_000;
 /** The most seconds the backend takes in an event, as scan_to_save's
  * (page_telemetry_api.UpToADay): an event outside its bounds would have the
  * whole report refused. */
-export const MOST_SECONDS = 86_400;
+export const SECONDS_MAX = 86_400;
 
 /** As POST /api/telemetry takes them: its schema is the list. */
 export type Event = Schemas["Report"]["events"][number];
