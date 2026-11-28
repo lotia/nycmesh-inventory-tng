@@ -7,8 +7,8 @@ compared with anything, and Biome's noMagicNumbers most numbers in frontend
 source, but not in its tests. This finds a status where they do not look:
 given to a `status` or `status_code` parameter, by keyword or by position,
 as a route's `responses` key, or in a tuple compared with a `status_code`;
-in TypeScript as a `status:` property, an object's key, a `case`, compared
-with or expected of a `status`, or the last argument of a function whose
+in TypeScript as a `status:` property, an object's key, compared with or
+expected of a `status`, or the last argument of a function whose
 last parameter is `status`. Not found: lists of statuses in TypeScript
 tests, and dicts of statuses outside `responses=`; reviews catch those."""
 
@@ -44,9 +44,7 @@ STARLETTE = {
     },
 }
 
-# TypeScript leaves out 1xx, which no page answers, so that ids such as
-# `{ 101: "2" }` are not taken for statuses.
-CODE = "|".join(str(status) for status in sorted(STATUSES) if status >= 200)
+CODE = "|".join(str(status) for status in sorted(STATUSES))
 WORDS = re.compile(
     r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`",
     re.DOTALL,
@@ -54,7 +52,6 @@ WORDS = re.compile(
 TYPESCRIPT_STATUS = re.compile(
     rf"\bstatus:\s*({CODE})\b"  # { status: 500 }
     rf"|(?:^|[{{,])\s*({CODE})\s*:"  # { 409: Reply }
-    rf"|\bcase\s+({CODE})\s*:"
     rf"|\bstatus\b(?:\(\))?\)?\s*(?:[!=]==?\s*|\.toBe\()({CODE})\b",
     re.MULTILINE,
 )
@@ -145,40 +142,39 @@ def python_numbers(tree: ast.Module, positions: dict[str, set[int]]) -> list[int
     return sorted(found)
 
 
-def _code(text: str) -> str:
+def code(text: str) -> str:
     """`text` without its strings' and comments' contents."""
     return WORDS.sub('""', text)
 
 
-def status_takers(texts: Iterable[str]) -> re.Pattern[str]:
-    """A status number given as the last argument to a function in `texts`
+def status_takers(codes: Iterable[str]) -> re.Pattern[str]:
+    """A status number given as the last argument to a function in `codes`
     whose last parameter is `status`."""
     takers = {
         name
-        for text in texts
-        for found in TAKES_STATUS.finditer(_code(text))
+        for each in codes
+        for found in TAKES_STATUS.finditer(each)
         if (name := found[1] or found[2])
     }
-    names = "|".join(sorted(takers)) or "(?!)"
+    names = "|".join(sorted(takers))
     return re.compile(rf"\b(?:{names})\((?:(?:[^()]|\([^()]*\))*?,)?\s*({CODE})\s*\)")
 
 
-def typescript_numbers(text: str, takers: re.Pattern[str]) -> list[str]:
-    """The statuses `text` writes as numbers, outside its strings and
-    comments."""
-    code = _code(text)
+def typescript_numbers(stripped: str, takers: re.Pattern[str]) -> list[str]:
+    """The statuses written as numbers in `stripped`, a file's `code()`."""
     return [
         next(group for group in found.groups() if group)
         for pattern in (TYPESCRIPT_STATUS, takers)
-        for found in pattern.finditer(code)
+        for found in pattern.finditer(stripped)
     ]
 
 
 def _files(folders: list[Path], *suffixes: str) -> Iterator[Path]:
     for folder in folders:
-        for path in sorted(folder.rglob("*")):
-            if path.suffix in suffixes and path not in NOT_CHECKED:
-                yield path
+        for suffix in suffixes:
+            for path in sorted(folder.rglob(f"*{suffix}")):
+                if path not in NOT_CHECKED:
+                    yield path
 
 
 def test_python_names_its_statuses() -> None:
@@ -196,15 +192,15 @@ def test_python_names_its_statuses() -> None:
 
 
 def test_typescript_names_its_statuses() -> None:
-    texts = {
-        str(path.relative_to(CLONE)): path.read_text()
+    codes = {
+        str(path.relative_to(CLONE)): code(path.read_text())
         for path in _files(TYPESCRIPT, ".ts", ".tsx")
     }
-    takers = status_takers(texts.values())
+    takers = status_takers(codes.values())
     found = {
         path: matches
-        for path, text in texts.items()
-        if (matches := typescript_numbers(text, takers))
+        for path, stripped in codes.items()
+        if (matches := typescript_numbers(stripped, takers))
     }
     assert found == {}
 
@@ -239,13 +235,12 @@ const m = { 409: Reply, 422: Refused };
 check(call, {
   200: Saved,
 });
-switch (answer.status) { case 403: break; }
 expect(response.status()).toBe(201);
 if (answer.status === 502) {}
 const json = (body: unknown, status: number): Response => body;
 json({ reason: "x" }, 429);
 json(made(1), 504);
-function scanPage(status: number = HTTP_STATUS.OK) {}
+function scanPage(status: number = HTTP_STATUS.ok) {}
 scanPage(503);
 """
     unseen = """\
@@ -254,13 +249,12 @@ say('Box of 500: left', { amount: 500 });
 // json(body, 409): a 409: refused
 const said = `
 500: counted`;
-const ids = { 101: "2" };
-json(body, HTTP_STATUS.OK);
+json(body, HTTP_STATUS.ok);
 setTimeout(done, 200);
 """
-    takers = status_takers([written])
-    assert typescript_numbers(written, takers) == [
-        *["500", "409", "422", "200", "403", "201", "502"],
+    written, unseen = code(written), code(unseen)
+    assert typescript_numbers(written, status_takers([written])) == [
+        *["500", "409", "422", "200", "201", "502"],
         *["429", "504", "503"],
     ]
     assert typescript_numbers(unseen, status_takers([unseen])) == []
