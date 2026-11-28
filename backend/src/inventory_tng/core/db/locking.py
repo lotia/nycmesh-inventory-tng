@@ -261,9 +261,9 @@ def missing_lock(
 
 GUARD_FIXES: dict[Lock, str] = {
     "catalogue": "write it through its owner's functions, which take the"
-    " catalogue lock (locking.lock_catalogue, locked_row, relock)",
+    " catalogue lock (db/locking.lock_catalogue, locked_row, relock)",
     "row": "lock it in this transaction before changing it"
-    " (locking.get_locked, locked, settings_row, relock)",
+    " (db/locking.get_locked, locked, settings_row, relock)",
 }
 
 

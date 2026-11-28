@@ -35,12 +35,12 @@ from inventory_tng.models.catalogue import Item
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import AdjustmentReason, LedgerTransaction
 from inventory_tng.site_settings.paths import SETTINGS
-from inventory_tng.stock import queries, units_shown
+from inventory_tng.stock import queries
 from inventory_tng.stock.balance import countable
 from inventory_tng.stock.counts.counts import COUNTABLE, WHOLE, record_adjustment
 from inventory_tng.stock.forms import adjustment, now_counted_in, shown_field
 from inventory_tng.stock.paths import ADJUSTMENTS, COUNTS
-from inventory_tng.stock.units_shown import SHOWN_OTHERWISE
+from inventory_tng.stock.units_shown import SHOWN_OTHERWISE, Now, ShownOtherwise
 from inventory_tng.web.admin_pages import TextForm, admin_page, current_rows
 from inventory_tng.web.decimal_separator import decimal_separator
 from inventory_tng.web.forms import RULES
@@ -208,7 +208,7 @@ def adjust(
         return _counts_page(request, session, signed, problems=problems, values=form)
     place, item, amount, direction, reason, key, unit = asked
     # The item as it is now, if shown otherwise (stock/units_shown.ShownOtherwise).
-    now: units_shown.Now | None = None
+    now: Now | None = None
 
     def adjust_it() -> None:
         nonlocal now
@@ -224,7 +224,7 @@ def adjust(
                 reason_id=reason.id,
                 shown_unit=unit,
             )
-        except units_shown.ShownOtherwise as broken:
+        except ShownOtherwise as broken:
             now = broken.now
             raise
 

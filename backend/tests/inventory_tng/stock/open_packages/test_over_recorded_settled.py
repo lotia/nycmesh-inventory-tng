@@ -29,7 +29,6 @@ from inventory_tng.stock.open_packages.over_recorded_routes import (
 )
 from inventory_tng.stock.paths import COUNTS
 from inventory_tng.stock.stock_routes import recorded_more_view
-from inventory_tng.web import listing
 from inventory_tng.web.formatting import times
 
 from helpers.markup import (
@@ -358,7 +357,7 @@ def test_an_openings_ends_counted_name_their_forms(
 def test_newest_first_in_pages_of_one_item_or_all(
     admin_client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(listing, "PER_PAGE", 2)
+    monkeypatch.setattr("inventory_tng.web.listing.PER_PAGE", 2)
     place, other = Place(session), Place(session)
     admin = ada_id(session)
     start = datetime(2026, 11, 14, 12, tzinfo=UTC)

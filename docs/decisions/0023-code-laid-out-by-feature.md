@@ -646,8 +646,9 @@ as nine `count_` files in `stock/` and eight `db_` files in `core/`.
   `stock/open_packages/over_recorded.py`.
 - **A file serving one page, endpoint or command is still named for
   it**, as `stock/counts/place_routes.py`.
-- **Two `forms.py` in one feature** (`stock/forms.py` and
-  `stock/counts/forms.py`) are accepted.
+- **More than one `forms.py` in a feature**, one in the feature and one
+  in each sub-feature that needs it, is accepted, as `stock/forms.py`,
+  `stock/counts/forms.py` and `stock/open_packages/forms.py`.
 - **When to split is a judgement under AGENTS.md rule 12**, not a check:
   a subject with its own pages, rules and tests, often shown by several
   files sharing a prefix.

@@ -22,7 +22,7 @@ from inventory_tng.core.db.sessions import exists_where
 from inventory_tng.core.metrics.writes import WriteMetric
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import LedgerTransaction, OpenPackage
-from inventory_tng.stock import moments, units_shown
+from inventory_tng.stock import moments
 from inventory_tng.stock.balance import countable, left_on
 from inventory_tng.stock.ledger import (
     LOOSE,
@@ -37,6 +37,7 @@ from inventory_tng.stock.ledger import (
     lock_place,
     repeated,
 )
+from inventory_tng.stock.units_shown import Shown, require_as_shown
 
 log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
@@ -452,8 +453,8 @@ def record_adjustment(
     if shown_unit is not None:
         # Held as the ledger holds it, after the place, before writing.
         hold_across(session, item_ids=[item_id])
-        shown = units_shown.Shown({item_id: shown_unit}, {})
-        units_shown.require_as_shown(session, "adjustment", shown, [item_id])
+        shown = Shown({item_id: shown_unit}, {})
+        require_as_shown(session, "adjustment", shown, [item_id])
     side = "to_location_id" if found else "from_location_id"
     header = {"reason_id": reason_id, side: location_id}
     leaves, arrives = (LOOSE, form) if found else (form, LOOSE)

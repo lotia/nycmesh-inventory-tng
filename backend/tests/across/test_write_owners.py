@@ -360,7 +360,7 @@ def test_a_row_changed_without_its_lock_is_refused(fresh: Session) -> None:
     with pytest.raises(
         RuntimeError,
         match=r"site_settings update without the row lock: lock it in this"
-        r" transaction before changing it \(locking.get_locked",
+        r" transaction before changing it \(db/locking.get_locked",
     ):
         fresh.flush()
 
