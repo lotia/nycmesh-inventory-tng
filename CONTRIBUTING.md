@@ -1170,8 +1170,8 @@ The backend's code is grouped by feature and the frontend's by page, as
 docs/decisions/0023 says, which also says where a new file goes. A large
 feature may hold a package per subject, as `stock/counts/`, when the
 subject has its own pages, rules and tests: names inside drop the prefix
-the folder repeats (`stock/counts/forms.py`), and for the import rules it
-is part of its feature.
+the folder repeats (`stock/counts/forms.py`), and for the import rules the
+package is part of its feature.
 `tests/codebase/test_import_directions.py` and Biome (`frontend/biome.json`)
 refuse an import the wrong way, such as `core/` importing a feature or
 `shared/` importing a page's folder.

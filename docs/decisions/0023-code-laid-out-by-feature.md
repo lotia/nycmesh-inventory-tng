@@ -587,23 +587,28 @@ nothing of what they are, and putting the references and measurements in
 
 Ali decided on 2026-11-27 (inventory-tng-yh9u) that a large feature may
 hold packages of its own. `stock/` (33 files), `catalogue/` (21) and
-`core/` (27) had grown flat, with groups of files sharing a prefix, such
+`core/` (31) had grown flat, with groups of files sharing a prefix, such
 as nine `count_` files in `stock/` and eight `db_` files in `core/`: a
 sub-package spelled with underscores. This amends the decision above
 rather than replacing it.
 
 - **A feature may hold sub-feature packages**, one per subject. Each
   holds the same role files as a feature: routes, forms, queries and
-  rules modules. The first four, each moved by an issue of its own, are
-  `core/db/` (inventory-tng-qf10), `stock/counts/` (inventory-tng-6ztj),
-  `stock/open_packages/` (inventory-tng-1gk0) and `catalogue/units/`
-  (inventory-tng-tuoy). Their tests mirror them, as every package's do.
+  rules modules. `core/` may hold packages by subject in the same way,
+  of plumbing only. The first four, each moved by an issue of its own,
+  are `core/db/` (inventory-tng-qf10), `stock/counts/`
+  (inventory-tng-6ztj), `stock/open_packages/` (inventory-tng-1gk0) and
+  `catalogue/units/` (inventory-tng-tuoy). Their tests mirror them, as
+  every package's do. They keep their feature's `paths.py` and its
+  folder under `templates/`.
 - **Names inside a sub-package drop the prefix the folder repeats**:
   `stock/counts/forms.py`, not `stock/counts/count_forms.py`, and
   `core/db/sessions.py`, not `core/db/db_sessions.py`. A file named only
   for the subject keeps its name, as `stock/counts/counts.py`, and one
   whose name the folder does not repeat keeps it, as
-  `stock/open_packages/over_recorded.py`. Two `forms.py` in one feature,
+  `stock/open_packages/over_recorded.py`. A file serving one page,
+  endpoint or command is still named for it, as
+  `stock/counts/place_routes.py`. Two `forms.py` in one feature,
   `stock/forms.py` and `stock/counts/forms.py`, is accepted.
 - **When to split is a judgement under AGENTS.md rule 12**, not a check:
   a subject with its own pages, rules and tests, often shown by several
@@ -621,6 +626,6 @@ not a layout rule. Guides for apps with many domains package by feature
 and nest sub-features once a feature grows: Netflix's Dispatch nests
 `incident/severity/` inside `incident/`, and Martin Fowler and Philipp
 Hauer describe the same. We rejected folders by feature and then by kind
-(`stock/rules/`, `stock/routes/` and so on): they would have left 22 of
+(`stock/rules/`, `stock/routes/` and so on): they would have left 20 of
 `stock/`'s 33 files in one rules folder and split each subject across
 five folders.
