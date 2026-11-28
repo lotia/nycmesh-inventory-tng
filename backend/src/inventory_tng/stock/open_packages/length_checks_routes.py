@@ -32,7 +32,7 @@ from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.catalogue import Item
 from inventory_tng.models.stock import OpenPackage
-from inventory_tng.stock import forms, ledger, moments, queries
+from inventory_tng.stock import forms, ledger, moments, queries  # forms: stock/forms.py
 from inventory_tng.stock.counts import counts
 from inventory_tng.stock.forms import TICK_OPEN_PACKAGES
 from inventory_tng.stock.needs_action import (

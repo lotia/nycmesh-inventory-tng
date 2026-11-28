@@ -325,7 +325,8 @@ def lock_places(session: Session, location_ids: Iterable[int]) -> None:
 #    so two saves taking one go one at a time, and the second reads
 #    whether any is left sealed once the first has committed.
 # 5. Its open packages, FOR NO KEY UPDATE, by id: where each is and whether
-#    closed, which a report or close waits for (stock/open_packages/open_packages.py), and
+#    closed, which a report or close waits for
+#    (stock/open_packages/open_packages.py), and
 #    what is left on it, which another line on it waits for; and so a whole
 #    move changes where it is.
 # 6. A receipt's items, FOR NO KEY UPDATE, by id (_receive), to lower what

@@ -27,7 +27,7 @@ from inventory_tng.models.stock import (
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.stock.balance import balance, by_form, countable, countable_item
 from inventory_tng.stock.line_amounts import in_items_unit
-from inventory_tng.stock.open_packages import forms
+from inventory_tng.stock.open_packages.forms import Forms, forms_of
 
 
 def balances(
@@ -92,7 +92,7 @@ def items_to_reorder(session: Session, item_ids: Collection[int]) -> Sequence[It
 
 def forms_in_stores(
     session: Session,
-) -> dict[tuple[int, int], forms.Forms]:
+) -> dict[tuple[int, int], Forms]:
     """Stock in the current stores, by item and place, form by form
     (open_packages/forms.forms_of)."""
     # The stores' ids as an array: PostgreSQL pushes it down to the
@@ -102,7 +102,7 @@ def forms_in_stores(
         .where(Location.kind.in_(STORE_KINDS), Location.retired_at.is_(None))
         .scalar_subquery()
     )
-    return forms.forms_of(session, by_form.c.location_id == any_(stores))
+    return forms_of(session, by_form.c.location_id == any_(stores))
 
 
 # The place a count or an adjustment was at.

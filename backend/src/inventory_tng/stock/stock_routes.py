@@ -25,11 +25,8 @@ from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
 from inventory_tng.stock import queries
 from inventory_tng.stock.balance import SHORT, retired_places_holding_stock
-from inventory_tng.stock.open_packages import (
-    forms,
-    over_recorded,
-    over_recorded_queries,
-)
+from inventory_tng.stock.open_packages import over_recorded, over_recorded_queries
+from inventory_tng.stock.open_packages.forms import forms_of, largest_first
 from inventory_tng.stock.open_packages.over_recorded_routes import SETTLED_VIEW
 from inventory_tng.stock.paths import (
     COUNTS,
@@ -170,30 +167,30 @@ def stock(
         filters=filters,
         kept={"by": by} if by == "item" else None,
     )
-    held_forms = forms.forms_of(session, true())
+    forms = forms_of(session, true())
     matching = SEARCHED.matching(search, SEARCHED.rules(session)) if search else None
     items = {
         item.id: item
         for item in queries.items_with_ids(
             session,
-            {item_id for item_id, spot in held_forms if place_id in (None, spot)},
+            {item_id for item_id, spot in forms if place_id in (None, spot)},
             matching,
         )
     }
     places = {
         spot.id: spot
-        for spot in queries.places_with_ids(session, {spot for _, spot in held_forms})
+        for spot in queries.places_with_ids(session, {spot for _, spot in forms})
     }
     holdings = [
         Holding(items[item_id], places[spot], held.total, held.negative)
-        for (item_id, spot), held in held_forms.items()
+        for (item_id, spot), held in forms.items()
         if item_id in items and place_id in (None, spot)
     ]
     # The whole stock's, whatever the filter shows: each item's in all, and
     # the places, or items, short somewhere.
     in_all: dict[int, Decimal] = {}
     short: set[int] = set()
-    for (item_id, spot), held in held_forms.items():
+    for (item_id, spot), held in forms.items():
         in_all[item_id] = in_all.get(item_id, Decimal(0)) + held.total
         if held.total < 0 or held.negative:
             short.add(item_id if by == "item" else spot)
@@ -212,7 +209,7 @@ def stock(
             "view": view,
             "stock_views": stock_views(session),
             "groups": shown,
-            "forms": held_forms,
+            "forms": forms,
             "places": sorted(places.values(), key=lambda each: each.name.lower()),
             "in_all": in_all,
             "needing_count": len(short),
@@ -260,7 +257,7 @@ def reorder_rows(
     minimums: dict[int, list[ItemPackage]] = {}
     for package in sorted(
         kept,
-        key=lambda each: forms.largest_first(each.id, each.size_in_items_unit),
+        key=lambda each: largest_first(each.id, each.size_in_items_unit),
     ):
         minimums.setdefault(package.item_id, []).append(package)
     rows = []

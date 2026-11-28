@@ -33,7 +33,8 @@ def forms_by_place(
     packages, by how many; open packages; loose. Others are counted by
     their total, as before, but an item of an opening waiting there,
     recorded more than opened (`openings`, by place,
-    open_packages/over_recorded.openings_waiting_at): it is counted by form, with a row of
+    open_packages/over_recorded.openings_waiting_at): it is counted by form,
+    with a row of
     each package it opened sealed, though the records hold none, as a total
     puts neither of its ends right (docs/decisions/0020). Less, by place,
     what is `aside` there, in the forms held (arrivals.held_aside): an
