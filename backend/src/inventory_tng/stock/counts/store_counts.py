@@ -71,7 +71,7 @@ def record_store_count(
     (counts.record_count). NotCountable names the place that may not be
     counted; RuleBroken (count_sent_otherwise) for a form saved before
     that says otherwise now (module docstring); ShownOtherwise for an item
-    or package the form `shown` otherwise than it is (units_shown)."""
+    or package the form `shown` otherwise than it is (stock/units_shown.py)."""
     lock_places(session, places)
     _hold_named(session, counts.keys(), at, counts.values(), fixed)
     said = _digest(places, at, counts, aside, fixed)
@@ -166,7 +166,7 @@ def amounts_named(
     """The items a count form's places and the moves it fixes count an
     amount of, in their unit, and the packages they count sealed, by their
     size: those the form says the unit and size it showed of
-    (units_shown)."""
+    (stock/units_shown.py)."""
     lines = [line for count in counts for line in count.forms.lines] + [
         line for each in fixed.values() for line in each
     ]

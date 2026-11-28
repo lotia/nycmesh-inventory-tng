@@ -162,7 +162,7 @@ def _counts_page(
             "settings_path": SETTINGS,
             "places": _places(session),
             "items": items,
-            # The unit each is shown in, beside its name (forms.UNITS).
+            # The unit each is shown in, beside its name (stock/forms.UNITS).
             "units": shown_field({item.id: item.unit for item in items}),
             "reasons": current_rows(session, AdjustmentReason),
             "recent": recent,
@@ -207,7 +207,7 @@ def adjust(
     if asked is None:
         return _counts_page(request, session, signed, problems=problems, values=form)
     place, item, amount, direction, reason, key, unit = asked
-    # The item as it is now, if shown otherwise (units_shown.ShownOtherwise).
+    # The item as it is now, if shown otherwise (stock/units_shown.ShownOtherwise).
     now: units_shown.Now | None = None
 
     def adjust_it() -> None:

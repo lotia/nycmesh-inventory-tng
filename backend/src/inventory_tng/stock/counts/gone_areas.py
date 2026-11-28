@@ -1,4 +1,4 @@
-"""What a count form says of the areas gone from it (forms.Gone):
+"""What a count form says of the areas gone from it (counts/forms.Gone):
 retired, or retired and emptied, while it was counted, so no longer on it
 (Ali, 2026-11-22, inventory-tng-ygk5). Why the save was refused, and,
 until the form is saved, what left them since it was first shown
@@ -160,7 +160,7 @@ def gone_words(leaving: Leaving, ids: Collection[int]) -> list[str]:
 class MovedItem(NamedTuple):
     """An item moved from an area gone from a count form to a place on it:
     how much was moved, in its unit; the prefix of its boxes of how many
-    arrived (forms.ARRIVED); a row for each form it arrived in, as
+    arrived (counts/forms.ARRIVED); a row for each form it arrived in, as
     the count form asks for that form (groups.form_row), its amount
     what arrived in it as moved; and what it says of each sealed package
     of it opened there since (opened_here_since, or where the last of it

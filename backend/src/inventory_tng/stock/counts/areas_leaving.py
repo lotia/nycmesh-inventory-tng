@@ -1,4 +1,4 @@
-"""The areas gone from a count form (forms.Gone) as they are now:
+"""The areas gone from a count form (counts/forms.Gone) as they are now:
 how the form names each, which are still retired, and what left them
 since the form was first shown, by the ledger (moved_out), of which the
 form shows, and its save sets aside, what went to its places up to its

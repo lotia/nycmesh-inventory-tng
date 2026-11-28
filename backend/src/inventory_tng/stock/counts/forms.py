@@ -241,7 +241,7 @@ PICKED = {
     FOUND_PLACE: (FOUND_PACKAGE, FOUND_LEFT),
 }
 # Fields said once, wherever their place: never prefixed. The units and
-# sizes shown are the whole form's (forms.UNITS, forms.SIZES).
+# sizes shown are the whole form's (stock/forms.UNITS, stock/forms.SIZES).
 SHARED = {
     *PICKED,
     *(name for names in PICKED.values() for name in names),

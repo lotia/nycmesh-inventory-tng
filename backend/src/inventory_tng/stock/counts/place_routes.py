@@ -20,7 +20,7 @@ items that save moved cannot be told, so the form is shown again as it is
 now, keeping what was typed, to be checked and sent again.
 
 A count also carries the unit of each item and the size of each package
-it showed (forms.UNITS): one changed since, even between the page's
+it showed (stock/forms.UNITS): one changed since, even between the page's
 checks and the write, is refused, and the form shown again in the units
 and sizes now, each box of one changed saying so, nothing written
 (stock/units_shown.py; Ali, 2026-11-23, inventory-tng-57u8). A place
@@ -49,7 +49,7 @@ filter rides on the form's action, so a form shown again keeps it.
 A place with areas in it is counted with every area inside it, at any
 depth, on one form, grouped by area, one count at each place, as decision
 0003's 2026-11-21 amendment says (inventory-tng-8i4.51.4). The form lists
-the places it shows (forms.PLACES); its moment is read across them all,
+the places it shows (counts/forms.PLACES); its moment is read across them all,
 and the send holds them all before writing any (store_counts.py).
 An area retired and empty is left out. Filtered to some items, an area
 with nothing typed is not counted; with nothing typed at any place,
@@ -60,7 +60,7 @@ An area on the form that is retired, or a retired one emptied, while it
 is counted may no longer be counted: the save is refused whole, and the
 form shown again without it, keeping what was typed (Ali, 2026-11-22,
 inventory-tng-ygk5). The form then carries the areas gone from it and
-the moment it was first shown (forms.GONE), so it shows, until saved,
+the moment it was first shown (counts/forms.GONE), so it shows, until saved,
 what left them since (gone_areas.py): what went to a place on
 it is set aside from what that place's own lines count, and each move is
 taken as right unless its amount is fixed, in each form it arrived in,
@@ -246,7 +246,7 @@ def brought_back(place: str) -> str:
 
 def already_listed(item: str, place: str) -> str:
     """A count refused as something else here names an item the place
-    picked for it lists (forms.Listed): what was typed is kept."""
+    picked for it lists (counts/forms.Listed): what was typed is kept."""
     # Translators: %(place)s is a place of any kind, such as a store, a
     # shelf, a bin or a volunteer's home.
     return gettext(
@@ -361,7 +361,7 @@ def _listed_words(
 ) -> tuple[Words, dict[str, Words]]:
     """What a count form of the place of `tree` (queries.place_tree) says
     of something else here naming an item the place picked for it lists
-    (forms.Listed): above the form, and beside the item picked. A
+    (counts/forms.Listed): above the form, and beside the item picked. A
     recount's line added for it is marked as the form shown again shows it
     (_count_page's `off_form`)."""
     item = session.get_one(Item, listed.item_id)
@@ -402,7 +402,7 @@ def _count_page(
     the items `shown`, but a recount's every one. `places`, the places the
     form showed when sent; else every one that may be counted now.
     `picked`, the places picked for something else here and an open
-    package nobody recorded at the last save (forms.PICKED). `gone`,
+    package nobody recorded at the last save (counts/forms.PICKED). `gone`,
     the areas gone from it, retired, and what left them since it was first
     shown, up to its moment, shown under the places it went to
     (gone_areas.py), whose own lines count what they held before
@@ -412,7 +412,7 @@ def _count_page(
     (queries.place_tree), and `left`, what left the areas gone, split at
     `at` (moves_since), if read already. `off_form`, something else here
     naming an item a recount did not ask for at its place
-    (forms.Listed), whose line the form now shows there, marked;
+    (counts/forms.Listed), whose line the form now shows there, marked;
     `caution`, words above the form, said as a warning is. Answered with
     `status_code`, else 400 with `problems` and 200 without. What it shows
     at each place is _place_lines'."""
@@ -480,7 +480,7 @@ def _count_page(
         line = f"{group.prefix}{LOOSE_FIELD if by_form else COUNTED}{off_form.item_id}"
         problems = {**(problems or {}), line: TYPE_IT_HERE}
     # Something else here and an open package nobody recorded may be found
-    # in any place shown but a retired area (forms.PICKED).
+    # in any place shown but a retired area (counts/forms.PICKED).
     choices = [
         group
         for group in groups
@@ -497,7 +497,7 @@ def _count_page(
         or str(item.id) == (values or {}).get(EXTRA_ITEM)
     ]
     # The unit of every item it shows a box of an amount of, and the size of
-    # every package of them, as it shows them now (forms.UNITS).
+    # every package of them, as it shows them now (stock/forms.UNITS).
     units = {item.id: item.unit for item in [*named.values(), *others]}
     units |= {package.item_id: unit for package, _, unit in found_packages}
     return admin_page(
@@ -520,7 +520,7 @@ def _count_page(
             "recount": recount,
             # What a place it may be found in does not list already, and the
             # item picked, to keep it picked on a form shown again: a
-            # recount adds its line (forms.read_count).
+            # recount adds its line (counts/forms.read_count).
             "others": others,
             "units": shown_field(units),
             "sizes": shown_field(
@@ -655,7 +655,7 @@ def count_form(
     # One snapshot: the form's moment and every figure it shows, so it saw
     # each save there up to its moment that it shows, and a count is
     # refused only for one it did not (counts.record_count). The places
-    # picked at the last save come back picked (forms.PICKED).
+    # picked at the last save come back picked (counts/forms.PICKED).
     place = queries.countable_place(session, location_id)
     if place is None:
         return not_found()
@@ -677,7 +677,7 @@ def _followed(session: Session) -> list[tuple[ItemPackage, str, str]]:
 
 class Sent(NamedTuple):
     """What every count form carries, as sent: its place, key and moment,
-    the places it showed, and the areas gone from it (forms.Gone)."""
+    the places it showed, and the areas gone from it (counts/forms.Gone)."""
 
     place: Location
     key: uuid.UUID
@@ -765,7 +765,7 @@ def count(
     )
     asked = {place_id: each.items for place_id, each in sent.places.items()}
     # The form shown again: as sent, or with `at` None, as it is now; a
-    # recount with the figures it first showed (forms.WHILE).
+    # recount with the figures it first showed (counts/forms.WHILE).
     figures = {place_id: each.recount for place_id, each in sent.places.items()}
     again = partial(
         _count_page, request, session, signed, place, shown=shown, gone=gone
@@ -790,7 +790,7 @@ def count(
         )
     problems: dict[str, Words] = dict(sent.problems)
     # Shown in a unit or a package size changed since: asked again in the
-    # new ones (units_shown), checked again as it is saved. A form saved
+    # new ones (stock/units_shown.py), checked again as it is saved. A form saved
     # before is answered as it was (store_counts.record_store_count).
     shown_as = shown_in(form)
     words, said = kept_as_now(
@@ -807,7 +807,7 @@ def count(
     problems |= words
     # Read from `said`, not `words`: a sealed row of a package held nowhere
     # is shown otherwise with no box to put words beside. `said` comes with
-    # `problems` all the same (forms.changed_words reads every field),
+    # `problems` all the same (counts/forms.changed_words reads every field),
     # so the form is refused here, measured once (inventory-tng-xse9).
     if said:
         count_refused(
@@ -883,7 +883,7 @@ def count(
     sent_key, across = key, place_ids
     # The place that refused it (counts.NotCountable), as it was then.
     retired: int | None = None
-    # What it showed otherwise, as it is now (units_shown.ShownOtherwise).
+    # What it showed otherwise, as it is now (stock/units_shown.ShownOtherwise).
     shown_now: Now | None = None
 
     def put_right() -> StoreCounted:
@@ -1018,7 +1018,7 @@ def count(
         if not areas:
             return redirect(COUNTS, notice=notice, section="count")
         # Back to the form, the places picked for something else here and
-        # an open package nobody recorded picked again (forms.PICKED).
+        # an open package nobody recorded picked again (counts/forms.PICKED).
         params = shown.params() | {
             picker: form[picker] for picker in PICKED if form.get(picker)
         }

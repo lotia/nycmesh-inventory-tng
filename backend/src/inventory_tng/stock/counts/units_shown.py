@@ -1,5 +1,5 @@
 """A count form against the units and package sizes it was shown in
-(units_shown): what it shows otherwise now, and the words it is shown
+(stock/units_shown.py): what it shows otherwise now, and the words it is shown
 again with, beside each box of one changed since and above the form, so
 what was typed in the old unit or size is not saved in the new one
 unawares (Ali, 2026-11-23, inventory-tng-57u8). The routes are
@@ -33,7 +33,7 @@ def asked_again(
 ) -> tuple[dict[str, Words], str]:
     """A count form shown again as one of its items or packages changed
     since it was shown: the words beside each box of one
-    (forms.changed_words), and above the form what one is now, as a
+    (counts/forms.changed_words), and above the form what one is now, as a
     sealed row of a package held nowhere has no box to say it beside. Its
     boxes are in the decimal `separator`; `others`, what else read_count
     found wrong with them, by field."""
@@ -55,8 +55,8 @@ def changed_since_sent(
     place_ids: Collection[int],
 ) -> Now:
     """What a count form, of `counts` as read, shows in a unit or package
-    size changed since (units_shown.changed_since), as it is now, a box
-    typed in but not read too (forms.typed_named), as it is shown
+    size changed since (stock/units_shown.changed_since), as it is now, a box
+    typed in but not read too (counts/forms.typed_named), as it is shown
     again with its new unit; nothing for a form saved before, which is
     answered as it was (store_counts.record_store_count)."""
     if digest_spent(session, key) is not None:
@@ -84,7 +84,7 @@ def kept_as_now(
     asked_again for each item or package shown otherwise since, as it
     shows them as they are now, with `others`, read_count's problems.
     None for none. `refused` when the save is refused for them
-    (units_shown.refusing); otherwise it was not saved for another reason
+    (stock/units_shown.refusing); otherwise it was not saved for another reason
     (Bring it back, a save refused by another rule)."""
     now = changed_since_sent(session, form, key, counts, root_id, place_ids)
     if not now:

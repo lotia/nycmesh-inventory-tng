@@ -445,7 +445,7 @@ def record_adjustment(
     `form` there (docs/decisions/0020). What it wrote: nothing if its key
     was written already. NotCountable (location_countable), as record_count;
     with `shown_unit`, the unit an administrator's form showed the amount
-    in, ShownOtherwise unless it is the item's (units_shown), and the unit
+    in, ShownOtherwise unless it is the item's (stock/units_shown.py), and the unit
     it is written in; without, in its item's."""
     if _hold_place(session, location_id, key) is not None:
         return []
