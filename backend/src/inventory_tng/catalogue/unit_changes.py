@@ -62,7 +62,7 @@ UNIT_FIXED_RULES: dict[UnitFixed, RuleName] = {
 UNIT_UNCONFIRMED: RuleName = "item_unit_unconfirmed"
 # Refused: that change while a line of the item recorded with more than
 # was moved waits, its amounts shown in the line's unit
-# (stock/over_recorded.py).
+# (stock/open_packages/over_recorded.py).
 UNIT_CHECKS_WAITING: RuleName = "item_unit_checks_waiting"
 # Refused: that change, an amount it converts too large to keep in the new
 # unit, or a package's size or too-short length too small or no longer
@@ -197,7 +197,7 @@ def convert(
     # Refused before it is asked: a line recorded with more than was
     # moved, waiting, is shown in the line's unit. One raised while this
     # runs waits for it, holding the item, and is converted as it is
-    # corrected (stock/over_recorded.py).
+    # corrected (stock/open_packages/over_recorded.py).
     if checks_waiting(session, item.id):
         enforce(UNIT_CHECKS_WAITING)
     if recorded_in != item.unit:

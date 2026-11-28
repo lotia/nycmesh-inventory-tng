@@ -31,8 +31,8 @@ from inventory_tng.models.labels import Label
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.models.volunteers import Volunteer
-from inventory_tng.stock import over_recorded
-from inventory_tng.stock.length_checks_routes import KINDS
+from inventory_tng.stock.open_packages import over_recorded
+from inventory_tng.stock.open_packages.length_checks_routes import KINDS
 
 from helpers.apps import new_app, on_session
 from helpers.databases import new_database
@@ -222,7 +222,7 @@ def unsettled_unit(world: World) -> None:
 
 def over_recorded_line(world: World) -> None:
     """A line more recorded with more than was moved
-    (stock/over_recorded.py)."""
+    (stock/open_packages/over_recorded.py)."""
     raise_check(world.session, write(world.session, world.spools.place))
 
 

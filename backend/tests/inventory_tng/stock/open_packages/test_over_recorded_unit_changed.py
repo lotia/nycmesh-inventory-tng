@@ -15,8 +15,8 @@ from inventory_tng.catalogue import items
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.stock import OverRecorded
-from inventory_tng.stock import open_packages, over_recorded
 from inventory_tng.stock.ledger import LOOSE, Entry, Form, insert_transaction
+from inventory_tng.stock.open_packages import open_packages, over_recorded
 
 from helpers.items import unit_answered
 from helpers.over_recorded import (

@@ -7,7 +7,7 @@ STOCK = f"{ADMIN}/stock"
 REORDER = f"{STOCK}/reorder"
 NEEDS_COUNTING = f"{STOCK}/needs-counting"
 
-# Lines recorded with more than was moved (stock/over_recorded_routes.py):
+# Lines recorded with more than was moved (stock/open_packages/over_recorded_routes.py):
 # those waiting, and those settled.
 OVER_RECORDED = f"{STOCK}/recorded-more"
 OVER_RECORDED_SETTLED = f"{OVER_RECORDED}/settled"

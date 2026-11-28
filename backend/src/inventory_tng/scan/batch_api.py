@@ -18,7 +18,7 @@ from inventory_tng.scan.batch_schemas import (
     Saved,
 )
 from inventory_tng.scan.page_builds import BuildTooOldReply
-from inventory_tng.stock import over_recorded
+from inventory_tng.stock.open_packages import over_recorded
 
 router = APIRouter()
 

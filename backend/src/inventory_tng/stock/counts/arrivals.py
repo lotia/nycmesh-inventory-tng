@@ -84,7 +84,7 @@ def as_held(
     open package or loose units, the newest first, a package's worth
     each. What is set aside in an open package beyond what is left on it
     was loosened there since, or has left: it is set aside from the loose
-    units the loosening made (open_packages.close_unfollowed)."""
+    units the loosening made (open_packages/open_packages.close_unfollowed)."""
     aside = set_aside(moves)
     items = {item_id for here in aside.values() for item_id, _ in here}
     held = expected_forms_at(session, aside.keys(), as_of, items)

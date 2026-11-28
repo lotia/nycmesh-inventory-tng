@@ -104,7 +104,7 @@ NAME_KEY = (
 )
 # Written out, not imported, so the migration stays as made. seeded finds
 # those the app gives itself by name (counts/adjustment_reasons.USED_UP, LOST and
-# RECORDS_WRONG, over_recorded.REASON).
+# RECORDS_WRONG, open_packages/over_recorded.REASON).
 REASONS = (
     "Damaged",
     "Lost or stolen",

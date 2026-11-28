@@ -10,7 +10,7 @@ puts that end right; one counted at every end it has closes as counted
 (counted(); Ali, 2026-11-15, inventory-tng-qs8). Every write to the
 over_recorded table, and what a save reads to make one (the places to
 lock, the openings a count asks after); what the over-recorded pages
-list and show is in stock/over_recorded_queries.py."""
+list and show is in over_recorded_queries.py."""
 
 import uuid
 from collections.abc import Collection, Mapping, Sequence
@@ -602,7 +602,7 @@ def confirm_count(
         return "checked"
     row.settled_how = "corrected"
     # The count was typed in the unit the line was recorded in
-    # (forms.confirmed_count).
+    # (stock/forms.confirmed_count).
     amounts, unit = _said_now(session, movement, abs(count - movement.quantity))
     counts.record_adjustment(
         session,

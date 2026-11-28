@@ -68,13 +68,7 @@ from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.models.stock import TRANSACTION_KINDS, AdjustmentReason
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.site_settings.forms import WHOLE, whole_minutes
-from inventory_tng.stock import (
-    length_checks_routes,
-    over_recorded_queries,
-    over_recorded_routes,
-    stock_routes,
-    used_up_routes,
-)
+from inventory_tng.stock import stock_routes
 from inventory_tng.stock.counts import (
     adjustments_routes,
     gone_areas,
@@ -83,6 +77,12 @@ from inventory_tng.stock.counts import (
 )
 from inventory_tng.stock.counts.forms import NONE_GONE
 from inventory_tng.stock.moments import Moment
+from inventory_tng.stock.open_packages import (
+    length_checks_routes,
+    over_recorded_queries,
+    over_recorded_routes,
+    used_up_routes,
+)
 from inventory_tng.volunteers import volunteers_routes
 from inventory_tng.web import formatting
 from inventory_tng.web.admin_pages import revoke_title
@@ -1137,7 +1137,7 @@ def test_a_unit_name_with_a_prefix_tells_translators_what_it_is() -> None:
         "inventory_tng.core.phrases",
         "inventory_tng.web.formatting",
         "inventory_tng.labels.labels",
-        "inventory_tng.stock.over_recorded",
+        "inventory_tng.stock.open_packages.over_recorded",
     ],
 )
 def test_rules_read_phrases_without_loading_jinja(module: str) -> None:

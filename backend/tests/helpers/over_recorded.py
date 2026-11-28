@@ -1,5 +1,5 @@
 """What the tests of lines recorded with more than was moved share
-(tests/inventory_tng/stock/test_over_recorded_*.py)."""
+(tests/inventory_tng/stock/open_packages/test_over_recorded_*.py)."""
 
 from typing import Any
 
@@ -16,8 +16,9 @@ from inventory_tng.models.stock import (
     OpenPackage,
     OverRecorded,
 )
-from inventory_tng.stock import ledger, over_recorded
+from inventory_tng.stock import ledger
 from inventory_tng.stock.ledger import Form
+from inventory_tng.stock.open_packages import over_recorded
 from inventory_tng.stock.queries import item_moved
 
 from helpers.markup import Element, read

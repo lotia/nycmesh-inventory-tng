@@ -89,7 +89,7 @@ export function offered(
 
 /** offered's open packages of an item at a place: usable ones fewest left
  * first, ties by id, as the stock page lists them
- * (package_forms.fewest_left_first), then short ends (isShortEnd), which
+ * (open_packages/forms.fewest_left_first), then short ends (isShortEnd), which
  * the stock page shows on a line of their own, the same way, then those
  * showing nothing, or less (docs/decisions/0020). One opened on this
  * phone that the catalogue does not show yet has no id here (0), so it

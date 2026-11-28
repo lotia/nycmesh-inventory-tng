@@ -32,14 +32,7 @@ from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.catalogue import Item
 from inventory_tng.models.stock import OpenPackage
-from inventory_tng.stock import (
-    forms,
-    ledger,
-    moments,
-    open_packages,
-    over_recorded,
-    queries,
-)
+from inventory_tng.stock import forms, ledger, moments, queries
 from inventory_tng.stock.counts import counts
 from inventory_tng.stock.forms import TICK_OPEN_PACKAGES
 from inventory_tng.stock.needs_action import (
@@ -48,7 +41,8 @@ from inventory_tng.stock.needs_action import (
     of_only,
     query,
 )
-from inventory_tng.stock.open_packages_listing import BY_PACKAGE, BY_SHOWS, OLDEST_FIRST
+from inventory_tng.stock.open_packages import open_packages, over_recorded
+from inventory_tng.stock.open_packages.listing import BY_PACKAGE, BY_SHOWS, OLDEST_FIRST
 from inventory_tng.stock.paths import LENGTHS, STOCK
 from inventory_tng.web.admin_pages import admin_page, now
 from inventory_tng.web.decimal_separator import decimal_separator
@@ -152,7 +146,7 @@ OPEN = OpenPackage.closed_at.is_(None)
 REPORTED = OpenPackage.length_reported_at.is_not(None)
 BELOW = OpenPackage.below_zero_at.is_not(None)
 # Gone below zero and reported used up: the confirm page shows its
-# shortfall already (stock/used_up_routes.py).
+# shortfall already (used_up_routes.py).
 BELOW_ONLY = (BELOW, ~REPORTED, OpenPackage.reported_at.is_(None))
 CHECKED = (or_(REPORTED, and_(*BELOW_ONLY)), OPEN)
 

@@ -190,7 +190,7 @@ def by_form(
             elif (reason := STATES[state]) is not None:
                 # Closed already, by this form saved and sent again or
                 # meanwhile, it is as said: closing it writes nothing
-                # (open_packages.close), so a form sent again unchanged
+                # (open_packages/open_packages.close), so a form sent again unchanged
                 # is answered as before (inventory-tng-kro9). Its amount
                 # is not read, so not counted refused (inventory-tng-7f45).
                 close.append((row.id, reason))

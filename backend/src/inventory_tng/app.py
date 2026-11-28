@@ -44,13 +44,13 @@ from inventory_tng.scan import (
     page_telemetry_api,
 )
 from inventory_tng.site_settings import site_settings_routes
-from inventory_tng.stock import (
+from inventory_tng.stock import stock_routes
+from inventory_tng.stock.counts import adjustments_routes, place_routes
+from inventory_tng.stock.open_packages import (
     length_checks_routes,
     over_recorded_routes,
-    stock_routes,
     used_up_routes,
 )
-from inventory_tng.stock.counts import adjustments_routes, place_routes
 from inventory_tng.volunteers import volunteers_routes
 from inventory_tng.web import frontend_bundle, pages, security_headers
 from inventory_tng.web.numbers_in_words import NumbersInWords

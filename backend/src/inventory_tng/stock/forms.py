@@ -3,8 +3,8 @@ lines recorded with more than was moved, and lengths to check, and what
 is wrong, in words, beside the field it is about. Also the hidden fields
 of the units and package sizes a stock form showed, the count form's
 too, and the words asking again in the new ones (UNITS, SIZES). The handlers in
-stock/counts/adjustments_routes.py, stock/over_recorded_routes.py,
-stock/length_checks_routes.py and stock/used_up_routes.py read the
+stock/counts/adjustments_routes.py, stock/open_packages/over_recorded_routes.py,
+stock/open_packages/length_checks_routes.py and stock/open_packages/used_up_routes.py read the
 request and pass the form's fields. A place's count form is
 stock/counts/forms.py's."""
 
@@ -22,7 +22,8 @@ from inventory_tng.models.stock import (
     OVER_RECORDED_WORDS_MAX,
     AdjustmentReason,
 )
-from inventory_tng.stock import over_recorded, queries, units_shown
+from inventory_tng.stock import queries, units_shown
+from inventory_tng.stock.open_packages import over_recorded
 from inventory_tng.stock.units_shown import Now, Shown
 from inventory_tng.web.form_problems import Problem
 from inventory_tng.web.forms import (

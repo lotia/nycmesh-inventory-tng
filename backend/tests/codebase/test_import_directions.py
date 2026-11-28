@@ -252,7 +252,7 @@ APP = {
         ),
         (
             "rules_import_fastapi_or_web",
-            "stock/over_recorded_queries.py",
+            "stock/open_packages/over_recorded_queries.py",
             "from fastapi import Request\nfrom inventory_tng.web import formatting",
             {"fastapi"},
         ),

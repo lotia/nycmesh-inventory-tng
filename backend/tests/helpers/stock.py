@@ -27,10 +27,10 @@ from inventory_tng.models.stock import (
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.scan.batch import record
 from inventory_tng.scan.batch_schemas import Batch
-from inventory_tng.stock import open_packages, over_recorded
 from inventory_tng.stock.forms import UNITS, shown_field
 from inventory_tng.stock.ledger import LOOSE, Entry, Form, insert_transaction
 from inventory_tng.stock.moments import expected_forms_at
+from inventory_tng.stock.open_packages import open_packages, over_recorded
 from inventory_tng.stock.paths import COUNTS
 from inventory_tng.web.navigation import retired_holding
 

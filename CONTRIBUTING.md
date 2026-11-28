@@ -637,12 +637,13 @@ recorded; while the cart has lines, "Add these to cart" waits, which
 takes only an empty cart. Never what was
 taken from or said of an open package. Under a line it holds less of, it
 says an administrator will correct it: the server, refusing it, keeps
-that difference (`stock/over_recorded.py`), and the administrators' home
-page lists it under "Needs your action" as "Recorded more than moved"
-until one corrects it, with adjustments that undo it on each side, or
-marks it checked; an open package moved whole, now where it arrived, has its
-count there confirmed, or corrected by an adjustment, instead, until it
-is made loose: then it is corrected, or counted, where it was made
+that difference (`stock/open_packages/over_recorded.py`), and the
+administrators' home page lists it under "Needs your action" as
+"Recorded more than moved" until one corrects it, with adjustments
+that undo it on each side, or marks it checked; an open package moved
+whole, now where it arrived, has its count there confirmed, or corrected
+by an adjustment, instead, until it is made loose: then it is
+corrected, or counted, where it was made
 loose. From a
 server that says nothing of what it recorded, that heading goes over the
 save's lines. Such a save never goes in a

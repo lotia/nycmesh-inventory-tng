@@ -24,9 +24,10 @@ from inventory_tng.models.stock import Movement
 from inventory_tng.scan.batch import BatchRefused, KeyReused, record
 from inventory_tng.scan.batch_schemas import Batch
 from inventory_tng.scan.catalogue_api import catalogue
-from inventory_tng.stock import moments, open_packages, queries
+from inventory_tng.stock import moments, queries
 from inventory_tng.stock.ledger import Entry
 from inventory_tng.stock.moments import expected
+from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.stock.paths import LENGTHS
 from inventory_tng.web.forms import RULES
 
@@ -195,7 +196,7 @@ def test_each_and_a_length_never_convert(
 def test_refused_while_a_line_recorded_with_more_than_moved_waits(
     admin_client: TestClient, session: Session
 ) -> None:
-    """Its check is undone in the line's unit (stock/over_recorded.py), so
+    """Its check is undone in the line's unit (stock/open_packages/over_recorded.py), so
     it is settled first, as said before the question is asked."""
     place = _shelf_a(session)
     moved = write(

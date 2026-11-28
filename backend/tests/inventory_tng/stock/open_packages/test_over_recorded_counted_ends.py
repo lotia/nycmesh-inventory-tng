@@ -16,15 +16,15 @@ from inventory_tng.core.db.errors import attempt
 from inventory_tng.core.local_time import show_day, site_zone
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import LedgerTransaction, Movement
-from inventory_tng.stock import (
+from inventory_tng.stock.counts import counts
+from inventory_tng.stock.moments import expected
+from inventory_tng.stock.open_packages import (
     length_checks_routes,
     open_packages,
     over_recorded,
     over_recorded_queries,
     over_recorded_routes,
 )
-from inventory_tng.stock.counts import counts
-from inventory_tng.stock.moments import expected
 from inventory_tng.stock.paths import COUNTS
 
 from helpers.markup import box_values, read, text, words_on

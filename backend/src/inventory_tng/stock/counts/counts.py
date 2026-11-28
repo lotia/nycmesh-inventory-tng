@@ -1,7 +1,7 @@
 """Counts and adjustments: an administrator's, from place_routes.py
 (through store_counts.py) and adjustments_routes.py, a length check
-(stock/length_checks_routes.py), a package closed
-(open_packages.close) or a check settled (over_recorded)
+(stock/open_packages/length_checks_routes.py), a package closed
+(open_packages/open_packages.close) or a check settled (over_recorded)
 (docs/decisions/0003, 0020). They put the records right for what was
 found at a place, as of when its form was shown (moments.Moment), and
 write through the ledger's one writer (ledger.insert_transaction).

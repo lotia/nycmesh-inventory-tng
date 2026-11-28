@@ -70,7 +70,7 @@ with an adjustment. Mark checked if you already fixed it.{% endtrans %}</p>
       {% if whole %}
       {#- Now where it arrived, it cannot be found again where it left: its
       count there is confirmed, or corrected by an adjustment. Made loose
-      since, it reads as the others (over_recorded_queries.Shown). #}
+      since, it reads as the others (open_packages/over_recorded_queries.Shown). #}
       {% set name = "count-" ~ row.id %}
       <form method="post" action="{{ here }}/{{ row.id }}/count{{ view.query_string }}">
         <p>{#- Translators: %(place)s is a place of any kind, such as a store, a shelf, a bin or a volunteer's home. #}{% trans place=each.to_place %}An open package moved to {{ place }}. Confirm or correct count.{% endtrans %}</p>
@@ -96,9 +96,9 @@ with an adjustment. Mark checked if you already fixed it.{% endtrans %}</p>
       {% set one = each.one_counted %}
       {% set both = each.both_right %}
       {#- Its open package made loose, an opening's or one moved whole, its
-      open end waiting for a count there (over_recorded_queries.MadeLoose). #}
+      open end waiting for a count there (open_packages/over_recorded_queries.MadeLoose). #}
       {% set loose = each.made_loose %}
-      {#- How an end was put right (over_recorded_queries.OneCounted, BothRight):
+      {#- How an end was put right (open_packages/over_recorded_queries.OneCounted, BothRight):
       "counted", or "closed", an opening's open package written off since. #}
       {% if loose %}
       <p>{#- Translators: %(open)s is an open package's form, such as "open spool"; %(place)s is a place of any kind, such as a store, a shelf, a bin or a volunteer's home. #}{% trans open=loose.open, place=loose.place, day=loose.on | day(zone) %}What was on the {{ open }} became loose units at {{ place }} on {{ day }}. Count {{ place }} to put this right.{% endtrans %}</p>

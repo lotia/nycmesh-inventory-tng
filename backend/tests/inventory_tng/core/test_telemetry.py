@@ -57,9 +57,10 @@ from inventory_tng.models.stock import (
     OverRecorded,
 )
 from inventory_tng.scan import page_builds, page_telemetry_api
-from inventory_tng.stock import ledger, moments, open_packages, over_recorded
+from inventory_tng.stock import ledger, moments
 from inventory_tng.stock.counts import adjustments_routes, counts, refusals
 from inventory_tng.stock.counts.forms import NO_SUCH_PACKAGE
+from inventory_tng.stock.open_packages import open_packages, over_recorded
 from inventory_tng.stock.paths import ADJUSTMENTS, COUNTS
 from inventory_tng.web import security_headers
 from inventory_tng.web.form_problems import Problem, count_shown

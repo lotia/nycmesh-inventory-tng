@@ -21,10 +21,10 @@ from inventory_tng.labels import labels
 from inventory_tng.models.catalogue import Item, ItemPackage, VendorOffer
 from inventory_tng.models.labels import Label
 from inventory_tng.models.stock import AdjustmentReason, Movement, OpenPackage
-from inventory_tng.stock import open_packages
 from inventory_tng.stock.balance import balance
 from inventory_tng.stock.ledger import Entry, Form
 from inventory_tng.stock.moments import expected
+from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.stock.paths import COUNTS
 from inventory_tng.web.forms import RULES
 

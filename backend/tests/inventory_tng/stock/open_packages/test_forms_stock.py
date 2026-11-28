@@ -11,8 +11,9 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.forms import SHORTER_THAN_WHOLE, WHOLE_PACKAGES
 from inventory_tng.models.catalogue import Item, ItemPackage
-from inventory_tng.stock import balance, package_forms, stock_routes
+from inventory_tng.stock import balance, stock_routes
 from inventory_tng.stock.ledger import Entry, Form
+from inventory_tng.stock.open_packages import forms
 
 from helpers.markup import read, text, words_on
 from helpers.package_forms import BOX, FRESH, GONE, OPEN, SPOOL
@@ -23,8 +24,8 @@ from helpers.stock import Spools
 
 def test_stock_splits_into_forms_and_short_ends_are_not_usable() -> None:
     packages = {
-        SPOOL: package_forms.PackageSize("Spool", Decimal(305), Decimal(15)),
-        BOX: package_forms.PackageSize("Box", Decimal(100), None),
+        SPOOL: forms.PackageSize("Spool", Decimal(305), Decimal(15)),
+        BOX: forms.PackageSize("Box", Decimal(100), None),
     }
     rows = [
         (SPOOL, None, Decimal(915)),
@@ -33,12 +34,12 @@ def test_stock_splits_into_forms_and_short_ends_are_not_usable() -> None:
         (None, FRESH, Decimal(3)),
         (None, None, Decimal(85)),
     ]
-    forms = package_forms.split(rows, packages, {OPEN: SPOOL, GONE: SPOOL, FRESH: BOX})
-    assert forms.sealed == [("Spool", Decimal(3), Decimal(915))]
-    assert (forms.open, forms.short_ends) == ([Decimal(3), Decimal(120)], [Decimal(12)])
-    assert (forms.loose, forms.total, forms.usable) == (85, 1135, 1123)
+    held = forms.split(rows, packages, {OPEN: SPOOL, GONE: SPOOL, FRESH: BOX})
+    assert held.sealed == [("Spool", Decimal(3), Decimal(915))]
+    assert (held.open, held.short_ends) == ([Decimal(3), Decimal(120)], [Decimal(12)])
+    assert (held.loose, held.total, held.usable) == (85, 1135, 1123)
     # Less than nothing left is the records', not a short end.
-    below = package_forms.split([(None, OPEN, Decimal(-8))], packages, {OPEN: SPOOL})
+    below = forms.split([(None, OPEN, Decimal(-8))], packages, {OPEN: SPOOL})
     assert (below.open, below.short_ends) == ([Decimal(-8)], [])
 
 
@@ -47,17 +48,17 @@ def test_an_items_open_packages_are_ordered_fewest_left_first() -> None:
     those showing nothing or less last (Ali, 2026-11-18, inventory-tng-qskv),
     whatever order the balances arrive in."""
     opened = [(9, Decimal(40)), (4, Decimal(-8)), (7, Decimal(40)), (5, Decimal(120))]
-    assert sorted(opened, key=lambda each: package_forms.fewest_left_first(*each)) == [
+    assert sorted(opened, key=lambda each: forms.fewest_left_first(*each)) == [
         (7, Decimal(40)),
         (9, Decimal(40)),
         (5, Decimal(120)),
         (4, Decimal(-8)),
     ]
-    packages = {SPOOL: package_forms.PackageSize("Spool", Decimal(305), None)}
+    packages = {SPOOL: forms.PackageSize("Spool", Decimal(305), None)}
     rows = [(None, open_id, left) for open_id, left in opened]
     opened_from = {open_id: SPOOL for open_id, _ in opened}
-    forms = package_forms.split(rows, packages, opened_from)
-    assert forms.open == [Decimal(40), Decimal(40), Decimal(120), Decimal(-8)]
+    held = forms.split(rows, packages, opened_from)
+    assert held.open == [Decimal(40), Decimal(40), Decimal(120), Decimal(-8)]
 
 
 def test_an_items_sealed_packages_are_ordered_largest_first() -> None:
@@ -65,10 +66,10 @@ def test_an_items_sealed_packages_are_ordered_largest_first() -> None:
     inventory-tng-7mby), whatever order the balances arrive in."""
     drum, pack = 12, 9
     packages = {
-        BOX: package_forms.PackageSize("Box", Decimal(100), None),
-        pack: package_forms.PackageSize("Pack", Decimal(100), None),
-        drum: package_forms.PackageSize("Drum", Decimal(305), None),
-        SPOOL: package_forms.PackageSize("Spool", Decimal(305), None),
+        BOX: forms.PackageSize("Box", Decimal(100), None),
+        pack: forms.PackageSize("Pack", Decimal(100), None),
+        drum: forms.PackageSize("Drum", Decimal(305), None),
+        SPOOL: forms.PackageSize("Spool", Decimal(305), None),
     }
     rows = [
         (BOX, None, Decimal(200)),
@@ -77,8 +78,8 @@ def test_an_items_sealed_packages_are_ordered_largest_first() -> None:
         (SPOOL, None, Decimal(915)),
     ]
     for arrived in (rows, rows[::-1], rows[1:] + rows[:1]):
-        forms = package_forms.split(arrived, packages, {})
-        assert forms.sealed == [
+        held = forms.split(arrived, packages, {})
+        assert held.sealed == [
             ("Spool", 3, Decimal(915)),
             ("Drum", 2, Decimal(610)),
             ("Pack", 3, Decimal(300)),

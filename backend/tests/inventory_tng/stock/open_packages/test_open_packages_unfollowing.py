@@ -1,5 +1,5 @@
 """Turning following off closes the open packages no longer followed
-(stock/open_packages.py, unfollowing): what was left on each becomes loose
+(open_packages.py, unfollowing): what was left on each becomes loose
 units at its place, by a loosening, and the row is marked closed, not
 deleted (Ali, 2026-11-23, inventory-tng-j89e)."""
 
@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue import items
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import LedgerTransaction, Movement, OpenPackage
-from inventory_tng.stock import open_packages
 from inventory_tng.stock.ledger import LOOSE, Entry, Form, insert_transaction
+from inventory_tng.stock.open_packages import open_packages
 
 from helpers.rows import add, breaks, history, violates
 from helpers.sign_in import new_admin

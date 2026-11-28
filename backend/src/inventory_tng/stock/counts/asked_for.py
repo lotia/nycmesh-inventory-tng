@@ -17,7 +17,7 @@ from inventory_tng.stock.counts.forms import LOOSE_FIELD
 from inventory_tng.stock.counts.groups import FormRow, form_order, form_row
 from inventory_tng.stock.ledger import LOOSE, Form, by_item
 from inventory_tng.stock.moments import expected_at, expected_forms_at
-from inventory_tng.stock.over_recorded import openings_waiting_at
+from inventory_tng.stock.open_packages.over_recorded import openings_waiting_at
 
 
 def forms_by_place(
@@ -33,7 +33,7 @@ def forms_by_place(
     packages, by how many; open packages; loose. Others are counted by
     their total, as before, but an item of an opening waiting there,
     recorded more than opened (`openings`, by place,
-    over_recorded.openings_waiting_at): it is counted by form, with a row of
+    open_packages/over_recorded.openings_waiting_at): it is counted by form, with a row of
     each package it opened sealed, though the records hold none, as a total
     puts neither of its ends right (docs/decisions/0020). Less, by place,
     what is `aside` there, in the forms held (arrivals.held_aside): an
@@ -122,7 +122,7 @@ def asks_for(
     """Whether a full count of the place, as of moment `as_of`, asks for the
     item: the records hold some there, less what `aside()` says is there,
     by place (arrivals.held_aside), read only when asked, or an
-    opening of it waits there (over_recorded.openings_waiting_at), asked
+    opening of it waits there (open_packages/over_recorded.openings_waiting_at), asked
     for by form though they hold none."""
     held = expected_at(session, [place_id], as_of, [item_id]).get(place_id, {})
     return bool(less(held, by_item(aside().get(place_id, {})))) or (

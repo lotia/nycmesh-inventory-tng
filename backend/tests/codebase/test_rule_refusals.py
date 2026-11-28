@@ -51,7 +51,7 @@ CAUGHT_ELSEWHERE = {
     ("site_settings/site_settings_routes.py", "save_sign_in_settings"): STALE,
     ("core/db/locking.py", "stale_as_read"): STALE,
     ("stock/counts/adjustment_reasons.py", "seeded"): SAME_TIME,
-    ("stock/open_packages.py", "make"): SAME_TIME,
+    ("stock/open_packages/open_packages.py", "make"): SAME_TIME,
 }
 # The changes whose refusal is logged with no row's id, by module and
 # function, each with why: _attempted logs the ids a page gives it.

@@ -19,8 +19,9 @@ from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.core.db.errors import RuleBroken
 from inventory_tng.models.catalogue import Category, ItemPackage
 from inventory_tng.models.stock import OpenPackage
-from inventory_tng.stock import ledger, open_packages
+from inventory_tng.stock import ledger
 from inventory_tng.stock.ledger import Entry, Form
+from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.web.forms import RULES
 
 from helpers import markup

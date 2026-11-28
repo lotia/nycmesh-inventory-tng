@@ -1,4 +1,4 @@
-"""Lines recorded with more than was moved (stock/over_recorded.py,
+"""Lines recorded with more than was moved (over_recorded.py,
 inventory-tng-0gg): "Needs your action" on the home page leads here, for
 one item or all. Correct writes adjustments that undo the difference on
 each side of its transaction, with the reason Recorded more than moved;
@@ -31,7 +31,7 @@ from inventory_tng.models.places import Location
 from inventory_tng.models.stock import OVER_RECORDED_WORDS_MAX, Movement, OverRecorded
 from inventory_tng.places import locations
 from inventory_tng.places.queries import changeable
-from inventory_tng.stock import balance, ledger, over_recorded, over_recorded_queries
+from inventory_tng.stock import balance, ledger
 from inventory_tng.stock.counts import counts
 from inventory_tng.stock.forms import confirmed_count, why_problem
 from inventory_tng.stock.needs_action import (
@@ -41,6 +41,7 @@ from inventory_tng.stock.needs_action import (
     query,
     query_string,
 )
+from inventory_tng.stock.open_packages import over_recorded, over_recorded_queries
 from inventory_tng.stock.paths import (
     COUNTS,
     OVER_RECORDED,
@@ -482,7 +483,7 @@ def answer(
     """Correct one, close one with both ends right, mark it checked, saying
     why, or confirm the count of an open package moved whole, if still as
     seen. Its places locked first, by id, as saves take places. A count
-    carries the unit it was shown in (forms.confirmed_count)."""
+    carries the unit it was shown in (stock/forms.confirmed_count)."""
     check = session.get(OverRecorded, check_id)
     if do not in ("correct", "close", "checked", "count") or check is None:
         return not_found()

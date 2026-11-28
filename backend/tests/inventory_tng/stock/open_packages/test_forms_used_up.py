@@ -13,12 +13,13 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import AdjustmentReason, LedgerTransaction, OpenPackage
-from inventory_tng.stock import balance, needs_action, open_packages, used_up_routes
+from inventory_tng.stock import balance, needs_action
 from inventory_tng.stock.counts import adjustment_reasons
 from inventory_tng.stock.ledger import (
     Entry,
     Form,
 )
+from inventory_tng.stock.open_packages import open_packages, used_up_routes
 
 from helpers.markup import button, forms, links, read, text, words_on
 from helpers.package_forms import quantities_by_form

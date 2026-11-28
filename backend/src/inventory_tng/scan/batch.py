@@ -5,7 +5,7 @@ The scan page sends a batch with a key it made; a batch sent again with the
 same key, after a dropped connection or from the outbox, is written once
 (record). What is wrong with one is said line by line, so a volunteer is
 told which line to fix. An opening's packages whose items track them become
-open packages (stock/open_packages.py). Imports run one way, from scan to
+open packages (stock/open_packages/open_packages.py). Imports run one way, from scan to
 stock: nothing in stock imports this or its schemas (scan/batch_schemas.py).
 """
 
@@ -38,7 +38,7 @@ from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.stock import LedgerTransaction, Movement, OpenPackage
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.scan import batch_schemas
-from inventory_tng.stock import line_amounts, open_packages, units_shown
+from inventory_tng.stock import line_amounts, units_shown
 from inventory_tng.stock.ledger import (
     LOOSE,
     Entry,
@@ -53,6 +53,7 @@ from inventory_tng.stock.ledger import (
     lines_break,
     repeated,
 )
+from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.stock.units_shown import Now
 
 log = structlog.get_logger(__name__)
@@ -155,7 +156,7 @@ class KeyReused(Exception):
     transaction under it, as a batch (None if no volunteer's batch wrote
     it); `over`, by movement, how much more of it was recorded than this
     batch sends, of what it took off since it was put back (_more_written),
-    for an administrator to correct (stock/over_recorded.py)."""
+    for an administrator to correct (stock/open_packages/over_recorded.py)."""
 
     def __init__(
         self, recorded: batch_schemas.RecordedBatch | None, over: Mapping[int, Decimal]

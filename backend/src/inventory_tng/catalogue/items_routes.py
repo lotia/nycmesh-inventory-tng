@@ -60,10 +60,10 @@ from inventory_tng.models.catalogue import (
 from inventory_tng.models.labels import Label
 from inventory_tng.models.names import canonical
 from inventory_tng.models.stock import OpenPackage
-from inventory_tng.stock import open_packages
 from inventory_tng.stock.forms import now_counted_in
 from inventory_tng.stock.ledger import tracks_opened
-from inventory_tng.stock.open_packages_listing import (
+from inventory_tng.stock.open_packages import open_packages
+from inventory_tng.stock.open_packages.listing import (
     BY_OPENED,
     BY_PACKAGE,
     BY_SHOWS,

@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.models.stock import OpenPackage
-from inventory_tng.stock import open_packages
 from inventory_tng.stock.ledger import Entry, Form
+from inventory_tng.stock.open_packages import open_packages
 
 from helpers.markup import forms, read, sorted_columns
 from helpers.stock import Spools, cut, write

@@ -19,8 +19,9 @@ from inventory_tng.core.local_time import show_day, site_zone
 from inventory_tng.core.phrases import compiled, speaking
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import LedgerTransaction, OpenPackage, OverRecorded
-from inventory_tng.stock import ledger, over_recorded
-from inventory_tng.stock.over_recorded_queries import SETTLED_HOW, within
+from inventory_tng.stock import ledger
+from inventory_tng.stock.open_packages import over_recorded
+from inventory_tng.stock.open_packages.over_recorded_queries import SETTLED_HOW, within
 from inventory_tng.stock.paths import COUNTS
 
 from helpers.markup import links, words_on

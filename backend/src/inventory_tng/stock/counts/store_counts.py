@@ -27,7 +27,6 @@ from sqlalchemy.orm import Session
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.sent_forms import digest_spent, spend
 from inventory_tng.models.stock import OpenPackage
-from inventory_tng.stock import open_packages, over_recorded
 from inventory_tng.stock.counts.counts import (
     Counted,
     FormLines,
@@ -38,6 +37,7 @@ from inventory_tng.stock.counts.counts import (
 from inventory_tng.stock.counts.forms import PlaceCount
 from inventory_tng.stock.ledger import LOOSE, Form, hold_across, lock_places
 from inventory_tng.stock.moments import Moment
+from inventory_tng.stock.open_packages import open_packages, over_recorded
 from inventory_tng.stock.units_shown import Shown, require_as_shown
 
 

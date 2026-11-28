@@ -29,7 +29,7 @@ msgid ""
 " you typed %(typed)s"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #, python-format
 msgid "%(amount)s from an open package"
 msgstr ""
@@ -264,21 +264,21 @@ msgstr ""
 #. Translators: %(end)s is a place of any kind, such as a store, a shelf, a
 #. bin or a volunteer's home, or a form, such as "open spool"; then the day
 #. it was counted ("14 Nov").
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #, python-format
 msgid "%(end)s %(day)s"
 msgstr ""
 
 #. Translators: %(end)s is a place of any kind, such as a store, a shelf, a
 #. bin or a volunteer's home, or a form, such as "open spool".
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #, python-format
 msgid "%(end)s closed %(day)s"
 msgstr ""
 
 #. Translators: %(end)s is a place of any kind, such as a store, a shelf, a
 #. bin or a volunteer's home, or a form, such as "open spool".
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #, python-format
 msgid "%(end)s only"
 msgstr ""
@@ -487,7 +487,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 #, python-format
 msgid "%(place)s brought back. Correct it now."
 msgstr ""
@@ -906,7 +906,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #, python-format
 msgid "Adjusted at %(place)s"
 msgstr ""
@@ -973,7 +973,7 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "Amounts to check"
 msgstr ""
 
@@ -1259,7 +1259,7 @@ msgstr ""
 msgid "Brought back."
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 msgid "Brought back. Correct it now."
 msgstr ""
 
@@ -1318,7 +1318,7 @@ msgid ""
 "email is told."
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 msgid "Checked"
 msgstr ""
 
@@ -1351,20 +1351,20 @@ msgstr ""
 msgid "Close it"
 msgstr ""
 
-#: src/inventory_tng/stock/used_up_routes.py
+#: src/inventory_tng/stock/open_packages/used_up_routes.py
 #, python-format
 msgid "Close this %(package)s as used up?"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 msgid "Closed."
 msgstr ""
 
-#: src/inventory_tng/stock/used_up_routes.py
+#: src/inventory_tng/stock/open_packages/used_up_routes.py
 msgid "Closed: what it showed is written off as used up."
 msgstr ""
 
-#: src/inventory_tng/stock/used_up_routes.py
+#: src/inventory_tng/stock/open_packages/used_up_routes.py
 msgid "Closed: what they showed is written off as used up."
 msgstr ""
 
@@ -1407,7 +1407,7 @@ msgstr ""
 msgid "Confirm used up"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 msgid "Confirmed."
 msgstr ""
 
@@ -1438,11 +1438,11 @@ msgstr ""
 msgid "Correct %(end)s"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 msgid "Corrected"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 msgid "Corrected."
 msgstr ""
 
@@ -1467,15 +1467,15 @@ msgstr ""
 msgid "Count a place"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 msgid "Count confirmed"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 msgid "Count corrected"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 msgid "Count corrected."
 msgstr ""
 
@@ -1498,7 +1498,7 @@ msgstr ""
 msgid "Count it at %(place)s"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #: src/inventory_tng/templates/stock/count.html
 msgid "Counted"
 msgstr ""
@@ -1507,15 +1507,15 @@ msgstr ""
 msgid "Counted and adjusted"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded.py
+#: src/inventory_tng/stock/open_packages/over_recorded.py
 msgid "Counted both ends"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded.py
+#: src/inventory_tng/stock/open_packages/over_recorded.py
 msgid "Counted where it arrived"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded.py
+#: src/inventory_tng/stock/open_packages/over_recorded.py
 msgid "Counted where it left"
 msgstr ""
 
@@ -1777,7 +1777,7 @@ msgid ""
 "inventory, <a href=\"%(home)s\">its administrator pages</a>."
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #, python-format
 msgid "Held %(amount)s"
 msgstr ""
@@ -2235,7 +2235,7 @@ msgstr ""
 msgid "Leave the ones ticked"
 msgstr ""
 
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "Left as it shows."
 msgstr ""
 
@@ -2273,7 +2273,7 @@ msgstr ""
 msgid "Loose"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #, python-format
 msgid "Loose %(item)s"
 msgstr ""
@@ -2319,7 +2319,7 @@ msgstr ""
 msgid "Mark checked"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 msgid "Marked checked."
 msgstr ""
 
@@ -2446,7 +2446,7 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 msgid "No adjustment"
 msgstr ""
 
@@ -2484,7 +2484,7 @@ msgstr ""
 msgid "Nobody can pick it."
 msgstr ""
 
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "Nobody said what is on those: type what is on each, and set it on its own."
 msgstr ""
 
@@ -2547,7 +2547,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 #, python-format
 msgid ""
 "Not changed: %(place)s is retired and holds nothing, so its count can't "
@@ -2556,7 +2556,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 #, python-format
 msgid ""
 "Not changed: %(place)s is retired and holds nothing, so the %(amount)s "
@@ -2565,14 +2565,14 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 #, python-format
 msgid ""
 "Not changed: %(place)s is retired and holds nothing, so the %(amount)s "
 "can't be written off there."
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 #, python-format
 msgid "Not changed: %(why)s"
 msgstr ""
@@ -2583,7 +2583,7 @@ msgid ""
 "package too small."
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 msgid ""
 "Not changed: someone answered or changed it meanwhile. Reload to see it "
 "as it is."
@@ -2703,13 +2703,13 @@ msgstr ""
 msgid "Nothing"
 msgstr ""
 
-#: src/inventory_tng/stock/used_up_routes.py
+#: src/inventory_tng/stock/open_packages/used_up_routes.py
 msgid ""
 "Nothing changed: it was answered meanwhile, moved, or its place can't be "
 "adjusted until counted."
 msgstr ""
 
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid ""
 "Nothing changed: it was checked meanwhile, or its place can't be counted."
 " Look again."
@@ -2781,7 +2781,7 @@ msgstr ""
 msgid "Of"
 msgstr ""
 
-#: src/inventory_tng/stock/used_up_routes.py
+#: src/inventory_tng/stock/open_packages/used_up_routes.py
 msgid "Offered again: not used up."
 msgstr ""
 
@@ -2892,7 +2892,7 @@ msgctxt "state"
 msgid "Open"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #, python-format
 msgid "Open %(package)s"
 msgstr ""
@@ -3247,7 +3247,7 @@ msgid "Put right another way"
 msgstr ""
 
 #. Translators: followed by the administrator's own words.
-#: src/inventory_tng/stock/over_recorded.py
+#: src/inventory_tng/stock/open_packages/over_recorded.py
 msgid "Put right another way:"
 msgstr ""
 
@@ -3331,13 +3331,13 @@ msgstr ""
 msgid "Recorded more (%(count)s)"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 #: src/inventory_tng/templates/stock/over_recorded.html
 #: src/inventory_tng/templates/stock/over_recorded_settled.html
 msgid "Recorded more than moved"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 msgid "Recorded more than moved, settled"
 msgstr ""
 
@@ -3458,7 +3458,7 @@ msgstr ""
 msgid "Reported"
 msgstr ""
 
-#: src/inventory_tng/stock/used_up_routes.py
+#: src/inventory_tng/stock/open_packages/used_up_routes.py
 #: src/inventory_tng/templates/catalogue/item.html
 msgid "Reported used up"
 msgstr ""
@@ -3786,7 +3786,7 @@ msgstr ""
 msgid "Scan this with your phone's camera."
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 #, python-format
 msgid "Sealed %(package)s"
 msgstr ""
@@ -3863,7 +3863,7 @@ msgstr ""
 msgid "Set up your authenticator again on %(brand)s"
 msgstr ""
 
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid ""
 "Set: a count of each writes the difference from what it showed then; cuts"
 " since stay."
@@ -3880,7 +3880,7 @@ msgid ""
 "now."
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 #: src/inventory_tng/templates/stock/over_recorded_settled.html
 msgid "Settled"
 msgstr ""
@@ -3940,7 +3940,7 @@ msgstr ""
 msgid "Shows %(left)s %(unit)s."
 msgstr ""
 
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "Shows the wrong amount"
 msgstr ""
 
@@ -4626,7 +4626,7 @@ msgstr ""
 msgid "This package now holds %(size)s %(unit)s. Check the count and save again."
 msgstr ""
 
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid ""
 "This page is from before the last change to how lengths are set: load it "
 "again, then set it."
@@ -4686,7 +4686,7 @@ msgstr ""
 msgid "Transaction"
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_queries.py
+#: src/inventory_tng/stock/open_packages/over_recorded_queries.py
 msgid "Two adjustments"
 msgstr ""
 
@@ -4703,7 +4703,7 @@ msgstr ""
 msgid "Type thousands without a separator: 1000."
 msgstr ""
 
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "Type what is on it: a number, 0 or more."
 msgstr ""
 
@@ -4860,7 +4860,7 @@ msgid ""
 " offers it again, for a box ticked by mistake."
 msgstr ""
 
-#: src/inventory_tng/stock/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
 #, python-format
 msgid "Waiting (%(count)s)"
 msgstr ""
@@ -4870,7 +4870,7 @@ msgstr ""
 msgid "Was %(words)s"
 msgstr ""
 
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "Went below zero"
 msgstr ""
 
@@ -5182,7 +5182,7 @@ msgid ""
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "adjustment"
 msgstr ""
 
@@ -5256,7 +5256,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "count"
 msgstr ""
 
@@ -5399,7 +5399,7 @@ msgid "inches"
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "install"
 msgstr ""
 
@@ -5471,7 +5471,7 @@ msgid ""
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "move"
 msgstr ""
 
@@ -5510,7 +5510,7 @@ msgid ""
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "open"
 msgstr ""
 
@@ -5572,12 +5572,12 @@ msgid "power level"
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "receipt"
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "report"
 msgstr ""
 

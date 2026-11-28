@@ -282,7 +282,7 @@ class ItemPackage(KeyedName, Searchable, Versioned, Base):
 # How an item's packages are listed on the item, scan and count pages: the
 # smallest first, ties by id, so two of a size keep one order
 # (inventory-tng-7mby). The stock and reorder pages list sealed packages
-# largest first instead (stock/package_forms.py, largest_first). In its
+# largest first instead (stock/open_packages/forms.py, largest_first). In its
 # item's unit, as an item's packages may be in two.
 SMALLEST_PACKAGE_FIRST = (ItemPackage.size_in_items_unit, ItemPackage.id)
 

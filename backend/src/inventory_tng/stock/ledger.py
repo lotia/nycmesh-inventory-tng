@@ -274,7 +274,7 @@ def _opening_breaks(
 
 
 def _loosening_breaks(entry: Entry, opens: Mapping[int, OpenFacts]) -> list[RuleName]:
-    """form_breaks' rules of loosening (open_packages.close_unfollowed):
+    """form_breaks' rules of loosening (open_packages/open_packages.close_unfollowed):
     all that is left on an open package leaves it as loose units; or, left
     below zero, as much arrives on it from them, so it shows nothing and
     the place holds what it held."""
@@ -325,7 +325,7 @@ def lock_places(session: Session, location_ids: Iterable[int]) -> None:
 #    so two saves taking one go one at a time, and the second reads
 #    whether any is left sealed once the first has committed.
 # 5. Its open packages, FOR NO KEY UPDATE, by id: where each is and whether
-#    closed, which a report or close waits for (stock/open_packages.py), and
+#    closed, which a report or close waits for (stock/open_packages/open_packages.py), and
 #    what is left on it, which another line on it waits for; and so a whole
 #    move changes where it is.
 # 6. A receipt's items, FOR NO KEY UPDATE, by id (_receive), to lower what
@@ -335,8 +335,8 @@ def lock_places(session: Session, location_ids: Iterable[int]) -> None:
 # confirming several open packages used up, or answering several length
 # checks, at once) holds 2, 4 and 5 for them all, by id across them, before
 # writing the first (hold_across). One that counts then holds the
-# over-recorded checks it may settle (over_recorded.hold_waiting); a close
-# leaves out those taken (over_recorded.open_package_closed), so waits for
+# over-recorded checks it may settle (open_packages/over_recorded.hold_waiting); a close
+# leaves out those taken (open_packages/over_recorded.open_package_closed), so waits for
 # none. Its writes take 3 after them: nothing takes an administrator FOR
 # UPDATE, all KEY SHARE waits for.
 #
@@ -347,7 +347,7 @@ def lock_places(session: Session, location_ids: Iterable[int]) -> None:
 # converted after, or refused, never mixed.
 #
 # A change to whether an item's or package's opened ones are followed
-# (open_packages.unfollowing) takes the places of their open packages FOR
+# (open_packages/open_packages.unfollowing) takes the places of their open packages FOR
 # UPDATE (lock_places) before the item or package FOR UPDATE, and before
 # the reading rules its answers write, which lock items FOR UPDATE too
 # (items.reread); then closes those no longer followed in this order.
@@ -526,7 +526,7 @@ def hold_across(
     name, each kind by id across them all, in the order above, so each
     then takes again only rows already held (inventory-tng-nfia,
     inventory-tng-q0t5). The open packages' items too, as closing or
-    counting one holds it (open_packages.close,
+    counting one holds it (open_packages/open_packages.close,
     counts.count_open_package). Neither a count nor an adjustment takes a
     retired package sealed (TAKES). The items held."""
     opens = sorted(set(open_ids))

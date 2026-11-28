@@ -23,7 +23,7 @@ from inventory_tng.labels import labels
 from inventory_tng.labels.paths import item_labels
 from inventory_tng.models.catalogue import Category, Item, ItemPackage, ReadingRule
 from inventory_tng.models.labels import Label
-from inventory_tng.stock import open_packages
+from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.web.forms import ABOVE_ZERO, CHANGED, RULES
 
 from helpers.items import NOW, new_item, same_size_twins, shown_item_form

@@ -12,9 +12,9 @@ from structlog.testing import capture_logs
 
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import LedgerTransaction, Movement
-from inventory_tng.stock import over_recorded, over_recorded_routes
 from inventory_tng.stock.counts import adjustment_reasons, counts
 from inventory_tng.stock.ledger import Form
+from inventory_tng.stock.open_packages import over_recorded, over_recorded_routes
 
 from helpers.markup import box_values, read, said_beside, text, words_on
 from helpers.over_recorded import (
@@ -62,7 +62,7 @@ def test_its_count_box_shows_the_keypad_its_items_unit_takes(
     admin_client: TestClient, registered_client: TestClient, session: Session
 ) -> None:
     """Metres take a decimal point; an item counted each, whose count is
-    whole (forms.confirmed_count), the number keypad (inventory-tng-qt6z):
+    whole (stock/forms.confirmed_count), the number keypad (inventory-tng-qt6z):
     one of each waiting, its row's keypad by the unit its line was
     recorded in."""
     keyboards = {}

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.models.catalogue import Item
 from inventory_tng.models.stock import OpenPackage
-from inventory_tng.stock import open_packages
+from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.web.formatting import times
 from inventory_tng.web.forms import row_id
 
@@ -112,7 +112,7 @@ def needs_action(session: Session) -> list[Waiting]:
     """What waits for an administrator's decision, by kind, those with
     something waiting: shown on the home page until each is made."""
     # They import this.
-    from inventory_tng.stock import (
+    from inventory_tng.stock.open_packages import (
         length_checks_routes,
         over_recorded_routes,
         used_up_routes,

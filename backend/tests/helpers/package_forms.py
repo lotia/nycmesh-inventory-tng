@@ -1,5 +1,5 @@
 """What the tests of sealed and open packages share
-(tests/inventory_tng/stock/test_package_forms_*.py)."""
+(tests/inventory_tng/stock/open_packages/test_forms_*.py)."""
 
 from decimal import Decimal
 

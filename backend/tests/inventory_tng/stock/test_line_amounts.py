@@ -16,11 +16,12 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue.unit_conversion import at_scale, converted_kept
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import Movement
-from inventory_tng.stock import line_amounts, moments, open_packages, queries
+from inventory_tng.stock import line_amounts, moments, queries
 from inventory_tng.stock.balance import balance, by_form
 from inventory_tng.stock.counts import counts
 from inventory_tng.stock.ledger import LOOSE, Entry, Form
 from inventory_tng.stock.moved_out import moved_out
+from inventory_tng.stock.open_packages import open_packages
 
 from helpers.rows import add
 from helpers.sign_in import new_admin, new_admin_id

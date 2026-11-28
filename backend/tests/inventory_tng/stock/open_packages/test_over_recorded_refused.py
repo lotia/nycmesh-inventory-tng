@@ -18,9 +18,9 @@ from inventory_tng.models.core import CatalogueHistory
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import OverRecorded
 from inventory_tng.places import locations
-from inventory_tng.stock import over_recorded, over_recorded_routes
 from inventory_tng.stock.forms import SAY_WHY, WORDS_FOR_ANOTHER
 from inventory_tng.stock.ledger import Entry, Form
+from inventory_tng.stock.open_packages import over_recorded, over_recorded_routes
 from inventory_tng.web.forms import RULES, up_to
 
 from helpers.markup import (

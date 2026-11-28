@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue import unit_recounts
 from inventory_tng.core.db.errors import RuleBroken
-from inventory_tng.stock import open_packages
 from inventory_tng.stock.ledger import Entry, Form
+from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.web.forms import RETIRED
 
 from helpers.sign_in import new_admin_id

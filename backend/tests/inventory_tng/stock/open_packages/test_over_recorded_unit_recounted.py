@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
 from inventory_tng.models.stock import Movement
-from inventory_tng.stock import over_recorded
+from inventory_tng.stock.open_packages import over_recorded
 
 from helpers.over_recorded import checks
 from helpers.stock import Place, received, recount

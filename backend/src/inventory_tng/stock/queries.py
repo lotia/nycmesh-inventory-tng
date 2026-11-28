@@ -25,9 +25,9 @@ from inventory_tng.models.stock import (
     OpenPackage,
 )
 from inventory_tng.models.volunteers import Volunteer
-from inventory_tng.stock import package_forms
 from inventory_tng.stock.balance import balance, by_form, countable, countable_item
 from inventory_tng.stock.line_amounts import in_items_unit
+from inventory_tng.stock.open_packages import forms
 
 
 def balances(
@@ -92,9 +92,9 @@ def items_to_reorder(session: Session, item_ids: Collection[int]) -> Sequence[It
 
 def forms_in_stores(
     session: Session,
-) -> dict[tuple[int, int], package_forms.Forms]:
+) -> dict[tuple[int, int], forms.Forms]:
     """Stock in the current stores, by item and place, form by form
-    (package_forms.forms_of)."""
+    (open_packages/forms.forms_of)."""
     # The stores' ids as an array: PostgreSQL pushes it down to the
     # ledger's indexes, so only the stores' balances are summed.
     stores = func.array(
@@ -102,7 +102,7 @@ def forms_in_stores(
         .where(Location.kind.in_(STORE_KINDS), Location.retired_at.is_(None))
         .scalar_subquery()
     )
-    return package_forms.forms_of(session, by_form.c.location_id == any_(stores))
+    return forms.forms_of(session, by_form.c.location_id == any_(stores))
 
 
 # The place a count or an adjustment was at.
@@ -405,7 +405,7 @@ def loosened_at(
     up_to: int,
 ) -> Sequence[Row[int | None, int, int | None, Decimal]]:
     """What was left on open packages of `item_ids` made loose units at
-    the places (open_packages.close_unfollowed) in the ledger transactions
+    the places (open_packages/open_packages.close_unfollowed) in the ledger transactions
     after `after` up to `up_to`: each line's place, item, open package
     and amount, in its item's unit (line_amounts). Never one left below
     zero, which took from loose units."""

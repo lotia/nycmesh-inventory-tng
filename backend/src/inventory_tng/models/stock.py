@@ -29,10 +29,10 @@ from inventory_tng.models.names import CanonicalName
 # Opening a package turns a sealed one into an open one, or into loose
 # units, at one place: its from and to are that place (docs/decisions/0020).
 # A report moves nothing: a volunteer says an open package at a place is
-# used up, for an administrator to confirm (open_packages.report).
+# used up, for an administrator to confirm (open_packages/open_packages.report).
 # Loosening turns what is left on an open package into loose units at its
 # place, as an administrator stops following its package's opened ones
-# (open_packages.close_unfollowed).
+# (open_packages/open_packages.close_unfollowed).
 TRANSACTION_KINDS = (
     "move",
     "receipt",
@@ -74,7 +74,9 @@ class OpenPackage(Base):
         ),
         CheckConstraint("length_reported >= 0", name="length_reported"),
         unit_check("length_reported_unit"),
-        protection(owner="stock/open_packages.py", lock="row", history=True),
+        protection(
+            owner="stock/open_packages/open_packages.py", lock="row", history=True
+        ),
     )
 
     id: Mapped[IntId]
@@ -236,7 +238,7 @@ class Movement(Base):
 
 
 # Corrected with adjustments, marked checked, or counted at each of its
-# ends (over_recorded.counted; Ali, 2026-11-15, inventory-tng-qs8).
+# ends (open_packages/over_recorded.counted; Ali, 2026-11-15, inventory-tng-qs8).
 OVER_RECORDED_SETTLED = ("corrected", "checked", "counted")
 # Why one marked checked is right as it is (Ali, 2026-11-15,
 # inventory-tng-zgy): counted where it left, where it arrived, at both ends,
@@ -254,7 +256,7 @@ class OverRecorded(Base):
     movement; a later such batch says how much again while it waits. Settled
     when an administrator corrects it, with adjustments, or marks it checked,
     saying why it is right as it is, or when a count after it has put right
-    each of its ends (stock/over_recorded.py)."""
+    each of its ends (stock/open_packages/over_recorded.py)."""
 
     __tablename__ = "over_recorded"
     __table_args__ = (
@@ -282,7 +284,7 @@ class OverRecorded(Base):
         # Counted at every end it has closes one, so one waiting has at most
         # one counted (it has two at most), and one closed as counted has
         # one at least. Which ends it has is its transaction's, so
-        # over_recorded.counted says when it closes.
+        # open_packages/over_recorded.counted says when it closes.
         CheckConstraint(
             "settled_at IS NOT NULL"
             " OR num_nonnulls(left_count_id, arrived_count_id) <= 1",
@@ -294,8 +296,10 @@ class OverRecorded(Base):
             name="counted",
         ),
         # Raised by one statement, which a check settled leaves as it is;
-        # settled holding its row (stock/over_recorded.py).
-        protection(owner="stock/over_recorded.py", lock=None, history=False),
+        # settled holding its row (stock/open_packages/over_recorded.py).
+        protection(
+            owner="stock/open_packages/over_recorded.py", lock=None, history=False
+        ),
     )
 
     id: Mapped[IntId]
@@ -312,12 +316,12 @@ class OverRecorded(Base):
     settled_how: Mapped[str | None] = mapped_column(Text)
     # Why one marked checked is right as it is (OVER_RECORDED_REASONS), and
     # for another way, how, as typed, in canonical spelling (canonical(), by
-    # stock/over_recorded_routes.py, which checks their length so). Never
+    # stock/open_packages/over_recorded_routes.py, which checks their length so). Never
     # logged.
     checked_reason: Mapped[str | None] = mapped_column(Text)
     checked_words: Mapped[str | None] = mapped_column(Text)
     # The count transaction, as of a moment after its movement, that put
-    # right where it left, and where it arrived (over_recorded.counted):
+    # right where it left, and where it arrived (open_packages/over_recorded.counted):
     # kept once settled, however it was, for a list of those settled.
     left_count_id: Mapped[int | None] = reference("ledger_transaction.id")
     arrived_count_id: Mapped[int | None] = reference("ledger_transaction.id")

@@ -19,7 +19,6 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue import items
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import LedgerTransaction, Movement, OpenPackage
-from inventory_tng.stock import open_packages
 from inventory_tng.stock.counts.gone_areas import (
     OPENED_THEN_USED_UP,
     opened_here_since,
@@ -28,6 +27,7 @@ from inventory_tng.stock.counts.gone_areas import (
 )
 from inventory_tng.stock.ledger import LOOSE, Entry, Form
 from inventory_tng.stock.moments import at_place
+from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.stock.paths import COUNTS
 
 from helpers.markup import read, text

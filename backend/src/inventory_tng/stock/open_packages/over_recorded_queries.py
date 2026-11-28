@@ -1,5 +1,5 @@
 """What the administrators' pages read and show of the lines recorded with
-more than was moved (stock/over_recorded.py): those waiting (shown()), how
+more than was moved (over_recorded.py): those waiting (shown()), how
 many (how_many()), those settled (settled()) and how that list sorts
 (SETTLED_ORDER), and the words for each."""
 
@@ -34,7 +34,7 @@ from inventory_tng.models.stock import (
     OverRecorded,
 )
 from inventory_tng.stock import balance
-from inventory_tng.stock.over_recorded import (
+from inventory_tng.stock.open_packages.over_recorded import (
     CHECKED_REASONS,
     MADE_LOOSE_IN,
     OPEN_END,
