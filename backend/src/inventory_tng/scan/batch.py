@@ -276,7 +276,7 @@ def record(
     # the unit the page showed, its item's (open_packages.report_length).
     # Read without a lock on the item: an open package exists only once
     # stock moved in its item, which fixes it as counted each or a length
-    # for good (catalogue/units/changes.unit_fixed); a change between lengths waits
+    # for good (units/changes.unit_fixed); a change between lengths waits
     # for the open packages this holds, then converts what this reports of
     # them. One committed before is read here, so a report shown in the old
     # unit is refused (unit_changed), as a line is (inventory-tng-fs50).

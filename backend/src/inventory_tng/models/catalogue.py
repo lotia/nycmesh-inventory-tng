@@ -161,7 +161,7 @@ class Item(KeyedName, Searchable, Versioned, Base):
     # recounted before anything moved.
     unit_recounted_after: Mapped[int | None] = reference("ledger_transaction.id")
     # Set once its recorded amounts are converted between lengths
-    # (catalogue/units/changes.convert): its unit stays fixed for good, so
+    # (units/changes.convert): its unit stays fixed for good, so
     # changing back converts them again (Ali, 2026-11-25,
     # inventory-tng-l26i).
     unit_converted: Mapped[bool] = mapped_column(server_default=text("false"))

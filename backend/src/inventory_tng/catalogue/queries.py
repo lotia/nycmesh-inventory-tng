@@ -13,11 +13,7 @@ from sqlalchemy import ColumnElement, Row, and_, func, select
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.units.changes import UnitFixed
-from inventory_tng.catalogue.units.conversion import (
-    at_scale,
-    converted,
-    converted_kept,
-)
+from inventory_tng.catalogue.units.conversion import at_scale, converted, converted_kept
 from inventory_tng.models.admins import Admin
 from inventory_tng.models.catalogue import (
     SMALLEST_PACKAGE_FIRST,
