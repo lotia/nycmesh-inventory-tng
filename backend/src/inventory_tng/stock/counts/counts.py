@@ -1,5 +1,5 @@
-"""Counts and adjustments: an administrator's, from stock/count_routes.py
-(through stock/store_counts.py) and stock/counts_routes.py, a length check
+"""Counts and adjustments: an administrator's, from place_routes.py
+(through store_counts.py) and adjustments_routes.py, a length check
 (stock/length_checks_routes.py), a package closed
 (open_packages.close) or a check settled (over_recorded)
 (docs/decisions/0003, 0020). They put the records right for what was
@@ -239,7 +239,7 @@ def record_count(
     is one record_count for each place, each under a key of its own, with
     `across` every place the form's moment was read across (moments.moment),
     each checking the moment across them all. The caller holds them all
-    first, then the rows they all name (stock/store_counts.py).
+    first, then the rows they all name (store_counts.py).
 
     An item that moved there since may have been counted before the move or
     after it, so its line is not written: it comes back to count again. The
@@ -257,7 +257,7 @@ def record_count(
 
     `aside`, by item and form, is what the records there held as of
     `shown` that the form counts apart, as moves from areas gone from it
-    (stock/count_arrivals.py): the lines count what was there without it,
+    (arrivals.py): the lines count what was there without it,
     so it is taken from what the records said, and stays.
 
     NotCountable (location_countable) at a place that may not be counted,
@@ -354,7 +354,7 @@ def record_arrivals(
     location_id: int,
     lines: FormLines,
 ) -> list[Written]:
-    """Moves to a place fixed on a count form (stock/count_arrivals.py):
+    """Moves to a place fixed on a count form (arrivals.py):
     each line's difference, in its form there, found if more, lost if
     less, as a count's corrections are. What it wrote: nothing if sent
     before under its key. NotCountable (location_countable), as

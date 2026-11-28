@@ -325,13 +325,15 @@ class OverRecorded(Base):
 
 class AdjustmentReason(CanonicalName, Versioned, Base):
     """Why stock was written off or found outside a count. Administrators
-    extend the list (stock/adjustment_reasons.py); its first entries come
+    extend the list (stock/counts/adjustment_reasons.py); its first entries come
     with the initial migration."""
 
     __tablename__ = "adjustment_reason"
     __table_args__ = (
         unique_current_name("adjustment_reason"),
-        protection(owner="stock/adjustment_reasons.py", lock="row", history=True),
+        protection(
+            owner="stock/counts/adjustment_reasons.py", lock="row", history=True
+        ),
     )
 
     id: Mapped[IntId]

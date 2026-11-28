@@ -6,7 +6,7 @@
  * not its name, its label wrapping it or not (decision 0019, Amounts;
  * inventory-tng-0mor, inventory-tng-4mcj).
  * What each box says for each unit, and for sealed packages, the backend
- * tests check (test_count_routes_box_units.py,
+ * tests check (test_place_routes_box_units.py,
  * test_items_routes_amount_units.py).
  */
 import { expect } from "@playwright/test";

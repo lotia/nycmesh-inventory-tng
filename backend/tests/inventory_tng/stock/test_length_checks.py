@@ -19,12 +19,12 @@ from inventory_tng.models.stock import LedgerTransaction, OpenPackage
 from inventory_tng.scan import batch as scan_batch
 from inventory_tng.stock import (
     balance,
-    counts,
     length_checks_routes,
     moments,
     open_packages,
     used_up_routes,
 )
+from inventory_tng.stock.counts import counts
 from inventory_tng.stock.ledger import Entry, Form
 from inventory_tng.web import formatting
 

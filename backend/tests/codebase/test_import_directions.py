@@ -46,10 +46,10 @@ RULES = {
     "scan/batch.py",
     "site_settings/scan_settings.py",
     "stock/balance.py",
-    "stock/counts.py",
+    "stock/counts/counts.py",
+    "stock/counts/store_counts.py",
     "stock/ledger.py",
     "stock/moments.py",
-    "stock/store_counts.py",
     *(
         table.info["owner"]
         for table in Base.metadata.tables.values()
@@ -258,7 +258,7 @@ APP = {
         ),
         (
             "rules_import_fastapi_or_web",
-            "stock/count_forms.py",
+            "stock/counts/forms.py",
             "from fastapi import Request\nfrom inventory_tng.web import forms, pages",
             {"fastapi", "web/pages.py"},
         ),

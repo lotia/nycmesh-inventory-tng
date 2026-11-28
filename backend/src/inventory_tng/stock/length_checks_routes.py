@@ -33,7 +33,6 @@ from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.catalogue import Item
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import (
-    counts,
     forms,
     ledger,
     moments,
@@ -41,6 +40,7 @@ from inventory_tng.stock import (
     over_recorded,
     queries,
 )
+from inventory_tng.stock.counts import counts
 from inventory_tng.stock.forms import TICK_OPEN_PACKAGES
 from inventory_tng.stock.needs_action import (
     Kind,

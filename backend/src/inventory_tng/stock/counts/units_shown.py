@@ -3,7 +3,7 @@
 again with, beside each box of one changed since and above the form, so
 what was typed in the old unit or size is not saved in the new one
 unawares (Ali, 2026-11-23, inventory-tng-57u8). The routes are
-stock/count_routes.py's."""
+place_routes.py's."""
 
 import uuid
 from collections.abc import Collection, Mapping
@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.core.phrases import Separator, Words
 from inventory_tng.core.sent_forms import digest_spent
-from inventory_tng.stock.count_forms import PlaceCount, changed_words, typed_named
+from inventory_tng.stock.counts.forms import PlaceCount, changed_words, typed_named
+from inventory_tng.stock.counts.store_counts import amounts_named
 from inventory_tng.stock.forms import now_counted_in, now_holds, shown_in
-from inventory_tng.stock.store_counts import amounts_named
 from inventory_tng.stock.units_shown import Now, changed_since, refusing
 
 log = structlog.get_logger(__name__)
@@ -33,7 +33,7 @@ def asked_again(
 ) -> tuple[dict[str, Words], str]:
     """A count form shown again as one of its items or packages changed
     since it was shown: the words beside each box of one
-    (count_forms.changed_words), and above the form what one is now, as a
+    (forms.changed_words), and above the form what one is now, as a
     sealed row of a package held nowhere has no box to say it beside. Its
     boxes are in the decimal `separator`; `others`, what else read_count
     found wrong with them, by field."""
@@ -56,7 +56,7 @@ def changed_since_sent(
 ) -> Now:
     """What a count form, of `counts` as read, shows in a unit or package
     size changed since (units_shown.changed_since), as it is now, a box
-    typed in but not read too (count_forms.typed_named), as it is shown
+    typed in but not read too (forms.typed_named), as it is shown
     again with its new unit; nothing for a form saved before, which is
     answered as it was (store_counts.record_store_count)."""
     if digest_spent(session, key) is not None:

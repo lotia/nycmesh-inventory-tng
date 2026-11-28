@@ -1,10 +1,10 @@
-"""The areas gone from a count form (count_forms.Gone) as they are now:
+"""The areas gone from a count form (forms.Gone) as they are now:
 how the form names each, which are still retired, and what left them
 since the form was first shown, by the ledger (moved_out), of which the
 form shows, and its save sets aside, what went to its places up to its
 moment (Ali, 2026-11-22, inventory-tng-ygk5). What the form says of them
-is stock/count_gone_areas.py's; what its save does with what arrived,
-stock/count_arrivals.py's. It only reads, taking no lock."""
+is gone_areas.py's; what its save does with what arrived,
+arrivals.py's. It only reads, taking no lock."""
 
 from collections.abc import Collection, Sequence
 from typing import NamedTuple
@@ -12,7 +12,7 @@ from typing import NamedTuple
 from sqlalchemy.orm import Session
 
 from inventory_tng.stock import queries
-from inventory_tng.stock.count_forms import Gone
+from inventory_tng.stock.counts.forms import Gone
 from inventory_tng.stock.moved_out import MovedOut, moved_out
 from inventory_tng.stock.queries import PlaceTree
 

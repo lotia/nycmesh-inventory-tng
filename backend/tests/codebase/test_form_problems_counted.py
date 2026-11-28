@@ -17,10 +17,10 @@ from helpers.source import parsed
 NOT_A_PROBLEM = {
     # Points at the line to type something else here on: the count's
     # refusal is listed elsewhere (inventory.counts.refused).
-    ("stock/count_forms.py", "TYPE_IT_HERE"),
+    ("stock/counts/forms.py", "TYPE_IT_HERE"),
     # A rule's words, said as the form is read: counted as the form's
     # refusal, closed meanwhile (inventory.counts.refused).
-    ("stock/count_forms.py", "RULES"),
+    ("stock/counts/forms.py", "RULES"),
 }
 
 

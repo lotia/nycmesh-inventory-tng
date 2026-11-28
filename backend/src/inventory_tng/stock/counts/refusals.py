@@ -2,7 +2,7 @@
 the Refusals that logs and measures it, by reason (inventory-tng-w7xt);
 and the rules that may refuse it as it is saved, which core/db/errors.py
 logs and counts (inventory-tng-v8sq). The routes that refuse are
-stock/count_routes.py's."""
+place_routes.py's."""
 
 from typing import Literal, Unpack
 
@@ -11,10 +11,10 @@ from opentelemetry import metrics
 
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.refusals import Fields, refusals
-from inventory_tng.stock.count_forms import (
+from inventory_tng.stock.counts.counts import COUNTABLE, WHOLE
+from inventory_tng.stock.counts.forms import (
     CLOSED_MEANWHILE,
 )
-from inventory_tng.stock.counts import COUNTABLE, WHOLE
 from inventory_tng.stock.units_shown import SHOWN_OTHERWISE
 from inventory_tng.web.forms import CHANGED
 
@@ -25,7 +25,7 @@ meter = metrics.get_meter(__name__)
 # form counted twice: said as rules are.
 UNTRACKED = "open_package_untracked"
 ONCE: RuleName = "movement_item_once"
-# A form saved, sent again saying otherwise (stock/store_counts.py):
+# A form saved, sent again saying otherwise (store_counts.py):
 # nothing is written, and Counts says so (Ali, 2026-11-22,
 # inventory-tng-53im, inventory-tng-kro9).
 SENT_AGAIN: RuleName = "count_sent_otherwise"

@@ -1,13 +1,13 @@
-"""What a count form says of the areas gone from it (count_forms.Gone):
+"""What a count form says of the areas gone from it (forms.Gone):
 retired, or retired and emptied, while it was counted, so no longer on it
 (Ali, 2026-11-22, inventory-tng-ygk5). Why the save was refused, and,
 until the form is saved, what left them since it was first shown
-(count_areas_leaving.areas_leaving): what went to a place on it under
+(areas_leaving.areas_leaving): what went to a place on it under
 "Moved to …", a part for each area it came from, each item with the
 amount moved and a box to fix it (what the save does with it is
-stock/count_arrivals.py's); what went elsewhere, with nothing to type;
+arrivals.py's); what went elsewhere, with nothing to type;
 which may be brought back; and what Found at says of those it leaves
-out. The routes are stock/count_routes.py's."""
+out. The routes are place_routes.py's."""
 
 from collections.abc import Collection, Mapping, Sequence
 from decimal import Decimal
@@ -19,10 +19,10 @@ from inventory_tng.core.phrases import Words, gettext, joined, lazy_gettext, nge
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
 from inventory_tng.stock import queries
-from inventory_tng.stock.count_areas_leaving import Leaving
-from inventory_tng.stock.count_arrivals import Arrivals, Held, opened_since
-from inventory_tng.stock.count_forms import ARRIVED, LOOSE_FIELD
-from inventory_tng.stock.count_groups import (
+from inventory_tng.stock.counts.areas_leaving import Leaving
+from inventory_tng.stock.counts.arrivals import Arrivals, Held, opened_since
+from inventory_tng.stock.counts.forms import ARRIVED, LOOSE_FIELD
+from inventory_tng.stock.counts.groups import (
     FormRow,
     Group,
     form_order,
@@ -160,8 +160,8 @@ def gone_words(leaving: Leaving, ids: Collection[int]) -> list[str]:
 class MovedItem(NamedTuple):
     """An item moved from an area gone from a count form to a place on it:
     how much was moved, in its unit; the prefix of its boxes of how many
-    arrived (count_forms.ARRIVED); a row for each form it arrived in, as
-    the count form asks for that form (count_groups.form_row), its amount
+    arrived (forms.ARRIVED); a row for each form it arrived in, as
+    the count form asks for that form (groups.form_row), its amount
     what arrived in it as moved; and what it says of each sealed package
     of it opened there since (opened_here_since, or where the last of it
     went), if any."""
@@ -227,7 +227,7 @@ def _last_out(
     since: int,
     as_of: int,
 ) -> dict[tuple[int | None, int, int | None], tuple[str, int | None]]:
-    """Of the packages opened at each place since (count_arrivals.
+    """Of the packages opened at each place since (arrivals.
     opened_since) that it holds none of at the form's moment, the last
     ledger line that took from the form opening it made there: its kind
     and where it went, by place, item and open package (None, loose).
@@ -273,7 +273,7 @@ def moved_sections(
     (Moves): `moves`, of the items it shows, as of its moment, and its
     groups, whose lines count what each place held before them; `packages`,
     by id, every package of the items moved, at least; `arrivals`, the
-    moves as each place holds them (count_arrivals.as_held), after ledger
+    moves as each place holds them (arrivals.as_held), after ledger
     moment `since` up to the form's, `as_of`. A package opened there
     since is said under the item the first time it is shown there
     arriving sealed: what is left of it, or, with none left, where the

@@ -1,4 +1,4 @@
-"""A place's count form (stock/count_routes.py)."""
+"""A place's count form (place_routes.py)."""
 
 import uuid
 from collections.abc import Callable, MutableMapping
@@ -17,14 +17,14 @@ from inventory_tng.core.phrases import speaking
 from inventory_tng.models.admins import Admin
 from inventory_tng.models.base import INTEGER_MAX
 from inventory_tng.models.stock import Movement
-from inventory_tng.stock import count_refusals, count_routes
-from inventory_tng.stock.count_forms import (
+from inventory_tng.stock.counts import place_routes, refusals
+from inventory_tng.stock.counts.counts import Counted, record_count
+from inventory_tng.stock.counts.forms import (
     CLOSED_MEANWHILE,
     ON_THE_FORM_TWICE,
     TYPE_IT_HERE,
 )
-from inventory_tng.stock.count_routes import SAVED_AS_SHOWN
-from inventory_tng.stock.counts import Counted, record_count
+from inventory_tng.stock.counts.place_routes import SAVED_AS_SHOWN
 from inventory_tng.stock.ledger import LOOSE, Entry, lock_place
 from inventory_tng.stock.moments import Moment, expected, moment
 from inventory_tng.stock.paths import COUNTS, NEEDS_COUNTING
@@ -253,11 +253,11 @@ def test_a_count_named_twice_and_closed_meanwhile_says_both_alerts(
     assert refused.status_code == 400
     assert (
         alerts_on(refused.text)
-        == [str(count_routes.TWICE)] * twice + [str(RULES[CLOSED_MEANWHILE])] * closed
+        == [str(place_routes.TWICE)] * twice + [str(RULES[CLOSED_MEANWHILE])] * closed
     )
     # Closed meanwhile is logged as that; named twice has a line of its
     # own, so its boxes are not logged again (inventory-tng-0k3a).
-    assert boxes_refused(logs) == ([count_refusals.CLOSED] if closed else [])
+    assert boxes_refused(logs) == ([refusals.CLOSED] if closed else [])
     assert counts_written(session) == written
 
 
@@ -875,7 +875,7 @@ def test_a_count_form_reads_its_moment_and_figures_on_one_snapshot(
     setup = committed.session()
     _, totp = new_admin(setup)
     setup.commit()
-    seen = isolation_seen(monkeypatch, count_routes, "moment")
+    seen = isolation_seen(monkeypatch, place_routes, "moment")
     client = make_client(own_sessions=True)
     assert sign_in_with(client, key=totp).status_code == 303
     assert client.get(f"{COUNTS}/{place.store.id}").status_code == 200

@@ -19,8 +19,8 @@ from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.phrases import Words
 from inventory_tng.labels import labels
 from inventory_tng.models.catalogue import Item, ItemPackage
-from inventory_tng.stock import count_refusals, count_routes, counts_routes
-from inventory_tng.stock.count_forms import (
+from inventory_tng.stock.counts import adjustments_routes, place_routes, refusals
+from inventory_tng.stock.counts.forms import (
     CLOSED_MEANWHILE,
     NO_SUCH_OPEN_PACKAGE,
     NO_SUCH_PACKAGE,
@@ -440,7 +440,7 @@ def test_a_count_listed_elsewhere_after_a_switch_says_both_alerts(
         to_feet(session, spools.cable)
     response = admin_client.post(f"{COUNTS}/{store}", data=form)
     assert response.status_code == 400
-    where = count_routes.already_listed(spools.cable.name_shown, spools.store.name)
+    where = place_routes.already_listed(spools.cable.name_shown, spools.store.name)
     assert (
         alerts_on(response.text) == [now_counted_in("ft")] * switched + [where] * listed
     )
@@ -467,7 +467,7 @@ def test_a_count_named_twice_after_a_switch_says_both_alerts(
     assert response.status_code == 400
     assert (
         alerts_on(response.text)
-        == [str(count_routes.TWICE)] * twice + [now_counted_in("ft")] * switched
+        == [str(place_routes.TWICE)] * twice + [now_counted_in("ft")] * switched
     )
     assert counts_written(session) == []
 
@@ -542,7 +542,7 @@ def test_a_count_closed_meanwhile_switched_and_listed_says_all_three(
     to_feet(session, spools.cable)
     response = admin_client.post(f"{COUNTS}/{store}", data=form)
     assert response.status_code == 400
-    where = count_routes.already_listed(spools.cable.name_shown, spools.store.name)
+    where = place_routes.already_listed(spools.cable.name_shown, spools.store.name)
     assert alerts_on(response.text) == [
         str(RULES[CLOSED_MEANWHILE]),
         now_counted_in("ft"),
@@ -647,12 +647,12 @@ def test_a_count_refused_by_a_rule_after_a_switch_says_both(
         # Another administrator's edit, as the test's own rows are written.
         to_feet(setting_up(session), place.cable)
         del session.info[UNGUARDED_INFO]
-        return None, count_refusals.ONCE
+        return None, refusals.ONCE
 
-    monkeypatch.setattr(count_routes, "refusal", refused_once)
+    monkeypatch.setattr(place_routes, "refusal", refused_once)
     response = admin_client.post(f"{COUNTS}/{place.store.id}", data=form)
     assert response.status_code == 400
-    assert str(RULES[count_refusals.ONCE]) in text(response)
+    assert str(RULES[refusals.ONCE]) in text(response)
     assert problem(response.text, "extra_quantity") == now_counted_in("ft")
     assert box_values(response.text, "extra_quantity") == ["50"]
     assert counts_written(session) == []
@@ -852,7 +852,7 @@ def test_an_adjustment_refused_otherwise_says_a_switch_since(
         session, place.store, place.cable, amount="50", direction="found"
     )
     retire(session, place.store)
-    refusal = counts_routes.refusal
+    refusal = adjustments_routes.refusal
 
     def switched_after(
         held: Session, change: Callable[[], object], *expected: RuleName, **ids: int
@@ -863,7 +863,7 @@ def test_an_adjustment_refused_otherwise_says_a_switch_since(
         del session.info[UNGUARDED_INFO]
         return refused
 
-    monkeypatch.setattr(counts_routes, "refusal", switched_after)
+    monkeypatch.setattr(adjustments_routes, "refusal", switched_after)
     response = admin_client.post(ADJUSTMENTS, data=form)
     assert response.status_code == 400
     assert problem(response.text, "amount") == now_counted_in("ft")

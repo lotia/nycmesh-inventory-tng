@@ -31,13 +31,8 @@ from inventory_tng.models.places import Location
 from inventory_tng.models.stock import OVER_RECORDED_WORDS_MAX, Movement, OverRecorded
 from inventory_tng.places import locations
 from inventory_tng.places.queries import changeable
-from inventory_tng.stock import (
-    balance,
-    counts,
-    ledger,
-    over_recorded,
-    over_recorded_queries,
-)
+from inventory_tng.stock import balance, ledger, over_recorded, over_recorded_queries
+from inventory_tng.stock.counts import counts
 from inventory_tng.stock.forms import confirmed_count, why_problem
 from inventory_tng.stock.needs_action import (
     ItemWaiting,

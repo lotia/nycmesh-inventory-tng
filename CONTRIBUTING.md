@@ -314,7 +314,7 @@ time zone.
 Each model declares who writes its table, holding what, and whether it has
 history, with `db/protection.protection`; `core/db/protection.py` gives the
 rules, which the flush and `tests/across/test_write_owners.py` enforce. An
-owner is a domain module, never a page's, as `stock/adjustment_reasons.py`
+owner is a domain module, never a page's, as `stock/counts/adjustment_reasons.py`
 is; a settings row, made by its migration, has none, and
 `scan_settings.change` is its one writer. `items.Fields` names every column
 an item's save sets, each required, so none is blanked by being left out.

@@ -3,7 +3,7 @@ sent once, each spent when its form is first sent. One that makes
 something shown only once makes nothing sent again
 (web/single_use_forms.py, inventory-tng-8i4.74); a count form keeps a
 digest of what it said, so one sent again otherwise is told apart
-(stock/store_counts.py, inventory-tng-kro9).
+(stock/counts/store_counts.py, inventory-tng-kro9).
 """
 
 import uuid

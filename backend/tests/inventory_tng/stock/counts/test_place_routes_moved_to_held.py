@@ -1,6 +1,6 @@
 """What a count of a store and its areas shows and saves at a place that
 what came from a retired area emptied while it was counted then changed
-at, before the form's moment (stock/count_arrivals.as_held,
+at, before the form's moment (arrivals.as_held,
 inventory-tng-nlog): opened there, cut, used or moved on. The place's
 own lines count what it held before the moves, in the forms it held
 them in, never less than nothing; a count typed as they show it writes
@@ -20,7 +20,7 @@ from inventory_tng.catalogue import items
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import LedgerTransaction, Movement, OpenPackage
 from inventory_tng.stock import open_packages
-from inventory_tng.stock.count_gone_areas import (
+from inventory_tng.stock.counts.gone_areas import (
     OPENED_THEN_USED_UP,
     opened_here_since,
     opened_then_moved,

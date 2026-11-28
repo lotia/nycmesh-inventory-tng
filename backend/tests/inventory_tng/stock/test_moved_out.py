@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from inventory_tng.models.stock import AdjustmentReason
-from inventory_tng.stock.counts import record_adjustment
+from inventory_tng.stock.counts.counts import record_adjustment
 from inventory_tng.stock.ledger import Entry
 from inventory_tng.stock.moments import moment
 from inventory_tng.stock.moved_out import MovedOut, moved_out

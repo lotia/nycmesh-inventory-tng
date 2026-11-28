@@ -1,4 +1,4 @@
-"""Counts and adjustments (stock/counts_routes.py), and their reasons
+"""Counts and adjustments (adjustments_routes.py), and their reasons
 (site_settings/site_settings_routes.py)."""
 
 import re
@@ -26,8 +26,8 @@ from inventory_tng.models.stock import AdjustmentReason, LedgerTransaction
 from inventory_tng.places import locations
 from inventory_tng.site_settings.forms import REASON_TAKEN
 from inventory_tng.site_settings.paths import SETTINGS
-from inventory_tng.stock.counts import record_adjustment, record_count
-from inventory_tng.stock.counts_routes import COUNT_KIND
+from inventory_tng.stock.counts.adjustments_routes import COUNT_KIND
+from inventory_tng.stock.counts.counts import record_adjustment, record_count
 from inventory_tng.stock.forms import (
     FOUND_OR_OFF,
     OUT_OF_DATE,

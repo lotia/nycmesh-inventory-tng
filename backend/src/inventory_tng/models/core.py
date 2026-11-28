@@ -77,7 +77,7 @@ class SentForm(Base):
     """A form sent, by the key it was shown with: one that makes something
     shown only once (web/single_use_forms.py), so sending it again makes
     nothing, or a count form saved, with a digest of what it said
-    (stock/store_counts.py), so one sent again otherwise is refused. Only
+    (stock/counts/store_counts.py), so one sent again otherwise is refused. Only
     ever added to, so it is its own history, as the ledger is."""
 
     __tablename__ = "sent_form"

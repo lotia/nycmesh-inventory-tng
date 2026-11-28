@@ -37,13 +37,8 @@ from inventory_tng.models.stock import (
     OpenPackage,
     OverRecorded,
 )
-from inventory_tng.stock import (
-    adjustment_reasons,
-    counts,
-    ledger,
-    line_amounts,
-    moments,
-)
+from inventory_tng.stock import ledger, line_amounts, moments
+from inventory_tng.stock.counts import adjustment_reasons, counts
 from inventory_tng.web.formatting import plain_amount
 
 log = structlog.get_logger(__name__)

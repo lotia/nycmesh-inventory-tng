@@ -377,7 +377,7 @@ def openings_at(
     line's place, item, package, the open package it made (None, opened
     loose) and amount, in its item's unit as its sealed side reads
     (line_amounts): so many packages, as what arrived sealed is read, so
-    the two match (count_arrivals.as_held), not the true length the form
+    the two match (counts/arrivals.as_held), not the true length the form
     it made holds after a change between m and ft."""
     return session.execute(
         select(

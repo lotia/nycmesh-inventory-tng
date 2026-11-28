@@ -45,13 +45,12 @@ from inventory_tng.scan import (
 )
 from inventory_tng.site_settings import site_settings_routes
 from inventory_tng.stock import (
-    count_routes,
-    counts_routes,
     length_checks_routes,
     over_recorded_routes,
     stock_routes,
     used_up_routes,
 )
+from inventory_tng.stock.counts import adjustments_routes, place_routes
 from inventory_tng.volunteers import volunteers_routes
 from inventory_tng.web import frontend_bundle, pages, security_headers
 from inventory_tng.web.numbers_in_words import NumbersInWords
@@ -161,8 +160,8 @@ def create_app(
         length_checks_routes,
         over_recorded_routes,
         reading_rules_routes,
-        counts_routes,
-        count_routes,
+        adjustments_routes,
+        place_routes,
         devices_routes,
         admins_routes,
         site_settings_routes,

@@ -1,7 +1,7 @@
 """The ledger's core (docs/decisions/0003): its rules, the order a save holds
 the rows it refers to in, and insert_transaction, the one function that writes
 it. A volunteer's batch (scan/batch.py), counts and adjustments
-(stock/counts.py) all reach it, and it refuses what breaks the ledger's rules
+(stock/counts/counts.py) all reach it, and it refuses what breaks the ledger's rules
 (db/errors.RuleBroken), as hold() finds them. The app's login may only read and
 add to the ledger (DEPLOYMENT.md, Database roles), and nothing here adds
 movements to a transaction already written, so a transaction never changes once

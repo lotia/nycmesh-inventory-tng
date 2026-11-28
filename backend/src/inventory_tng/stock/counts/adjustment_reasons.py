@@ -1,4 +1,4 @@
-"""The reasons an adjustment may give (stock/counts_routes.py): every write
+"""The reasons an adjustment may give (adjustments_routes.py): every write
 to the adjustment_reason table, which administrators change under Site
 settings. A current reason's name is unique, ignoring case (its index
 refuses a second); a retired one is no longer offered, and adjustments

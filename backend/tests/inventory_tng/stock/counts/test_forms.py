@@ -1,9 +1,9 @@
-"""How a place's count form is read (stock/count_forms.py)."""
+"""How a place's count form is read (forms.py)."""
 
 import pytest
 
 from inventory_tng.models.base import INTEGER_MAX
-from inventory_tng.stock.count_forms import lines, named_twice
+from inventory_tng.stock.counts.forms import lines, named_twice
 
 
 @pytest.mark.parametrize(

@@ -17,7 +17,7 @@ from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.stock import LedgerTransaction
 from inventory_tng.stock import open_packages
 from inventory_tng.stock.balance import balance
-from inventory_tng.stock.counts import record_count
+from inventory_tng.stock.counts.counts import record_count
 from inventory_tng.stock.ledger import (
     LOOSE,
     Entry,

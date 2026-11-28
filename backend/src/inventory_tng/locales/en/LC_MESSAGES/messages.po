@@ -307,7 +307,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a
 #. shelf, a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 #, python-format
 msgid ""
 "%(item)s is already listed under %(place)s. Type what you found on its "
@@ -454,12 +454,12 @@ msgstr ""
 msgid "%(package)s of %(size)s"
 msgstr ""
 
-#: src/inventory_tng/stock/count_groups.py
+#: src/inventory_tng/stock/counts/groups.py
 #, python-format
 msgid "%(package)s, opened %(day)s: left"
 msgstr ""
 
-#: src/inventory_tng/stock/count_groups.py
+#: src/inventory_tng/stock/counts/groups.py
 #, python-format
 msgid "%(package)s, sealed: how many"
 msgstr ""
@@ -473,7 +473,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid "%(place)s (retired): removed from this form."
 msgstr ""
@@ -494,7 +494,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a
 #. shelf, a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 #, python-format
 msgid ""
 "%(place)s is back, and what you typed is kept. Add what's at %(place)s "
@@ -521,7 +521,7 @@ msgstr ""
 
 #. Translators: %(places)s names one or more places, each of any kind,
 #. such as a store, a shelf, a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid "%(places)s isn't offered: it's retired."
 msgid_plural "%(places)s aren't offered: they're retired."
@@ -834,7 +834,7 @@ msgstr ""
 msgid "A whole number of packages, or blank."
 msgstr ""
 
-#: src/inventory_tng/stock/count_forms.py
+#: src/inventory_tng/stock/counts/forms.py
 msgid "A whole number of packages."
 msgstr ""
 
@@ -1044,7 +1044,7 @@ msgstr ""
 msgid "An item is on the count twice: count it once."
 msgstr ""
 
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 msgid ""
 "An item is on this form more than once. Each item is counted once, so it "
 "isn't clear which number is right: nothing was saved."
@@ -1451,13 +1451,13 @@ msgid "Couldn't copy: select it and copy it by hand."
 msgstr ""
 
 #. Translators: a count, as a kind of save, before what it saved.
-#: src/inventory_tng/stock/counts_routes.py
+#: src/inventory_tng/stock/counts/adjustments_routes.py
 msgid "Count"
 msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 #: src/inventory_tng/templates/stock/over_recorded.html
 #, python-format
 msgid "Count %(place)s"
@@ -1519,11 +1519,11 @@ msgstr ""
 msgid "Counted where it left"
 msgstr ""
 
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 msgid "Counted. The records now match what you found."
 msgstr ""
 
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 msgid "Counted: everything was as the records say."
 msgstr ""
 
@@ -1532,7 +1532,7 @@ msgstr ""
 msgid "Counts"
 msgstr ""
 
-#: src/inventory_tng/stock/counts_routes.py
+#: src/inventory_tng/stock/counts/adjustments_routes.py
 msgid "Counts and adjustments"
 msgstr ""
 
@@ -1745,7 +1745,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid "From %(place)s"
 msgstr ""
@@ -1860,7 +1860,7 @@ msgstr ""
 msgid "How much"
 msgstr ""
 
-#: src/inventory_tng/stock/count_forms.py
+#: src/inventory_tng/stock/counts/forms.py
 msgid "How much is left on it."
 msgstr ""
 
@@ -2249,7 +2249,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 #, python-format
 msgid "Listed under %(place)s already."
 msgstr ""
@@ -2269,7 +2269,7 @@ msgid ""
 "your password and authenticators here. Each token works once."
 msgstr ""
 
-#: src/inventory_tng/stock/count_groups.py
+#: src/inventory_tng/stock/counts/groups.py
 msgid "Loose"
 msgstr ""
 
@@ -2361,7 +2361,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid "Moved to %(place)s"
 msgstr ""
@@ -2454,15 +2454,15 @@ msgstr ""
 msgid "No current administrator has that username."
 msgstr ""
 
-#: src/inventory_tng/stock/count_forms.py
+#: src/inventory_tng/stock/counts/forms.py
 msgid "No such item."
 msgstr ""
 
-#: src/inventory_tng/stock/count_forms.py
+#: src/inventory_tng/stock/counts/forms.py
 msgid "No such open package here."
 msgstr ""
 
-#: src/inventory_tng/stock/count_forms.py
+#: src/inventory_tng/stock/counts/forms.py
 msgid "No such package."
 msgstr ""
 
@@ -2607,7 +2607,7 @@ msgstr ""
 
 #. Translators: %(places)s names one or more places, each of any kind,
 #. such as a store, a shelf, a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid ""
 "Not saved: %(places)s was emptied while you counted, so the records show "
@@ -2622,7 +2622,7 @@ msgstr[1] ""
 
 #. Translators: %(places)s names one or more places, each of any kind,
 #. such as a store, a shelf, a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid ""
 "Not saved: %(places)s was retired while you counted, so it is no longer "
@@ -2659,7 +2659,7 @@ msgid ""
 "is now: make your change again."
 msgstr ""
 
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 msgid ""
 "Not saved: something here was saved just as you opened this count, so the"
 " records may say otherwise now. What you typed is kept: check it and save"
@@ -2773,7 +2773,7 @@ msgstr ""
 msgid "Nothing waits."
 msgstr ""
 
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 msgid "Nothing was typed, so nothing was counted."
 msgstr ""
 
@@ -2918,14 +2918,14 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid "Opened here since, then moved to %(place)s."
 msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid "Opened here since, then taken out of %(place)s."
 msgstr ""
@@ -2933,12 +2933,12 @@ msgstr ""
 #. Translators: under an item moved to a place on a count form: a sealed
 #. package of it was opened there since, and the last of it was used or
 #. written off.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 msgid "Opened here since, then used up."
 msgstr ""
 
 #. Translators: %(amount)s %(unit)s is how much is left, such as 250 m.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid "Opened here since: %(amount)s %(unit)s left."
 msgstr ""
@@ -3341,7 +3341,7 @@ msgstr ""
 msgid "Recorded more than moved, settled"
 msgstr ""
 
-#: src/inventory_tng/stock/counts_routes.py
+#: src/inventory_tng/stock/counts/adjustments_routes.py
 msgid "Recorded."
 msgstr ""
 
@@ -3711,7 +3711,7 @@ msgstr ""
 msgid "Saved"
 msgstr ""
 
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 #, python-format
 msgid "Saved %(num)s line. These moved while you counted, so count them again."
 msgid_plural "Saved %(num)s lines. These moved while you counted, so count them again."
@@ -4100,7 +4100,7 @@ msgstr ""
 
 #. Translators: %(place)s is a place of any kind, such as a store, a shelf,
 #. a bin or a volunteer's home.
-#: src/inventory_tng/stock/count_gone_areas.py
+#: src/inventory_tng/stock/counts/gone_areas.py
 #, python-format
 msgid "Taken out of %(place)s"
 msgstr ""
@@ -4175,7 +4175,7 @@ msgstr ""
 msgid "That is its name already."
 msgstr ""
 
-#: src/inventory_tng/stock/count_forms.py
+#: src/inventory_tng/stock/counts/forms.py
 msgid "That is more than the inventory can count."
 msgstr ""
 
@@ -4534,7 +4534,7 @@ msgid ""
 " to register again with a new code."
 msgstr ""
 
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 msgid "These moved while you counted, so count them again."
 msgstr ""
 
@@ -4589,7 +4589,7 @@ msgstr ""
 msgid "This changes something that matters, so it needs a fresh password."
 msgstr ""
 
-#: src/inventory_tng/stock/count_routes.py
+#: src/inventory_tng/stock/counts/place_routes.py
 msgid ""
 "This count was saved already, so what you changed wasn't saved. To record"
 " it, start a new count."
@@ -4608,7 +4608,7 @@ msgstr ""
 msgid "This item is now counted in %(unit)s. Check the amount and save again."
 msgstr ""
 
-#: src/inventory_tng/stock/count_forms.py
+#: src/inventory_tng/stock/counts/forms.py
 msgid "This item is on the form more than once."
 msgstr ""
 
@@ -4695,7 +4695,7 @@ msgstr ""
 msgid "Type a number, such as 12 or %(example)s."
 msgstr ""
 
-#: src/inventory_tng/stock/count_forms.py
+#: src/inventory_tng/stock/counts/forms.py
 msgid "Type everything you found here."
 msgstr ""
 

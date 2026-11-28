@@ -63,8 +63,9 @@ from inventory_tng.models.labels import Label
 from inventory_tng.models.names import unit_key
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import Movement, OpenPackage
-from inventory_tng.stock import adjustment_reasons, counts, open_packages
+from inventory_tng.stock import open_packages
 from inventory_tng.stock.balance import by_form
+from inventory_tng.stock.counts import adjustment_reasons, counts
 from inventory_tng.stock.ledger import LOOSE, Form, lock_places
 from inventory_tng.web.forms import CHANGED, RETIRED
 

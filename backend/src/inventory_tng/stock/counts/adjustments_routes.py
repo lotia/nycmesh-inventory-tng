@@ -1,8 +1,8 @@
 """Counts and adjustments: the page listing the counts and adjustments
 saved, and the adjustment, with which an administrator puts the records
-right (docs/decisions/0003). The writing is stock/counts.py's
+right (docs/decisions/0003). The writing is counts.py's
 (record_adjustment); this page checks what was typed and says what is
-wrong. A place's count form is stock/count_routes.py's.
+wrong. A place's count form is place_routes.py's.
 
 An adjustment carries a key made when its form was shown, so sending it
 twice writes it once, and the unit it showed each item in. An item
@@ -37,7 +37,7 @@ from inventory_tng.models.stock import AdjustmentReason, LedgerTransaction
 from inventory_tng.site_settings.paths import SETTINGS
 from inventory_tng.stock import queries, units_shown
 from inventory_tng.stock.balance import countable
-from inventory_tng.stock.counts import COUNTABLE, WHOLE, record_adjustment
+from inventory_tng.stock.counts.counts import COUNTABLE, WHOLE, record_adjustment
 from inventory_tng.stock.forms import adjustment, now_counted_in, shown_field
 from inventory_tng.stock.paths import ADJUSTMENTS, COUNTS
 from inventory_tng.stock.units_shown import SHOWN_OTHERWISE

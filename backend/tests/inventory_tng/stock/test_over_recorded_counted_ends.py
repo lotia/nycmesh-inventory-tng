@@ -17,13 +17,13 @@ from inventory_tng.core.local_time import show_day, site_zone
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import LedgerTransaction, Movement
 from inventory_tng.stock import (
-    counts,
     length_checks_routes,
     open_packages,
     over_recorded,
     over_recorded_queries,
     over_recorded_routes,
 )
+from inventory_tng.stock.counts import counts
 from inventory_tng.stock.moments import expected
 from inventory_tng.stock.paths import COUNTS
 

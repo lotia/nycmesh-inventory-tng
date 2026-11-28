@@ -81,13 +81,9 @@ from inventory_tng.places import locations
 from inventory_tng.scan import catalogue_api
 from inventory_tng.scan.batch import BatchRefused, KeyReused, Recorded, record
 from inventory_tng.scan.batch_schemas import Batch
-from inventory_tng.stock import (
-    adjustment_reasons,
-    ledger,
-    open_packages,
-    over_recorded,
-)
+from inventory_tng.stock import ledger, open_packages, over_recorded
 from inventory_tng.stock.balance import balance
+from inventory_tng.stock.counts import adjustment_reasons
 from inventory_tng.stock.ledger import Entry, Form, insert_transaction
 from inventory_tng.stock.moments import expected
 from inventory_tng.stock.paths import COUNTS, LENGTHS, USED_UP

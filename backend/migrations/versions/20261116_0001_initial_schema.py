@@ -16,7 +16,7 @@ and DELETE on each by default, never TRUNCATE. Some is then taken back:
 
 It also makes each settings table's one row, with its defaults
 (db/locking.settings_row), and the adjustment reasons the app starts with,
-those it gives itself among them (adjustment_reasons.seeded).
+those it gives itself among them (counts/adjustment_reasons.seeded).
 
 Ali, 2026-11-17: made as one migration from the many before it.
 
@@ -103,7 +103,7 @@ NAME_KEY = (
     f" '{LOOK_ALIKES}', '{PLAIN}'), {IGNORED}, '', 'g'))"
 )
 # Written out, not imported, so the migration stays as made. seeded finds
-# those the app gives itself by name (adjustment_reasons.USED_UP, LOST and
+# those the app gives itself by name (counts/adjustment_reasons.USED_UP, LOST and
 # RECORDS_WRONG, over_recorded.REASON).
 REASONS = (
     "Damaged",

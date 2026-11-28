@@ -1,5 +1,5 @@
 """What came to a count form's places from the areas gone from it
-(count_forms.Gone), and what its save does with it (Ali, 2026-11-22,
+(forms.Gone), and what its save does with it (Ali, 2026-11-22,
 inventory-tng-ygk5). Each place's own lines count what it held before
 those moves, so the moves are set aside from what the records say there
 (set_aside), in the forms it holds them in (as_held), and each move is
@@ -8,8 +8,8 @@ form it arrived in): the difference is then lost or found where it went,
 in the forms it is held in (fixed_lines), and nothing is written against
 the area it left (fixed). The moves are those after the form was first
 shown, those to a place on it up to its moment, so the save reads the
-same ones the form showed (count_areas_leaving.as_shown). The routes are
-stock/count_routes.py's; the writing is stock/store_counts.py's."""
+same ones the form showed (areas_leaving.as_shown). The routes are
+place_routes.py's; the writing is store_counts.py's."""
 
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
@@ -18,7 +18,7 @@ from typing import NamedTuple
 from sqlalchemy.orm import Session
 
 from inventory_tng.stock import queries
-from inventory_tng.stock.count_forms import Gone
+from inventory_tng.stock.counts.forms import Gone
 from inventory_tng.stock.ledger import LOOSE, Form, by_item
 from inventory_tng.stock.moments import expected_forms_at
 from inventory_tng.stock.moved_out import MovedOut
@@ -225,7 +225,7 @@ def fixed(
     """The moves whose amount `arrived` fixes, by place it went to, then
     area it left, item and the form it arrived in: each one not as moved,
     its difference in that form, so a sealed one's in whole packages
-    (count_forms.arrivals). A box for no such move is left alone."""
+    (forms.arrivals). A box for no such move is left alone."""
     moved: dict[tuple[int, int, int, Form], Decimal] = {}
     for move in moves:
         if move.to_id is not None:

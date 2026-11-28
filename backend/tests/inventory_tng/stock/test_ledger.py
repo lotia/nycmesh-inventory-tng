@@ -26,7 +26,7 @@ from inventory_tng.models.stock import AdjustmentReason, LedgerTransaction, Move
 from inventory_tng.scan.batch import retired_sides
 from inventory_tng.scan.batch_schemas import BodyRefusedReply
 from inventory_tng.stock.balance import balance, countable, retired_places_holding_stock
-from inventory_tng.stock.counts import record_adjustment, record_count
+from inventory_tng.stock.counts.counts import record_adjustment, record_count
 from inventory_tng.stock.ledger import (
     Entry,
     insert_transaction,

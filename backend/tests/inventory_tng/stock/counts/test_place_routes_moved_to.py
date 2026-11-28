@@ -1,6 +1,6 @@
 """What a count of a store and its areas saves of the moves from a retired
-area emptied while it was counted (stock/count_routes.py,
-stock/count_arrivals.py; Ali, 2026-11-22, inventory-tng-ygk5): a move left
+area emptied while it was counted (place_routes.py,
+arrivals.py; Ali, 2026-11-22, inventory-tng-ygk5): a move left
 alone writes nothing; How many arrived, fixed, records the difference as
 lost or found where it went, nothing against the area it left; and the
 place's own lines count what it held before the moves."""

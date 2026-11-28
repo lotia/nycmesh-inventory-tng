@@ -1,7 +1,7 @@
 """What a count form asks for at each place, as the records say as of its
 moment, less what came from the areas gone from it
-(count_arrivals.held_aside): each item's forms, as rows to count
-(count_groups.form_row), and which items a full count of a place asks
+(arrivals.held_aside): each item's forms, as rows to count
+(groups.form_row), and which items a full count of a place asks
 for."""
 
 from collections.abc import Callable, Collection, Mapping, Sequence
@@ -12,9 +12,9 @@ from sqlalchemy.orm import Session
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import queries
-from inventory_tng.stock.count_arrivals import Aside, less
-from inventory_tng.stock.count_forms import LOOSE_FIELD
-from inventory_tng.stock.count_groups import FormRow, form_order, form_row
+from inventory_tng.stock.counts.arrivals import Aside, less
+from inventory_tng.stock.counts.forms import LOOSE_FIELD
+from inventory_tng.stock.counts.groups import FormRow, form_order, form_row
 from inventory_tng.stock.ledger import LOOSE, Form, by_item
 from inventory_tng.stock.moments import expected_at, expected_forms_at
 from inventory_tng.stock.over_recorded import openings_waiting_at
@@ -36,7 +36,7 @@ def forms_by_place(
     over_recorded.openings_waiting_at): it is counted by form, with a row of
     each package it opened sealed, though the records hold none, as a total
     puts neither of its ends right (docs/decisions/0020). Less, by place,
-    what is `aside` there, in the forms held (count_arrivals.held_aside): an
+    what is `aside` there, in the forms held (arrivals.held_aside): an
     open package set aside whole is no row. `packages`, by id,
     every package of those items. The same number of queries however many
     places."""
@@ -121,7 +121,7 @@ def asks_for(
 ) -> bool:
     """Whether a full count of the place, as of moment `as_of`, asks for the
     item: the records hold some there, less what `aside()` says is there,
-    by place (count_arrivals.held_aside), read only when asked, or an
+    by place (arrivals.held_aside), read only when asked, or an
     opening of it waits there (over_recorded.openings_waiting_at), asked
     for by form though they hold none."""
     held = expected_at(session, [place_id], as_of, [item_id]).get(place_id, {})

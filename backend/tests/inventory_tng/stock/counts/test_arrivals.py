@@ -1,9 +1,9 @@
 """What a count form's save does with the moves from areas gone from it
-(stock/count_arrivals.py, inventory-tng-ygk5)."""
+(arrivals.py, inventory-tng-ygk5)."""
 
 from decimal import Decimal
 
-from inventory_tng.stock.count_arrivals import (
+from inventory_tng.stock.counts.arrivals import (
     Fix,
     Held,
     Opening,

@@ -1,7 +1,7 @@
-"""How a count form lays out what it shows (stock/count_routes.py): a
+"""How a count form lays out what it shows (place_routes.py): a
 group of lines for each place on it, named by its path, and each line's
 forms of an item as rows to count, each with its words and field. What
-the records ask it for is stock/count_asked_for.py's."""
+the records ask it for is asked_for.py's."""
 
 from collections.abc import Mapping
 from decimal import Decimal
@@ -12,7 +12,7 @@ from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import queries
-from inventory_tng.stock.count_forms import LOOSE_FIELD, OPENED, SEALED, Figures
+from inventory_tng.stock.counts.forms import LOOSE_FIELD, OPENED, SEALED, Figures
 from inventory_tng.stock.ledger import Form
 
 
@@ -95,7 +95,7 @@ def form_row(
 class Group(NamedTuple):
     """One place on a count form, its lines under it: the page's own place
     or an area in it (inventory-tng-8i4.51.4). Its path below the page's
-    place (none for that place), the prefix of its fields (count_forms.AT), its
+    place (none for that place), the prefix of its fields (forms.AT), its
     rows of an item and the records' amount, those counted by form, the
     recount's items it asks for again, and each one's figures."""
 

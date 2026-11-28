@@ -24,13 +24,8 @@ from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import LedgerTransaction, OpenPackage
 from inventory_tng.models.volunteers import Volunteer
-from inventory_tng.stock import (
-    adjustment_reasons,
-    balance,
-    counts,
-    ledger,
-    over_recorded,
-)
+from inventory_tng.stock import balance, ledger, over_recorded
+from inventory_tng.stock.counts import adjustment_reasons, counts
 from inventory_tng.web.forms import CHANGED
 
 log = structlog.get_logger(__name__)

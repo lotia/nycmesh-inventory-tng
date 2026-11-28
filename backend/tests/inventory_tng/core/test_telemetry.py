@@ -57,16 +57,9 @@ from inventory_tng.models.stock import (
     OverRecorded,
 )
 from inventory_tng.scan import page_builds, page_telemetry_api
-from inventory_tng.stock import (
-    count_refusals,
-    counts,
-    counts_routes,
-    ledger,
-    moments,
-    open_packages,
-    over_recorded,
-)
-from inventory_tng.stock.count_forms import NO_SUCH_PACKAGE
+from inventory_tng.stock import ledger, moments, open_packages, over_recorded
+from inventory_tng.stock.counts import adjustments_routes, counts, refusals
+from inventory_tng.stock.counts.forms import NO_SUCH_PACKAGE
 from inventory_tng.stock.paths import ADJUSTMENTS, COUNTS
 from inventory_tng.web import security_headers
 from inventory_tng.web.form_problems import Problem, count_shown
@@ -779,7 +772,7 @@ def test_counts_count_forms_refused_by_reason(
     assert boxes() == {(("form", "stock/count"), ("kind", "number")): 2}
     assert rules() == {
         (("rule", CHANGED),): 1,
-        (("rule", count_refusals.SENT_AGAIN),): 1,
+        (("rule", refusals.SENT_AGAIN),): 1,
     }
 
 
@@ -1448,7 +1441,7 @@ def test_counts_changes_refused_by_a_rule_once_by_its_name(
     free = Place(session).cable
     # Each item, the unit its form asks for, and how its form showed the
     # unit (None for as it is now), refused by the rule.
-    refusals = (
+    refused = (
         (moved, "m", None, "item_unit_fixed"),
         (labelled, "each", None, "item_unit_labelled"),
         (converted, "each", None, "item_unit_converted"),
@@ -1462,7 +1455,7 @@ def test_counts_changes_refused_by_a_rule_once_by_its_name(
         (free, "ft", False, "item_unit_revoked_since_shown"),
     )
     with capture_logs() as logs:
-        for item, unit, shown_free, rule in refusals:
+        for item, unit, shown_free, rule in refused:
             big = {"minimum": Decimal(400_000_000)} if item is huge else {}
             save = partial(
                 items.save,
@@ -1474,12 +1467,12 @@ def test_counts_changes_refused_by_a_rule_once_by_its_name(
                 shown_free=shown_free,
             )
             assert attempt(session, save, item_id=item.id) == (None, rule)
-    assert rules() == {(("rule", rule),): 1 for *_, rule in refusals}
+    assert rules() == {(("rule", rule),): 1 for *_, rule in refused}
     assert [
         (line["item_id"], line["rule"], line["log_level"])
         for line in logs
         if line["event"] == "change refused by a rule"
-    ] == [(item.id, rule, "info") for item, *_, rule in refusals]
+    ] == [(item.id, rule, "info") for item, *_, rule in refused]
 
 
 def test_counts_unit_changes_converted_by_unit(
@@ -2389,7 +2382,7 @@ def test_counts_an_adjustment_refused_by_a_rule_and_an_answer_by_its_form(
     def not_countable(*_: object, **__: object) -> None:
         raise RuleBroken(counts.COUNTABLE)
 
-    monkeypatch.setattr(counts_routes, "record_adjustment", not_countable)
+    monkeypatch.setattr(adjustments_routes, "record_adjustment", not_countable)
     _, key = new_admin(session)
     sign_in_with(client, key=key)
     rules = since(reader, RULES_REFUSED)

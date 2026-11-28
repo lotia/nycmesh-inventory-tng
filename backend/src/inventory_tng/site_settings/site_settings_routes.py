@@ -1,7 +1,7 @@
 """Settings administrators change: how signing in works
 (docs/decisions/0012), the site's time zone (0013), how the scan page
 behaves (0011), and the reasons an adjustment may give
-(stock/counts_routes.py).
+(stock/counts/adjustments_routes.py).
 
 Sign-in settings are sensitive: changing them asks for a fresh code, and
 every administrator with an address is told, since one who could weaken
@@ -32,7 +32,7 @@ from inventory_tng.models.site_settings import (
 )
 from inventory_tng.site_settings import forms, queries, scan_settings
 from inventory_tng.site_settings.paths import SETTINGS
-from inventory_tng.stock import adjustment_reasons
+from inventory_tng.stock.counts import adjustment_reasons
 from inventory_tng.web.admin_pages import TextForm, admin_page, now
 from inventory_tng.web.forms import CHANGED, RULES, form_version, name_problem
 from inventory_tng.web.navigation import SECTION_SETTINGS

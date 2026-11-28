@@ -1,11 +1,11 @@
 """The areas gone from a count form as they are now, and what left them
-(stock/count_areas_leaving.py)."""
+(areas_leaving.py)."""
 
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from inventory_tng.stock.count_areas_leaving import as_shown
+from inventory_tng.stock.counts.areas_leaving import as_shown
 from inventory_tng.stock.moments import moment
 from inventory_tng.stock.moved_out import MovedOut, moved_out
 

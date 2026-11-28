@@ -1,4 +1,4 @@
-"""A count of a store and its areas on one form (stock/count_routes.py,
+"""A count of a store and its areas on one form (place_routes.py,
 inventory-tng-8i4.51.4): every area at any depth, grouped by area, each
 line written at the place it was found in."""
 
@@ -15,7 +15,7 @@ from inventory_tng.core.phrases import PATH_BETWEEN
 from inventory_tng.models.catalogue import Item
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import OpenPackage
-from inventory_tng.stock.count_forms import ON_THE_FORM_TWICE, TYPE_IT_HERE
+from inventory_tng.stock.counts.forms import ON_THE_FORM_TWICE, TYPE_IT_HERE
 from inventory_tng.stock.forms import PICK_A_PLACE
 from inventory_tng.stock.ledger import Entry
 from inventory_tng.stock.moments import expected

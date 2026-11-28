@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from inventory_tng.stock.count_forms import WHOLE_PACKAGES
+from inventory_tng.stock.counts.forms import WHOLE_PACKAGES
 from inventory_tng.stock.paths import COUNTS
 from inventory_tng.web.formatting import PRINTED_LENGTH
 from inventory_tng.web.forms import type_a_number

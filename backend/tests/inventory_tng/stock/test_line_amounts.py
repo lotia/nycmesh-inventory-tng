@@ -16,8 +16,9 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue.unit_conversion import at_scale, converted_kept
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import Movement
-from inventory_tng.stock import counts, line_amounts, moments, open_packages, queries
+from inventory_tng.stock import line_amounts, moments, open_packages, queries
 from inventory_tng.stock.balance import balance, by_form
+from inventory_tng.stock.counts import counts
 from inventory_tng.stock.ledger import LOOSE, Entry, Form
 from inventory_tng.stock.moved_out import moved_out
 
@@ -196,7 +197,7 @@ def test_an_opening_is_matched_by_its_packages(session: Session) -> None:
     in ft: the open drum holds its true length, 1001.001 ft (1001.00066),
     but the opening reads as the whole drum it took, 1001 ft, as what
     arrived sealed is read, so a count matches the two
-    (count_arrivals.as_held)."""
+    (counts/arrivals.as_held)."""
     spools = Spools(session)
     drum = add(
         session,

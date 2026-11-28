@@ -1,5 +1,5 @@
 """A count of a store and its areas when an area on it is retired, or a
-retired one emptied, while it is counted (stock/count_routes.py, Ali,
+retired one emptied, while it is counted (place_routes.py, Ali,
 2026-11-22, inventory-tng-ygk5): refused whole, the form shown again
 saying where its items went, with a way to bring it back."""
 
@@ -17,8 +17,9 @@ from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.phrases import PATH_BETWEEN
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
-from inventory_tng.stock import count_routes, queries
-from inventory_tng.stock.count_forms import TYPE_IT_HERE
+from inventory_tng.stock import queries
+from inventory_tng.stock.counts import place_routes
+from inventory_tng.stock.counts.forms import TYPE_IT_HERE
 from inventory_tng.stock.forms import now_counted_in
 from inventory_tng.stock.ledger import LOOSE, Entry, Form, insert_transaction
 from inventory_tng.stock.moments import expected
@@ -314,7 +315,7 @@ def test_a_count_refused_as_an_area_is_gone_says_a_switch_since(
         "extra_item_id": str(wire.id),
         "extra_quantity": "50",
     }
-    refusal = count_routes.refusal
+    refusal = place_routes.refusal
 
     def switched_after(
         held: Session, change: Callable[[], object], *expected: RuleName, **ids: int
@@ -327,7 +328,7 @@ def test_a_count_refused_as_an_area_is_gone_says_a_switch_since(
         del session.info[UNGUARDED_INFO]
         return refused
 
-    monkeypatch.setattr(count_routes, "refusal", switched_after)
+    monkeypatch.setattr(place_routes, "refusal", switched_after)
     again = admin_client.post(made.path, data=shown | found)
     # Refused as the area is gone, as without the switch.
     assert again.status_code == 409

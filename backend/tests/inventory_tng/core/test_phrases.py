@@ -69,17 +69,19 @@ from inventory_tng.models.stock import TRANSACTION_KINDS, AdjustmentReason
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.site_settings.forms import WHOLE, whole_minutes
 from inventory_tng.stock import (
-    count_gone_areas,
-    count_groups,
-    count_routes,
-    counts_routes,
     length_checks_routes,
     over_recorded_queries,
     over_recorded_routes,
     stock_routes,
     used_up_routes,
 )
-from inventory_tng.stock.count_forms import NONE_GONE
+from inventory_tng.stock.counts import (
+    adjustments_routes,
+    gone_areas,
+    groups,
+    place_routes,
+)
+from inventory_tng.stock.counts.forms import NONE_GONE
 from inventory_tng.stock.moments import Moment
 from inventory_tng.volunteers import volunteers_routes
 from inventory_tng.web import formatting
@@ -195,15 +197,15 @@ SAID_WITH_VALUES: list[Callable[[], Words]] = [
     *(lambda said=said: said(1, 9) for said in WHOLE.values()),
     lambda: whole_minutes(1, 9),
     lambda: used_up_routes.close_title(NOT_ENGLISH),
-    lambda: count_routes.count_title(NOT_ENGLISH),
-    lambda: count_routes.moved_meanwhile(0),
-    lambda: count_routes.moved_meanwhile(1),
-    lambda: count_routes.moved_meanwhile(3),
-    lambda: count_groups.sealed_how_many(NOT_ENGLISH),
-    lambda: count_groups.opened_left(NOT_ENGLISH, "2026-11-15"),
-    lambda: count_gone_areas.opened_here_since(Decimal(250), NOT_ENGLISH),
-    lambda: count_gone_areas.opened_then_moved(NOT_ENGLISH),
-    lambda: count_gone_areas.opened_then_taken_out(NOT_ENGLISH),
+    lambda: place_routes.count_title(NOT_ENGLISH),
+    lambda: place_routes.moved_meanwhile(0),
+    lambda: place_routes.moved_meanwhile(1),
+    lambda: place_routes.moved_meanwhile(3),
+    lambda: groups.sealed_how_many(NOT_ENGLISH),
+    lambda: groups.opened_left(NOT_ENGLISH, "2026-11-15"),
+    lambda: gone_areas.opened_here_since(Decimal(250), NOT_ENGLISH),
+    lambda: gone_areas.opened_then_moved(NOT_ENGLISH),
+    lambda: gone_areas.opened_then_taken_out(NOT_ENGLISH),
     lambda: stock_routes.recorded_more_view(2),
     lambda: over_recorded_routes.place_brought_back(NOT_ENGLISH),
     lambda: over_recorded_routes.not_changed(NOT_ENGLISH),
@@ -598,7 +600,7 @@ def counts_page() -> str:
         reasons=[],
         counted_places=[],
         kinds=["count", "adjustment"],
-        count_kind=counts_routes.COUNT_KIND,
+        count_kind=adjustments_routes.COUNT_KIND,
         counters=[],
         recent=[entry],
     )

@@ -1,7 +1,7 @@
-"""A count form saved (stock/count_routes.py): a place and every area in
+"""A count form saved (place_routes.py): a place and every area in
 it on the form, each counted at its own place (inventory-tng-8i4.51.4),
 and the moves to them from areas gone from it whose amounts were fixed,
-after every count (stock/count_arrivals.py, inventory-tng-ygk5).
+after every count (arrivals.py, inventory-tng-ygk5).
 Everything the places' counts and fixes hold is held for them all before
 any is written, in the order stock/ledger.py gives (inventory-tng-nfia). A
 place with no areas is a form of one place, saved the same way.
@@ -28,14 +28,14 @@ from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.sent_forms import digest_spent, spend
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import open_packages, over_recorded
-from inventory_tng.stock.count_forms import PlaceCount
-from inventory_tng.stock.counts import (
+from inventory_tng.stock.counts.counts import (
     Counted,
     FormLines,
     Written,
     record_arrivals,
     record_count,
 )
+from inventory_tng.stock.counts.forms import PlaceCount
 from inventory_tng.stock.ledger import LOOSE, Form, hold_across, lock_places
 from inventory_tng.stock.moments import Moment
 from inventory_tng.stock.units_shown import Shown, require_as_shown
@@ -119,7 +119,7 @@ def _digest(
     the same for one sent again unchanged, whatever order its lines came
     in or however its amounts were written, as 5 or 5.0. Of `aside`, only
     the places counted: what went elsewhere is read up to no moment
-    (count_areas_leaving.as_shown), so it may grow after the save."""
+    (areas_leaving.as_shown), so it may grow after the save."""
     said = (
         places,
         at,

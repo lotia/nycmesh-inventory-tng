@@ -1,4 +1,4 @@
-"""How a place's count form (stock/count_routes.py) is read and checked:
+"""How a place's count form (place_routes.py) is read and checked:
 its lines by place, by item and by form, the areas gone from it and what
 arrived from them, a recount's figures, and what is wrong, in words,
 beside the field it is about. The handlers pass the form's fields."""
@@ -16,8 +16,8 @@ from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import queries
-from inventory_tng.stock.adjustment_reasons import LOST, USED_UP
-from inventory_tng.stock.counts import ItemLines
+from inventory_tng.stock.counts.adjustment_reasons import LOST, USED_UP
+from inventory_tng.stock.counts.counts import ItemLines
 from inventory_tng.stock.forms import (
     PICK_A_PLACE,
     SIZES,
@@ -138,7 +138,7 @@ class ByForm(NamedTuple):
 def by_form(
     session: Session, form: Mapping[str, str], place_id: int, *, separator: Separator
 ) -> tuple[ByForm, dict[str, Words]]:
-    """The count form's forms (count_asked_for.forms_by_place), as lines,
+    """The count form's forms (asked_for.forms_by_place), as lines,
     their boxes in the decimal `separator` (web/decimal_separator.py), and
     what is wrong."""
     problems: dict[str, Words] = {}
@@ -296,7 +296,7 @@ NONE_GONE = Gone()
 # How many arrived of an item moved from an area gone from a count form to
 # a place on it, fixing the amount moved, in each form it arrived in:
 # arrived_<area id>_<the field the count form counts that form by> (SEALED,
-# LOOSE_FIELD, OPENED), as the place's field (stock/count_arrivals.py). A
+# LOOSE_FIELD, OPENED), as the place's field (arrivals.py). A
 # sealed form is fixed in whole packages, so no fix leaves a loose balance
 # below nothing (coordinator, 2026-11-22, inventory-tng-ygk5).
 ARRIVED = "arrived_"
@@ -466,7 +466,7 @@ def read_count(
     """A count form, of the places `place_ids` (places_listed), read place
     by place (by_place) and checked; `held(place_id, item_id)`, whether a
     full count of a place, as of the form's moment, asks for an item
-    (count_asked_for.asks_for). Something
+    (asked_for.asks_for). Something
     else here naming an item its place lists is not that item twice but
     typed on the wrong line: its line there is marked (TYPE_IT_HERE), and
     the page says the rest. On a recount, naming one the place held then

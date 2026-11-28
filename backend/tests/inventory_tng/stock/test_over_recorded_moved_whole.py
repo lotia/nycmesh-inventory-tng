@@ -12,12 +12,8 @@ from structlog.testing import capture_logs
 
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import LedgerTransaction, Movement
-from inventory_tng.stock import (
-    adjustment_reasons,
-    counts,
-    over_recorded,
-    over_recorded_routes,
-)
+from inventory_tng.stock import over_recorded, over_recorded_routes
+from inventory_tng.stock.counts import adjustment_reasons, counts
 from inventory_tng.stock.ledger import Form
 
 from helpers.markup import box_values, read, said_beside, text, words_on
