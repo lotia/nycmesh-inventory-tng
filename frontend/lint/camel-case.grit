@@ -1,8 +1,8 @@
 // A module-level const named in CONSTANT_CASE holds a fixed value, as
-// constant-case.grit says, whose fixed() this copies, or reads a name or a
-// member, as `__LIMITS__.linesMax` (CONTRIBUTING.md, Running the checks).
-// Anything else, a call's result or an instance included, is named in
-// camelCase. plugins.test.ts lints camel-case.cases.ts with it.
+// constant-case.grit says, whose fixed() this copies (CONTRIBUTING.md,
+// Running the checks). Anything else, a call's result, an instance or a
+// read of a name not starting with __ included, is named in camelCase.
+// plugins.test.ts lints camel-case.cases.ts with it.
 language js
 
 pattern primitive() {
@@ -16,7 +16,11 @@ pattern primitive() {
       or { $tag <: ., $tag <: `String.raw` }
     },
     JsUnaryExpression(),
-    JsBinaryExpression()
+    JsBinaryExpression(),
+    or {
+      JsIdentifierExpression(),
+      JsStaticMemberExpression()
+    } as $read where { $read <: r"^__[\s\S]*" }
   } as $value where {
     not $value <: contains or {
       JsCallExpression(),
@@ -46,10 +50,6 @@ JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$value
   $declaration <: r"^const\b[\s\S]*",
   not $name <: within JsFunctionBody(),
   $name <: r"^[A-Z][A-Z0-9_]*$",
-  not $value <: or {
-    fixed(),
-    JsIdentifierExpression(),
-    JsStaticMemberExpression()
-  },
+  not $value <: fixed(),
   register_diagnostic(span=$name, message="A module-level const that holds no fixed value is named in camelCase (CONTRIBUTING.md, Running the checks).")
 }

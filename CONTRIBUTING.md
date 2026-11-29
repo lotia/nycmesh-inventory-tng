@@ -1225,7 +1225,8 @@ The frontend's names:
 | An `as const` table declared with `export const` (`HTTP_STATUS`) | CONSTANT_CASE |
 | An unexported `as const` table, any other object | camelCase |
 | A module-level const holding a call's result or an instance, or computed with one (`api = makeApi()`, `new Set`, `new RegExp`, `say(...)`) | camelCase |
-| A module-level const that reads a name or a member (`INSTALL_NUMBER_MAX = __LIMITS__.installNumberMax`) | either |
+| A module-level const that reads a build-time constant, a name starting with `__` that Vite replaces (`INSTALL_NUMBER_MAX = __LIMITS__.installNumberMax`) | CONSTANT_CASE |
+| A module-level const that reads any other name or member (`alias = NAME`) | camelCase |
 | An object's keys, a table's included (`HTTP_STATUS.conflict`) | camelCase |
 | A Lingui message descriptor (`saveFailedMessage`) | camelCase, ending in `Message` |
 | A const inside a function or a test | camelCase |

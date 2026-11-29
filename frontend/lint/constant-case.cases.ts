@@ -1,5 +1,7 @@
 // What constant-case.grit flags, each line marked "flagged", and what it
 // leaves alone. plugins.test.ts lints this file with it.
+declare const __LIMITS__: { max: number };
+declare const __BUILD__: string;
 declare const LIMITS: { max: number };
 const NAME = "a";
 const COUNT = 3;
@@ -27,10 +29,15 @@ export const list = ["a", "b"] as const; // flagged
 export const checked = { a: 1 } as const satisfies Record<string, number>; // flagged
 const first = 1, // flagged
   second = 2; // flagged
+const build = __BUILD__; // flagged
+const builtMax = __LIMITS__.max; // flagged
+const typedBuild: string = __BUILD__; // flagged
 
 const MAX_ID = 2 ** 31 - 1;
 const PATTERN = /a+/;
 export const TABLE = { a: 1 } as const;
+const BUILD = __BUILD__;
+const BUILT_MAX = __LIMITS__.max;
 const unexportedTable = { a: 1 } as const;
 const msg = (parts: TemplateStringsArray) => parts.join("");
 const descriptor = msg`Hello`;
@@ -54,7 +61,11 @@ function inside() {
 export {
   alias,
   arrow,
+  BUILD,
+  BUILT_MAX,
   below,
+  build,
+  builtMax,
   called,
   changes,
   checkedOne,
@@ -82,6 +93,7 @@ export {
   read,
   second,
   typed,
+  typedBuild,
   unexportedTable,
   withHole,
 };

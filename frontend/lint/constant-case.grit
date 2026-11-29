@@ -1,8 +1,10 @@
 // A module-level const holding a fixed primitive, written or computed with
-// no call, or a regex literal, and one holding an `export const` table
-// `as const`, are named in CONSTANT_CASE (CONTRIBUTING.md, Running the
-// checks). camel-case.grit holds the other way, with this same fixed().
-// plugins.test.ts lints constant-case.cases.ts with it.
+// no call, a regex literal, a read of a build-time constant (a name
+// starting with __, as `__LIMITS__.linesMax`, which Vite replaces), or an
+// `export const` table `as const`, is named in CONSTANT_CASE
+// (CONTRIBUTING.md, Running the checks). camel-case.grit holds the other
+// way, with this same fixed(). plugins.test.ts lints constant-case.cases.ts
+// with it.
 language js
 
 pattern primitive() {
@@ -16,7 +18,11 @@ pattern primitive() {
       or { $tag <: ., $tag <: `String.raw` }
     },
     JsUnaryExpression(),
-    JsBinaryExpression()
+    JsBinaryExpression(),
+    or {
+      JsIdentifierExpression(),
+      JsStaticMemberExpression()
+    } as $read where { $read <: r"^__[\s\S]*" }
   } as $value where {
     not $value <: contains or {
       JsCallExpression(),
