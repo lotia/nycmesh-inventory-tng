@@ -891,14 +891,15 @@ utilities. When you style a page:
   when the browser puts a value back on Back; a codebase test refuses
   another input or change listener, but for the search box's suggestions
   (`combobox.ts`), which follow only what is typed.
-- A box refused for what was typed shows its problem with
-  `_field_problem.html` and is marked with the `described_by` macro
-  (`_described_by.html`): aria-invalid, and described by its problem
-  unless that sits in its label. Where a page has several forms, the
-  route says which was sent back (`sent_back`, which `admin_page` sets
-  when values are given; the item page's `form_sent_back`), and only that
-  form's boxes are marked. Codebase tests refuse a box left unmarked, and
-  a template guessing the form from what `values` holds.
+- A box refused for what was typed shows its problem with the
+  `field_problem` macro and is marked with the `described_by` macro, both
+  in `_described_by.html`: aria-invalid, and described by its problem
+  unless that sits in its label. The route says which form was sent back
+  as `form_sent_back`: on a page with one form, whether it was, which
+  `admin_page` sets when values are given; on the item page, which of its
+  forms (`ItemForm`). Only that form's boxes are marked. Codebase tests
+  refuse a box left unmarked, a problem or aria-invalid written by hand,
+  and a template guessing the form from what `values` holds.
 - Write each box for an amount with the `amount_box` macro
   (`_amount_box.html`): its unit right after it, hidden from its name and
   in its description (docs/decisions/0019, Amounts), marked as

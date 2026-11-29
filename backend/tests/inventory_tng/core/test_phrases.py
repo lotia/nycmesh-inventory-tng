@@ -361,7 +361,7 @@ SIGNED_IN: Final = {
     "title": NOT_ENGLISH,
     "back_link": ("/admin", NOT_ENGLISH),
     # Whether a form was sent back, as web/admin_pages.admin_page says.
-    "sent_back": False,
+    "form_sent_back": False,
 }
 
 
@@ -747,7 +747,7 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
         "catalogue/_item_name.html",
         values={},
         problems={},
-        sent_back=False,
+        form_sent_back=False,
         default=NOT_ENGLISH,
         again=NOT_ENGLISH,
         **NAME_FIELD

@@ -8,7 +8,7 @@ what a screen reader hears on that one box."""
 import re
 from typing import Final
 
-from helpers.source import TEMPLATES, template_markup
+from helpers.source import TEMPLATES, found_outside
 
 MACRO: Final = TEMPLATES / "_amount_box.html"
 # Exact markup on purpose: the rule is about how templates write their
@@ -20,17 +20,7 @@ BY_HAND: Final = re.compile(rf"\bwith-unit\b|\bunit-(?!(?:{'|'.join(NOT_A_UNIT)}
 
 
 def test_only_the_macro_writes_an_amount_box_unit() -> None:
-    templates = sorted(TEMPLATES.rglob("*.html"))
-    assert MACRO in templates
-    assert BY_HAND.search(MACRO.read_text())
-    found = [
-        f"{path.relative_to(TEMPLATES)}:{source.count('\n', 0, at.start()) + 1}"
-        for path in templates
-        if path != MACRO
-        for source in [template_markup(path)]
-        for at in BY_HAND.finditer(source)
-    ]
-    assert found == []
+    assert found_outside(BY_HAND, MACRO) == []
 
 
 def test_a_box_written_by_hand_is_found() -> None:

@@ -1,7 +1,7 @@
 {% extends "admin_base.html" %}
 {% from "_table.html" import table %}
 {% from "_listing.html" import search_box, filters, filter_form, sizes, sort_heading, summary, empty, pager %}
-{% from "_described_by.html" import described_by with context %}
+{% from "_described_by.html" import described_by, field_problem with context %}
 {% block main %}
 {% set view = listing.view %}
 {{ search_box(listing, _("Find items")) }}
@@ -74,7 +74,7 @@ address, to come back to. #}
         <option value="{{ category.id }}" {% if values.get('category_id') == category.id | string %}selected{% endif %}>{{ category.name }}</option>
         {% endfor %}
       </select>
-      {% with name = "category_id" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("category_id") }}
     </label>
     <label>{% trans %}Unit{% endtrans %} <span class="hint">{% trans %}what it is counted in{% endtrans %}</span>
       <select name="unit">
@@ -86,7 +86,7 @@ address, to come back to. #}
     </label>
     <label>{% trans %}Part number{% endtrans %} <span class="hint">{% trans %}optional{% endtrans %}</span>
       <input name="part_number" inputmode="text" value="{{ values.get('part_number', '') }}"{{ described_by("part_number", labelled=true) }}>
-      {% with name = "part_number" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("part_number") }}
     </label>
     {% with manufacturer = values.get('manufacturer', ''), part_number = values.get('part_number', '') %}{% include "catalogue/_web_search.html" %}{% endwith %}
     <button class="primary">{% trans %}Add{% endtrans %}</button>

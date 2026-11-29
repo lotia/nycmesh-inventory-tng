@@ -1,5 +1,5 @@
 {% extends "admin_base.html" %}
-{% from "_described_by.html" import described_by with context %}
+{% from "_described_by.html" import described_by, field_problem with context %}
 {% macro branch(places) %}
 <ul>
   {% for place in places %}
@@ -20,20 +20,20 @@
   <form method="post" action="{{ here }}">
     <label>{% trans %}Name{% endtrans %}
       <input name="name" inputmode="text" value="{{ values.get('name', '') }}" maxlength="{{ name_max }}" required{{ described_by("name", labelled=true) }}>
-      {% with name = "name" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("name") }}
     </label>
     <label>{% trans %}What it is{% endtrans %}
       <select name="kind" required{{ described_by("kind", labelled=true) }}>
         {% for kind, label in kinds.items() %}<option value="{{ kind }}" {% if values.get('kind') == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
-      {% with name = "kind" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("kind") }}
     </label>
     <label>{% trans %}Part of{% endtrans %} <span class="hint">{% trans %}for an area only{% endtrans %}</span>
       <select name="parent_id"{{ described_by("parent_id", labelled=true) }}>
         <option value="">{% trans %}Nothing{% endtrans %}</option>
         {% for parent in parents %}<option value="{{ parent.id }}" {% if values.get('parent_id') == parent.id | string %}selected{% endif %}>{{ parent.name }}</option>{% endfor %}
       </select>
-      {% with name = "parent_id" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("parent_id") }}
     </label>
     <button class="primary">{% trans %}Add{% endtrans %}</button>
   </form>

@@ -2,6 +2,7 @@
 {% from "_table.html" import table %}
 {% from "_amount_box.html" import amount_box with context %}
 {% from "_confirm.html" import confirm %}
+{% from "_described_by.html" import field_problem with context %}
 {#- An amount's box in the new unit (_amount_box.html); refused, marked
 invalid, its problem heard in its label (inventory-tng-qyf6). `stored` is
 in the new unit already; none leaves the box blank. -#}
@@ -58,14 +59,14 @@ amounts to give again in the new unit (Ali, 2026-11-25). -#}
   ] %}
   <label>{{ label }} <span class="hint">{{ hint }}</span>
     {{ recount_box(name, stored) }}
-    {% include "_field_problem.html" %}
+    {{ field_problem(name) }}
   </label>
   {% endfor %}
   {% for each in plan.offers %}
   {% set name = per_order ~ each.offer.id %}
   <label>{#- Translators: %(vendor)s is a vendor's name, or the address of its offer when it names none. #}{% trans vendor=each.named %}Units per order from {{ vendor }}{% endtrans %} <span class="hint">{% trans %}blank: not said{% endtrans %}</span>
     {{ recount_box(name, each.offer.units_per_order) }}
-    {% include "_field_problem.html" %}
+    {{ field_problem(name) }}
   </label>
   {% endfor %}
   {% for package in plan.resized %}
@@ -76,13 +77,13 @@ amounts to give again in the new unit (Ali, 2026-11-25). -#}
     {% set name = size_of ~ package.id %}
     <label>{{ holds }} <span class="hint">{#- Translators: the package's size before the recount, in its unit as it was, as "was 1000 ft". #}{% trans size=package.size | amount, old=package.unit %}was {{ size }} {{ old }}{% endtrans %}</span>
       {{ recount_box(name, package.size, required=true) }}
-      {% include "_field_problem.html" %}
+      {{ field_problem(name) }}
     </label>
     {% if package.short_below is not none %}
     {% set name = short_below_of ~ package.id %}
     <label>{% trans %}Too short to use{% endtrans %} <span class="hint">{% trans %}below; blank: none{% endtrans %}</span>
       {{ recount_box(name, package.short_below) }}
-      {% include "_field_problem.html" %}
+      {{ field_problem(name) }}
     </label>
     {% endif %}
   </fieldset>

@@ -970,9 +970,9 @@ def test_a_refused_size_is_marked_invalid_and_keeps_its_unit(
     reel.short_below = Decimal(10)
     session.flush()
     sent = _sent(_page(admin_client, cable.id), **{f"{refused}_{reel.id}": "lots"})
-    sent_back = admin_client.post(unit_recount(cable.id, "ft"), data=sent)
-    assert sent_back.status_code == HTTPStatus.BAD_REQUEST
-    page = read(sent_back.text)
+    response = admin_client.post(unit_recount(cable.id, "ft"), data=sent)
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+    page = read(response.text)
     assert problem(page, f"{refused}_{reel.id}")
     names = {name: f"{name}_{reel.id}" for name in ("size", "short_below")}
     assert marked(

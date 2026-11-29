@@ -1,12 +1,12 @@
 {% extends "admin_base.html" %}
 {% from "_table.html" import table %}
 {% from "_listing.html" import sizes, sort_heading, pager %}
-{% from "_described_by.html" import described_by with context %}
+{% from "_described_by.html" import described_by, field_problem with context %}
 {% block main %}
 <form method="post" action="{{ here }}" class="actions">
   <label>{% trans %}New category{% endtrans %}
     <input name="name" inputmode="text" value="{{ values.get('name', '') }}" maxlength="{{ name_max }}" required{{ described_by("name", labelled=true) }}>
-    {% with name = "name" %}{% include "_field_problem.html" %}{% endwith %}
+    {{ field_problem("name") }}
   </label>
   <button class="primary">{% trans %}Add{% endtrans %}</button>
 </form>

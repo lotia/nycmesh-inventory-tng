@@ -86,8 +86,8 @@ def _category_page(
     values: Mapping[str, str] | None = None,
 ) -> HTMLResponse:
     """The category's page; `values`, its rename as sent back refused:
-    only then is the name refused (`sent_back`, admin_page); a refused
-    retire says its problem beside the name, marking nothing
+    only then is the name refused (`form_sent_back`, admin_page); a
+    refused retire says its problem beside the name, marking nothing
     (inventory-tng-1rmm)."""
     items = queries.current_items_of(session, category.id)
     return admin_page(

@@ -1,7 +1,7 @@
 {% extends "admin_base.html" %}
 {% from "_table.html" import table %}
 {% from "stock/_retired.html" import retired %}
-{% from "_described_by.html" import described_by with context %}
+{% from "_described_by.html" import described_by, field_problem with context %}
 {% from "_amount_box.html" import amount_box with context %}
 {% from "_listing.html" import filter_form, sizes, sort_heading, pager, unfiltered_or %}
 {% block main %}
@@ -35,31 +35,31 @@
         <option value="">{% trans %}Pick one{% endtrans %}</option>
         {% for place in places %}<option value="{{ place.id }}" {% if values.get('location_id') == place.id | string %}selected{% endif %}>{{ place.name }}{{ retired(place) }}</option>{% endfor %}
       </select>
-      {% with name = "location_id" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("location_id") }}
     </label>
     <label>{% trans %}Item{% endtrans %}
       <select name="item_id" required{{ described_by("item_id", labelled=true) }}>
         <option value="">{% trans %}Pick one{% endtrans %}</option>
         {% for item in items %}<option value="{{ item.id }}" data-unit="{{ item.unit }}" {% if values.get('item_id') == item.id | string %}selected{% endif %}>{{ item.name_shown }} ({{ item.unit }})</option>{% endfor %}
       </select>
-      {% with name = "item_id" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("item_id") }}
     </label>
     <label>{% trans %}How much{% endtrans %}
       {% call amount_box("amount", "", "decimal", values.get('amount', ''), unit_of="item_id", labelled=true) %}required{% endcall %}
-      {% with name = "amount" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("amount") }}
     </label>
     <fieldset>
       <legend>{% trans %}It was{% endtrans %}</legend>
       <label><input type="radio" name="direction" value="found" {% if values.get('direction') == 'found' %}checked{% endif %} required{{ described_by("direction") }}> {% trans %}found there{% endtrans %}</label>
       <label><input type="radio" name="direction" value="off" {% if values.get('direction') == 'off' %}checked{% endif %}{{ described_by("direction") }}> {% trans %}written off from there{% endtrans %}</label>
-      {% with name = "direction" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("direction") }}
     </fieldset>
     <label>{% trans %}Why{% endtrans %} <span class="hint">{% trans link=settings_path %}the list is under <a href="{{ link }}">Site settings</a>{% endtrans %}</span>
       <select name="reason_id" required{{ described_by("reason_id", labelled=true) }}>
         <option value="">{% trans %}Pick one{% endtrans %}</option>
         {% for reason in reasons %}<option value="{{ reason.id }}" {% if values.get('reason_id') == reason.id | string %}selected{% endif %}>{{ reason.name }}</option>{% endfor %}
       </select>
-      {% with name = "reason_id" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("reason_id") }}
     </label>
     <button class="primary">{% trans %}Record it{% endtrans %}</button>
   </form>

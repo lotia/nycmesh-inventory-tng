@@ -677,11 +677,11 @@ def test_a_refused_item_box_is_marked_invalid(
         ),
     )
     item = new_item(session, radios)
-    sent_back = admin_client.post(
+    response = admin_client.post(
         f"{ITEMS}/{item.id}", data=shown_item_form(item, **sent)
     )
-    assert sent_back.status_code == HTTPStatus.BAD_REQUEST
-    page = read(sent_back.text)
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+    page = read(response.text)
     assert all(problem(page, name) for name in refused)
     marked = _item_boxes_invalid(page, item)
     assert {name for name, invalid in marked.items() if invalid} == refused

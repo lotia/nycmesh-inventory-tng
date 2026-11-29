@@ -2,7 +2,7 @@
 {% from "_table.html" import table %}
 {% from "stock/_views.html" import views %}
 {% from "_listing.html" import sizes, sort_heading, pager, only_one %}
-{% from "_described_by.html" import described_by with context %}
+{% from "_described_by.html" import described_by, field_problem with context %}
 {% from "_amount_box.html" import amount_box with context %}
 {#- Why one marked checked is right as it is: one reason, and words for
 another way. Kept as sent with its problem, if `sent` from this form: a
@@ -16,7 +16,7 @@ refusal's alert, when drawn, is where it was sent from. #}
   <label><input type="radio" name="reason" value="{{ value }}"{% if chosen == value %} checked{% endif %}{{ described_by(name, sent=sent) }} required> {{ words }}</label>
   {% endfor %}
   <input name="words" inputmode="text" value="{{ values.get('words-' ~ row.id, '') if sent }}" maxlength="{{ words_max }}" aria-label="{% trans %}Put right another way{% endtrans %}"{{ described_by(name, sent=sent) }}>
-  {% if sent %}{% include "_field_problem.html" %}{% endif %}
+  {{ field_problem(name, sent=sent) }}
 </fieldset>
 {% endmacro %}
 {% block main %}
@@ -87,7 +87,7 @@ with an adjustment. Mark checked if you already fixed it.{% endtrans %}</p>
         {% call amount_box("count", each.unit, each.unit | keyboard, values.get(name, was), key=name, problem=name, described=[name ~ "-was"] if changed else []) -%}
           id="{{ name }}" required data-was="{{ was }}"
         {%- endcall %}
-        {% include "_field_problem.html" %}
+        {{ field_problem(name) }}
         <p class="hint" id="{{ name }}-was"{% if not changed %} hidden{% endif %}>{% trans words=whole.words %}Was {{ words }}{% endtrans %}</p>
         <button>{% trans %}Confirm count{% endtrans %}<span class="sr-only"> {{ which(each) }}</span></button>
       </form>

@@ -64,6 +64,33 @@ def template_markup(path: Path) -> str:
     )
 
 
+def template_line(path: Path, source: str, at: int) -> str:
+    """Where offset `at` of `source`, the markup of the template at `path`,
+    is: its path under TEMPLATES and its line, such as
+    "catalogue/item.html:31"."""
+    return f"{path.relative_to(TEMPLATES)}:{source.count('\n', 0, at) + 1}"
+
+
+def found_in_templates(pattern: re.Pattern[str], but: Path | None = None) -> list[str]:
+    """Where `pattern` matches in the templates' markup, but for the
+    template `but`, each as template_line says."""
+    return [
+        template_line(path, source, at.start())
+        for path in sorted(TEMPLATES.rglob("*.html"))
+        if path != but
+        for source in [template_markup(path)]
+        for at in pattern.finditer(source)
+    ]
+
+
+def found_outside(pattern: re.Pattern[str], macro: Path) -> list[str]:
+    """found_in_templates but for `macro`, the one template that may write
+    `pattern`. The macro must match it itself: one moved, renamed or
+    rewritten would leave the check refusing nothing."""
+    assert pattern.search(template_markup(macro)), f"{macro.name} no longer writes it"
+    return found_in_templates(pattern, but=macro)
+
+
 def modules() -> list[Path]:
     """Every module of the app."""
     return sorted(SOURCE.rglob("*.py"))

@@ -1,7 +1,7 @@
 {% extends "admin_base.html" %}
 {% from "_table.html" import table %}
 {% from "_listing.html" import search_box, filters, filter_form, sizes, sort_heading, summary, empty, pager %}
-{% from "_described_by.html" import described_by with context %}
+{% from "_described_by.html" import described_by, field_problem with context %}
 {% block main %}
 {% set view = listing.view %}
 {{ search_box(listing, _("Find volunteers")) }}
@@ -46,11 +46,11 @@
   <form method="post" action="{{ here }}">
     <label>{% trans %}Name{% endtrans %} <span class="hint">{% trans %}as they pick it on the scan page{% endtrans %}</span>
       <input name="name" inputmode="text" value="{{ values.get('name', '') }}" maxlength="{{ name_max }}" required{{ described_by("name", labelled=true) }}>
-      {% with name = "name" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("name") }}
     </label>
     <label>{% trans %}Email{% endtrans %} <span class="hint">{% trans %}optional{% endtrans %}</span>
       <input name="email" type="email" value="{{ values.get('email', '') }}"{{ described_by("email", labelled=true) }}>
-      {% with name = "email" %}{% include "_field_problem.html" %}{% endwith %}
+      {{ field_problem("email") }}
     </label>
     <button class="primary">{% trans %}Add{% endtrans %}</button>
   </form>
