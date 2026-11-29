@@ -7,6 +7,7 @@ import { type Api, makeApi } from "../api/client";
 import { Field } from "../shared/Field";
 import { say } from "../shared/i18n";
 import { type Outbox, sharedOutbox } from "../shared/outbox";
+import { refusedBox } from "../shared/refused-box";
 import { type Outcome, refusalMessage, register } from "../shared/registration";
 import { focusAndIgnoreTaps } from "../shared/settling";
 
@@ -137,8 +138,7 @@ export function RegisterPage({
               autoComplete="off"
               autoCapitalize="none"
               spellcheck={false}
-              aria-invalid={refused || undefined}
-              aria-describedby={refused ? problemId : undefined}
+              {...refusedBox(refused ? problemId : undefined)}
               value={code.value}
               onInput={(event) => {
                 code.value = event.currentTarget.value;

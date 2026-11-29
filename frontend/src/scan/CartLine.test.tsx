@@ -114,8 +114,9 @@ test("an amount from an open package refused is read with its box, and only it",
     lineOf({ open: { "open-1": { amount, whole: false } } });
   const { rerender } = render(open("lots"));
   const taken = screen.getByLabelText(TAKEN);
+  // Its problem first, then what is on it now and after the cut.
   expect(refusalOf(taken)).toMatch(
-    /\|Enter how much from the open package, up to 3 decimals\.$/,
+    /^Enter how much from the open package, up to 3 decimals\.\|/,
   );
   expect(refusalOf(screen.getByLabelText(SPOOL))).toBeNull();
   expect(refusalOf(screen.getByLabelText(LOOSE))).toBeNull();
@@ -154,6 +155,6 @@ test("an amount typed for an open package no longer offered is not read, and kep
     />,
   );
   expect(refusalOf(screen.getByLabelText(TAKEN))).toMatch(
-    /\|Enter how much from the open package, up to 3 decimals\.$/,
+    /^Enter how much from the open package, up to 3 decimals\.\|/,
   );
 });

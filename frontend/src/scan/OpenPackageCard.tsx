@@ -12,6 +12,7 @@ import { countedWhole, isLength, isShortEnd, keyboard } from "../amount-rules";
 import { Field } from "../shared/Field";
 import { say, sayAmount } from "../shared/i18n";
 import { boxAmount } from "../shared/quantity";
+import { refusedBox } from "../shared/refused-box";
 import { focusAndIgnoreTaps } from "../shared/settling";
 import type { Item } from "./cart";
 import {
@@ -250,10 +251,7 @@ export function OpenPackageCard({
           <input
             id={id}
             inputMode={keyboard(unit)}
-            aria-invalid={refusedBy !== undefined || undefined}
-            aria-describedby={[nowId, afterId, refusedBy]
-              .filter(Boolean)
-              .join(" ")}
+            {...refusedBox(refusedBy, [nowId, afterId])}
             value={taken.amount}
             disabled={taken.whole}
             onInput={(event) => {

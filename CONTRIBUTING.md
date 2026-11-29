@@ -904,6 +904,11 @@ utilities. When you style a page:
   in its description (docs/decisions/0019, Amounts), marked as
   `described_by` marks it. A call block adds the box's other attributes.
   A codebase test refuses a unit written by hand.
+- In the frontend's pages, as the scan and register pages, a refused box
+  takes its attributes from `refusedBox`
+  (`frontend/src/shared/refused-box.ts`), spread onto it: aria-invalid,
+  and described by its problem first, as `described_by` does. The
+  `refused-box.grit` lint plugin refuses aria-invalid anywhere else.
 - A page that prints a QR code puts a `.printable` in its `main`: the
   `print_controls` macro (`_print_controls.html`: the paper and a Print
   button), then a `.print-sheet` for each page, what prints
@@ -1219,10 +1224,11 @@ environment owns, such as Playwright's `baseURL`, takes a line
 range or a whole file. The rule cannot tell a fixed value from a function,
 so two GritQL plugins in `frontend/lint/` check what it cannot:
 `const-case.grit` the two module-level const rows, and
-`message-suffix.grit` the descriptors' `Message`. A plugin's exception takes
-`// biome-ignore lint/plugin: <why>`. Biome's GritQL grammar can change
-between versions, so `npm run lint-plugins` lints each plugin's file of
-cases with it and fails when it stops catching one.
+`message-suffix.grit` the descriptors' `Message`. A third,
+`refused-box.grit`, checks Styles' rule for refused boxes. A plugin's
+exception takes `// biome-ignore lint/plugin: <why>`. Biome's GritQL
+grammar can change between versions, so `npm run lint-plugins` lints
+each plugin's file of cases with it and fails when it stops catching one.
 
 Biome's `noMagicNumbers` refuses a bare number in the frontend's code
 but the tests and the plugins' files of cases, test fixtures too

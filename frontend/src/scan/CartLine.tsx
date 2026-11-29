@@ -7,6 +7,7 @@ import { Field } from "../shared/Field";
 import { say, sayAmount } from "../shared/i18n";
 import { wordsOf } from "../shared/outbox-notes";
 import { thousandths } from "../shared/quantity";
+import { refusedBox } from "../shared/refused-box";
 import {
   type Box,
   type Item,
@@ -157,8 +158,7 @@ export function CartLine({
                 <input
                   id={id}
                   inputMode="numeric"
-                  aria-invalid={said !== undefined || undefined}
-                  aria-describedby={said}
+                  {...refusedBox(said)}
                   value={line.packages[pack.id] ?? ""}
                   onInput={(event) =>
                     onChange({
@@ -192,8 +192,7 @@ export function CartLine({
           <input
             id={id}
             inputMode={keyboard(item.unit)}
-            aria-invalid={looseSaid !== undefined || undefined}
-            aria-describedby={looseSaid}
+            {...refusedBox(looseSaid)}
             value={line.loose}
             onInput={(event) =>
               onChange({ ...line, loose: event.currentTarget.value })

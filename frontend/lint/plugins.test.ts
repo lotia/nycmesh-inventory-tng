@@ -1,6 +1,7 @@
 /**
- * Each GritQL plugin here, <name>.grit, flags each line of <name>.cases.ts
- * marked "flagged" and no other. Biome's GritQL grammar can change between
+ * Each GritQL plugin here, <name>.grit, flags each line of its file of
+ * cases, <name>.cases.ts (or .tsx, for one about JSX), marked "flagged"
+ * and no other. Biome's GritQL grammar can change between
  * versions, so this fails when an upgrade stops a plugin catching names.
  * Run by npm run lint-plugins, with Node's own test runner.
  */
@@ -22,7 +23,8 @@ import { after, test } from "node:test";
 
 const here = import.meta.dirname;
 const biome = join(here, "..", "node_modules", ".bin", "biome");
-const plugins = readdirSync(here)
+const files = readdirSync(here);
+const plugins = files
   .filter((file) => file.endsWith(".grit"))
   .map((file) => file.slice(0, -".grit".length));
 // A folder of its own for each plugin, so only it and its cases are linted.
@@ -34,11 +36,11 @@ type Report = {
 };
 
 /** Biome's report on a plugin's cases, linted with that plugin alone. */
-function linted(plugin: string): Report {
+function linted(plugin: string, cases: string): Report {
   const folder = join(scratch, plugin);
   mkdirSync(folder);
   cpSync(join(here, `${plugin}.grit`), join(folder, `${plugin}.grit`));
-  cpSync(join(here, `${plugin}.cases.ts`), join(folder, "cases.ts"));
+  cpSync(join(here, cases), join(folder, cases));
   writeFileSync(
     join(folder, "biome.json"),
     JSON.stringify({
@@ -50,7 +52,7 @@ function linted(plugin: string): Report {
   let output = "";
   let said = "";
   try {
-    output = execFileSync(biome, ["lint", "--reporter=json", "cases.ts"], {
+    output = execFileSync(biome, ["lint", "--reporter=json", cases], {
       cwd: folder,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
@@ -81,10 +83,12 @@ test("each plugin biome.json applies is tested, and no other", () => {
 
 for (const plugin of plugins) {
   test(`${plugin} flags each marked case and nothing else`, () => {
-    const flagged = linted(plugin)
+    const cases = files.find((file) => file.startsWith(`${plugin}.cases.`));
+    assert.ok(cases, `${plugin}.grit has no file of cases`);
+    const flagged = linted(plugin, cases)
       .diagnostics.filter((each) => each.category === "plugin")
       .map((each) => each.location.start.line);
-    const marked = readFileSync(join(here, `${plugin}.cases.ts`), "utf8")
+    const marked = readFileSync(join(here, cases), "utf8")
       .split("\n")
       .flatMap((line, at) => (line.endsWith("// flagged") ? [at + 1] : []));
     assert.ok(marked.length > 0);
