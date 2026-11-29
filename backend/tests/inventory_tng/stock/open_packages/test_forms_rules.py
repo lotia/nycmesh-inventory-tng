@@ -47,7 +47,7 @@ from helpers.package_forms import (
 )
 from helpers.rows import add, breaks, tag, violates
 from helpers.sign_in import new_admin_id
-from helpers.stock import Spools, retire
+from helpers.stock import SPOOL_LENGTH, Spools, retire
 
 STORE: Final = 100
 VAN: Final = 101
@@ -269,7 +269,8 @@ def test_stock_is_held_in_forms_and_totals_sum_them(
         (store, None, made.id): 305,
     }
     # A cut: from the open spool, loose in the van.
-    spools.move(Entry(spools.cable.id, Decimal(20), Form(open_package_id=made.id)))
+    cut_off = 20
+    spools.move(Entry(spools.cable.id, Decimal(cut_off), Form(open_package_id=made.id)))
     assert quantities_by_form(session, spools.cable) == {
         (store, spool, None): 305,
         (store, None, made.id): 285,
@@ -278,9 +279,10 @@ def test_stock_is_held_in_forms_and_totals_sum_them(
     assert totals(session, spools.cable) == {store: 590, van: 20}
     # Moved whole, it is in the van.
     whole = Form(open_package_id=made.id)
-    spools.move(Entry(spools.cable.id, Decimal(285), whole, whole))
+    left = SPOOL_LENGTH - cut_off
+    spools.move(Entry(spools.cable.id, Decimal(left), whole, whole))
     assert made.location_id == van
-    assert quantities_by_form(session, spools.cable)[(van, None, made.id)] == 285
+    assert quantities_by_form(session, spools.cable)[(van, None, made.id)] == left
     assert totals(session, spools.cable) == {store: 305, van: 305}
 
 

@@ -32,6 +32,7 @@ export function perHour(kind: Event["kind"]): number {
     // Gave part of its share to difference_added (Ali, inventory-tng-0gg,
     // 2026-11-15).
     case "scan_to_save":
+      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
       return 18;
     // Once a tab, or twice, then too old (build.ts); once a load for each
     // of saves and a cart an older build left, and once for each put back in
@@ -41,20 +42,25 @@ export function perHour(kind: Event["kind"]): number {
     case "out_of_date":
       return 2;
     case "older_storage":
+      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
       return 4;
     // A volunteer starting again; more than its share an hour is no new news.
     case "cart_discarded":
+      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
       return 4;
     // Added beside the rest, not taken from them (inventory-tng-5uy): a line
     // removed is common, and Undo's own share keeps it from being crowded
     // out by removals.
     case "line_removed":
+      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
       return 6;
     case "removal_undone":
+      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
       return 4;
     // Back to camera (inventory-tng-fdnt), added beside the rest, not taken
     // from them.
     case "back_to_camera":
+      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
       return 4;
     // Rare: a cart recorded in two tabs, changed in one.
     case "difference_added":
@@ -67,10 +73,12 @@ export function perHour(kind: Event["kind"]): number {
     // Record is tapped (inventory-tng-qnwz), added beside the rest, not
     // taken from them.
     case "other_separator":
+      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
       return 4;
     // One a camera session (Ali, inventory-tng-8i4.63, 2026-11-19), added
     // beside the rest, not taken from them.
     case "camera_session":
+      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
       return 20;
   }
 }

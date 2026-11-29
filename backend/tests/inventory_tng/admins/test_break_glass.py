@@ -294,7 +294,7 @@ def test_setting_up_again_keeps_the_printed_codes(
             == HTTPStatus.SEE_OTHER
         )
     assert not ada.must_set_up_totp
-    assert accounts.recovery_codes_left(session, ada.id) == 2
+    assert accounts.recovery_codes_left(session, ada.id) == len(left) - 1
 
 
 def test_let_in_clears_the_ask_to_set_up_again(session: Session) -> None:

@@ -41,7 +41,15 @@ from helpers.over_recorded import (
     sealed_field,
 )
 from helpers.sign_in import new_admin_id
-from helpers.stock import Place, Spools, count_at, count_form_at, raise_check, write
+from helpers.stock import (
+    SPOOL_LENGTH,
+    Place,
+    Spools,
+    count_at,
+    count_form_at,
+    raise_check,
+    write,
+)
 
 # An opening's sealed end can be counted though the records hold none of
 # it sealed, and an open package it arrived in closed on a count puts that
@@ -203,7 +211,7 @@ def test_counting_its_place_from_the_row_counts_the_sealed_spool_and_closes_it(
     found = moments.expected_forms_at(
         session, [store], moments.moment(session, store).as_of, [spools.cable.id]
     )[store]
-    assert found[sealed] == 305
+    assert found[sealed] == SPOOL_LENGTH
 
 
 def test_the_sealed_line_is_shown_as_its_item_is_by_the_filter(
@@ -283,7 +291,7 @@ def test_its_loose_only_place_counted_by_form_puts_each_form_right(
     count_at(
         admin_client,
         store,
-        {sealed_field(spools): "1", f"loose_{spools.cable.id}": "305"},
+        {sealed_field(spools): "1", f"loose_{spools.cable.id}": str(SPOOL_LENGTH)},
     )
     (check,) = checks(session)
     assert check.settled_how == "counted"
@@ -292,11 +300,11 @@ def test_its_loose_only_place_counted_by_form_puts_each_form_right(
         session, [store], moments.moment(session, store).as_of, [spools.cable.id]
     )[store]
     assert found == {
-        (spools.cable.id, spools.sealed): 305,
-        (spools.cable.id, Form()): 305,
+        (spools.cable.id, spools.sealed): SPOOL_LENGTH,
+        (spools.cable.id, Form()): SPOOL_LENGTH,
     }
     now = expected(session, store)
-    assert now[spools.cable.id] == 610
+    assert now[spools.cable.id] == 2 * SPOOL_LENGTH
     assert {item_id: now[item_id] for item_id in others} == others
 
 

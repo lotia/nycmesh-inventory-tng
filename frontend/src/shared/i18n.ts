@@ -80,6 +80,9 @@ const HOLE = /\uE000(\d+)\uE001/;
 const holes = new RegExp(HOLE, "g");
 /** Words a phrase marks `<n>…</n>`, such as a link's. */
 const MARKED = /<(\d+)>([\s\S]*?)<\/\1>/;
+/** What a split by MARKED gives for each part: the part, then its two
+ * groups, the mark's number and the words inside it. */
+const SPLIT_BY_MARKED = 3;
 
 /**
  * `phrase` said in the active locale with each value left as a hole, and
@@ -150,9 +153,8 @@ export function sayParts<Part>(
       return Array.isArray(value) ? value : [value as string | Part];
     });
   const said = words.split(MARKED);
-  // split gives, after each part, a mark's number and the words inside it.
   const parts: (string | Part)[] = [];
-  for (let at = 0; at < said.length; at += 3) {
+  for (let at = 0; at < said.length; at += SPLIT_BY_MARKED) {
     parts.push(...unhole(said[at] as string));
     if (at + 2 < said.length) {
       const inside = unhole(said[at + 2] as string);

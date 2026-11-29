@@ -5,6 +5,7 @@ answers for devtools and a sleep that presses Ctrl-C."""
 
 import os
 import shutil
+import signal
 import subprocess
 from pathlib import Path
 from typing import Final
@@ -14,6 +15,8 @@ import pytest
 from inventory_tng.core.local_env import CLONE
 
 SCRIPT: Final = CLONE / "mise-tasks" / "phone-lan"
+# A shell's exit status after Ctrl-C, which the task gives on TERM too.
+INTERRUPTED: Final = 128 + signal.SIGINT
 
 pytestmark = pytest.mark.clone
 
@@ -83,7 +86,7 @@ def run(
 
 def test_it_serves_on_the_local_address_until_ctrl_c(tmp_path: Path) -> None:
     done, calls = run(tmp_path)
-    assert done.returncode == 130
+    assert done.returncode == INTERRUPTED
     assert "On a phone on this network: https://192.168.1.20:8443" in done.stdout
     settings = "192.168.1.20:8443 8002 * --profile lan"
     code = (
@@ -109,7 +112,7 @@ def test_a_failure_removes_caddy_too(tmp_path: Path) -> None:
 def test_a_signal_to_the_task_alone_stops_it_at_once(tmp_path: Path) -> None:
     """As from kill: not only after the sleep it waits on ends."""
     done, calls = run(tmp_path, signal="TERM")
-    assert done.returncode == 130
+    assert done.returncode == INTERRUPTED
     assert calls[-1].endswith("--profile lan rm -sf caddy")
 
 

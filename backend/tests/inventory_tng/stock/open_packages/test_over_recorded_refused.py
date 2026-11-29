@@ -229,7 +229,9 @@ def test_refused_by_another_rule_it_says_that_rule(
     assert "Bring back" not in page
     assert "Mark checked" in page
     # Asking why there too, as the row does (inventory-tng-zgy).
-    assert len(read(response.text).all("legend", "Why it is right as it is")) == 2
+    asked = read(response.text).all("legend", "Why it is right as it is")
+    the_row_and_the_refusal = 2
+    assert len(asked) == the_row_and_the_refusal
 
 
 def test_bringing_the_place_back_lets_it_be_corrected(

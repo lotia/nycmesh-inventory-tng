@@ -1198,6 +1198,14 @@ value's is meant. ty then refuses assigning one again, though a table
 one holds can still change. `tests/codebase/test_constants_final.py`
 refuses a constant without it, and says what counts as one.
 
+Ruff (`backend/pyproject.toml`) checks names with its N rules
+(pep8-naming), and with PLR2004 refuses a bare number compared, as
+`if len(code) == 6:`, in the source and the tests alike. Name the value
+instead: a module's constant, or in a test a variable its setup uses
+too, so the check reads `assert len(listed()) == made`. Where a name
+would say no more than the number, the line says why it keeps it:
+`# noqa: PLR2004 - <why>`.
+
 An exception for a fault, something an operator or a developer must fix,
 has a name ending in `Error`, as `RefusedLoginError`. One for an outcome
 the person is told about, or for control flow, is named for what
@@ -1242,6 +1250,13 @@ so two GritQL plugins in `frontend/lint/` check what it cannot:
 `// biome-ignore lint/plugin: <why>`. Biome's GritQL grammar can change
 between versions, so `npm run lint-plugins` lints each plugin's file of
 cases with it and fails when it stops catching one.
+
+Biome's `noMagicNumbers` refuses a bare number in the frontend's code,
+though it lets a few common ones pass. The tests (`*.test.ts`,
+`*.test.tsx`, `*.spec.ts`) and the plugins' cases are left out by path
+(`frontend/biome.json`). Name the value as the table above says. Where a
+name would say no more than the code around it, the line takes
+`// biome-ignore lint/style/noMagicNumbers: <why>` above it.
 
 Those are unit tests: Vitest runs the frontend's in a page it simulates
 (happy-dom), with no layout. The browser tests, in

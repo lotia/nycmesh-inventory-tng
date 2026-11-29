@@ -7,6 +7,9 @@
 
 /** Decimal places the ledger keeps (the database's numeric(12,3)). */
 export const AMOUNT_PLACES = 3;
+/** Digits the ledger keeps in all, those places among them (numeric(12,3);
+ * backend models/base.py QUANTITY_PRECISION). */
+export const AMOUNT_DIGITS = 12;
 /** The digits in a group of thousands, as the backend's THOUSANDS_DIGITS
  * (catalogue/units/units.py): not AMOUNT_PLACES, though they are the same. */
 const THOUSANDS_DIGITS = 3;

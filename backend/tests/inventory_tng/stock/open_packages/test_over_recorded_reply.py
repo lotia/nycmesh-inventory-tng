@@ -161,8 +161,11 @@ def test_another_volunteer_alone_takes_nothing_off(
 def test_said_again_while_waiting_it_says_the_newest_and_settled_stays(
     registered_client: TestClient, session: Session, place: Place
 ) -> None:
+    said = 5
     first = place.batch(
-        lines=[{"item_id": place.item.id, "quantity": "5", "unit": place.item.unit}]
+        lines=[
+            {"item_id": place.item.id, "quantity": str(said), "unit": place.item.unit}
+        ]
     )
 
     def less(n: str) -> None:
@@ -177,9 +180,10 @@ def test_said_again_while_waiting_it_says_the_newest_and_settled_stays(
         == HTTPStatus.CREATED
     )
     less("4")
-    less("2")
+    newest = 2
+    less(str(newest))
     (check,) = checks(session)
-    assert check.quantity == 3
+    assert check.quantity == said - newest
     over_recorded.mark_checked(
         session, check.id, over_recorded.seen(check), new_admin_id(session), "both"
     )

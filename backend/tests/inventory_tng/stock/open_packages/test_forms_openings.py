@@ -18,7 +18,15 @@ from inventory_tng.stock.open_packages import open_packages
 from helpers.api_json import as_sent
 from helpers.package_forms import quantities_by_form
 from helpers.sign_in import new_admin_id
-from helpers.stock import URL, Spools, cut, opened_line, opening, sealed_line
+from helpers.stock import (
+    SPOOL_LENGTH,
+    URL,
+    Spools,
+    cut,
+    opened_line,
+    opening,
+    sealed_line,
+)
 
 # Opening on the scan page.
 
@@ -114,7 +122,8 @@ def test_packages_the_page_thought_loose_open_one_each(
     """Tracking turned on since the page loaded (inventory-tng-1o0): its
     one line of two spools, with no key, becomes two open packages, under
     keys made from the batch's, and sent again, is found written."""
-    batch = opening(spools, sealed_line(spools, "610"))
+    both = 2
+    batch = opening(spools, sealed_line(spools, str(both * SPOOL_LENGTH)))
     with capture_logs() as logs:
         assert (
             registered_client.post(URL, json=as_sent(batch)).status_code
@@ -126,7 +135,7 @@ def test_packages_the_page_thought_loose_open_one_each(
         .where(OpenPackage.item_id == spools.cable.id)
         .order_by(OpenPackage.id)
     ).all()
-    assert len(made) == 2
+    assert len(made) == both
     store = spools.store.id
     assert quantities_by_form(session, spools.cable) == {
         (store, None, made[0].id): 305,
@@ -268,7 +277,9 @@ def test_cut_from_an_open_package_or_moved_whole_by_its_key(
 ) -> None:
     made = spools.opened()
     store, van = spools.store.id, spools.van.id
-    cutting = spools.place.batch(lines=[cut(made, "20")])
+    cut_off, at_install = 20, 30
+    left = SPOOL_LENGTH - cut_off
+    cutting = spools.place.batch(lines=[cut(made, str(cut_off))])
     assert (
         registered_client.post(URL, json=as_sent(cutting)).status_code
         == HTTPStatus.CREATED
@@ -276,28 +287,29 @@ def test_cut_from_an_open_package_or_moved_whole_by_its_key(
     assert (
         registered_client.post(URL, json=as_sent(cutting)).status_code == HTTPStatus.OK
     )
-    assert quantities_by_form(session, spools.cable)[(store, None, made.id)] == 285
-    assert quantities_by_form(session, spools.cable)[(van, None, None)] == 20
-    whole = spools.place.batch(lines=[cut(made, "285", whole=True)])
+    assert quantities_by_form(session, spools.cable)[(store, None, made.id)] == left
+    assert quantities_by_form(session, spools.cable)[(van, None, None)] == cut_off
+    whole = spools.place.batch(lines=[cut(made, str(left), whole=True)])
     assert (
         registered_client.post(URL, json=as_sent(whole)).status_code
         == HTTPStatus.CREATED
     )
     session.refresh(made)
     assert made.location_id == van
-    assert quantities_by_form(session, spools.cable)[(van, None, made.id)] == 285
+    assert quantities_by_form(session, spools.cable)[(van, None, made.id)] == left
     # Cut at an install, from the van.
     install = spools.place.batch(
         kind="install",
         from_location_id=van,
         to_location_id=None,
-        lines=[cut(made, "30")],
+        lines=[cut(made, str(at_install))],
     )
     assert (
         registered_client.post(URL, json=as_sent(install)).status_code
         == HTTPStatus.CREATED
     )
-    assert quantities_by_form(session, spools.cable)[(van, None, made.id)] == 255
+    held = quantities_by_form(session, spools.cable)
+    assert held[(van, None, made.id)] == left - at_install
 
 
 def test_taking_from_an_open_package_is_refused_saying_why(

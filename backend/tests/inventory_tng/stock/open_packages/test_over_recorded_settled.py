@@ -632,7 +632,7 @@ def test_every_column_sorts_either_way(
             )
         session.flush()
         check.settled_at = start + timedelta(hours=n)
-        if n == 2:
+        if place is places[-1]:
             check.settled_by_admin_id = zed.id
     session.flush()
     mine = {place.item.name_shown for place in places}
@@ -695,26 +695,27 @@ def test_rows_per_page_25_50_100_or_all(
 ) -> None:
     place = Place(session)
     admin = ada_id(session)
-    for _ in range(26):
+    made, per_page = 26, 25
+    for _ in range(made):
         check = moved(session, place)
         over_recorded.mark_checked(session, check.id, seen(check), admin, "both")
         session.flush()
     only = f"{SETTLED}?item={place.item.id}"
     page = read(admin_client.get(only).text)
-    assert len(rows_of(page)) == 26
+    assert len(rows_of(page)) == made
     assert ("25", f"{only}&per=25") in links(page)
     assert read(page).one("a", "50", aria_current="page").attrs["href"] == only
     assert ("All", f"{only}&per=all") in links(page)
-    page = admin_client.get(f"{only}&per=25").text
-    assert len(rows_of(page)) == 25
+    page = admin_client.get(f"{only}&per={per_page}").text
+    assert len(rows_of(page)) == per_page
     assert "Page 1 of 2" in page
     assert f"{only}&per=25&page=2" in addresses(page)
     assert len(settled_rows(admin_client, f"{only}&per=25&page=2")) == 1
     # Sorted by Why, worded in Python, in pages too.
     assert len(settled_rows(admin_client, f"{only}&per=25&sort=why&page=2")) == 1
-    assert len(settled_rows(admin_client, f"{only}&per=all")) == 26
+    assert len(settled_rows(admin_client, f"{only}&per=all")) == made
     # A size not offered is 50.
-    assert len(settled_rows(admin_client, f"{only}&per=7")) == 26
+    assert len(settled_rows(admin_client, f"{only}&per=7")) == made
 
 
 def test_those_waiting_sort_by_each_heading_and_come_in_pages(
@@ -751,9 +752,10 @@ def test_those_waiting_sort_by_each_heading_and_come_in_pages(
     sorted_only = admin_client.get(f"{only}&sort=amount").text
     assert f"{only}&sort=amount&order=desc" in addresses(sorted_only)
     assert ("Show all", f"{PAGE}?sort=amount") in links(sorted_only)
-    for _ in range(25):
+    per_page = 25
+    for _ in range(per_page):
         moved(session, places[0])
-    assert len(rows_of(admin_client.get(f"{only}&per=25").text)) == 25
+    assert len(rows_of(admin_client.get(f"{only}&per={per_page}").text)) == per_page
     assert len(rows_of(admin_client.get(f"{only}&per=25&page=2").text)) == 1
 
 

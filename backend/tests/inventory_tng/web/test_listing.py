@@ -3,6 +3,7 @@ inventory-tng-qwb): a view read forgivingly from the query string, its
 links, and its order and page applied to a select or to rows built in
 Python."""
 
+from math import ceil
 from operator import itemgetter
 from typing import Final
 
@@ -103,16 +104,17 @@ def test_a_heading_pressed_again_sorts_the_other_way() -> None:
 
 
 def test_links_keep_the_rest_and_start_again_at_page_one() -> None:
+    page = 3
     view = View.read(
         "/list",
         SQL,
-        Asked(sort="unit", per="25", page="3"),
+        Asked(sort="unit", per="25", page=str(page)),
         filters={"category": "4", "place": ""},
         kept={"q": "cable", "show": ""},
     ).counted(100)
     # A filter left blank is not said.
     assert view.filters == (("category", "4"),)
-    assert view.page == 3
+    assert view.page == page
     assert view.link() == "/list?q=cable&category=4&sort=unit&per=25&page=3"
     assert view.size_link(None) == "/list?q=cable&category=4&sort=unit&per=all"
     assert view.sort_link("name") == "/list?q=cable&category=4&sort=name&per=25"
@@ -147,10 +149,13 @@ def test_searching_is_best_match_first_until_a_heading_sorts() -> None:
 
 
 def test_a_page_past_the_last_is_the_last() -> None:
-    assert read(page="9").counted(120).page == 3
-    assert read(page="9", per="all").counted(120).page == 1
+    found, per_page = 120, 25
+    assert read(page="9").counted(found).page == ceil(found / PER_PAGE)
+    assert read(page="9", per="all").counted(found).page == 1
     assert read(page="2").counted(0).page == 1
-    assert read(per="25").counted(51).pages == 3
+    # One past two pages starts a third.
+    past_two = 2 * per_page + 1
+    assert read(per=str(per_page)).counted(past_two).pages == ceil(past_two / per_page)
 
 
 def sql(view: View) -> str:
@@ -183,7 +188,7 @@ def test_rows_built_in_python_are_sorted_and_paged() -> None:
 
     shown, view = arrange()
     assert [name for name, _ in shown] == ["a", "b", "c", "d"]
-    assert view.found == 4
+    assert view.found == len(rows)
     # Biggest first, then by name.
     shown, _ = arrange(sort="size")
     assert [name for name, _ in shown] == ["d", "a", "b", "c"]
@@ -202,4 +207,4 @@ def test_rows_built_in_python_in_pages() -> None:
     assert [name for name, _ in shown] == [f"{n:03}" for n in range(50, 60)]
     assert (view.page, view.pages) == (3, 3)
     shown, _ = arranged(rows, View.read("/list", ROWS, Asked(per="all")))
-    assert len(shown) == 60
+    assert len(shown) == len(rows)

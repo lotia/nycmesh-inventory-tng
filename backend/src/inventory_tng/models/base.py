@@ -22,7 +22,8 @@ from sqlalchemy.orm import Mapped, MappedColumn, mapped_column
 from inventory_tng.core import history  # noqa: F401
 
 # Quantities are numeric(12,3): this many digits in all, and this many of
-# them after the point, so an amount is whole thousandths of its unit.
+# them after the point, so an amount is whole thousandths of its unit
+# (frontend shared/quantity.ts AMOUNT_DIGITS and AMOUNT_PLACES).
 QUANTITY_PRECISION: Final = 12
 QUANTITY_SCALE: Final = 3
 QUANTITY: Final = Numeric(QUANTITY_PRECISION, QUANTITY_SCALE)

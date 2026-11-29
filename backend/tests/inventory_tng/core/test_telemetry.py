@@ -211,7 +211,10 @@ def test_measures_requests_queries_and_the_pool(recorded: Recorded) -> None:
 def test_exports_structlog_lines_as_bodies_and_attributes(recorded: Recorded) -> None:
     client, telemetry, _, exporter = recorded
     client.get("/api/healthz", headers={"X-Request-ID": "otel-1"})
-    structlog.get_logger("inventory_tng.test").warning("checked", volunteer_id=7)
+    volunteer_id = 7
+    structlog.get_logger("inventory_tng.test").warning(
+        "checked", volunteer_id=volunteer_id
+    )
     flush(telemetry)
 
     logs = {
@@ -225,7 +228,7 @@ def test_exports_structlog_lines_as_bodies_and_attributes(recorded: Recorded) ->
     assert not {"_logger", "_name"} & set(request.attributes)
     checked = logs["checked"]
     assert checked.attributes is not None
-    assert checked.attributes["volunteer_id"] == 7
+    assert checked.attributes["volunteer_id"] == volunteer_id
     assert checked.severity_text == "WARN"
 
 
@@ -253,6 +256,29 @@ def test_exported_lines_are_masked(
     for name in ("exception.message", "exception.stacktrace"):
         assert "jane@example.org" not in str(ours[name])
         assert MASK in str(ours[name])
+
+
+@pytest.mark.parametrize("given", ["true", "tuple"])
+def test_an_exception_given_as_true_or_a_tuple_is_exported(
+    recorded: Recorded, given: str
+) -> None:
+    """The forms structlog takes besides the exception itself: True, inside
+    its except, and a sys.exc_info() tuple."""
+    _, telemetry, _, exporter = recorded
+    exporter.clear()
+    try:
+        raise ValueError
+    except ValueError as error:
+        caught = True if given == "true" else (type(error), error, error.__traceback__)
+        structlog.get_logger("inventory_tng.test").error("failed", exc_info=caught)
+    flush(telemetry)
+    (record,) = [
+        each.log_record
+        for each in exporter.get_finished_logs()
+        if each.log_record.body == "failed"
+    ]
+    assert record.attributes is not None
+    assert record.attributes["exception.type"] == "ValueError"
 
 
 def test_logged_fields_never_break_the_record(recorded: Recorded) -> None:
@@ -487,12 +513,13 @@ def test_counts_registration_codes_made(
     rolled_back: Recorded, session: Session
 ) -> None:
     _, _, reader, _ = rolled_back
-    devices.create_codes(session, 2, max_uses=1, lifetime=timedelta(hours=1))
+    together = 2
+    devices.create_codes(session, together, max_uses=1, lifetime=timedelta(hours=1))
     code, _ = devices.create_code(session, max_uses=1, lifetime=timedelta(hours=1))
     devices.another_like(session, code.id)
     session.commit()  # Counted once committed.
     made = counted(reader, "inventory.registration_codes.made")
-    assert made[(("how", "new"),)] >= 3
+    assert made[(("how", "new"),)] >= together + 1
     assert made[(("how", "another"),)] >= 1
 
 
@@ -834,7 +861,9 @@ def test_counts_counts_and_adjustments_written_once(
         adjusted = client.post(ADJUSTMENTS, data=form, follow_redirects=False)
         assert adjusted.status_code == HTTPStatus.SEE_OTHER
     counts_after, adjustments_after = recorded_by_kind(reader)
-    assert counts_after - counts_before == 2
+    # The count's, out of the store and into it; sent again, none.
+    out_and_in = 2
+    assert counts_after - counts_before == out_and_in
     assert adjustments_after - adjustments_before == 1
 
 
@@ -1075,7 +1104,8 @@ def test_counts_batches_written_replayed_and_refused(
         counted(reader, "inventory.transactions.refused")[(("reason", "invalid"),)] >= 1
     )
     behind_reason = (("reason", "shown_otherwise"),)
-    assert counted(reader, "inventory.transactions.refused")[behind_reason] >= 2
+    refused = counted(reader, "inventory.transactions.refused")
+    assert refused[behind_reason] >= len((stale, behind))
     assert "inventory.transaction.lines" in metric_names(reader)
 
 
@@ -1470,13 +1500,16 @@ def test_counts_labels_made_printed_and_revoked(
     assert made is not None
     assert labels.make_for_item(session, place.item.id) == made  # Not again.
     assert labels.make_for_place(session, place.store.id) is not None
-    assert labels.record_printing(labels.printable(session, [made.id]), 5) == 5
+    copies = 5
+    assert (
+        labels.record_printing(labels.printable(session, [made.id]), copies) == copies
+    )
     assert labels.revoke(session, made.id, datetime.now(UTC))
     session.commit()  # Counted once committed.
     by_names = counted(reader, "inventory.labels.made")
     assert by_names[(("names", "item"),)] >= 1
     assert by_names[(("names", "location"),)] >= 1
-    assert sum(counted(reader, "inventory.labels.printed").values()) >= 5
+    assert sum(counted(reader, "inventory.labels.printed").values()) >= copies
     assert sum(counted(reader, "inventory.labels.revoked").values()) >= 1
 
 

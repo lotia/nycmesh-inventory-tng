@@ -91,7 +91,7 @@ def test_a_batch_is_written_whole(
     }
     (line,) = [line for line in logs if line["event"] == "transaction recorded"]
     assert line["transaction_id"] == transaction.id
-    assert line["lines"] == 2
+    assert line["lines"] == len(lines)
 
 
 def test_a_batch_sent_again_is_written_once(
@@ -178,13 +178,20 @@ def test_a_batch_naming_an_item_twice_is_refused(
     ]
     assert saved(session, batch["key"]) == []
     assert balances(session, place.item, place.cable) == {}
+    quantity = 5
     merged = batch | {
-        "lines": [{"item_id": place.item.id, "quantity": "5", "unit": place.item.unit}]
+        "lines": [
+            {
+                "item_id": place.item.id,
+                "quantity": str(quantity),
+                "unit": place.item.unit,
+            }
+        ]
     }
     first = client.post(URL, json=as_sent(merged))
     again = client.post(URL, json=as_sent(merged))
     assert (first.status_code, again.status_code) == (HTTPStatus.CREATED, HTTPStatus.OK)
-    assert balances(session, place.item)[(place.item.id, place.van.id)] == 5
+    assert balances(session, place.item)[(place.item.id, place.van.id)] == quantity
 
 
 @pytest.mark.parametrize(
@@ -238,11 +245,14 @@ def test_a_retired_volunteer_is_still_accepted(
 def test_an_install_records_its_install_number(
     client: TestClient, session: Session, place: Place
 ) -> None:
-    batch = place.batch(kind="install", to_location_id=None, install_number=1234)
+    install_number = 1234
+    batch = place.batch(
+        kind="install", to_location_id=None, install_number=install_number
+    )
     response = client.post(URL, json=as_sent(batch))
     assert response.status_code == HTTPStatus.CREATED
     transaction = session.get_one(LedgerTransaction, response.json()["transactionId"])
-    assert transaction.install_number == 1234
+    assert transaction.install_number == install_number
     assert balances(session, place.item) == {(place.item.id, place.store.id): -3}
 
 

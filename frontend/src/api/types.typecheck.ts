@@ -63,7 +63,9 @@ export async function saving(): Promise<void> {
 
 /** True only when A and B are the same type, in both directions. */
 type Same<A, B> =
-  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+  (<T>() => T extends A ? true : false) extends <T>() => T extends B
+    ? true
+    : false
     ? true
     : false;
 type Checked<S extends v.GenericSchema> = v.InferOutput<S>;

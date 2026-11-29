@@ -451,14 +451,15 @@ def test_a_retired_package_holding_1_comes_back_without_its_too_short_length(
 ) -> None:
     """As a switch to each clears it: nothing said, its history keeping
     it."""
+    short_below = "0.5"
     done, reel = _restore(
-        admin_client, session, radios, size=Decimal(1), short_below=Decimal("0.5")
+        admin_client, session, radios, size=Decimal(1), short_below=Decimal(short_below)
     )
     assert done.status_code == HTTPStatus.SEE_OTHER
     assert (reel.retired_at, reel.short_below) == (None, None)
     brought_back = history(session, "item_package", reel.id)[-1]
     assert brought_back.old_row is not None
-    assert brought_back.old_row["short_below"] == 0.5
+    assert brought_back.old_row["short_below"] == float(short_below)
 
 
 def test_the_add_package_forms_holds_box_is_not_outlined_on_first_show(

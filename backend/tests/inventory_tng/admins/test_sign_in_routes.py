@@ -371,7 +371,8 @@ def test_recovery_codes_are_long_and_easy_to_read(session: Session) -> None:
     admin, _ = new_admin(session)
     codes = accounts.make_recovery_codes(session, admin.id, NOW)
     assert len(set(codes)) == accounts.RECOVERY_CODES
-    assert math.log2(len(LABEL_ALPHABET)) * accounts.RECOVERY_CODE_LENGTH > 96
+    bits_min = 96
+    assert math.log2(len(LABEL_ALPHABET)) * accounts.RECOVERY_CODE_LENGTH > bits_min
     for shown in codes:
         assert len(shown.replace("-", "")) == accounts.RECOVERY_CODE_LENGTH
 
@@ -648,7 +649,8 @@ def test_a_second_authenticator_needs_its_own_name(
         )
     # Not the first, so no new recovery codes.
     assert added.headers["location"] == paths.HOME
-    assert len(session.scalars(select(Authenticator)).all()) == 2
+    first_and_laptop = 2
+    assert len(session.scalars(select(Authenticator)).all()) == first_and_laptop
 
 
 def test_a_new_authenticator_needs_a_name(client: TestClient, session: Session) -> None:

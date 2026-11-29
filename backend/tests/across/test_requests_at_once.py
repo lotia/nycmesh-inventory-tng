@@ -756,7 +756,10 @@ def test_a_recovery_code_used_on_a_form_turned_away_is_still_told(
     ending.commit()
     answer = cast(Answer, worker.finished().result)
     assert answer.headers["location"] == paths.SIGN_IN
-    assert accounts.recovery_codes_left(committed.session(), ben) == 9
+    assert (
+        accounts.recovery_codes_left(committed.session(), ben)
+        == accounts.RECOVERY_CODES - 1
+    )
     assert [m.kind for m in sent] == ["recovery_code_used"]
 
 
@@ -2454,7 +2457,7 @@ def test_a_store_count_holds_the_checks_it_settles_by_id_across_its_areas(
     arrived = checking.scalars(
         select(OverRecorded.arrived_count_id).where(OverRecorded.id.in_(raised))
     ).all()
-    assert len(arrived) == 2
+    assert len(arrived) == len(raised)
     assert None not in arrived
 
 
@@ -2519,7 +2522,7 @@ def test_used_up_confirmed_together_holds_their_items_by_id(
             OpenPackage.id.in_([row.id for row in opened])
         )
     ).all()
-    assert len(closed) == 2
+    assert len(closed) == len(opened)
     assert None not in closed
 
 

@@ -44,6 +44,8 @@ from helpers.sign_in import admin_named, new_admin_id
 
 # Where the scan page sends its batches.
 URL: Final = "/api/transactions"
+# How long Spools' spool is, in its cable's unit.
+SPOOL_LENGTH: Final = 305
 
 
 def item_unit(session: Session, item_id: int) -> str:
@@ -290,9 +292,9 @@ def at_retired_van(session: Session) -> Place:
 
 
 class Spools:
-    """A Place whose cable comes in spools of 305 m, tracked when opened
-    (docs/decisions/0020), and two sealed ones received into its store. Or
-    of 305 in `cable_unit`, from the start."""
+    """A Place whose cable comes in spools of SPOOL_LENGTH m, tracked when
+    opened (docs/decisions/0020), and two sealed ones received into its
+    store. Or of SPOOL_LENGTH in `cable_unit`, from the start."""
 
     def __init__(
         self, session: Session, *, tracked: bool = True, cable_unit: str = "m"
@@ -302,7 +304,8 @@ class Spools:
         self.cable = self.place.cable
         self.cable.track_opened = tracked
         self.spool = add(
-            session, ItemPackage(item_id=self.cable.id, name="Spool", size=305)
+            session,
+            ItemPackage(item_id=self.cable.id, name="Spool", size=SPOOL_LENGTH),
         )
         self.store, self.van = self.place.store, self.place.van
         self.receive(uuid.uuid4(), spools=2)
@@ -320,12 +323,12 @@ class Spools:
         """Sealed spools received into the store, under `key`."""
         self.write(
             {"kind": "receipt", "to_location_id": self.store.id},
-            Entry(self.cable.id, Decimal(305 * spools), LOOSE, self.sealed),
+            Entry(self.cable.id, Decimal(SPOOL_LENGTH * spools), LOOSE, self.sealed),
             key=key,
         )
 
     def opened(self, at: datetime | None = None) -> OpenPackage:
-        """One spool opened in the store: an open package of all 305 m,
+        """One spool opened in the store: an open package of all of it,
         opened `at` if given, else now. The app never changes when one was
         opened, so one opened `at` is made first, and make() finds it."""
         key = uuid.uuid4()
@@ -347,7 +350,10 @@ class Spools:
                 "to_location_id": self.store.id,
             },
             Entry(
-                self.cable.id, Decimal(305), self.sealed, Form(open_package_id=made.id)
+                self.cable.id,
+                Decimal(SPOOL_LENGTH),
+                self.sealed,
+                Form(open_package_id=made.id),
             ),
         )
         return made
@@ -361,7 +367,9 @@ class Spools:
         }
         return self.write(header, *lines)
 
-    def install(self, place: int, metres: int = 305) -> LedgerTransaction | None:
+    def install(
+        self, place: int, metres: int = SPOOL_LENGTH
+    ) -> LedgerTransaction | None:
         """Sealed spools of `metres` installed from `place`."""
         return self.write(
             {"kind": "install", "from_location_id": place},
@@ -385,14 +393,14 @@ class Spools:
 
 
 def netted_retired(session: Session) -> Spools:
-    """Spools whose cable is retired, then 610 m of loose cable taken from
-    the store holding only sealed spools: nothing in all, but sealed and
-    loose are wrong."""
+    """Spools whose cable is retired, then two spools' length of loose
+    cable taken from the store holding only sealed spools: nothing in all,
+    but sealed and loose are wrong."""
     spools = Spools(session)
     retire(session, spools.cable)
     spools.write(
         {"kind": "install", "from_location_id": spools.store.id},
-        Entry(spools.cable.id, Decimal(610)),
+        Entry(spools.cable.id, Decimal(2 * SPOOL_LENGTH)),
     )
     return spools
 
@@ -435,7 +443,7 @@ def sealed_line(spools: Spools, quantity: str) -> dict[str, object]:
         "quantity": quantity,
         "unit": spools.cable.unit,
         "package_id": spools.spool.id,
-        "package_size": "305",
+        "package_size": str(SPOOL_LENGTH),
     }
 
 
@@ -449,7 +457,11 @@ def opening(spools: Spools, *lines: dict[str, object]) -> dict[str, object]:
 
 def opened_line(spools: Spools, **fields: object) -> dict[str, object]:
     """A line opening a sealed spool, under a key of its own."""
-    return sealed_line(spools, "305") | {"open_package_key": str(uuid.uuid4())} | fields
+    return (
+        sealed_line(spools, str(SPOOL_LENGTH))
+        | {"open_package_key": str(uuid.uuid4())}
+        | fields
+    )
 
 
 def count_form(page: Response) -> dict[str, str]:

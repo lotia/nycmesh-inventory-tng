@@ -163,12 +163,13 @@ def test_categories_sort_by_name_or_items_and_show_25_50_100_or_all(
     assert listed(sort="name", order="desc") == ["Charlie", "Bravo", "alpha"]
     assert listed(sort="items") == ["alpha", "Charlie", "Bravo"]
     assert listed(sort="items", order="desc") == ["Bravo", "alpha", "Charlie"]
-    for number in range(30):
+    before, more, per_page = len(listed()), 30, 25
+    for number in range(more):
         add(session, Category(name=f"Sized {number:03}"))
-    assert len(listed(per="25")) == 25
+    assert len(listed(per=str(per_page))) == per_page
     assert "Page 2 of 2" in text(
         admin_client.get(CATEGORIES, params={"per": "25", "page": "2"})
     )
-    assert len(listed(per="all")) == 33
+    assert len(listed(per="all")) == before + more
     page = admin_client.get(CATEGORIES).text
     assert ("Items", f"{CATEGORIES}?sort=items") in links(page)

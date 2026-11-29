@@ -366,7 +366,7 @@ def test_a_features_templates_are_used_by_that_feature_alone() -> None:
                 elsewhere.add((str(user.relative_to(SOURCE)), name))
             users[name].add(feature)
     one_feature = {
-        name for name in top if len(users[name]) < 2 and "web" not in users[name]
+        name for name in top if len(users[name]) <= 1 and "web" not in users[name]
     }
     assert (folders - (features - NOT_FEATURES), elsewhere, one_feature) == (
         set(),

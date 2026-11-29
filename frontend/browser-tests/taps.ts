@@ -6,6 +6,9 @@
 import type { Locator, Page } from "@playwright/test";
 import { SETTLE_MS } from "../src/shared/settling";
 
+/** How far apart a double tap's two taps land. */
+const DOUBLE_TAP_MS = 150;
+
 /** A point on the page, as a finger touches it. */
 export type Point = { x: number; y: number };
 
@@ -130,11 +133,11 @@ export async function clicksReaching(
   return () => within.evaluate((it) => Number(it.dataset.clicksReaching ?? 0));
 }
 
-/** Two taps of a finger at `at`, 150 ms apart, as a double tap lands: the
- * page redrawn, or the next one come, after the first. */
+/** Two taps of a finger at `at`, DOUBLE_TAP_MS apart, as a double tap
+ * lands: the page redrawn, or the next one come, after the first. */
 export async function doubleTap(page: Page, at: Point): Promise<void> {
   await page.touchscreen.tap(at.x, at.y);
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(DOUBLE_TAP_MS);
   await page.touchscreen.tap(at.x, at.y);
 }
 

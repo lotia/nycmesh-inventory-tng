@@ -69,13 +69,15 @@ def test_several_labels_are_all_counted_until_all_are_revoked(
     """Its own and its packages' labels, counted once on the page; none of
     the hints once all are revoked."""
     cable = new_item(session, radios, "Cat6 cable", unit="m")
-    made = labelled(session, cable, 4)
+    packages = 4
+    made = labelled(session, cable, packages)
     page = admin_client.get(f"{ITEMS}/{cable.id}").text
     assert (
         "only another length until all 5 of its printed labels are revoked"
     ) in words_on(page)
     assert _revoke_links(page, "Revoke its 5 labels", cable) == 1
-    assert _revoke_links(page, "Revoke its label", cable) == 4
+    # Each package's own.
+    assert _revoke_links(page, "Revoke its label", cable) == packages
     for label in made:
         assert labels.revoke(session, label.id, NOW)
     page = admin_client.get(f"{ITEMS}/{cable.id}").text

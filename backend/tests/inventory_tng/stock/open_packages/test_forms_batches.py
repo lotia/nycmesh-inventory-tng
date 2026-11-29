@@ -15,7 +15,7 @@ from inventory_tng.scan.batch_schemas import BodyRefusedReply, SizeProblem
 from helpers.api_json import as_sent
 from helpers.package_forms import quantities_by_form
 from helpers.rows import add, tag
-from helpers.stock import URL, Spools, retire, sealed_line
+from helpers.stock import SPOOL_LENGTH, URL, Spools, retire, sealed_line
 
 # The scan page's batches (POST /api/transactions): sealed packages stay
 # sealed.
@@ -50,25 +50,34 @@ def test_sealed_packages_saved_arrive_sealed(
         kind="receipt",
         from_location_id=None,
         to_location_id=store,
-        lines=[sealed_line(spools, "305")],
+        lines=[sealed_line(spools, str(SPOOL_LENGTH))],
     )
     assert (
         registered_client.post(URL, json=as_sent(receipt)).status_code
         == HTTPStatus.CREATED
     )
-    assert quantities_by_form(session, spools.cable)[(store, spool, None)] == 610
+    # One moved to the van, one received.
+    held = quantities_by_form(session, spools.cable)
+    assert held[(store, spool, None)] == 2 * SPOOL_LENGTH
 
 
 def test_a_batch_saved_before_packages_were_kept_sealed_saves_loose(
     registered_client: TestClient, session: Session, spools: Spools
 ) -> None:
     """An outbox's batch from an older page, of units alone."""
-    lines = [{"item_id": spools.cable.id, "quantity": "305", "unit": spools.cable.unit}]
+    lines = [
+        {
+            "item_id": spools.cable.id,
+            "quantity": str(SPOOL_LENGTH),
+            "unit": spools.cable.unit,
+        }
+    ]
     response = registered_client.post(
         URL, json=as_sent(spools.place.batch(lines=lines))
     )
     assert response.status_code == HTTPStatus.CREATED
-    assert quantities_by_form(session, spools.cable)[(spools.van.id, None, None)] == 305
+    held = quantities_by_form(session, spools.cable)
+    assert held[(spools.van.id, None, None)] == SPOOL_LENGTH
 
 
 def test_a_line_sent_in_a_size_its_package_no_longer_has_is_refused(
@@ -249,7 +258,7 @@ def test_a_retired_package_is_never_received(
         kind="receipt",
         from_location_id=None,
         to_location_id=spools.store.id,
-        lines=[sealed_line(spools, "305")],
+        lines=[sealed_line(spools, str(SPOOL_LENGTH))],
     )
     response = registered_client.post(URL, json=as_sent(receipt))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT

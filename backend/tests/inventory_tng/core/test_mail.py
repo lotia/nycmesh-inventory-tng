@@ -55,7 +55,7 @@ def test_mail_settings() -> None:
     assert "s3cret" not in repr(config)
     tls = Settings.from_environ(environ | {"MAIL_SECURITY": "tls"}).mail
     assert tls is not None
-    assert tls.port == 465
+    assert tls.port == smtplib.SMTP_SSL_PORT
 
 
 @pytest.mark.parametrize(
@@ -134,14 +134,14 @@ class FakeSMTP:
         self.calls.append(("close",))
 
 
-class FakeSMTP_SSL(FakeSMTP):
+class FakeSMTPSSL(FakeSMTP):
     pass
 
 
 @pytest.fixture
 def fake_smtp(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(mail.smtplib, "SMTP", FakeSMTP)
-    monkeypatch.setattr(mail.smtplib, "SMTP_SSL", FakeSMTP_SSL)
+    monkeypatch.setattr(mail.smtplib, "SMTP_SSL", FakeSMTPSSL)
 
 
 MESSAGE: Final = mail.Message(
@@ -168,7 +168,7 @@ MESSAGE: Final = mail.Message(
             "tls",
             465,
             [
-                ("connect", "FakeSMTP_SSL", "smtp.example.org", 465),
+                ("connect", "FakeSMTPSSL", "smtp.example.org", 465),
                 ("login", "user"),
                 ("send", "ada@example.org", "inventory@example.org"),
                 ("quit",),

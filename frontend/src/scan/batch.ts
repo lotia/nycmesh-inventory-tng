@@ -7,13 +7,13 @@ import { say, sayParts } from "../shared/i18n";
 import type { Draft, Summary } from "../shared/outbox";
 import type { Said } from "../shared/outbox-notes";
 import {
+  AMOUNT_DIGITS,
   AMOUNT_PLACES,
   count,
   decimal,
   type OtherSeparator,
   otherSeparator,
   readBox,
-  THOUSANDTHS_PER_UNIT,
 } from "../shared/quantity";
 import {
   type Cart,
@@ -34,10 +34,9 @@ import { indexOf } from "./search";
 
 /** The server's limits are checked here too (api/limits.ts), so a batch
  * it would refuse is never queued and the cart is kept to fix it. This one
- * is not in its schema, so it is written again: what numeric(12,3) holds,
- * under a billion units, in thousandths (backend models/base.py
- * QUANTITY_MAX). */
-const AMOUNT_MAX = 10 ** 9 * THOUSANDTHS_PER_UNIT;
+ * is not in its schema, so it is written again: in thousandths, one more
+ * than numeric(12,3) holds (backend models/base.py QUANTITY_MAX). */
+const AMOUNT_MAX = 10 ** AMOUNT_DIGITS;
 
 /** Why a cart cannot be recorded yet (toBatch). Those of a line start
  * with its item's name. */

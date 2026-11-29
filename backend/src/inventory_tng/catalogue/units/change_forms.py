@@ -17,6 +17,10 @@ from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.web.formatting import amount
 from inventory_tng.web.forms import quantity
 
+# How many labels "both" is said of, which have words of their own, as
+# catalogue/_revoke_labels.html says them too.
+BOTH: Final = 2
+
 
 def unit_declined_problem(
     old: str,
@@ -113,7 +117,7 @@ def _unit_labelled(count: int, said: str | None, values: Mapping[str, str]) -> s
     """unit_declined_problem for an item only its `count` printed labels
     fix, its count said as the revoke partial says it
     (catalogue/_revoke_labels.html), opening a sentence."""
-    if count == 2:
+    if count == BOTH:
         # Translators: opens "…, changing it recalculates its amounts", said
         # of an item with two labels printed for it, not revoked.
         until = gettext("Until both its printed labels are revoked")

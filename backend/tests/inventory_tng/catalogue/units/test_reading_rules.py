@@ -231,7 +231,8 @@ def test_a_rule_reads_every_name_with_it_again(
     assert "40Gbit/s" in box.search_text
     assert "Other 1Gbit/s" in spare.search_text
     # Its alias once, though rereading it flushed the alias first.
-    assert spare.search_text.count("Other 1") == 2
+    name_and_alias = 2
+    assert spare.search_text.count("Other 1") == name_and_alias
     # The same again changes nothing.
     assert reading_rules.decide(session, {"g": GBPS}, None) == []
     reading_rules.delete(session, rule, seen=None)
@@ -553,7 +554,7 @@ def test_the_seeding_page_proposes_and_accepts_readings(
     assert rules == {"G": "g", "M": None}
     (line,) = [line for line in logs if line["event"] == "reading rules set"]
     assert line["by"] == "seed"
-    assert len(line["reading_rule_ids"]) == 2
+    assert len(line["reading_rule_ids"]) == len(rules)
     assert "Nothing to settle" in text(admin_client.get(SEED))
     assert "Gbit/s" not in box.search_text
     # The rule wins over the words near it: the item's G is grams too.
@@ -565,7 +566,7 @@ def test_the_seeding_page_proposes_and_accepts_readings(
     assert again.status_code == HTTPStatus.SEE_OTHER
     (line,) = [line for line in logs if line["event"] == "reading rules set"]
     assert line["reading_rule_ids"] == []
-    assert len(session.scalars(select(ReadingRule)).all()) == 2
+    assert len(session.scalars(select(ReadingRule)).all()) == len(rules)
 
 
 def test_the_seeding_page_reviews_one_by_one(

@@ -276,5 +276,7 @@ def test_the_report_and_each_suites_tests(clone: Path) -> None:
         in (out / "backend.tsv").read_text()
     )
     assert (out / "backend-contexts.log").read_text() == "ran in backend\n"
-    # Each name run alone once, its output in a log of its own.
-    assert len(list((out / "frontend-alone").iterdir())) == 3
+    # Each name run alone once, its output in a log of its own: adds again
+    # ran twice.
+    names = ["subtracts", "sums > adds (1+1)", "sums > adds again"]
+    assert len(list((out / "frontend-alone").iterdir())) == len(names)

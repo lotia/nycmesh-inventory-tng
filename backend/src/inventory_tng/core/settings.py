@@ -16,6 +16,8 @@ from inventory_tng.core.local_env import CLONE
 LEVELS: Final = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 ENVIRONMENTS: Final = ("development", "production")
 DEFAULT_PORTS: Final = {"http": 80, "https": 443}
+# The highest TCP port: a port number is 16 bits.
+PORT_MAX: Final = 65535
 # A setup token shorter than this could be guessed; secrets.token_urlsafe()
 # gives 43 characters.
 OPERATOR_TOKEN_LENGTH: Final = 32
@@ -381,7 +383,7 @@ def _mail_security(value: str) -> MailSecurity:
 
 
 def _port(value: str) -> int:
-    if not value.isdigit() or not 0 < int(value) < 65536:
+    if not value.isdigit() or not 0 < int(value) <= PORT_MAX:
         raise SettingsError(f"MAIL_PORT must be a port number, not {value!r}")
     return int(value)
 

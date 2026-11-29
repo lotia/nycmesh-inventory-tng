@@ -45,13 +45,14 @@ def test_shows_and_changes_the_name_check(
     page = admin_client.get(SETTINGS).text
     assert box_values(page, "name_check_minutes") == ["15"]
     scan = session.get_one(ScanSettings, 1)
-    form = {"name_check_minutes": "30", "scan_version": shown(scan)}
+    minutes = 30
+    form = {"name_check_minutes": str(minutes), "scan_version": shown(scan)}
     done = admin_client.post(f"{SETTINGS}/scan", data=form)
     assert (
         done.headers["location"]
         == f"{SETTINGS}?notice=settings_saved&section=scan-page#scan-page"
     )
-    assert session.get_one(ScanSettings, 1).name_check_minutes == 30
+    assert session.get_one(ScanSettings, 1).name_check_minutes == minutes
     change = history(session, "scan_settings")[-1]
     assert (change.actor or "").startswith("admin:")
     # The scan page reads it with the catalogue.

@@ -50,7 +50,7 @@ def test_open_packages_at_two_places_become_loose_there(
     store_before = sum(held_by_form(session, spools.store.id, cable).values())
     van_before = sum(held_by_form(session, spools.van.id, cable).values())
 
-    assert spools.unfollow(admin.id, NOW) == 2
+    assert spools.unfollow(admin.id, NOW) == len((in_store, in_van))
 
     assert held_by_form(session, spools.store.id, cable) == {
         (cable, LOOSE): Decimal(250)

@@ -32,10 +32,11 @@ def test_uvicorn_leaves_logging_to_us(runs: dict[str, object]) -> None:
 
 
 def test_reload_watches_only_the_package(runs: dict[str, object]) -> None:
-    __main__.main(["--reload", "--port", "9000"])
+    port = 9000
+    __main__.main(["--reload", "--port", str(port)])
     assert runs["reload"] is True
     assert runs["reload_dirs"] == [str(Path(__main__.__file__).parent)]
-    assert runs["port"] == 9000
+    assert runs["port"] == port
 
 
 def test_a_bad_setting_stops_it_before_uvicorn_starts(

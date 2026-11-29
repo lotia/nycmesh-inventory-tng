@@ -69,11 +69,12 @@ def test_the_newest_version_seals_and_every_version_opens(tmp_path: Path) -> Non
     # passed over: a second name for a version too, so which key it is never
     # depends on the order the directory lists them in.
     not_versions = {"..data": "", "notes": "x", "02": "x", "\u00b2": "x", "0": "x"}
+    newer = 2
     both = TotpKeys.load(
-        keys_in(tmp_path, **{"2": sealed_totp_keys.new_key()}, **not_versions)
+        keys_in(tmp_path, **{str(newer): sealed_totp_keys.new_key()}, **not_versions)
     )
-    assert both.newest == 2
-    assert both.seal(KEY, 1)[0] == 2
+    assert both.newest == newer
+    assert both.seal(KEY, 1)[0] == newer
     assert both.open(version, one, 1) == KEY
 
 
@@ -164,23 +165,25 @@ def test_resealing_moves_every_readable_key_to_the_newest_version(
 ) -> None:
     ada, ada_key = new_admin(session)
     ben, _ = new_admin(session, "ben")
-    newer = TotpKeys(dict(TOTP_KEYS.keys) | {2: raw_key()})
+    newest = 2
+    newer = TotpKeys(dict(TOTP_KEYS.keys) | {newest: raw_key()})
     # Sealed with a version this ring lacks: left as it is, and counted.
     lost = session.scalars(
         select(Authenticator).where(Authenticator.admin_id == ben.id)
     ).one()
-    lost.key_version = 7
+    missing = 7
+    lost.key_version = missing
     session.flush()
     assert sealed_totp_keys.reseal_authenticators(session, newer) == (1, 1)
     resealed = session.scalars(
         select(Authenticator).where(Authenticator.admin_id == ada.id)
     ).one()
-    assert resealed.key_version == 2
-    only_newest = TotpKeys({2: newer.keys[2]})
+    assert resealed.key_version == newest
+    only_newest = TotpKeys({newest: newer.keys[newest]})
     assert ada_key is not None
     assert resealed.sealed_key is not None
-    assert only_newest.open(2, resealed.sealed_key, ada.id) == ada_key
-    assert lost.key_version == 7
+    assert only_newest.open(newest, resealed.sealed_key, ada.id) == ada_key
+    assert lost.key_version == missing
     # Again, nothing is left to move.
     assert sealed_totp_keys.reseal_authenticators(session, newer) == (0, 1)
 

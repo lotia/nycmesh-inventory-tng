@@ -18,7 +18,8 @@ def test_api_names_are_camel_case() -> None:
 
 
 def test_a_request_takes_camel_case() -> None:
-    assert Asked.model_validate({"installNumber": 5}).install_number == 5
+    number = 5
+    assert Asked.model_validate({"installNumber": number}).install_number == number
 
 
 def test_a_request_in_snake_case_is_refused() -> None:

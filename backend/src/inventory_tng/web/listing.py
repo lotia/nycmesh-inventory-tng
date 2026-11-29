@@ -370,7 +370,7 @@ def every_group(
     whole. None where that adds nothing: one group, which is the whole, or
     none, past units.GROUPS_MAX."""
     groups = grouped(search, rules)
-    if len(groups) < 2:
+    if len(groups) <= 1:
         return None
     return and_(*(or_(*(holds(column, form) for form in g)) for g in groups))
 

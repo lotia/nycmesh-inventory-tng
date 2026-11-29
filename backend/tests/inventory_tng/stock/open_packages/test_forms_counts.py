@@ -126,14 +126,14 @@ def test_the_count_page_counts_forms_finds_and_closes(
     session.refresh(two)
     assert two.closed_at is not None
     held = quantities_by_form(session, spools.cable)
-    assert held[(store, None, one.id)] == 300
-    assert held[(store, None, None)] == 7
+    assert held[(store, None, one.id)] == Decimal(form[f"opened_{one.id}"])
+    assert held[(store, None, None)] == Decimal(form[f"loose_{cable}"])
     found = session.scalars(
         select(OpenPackage).where(
             OpenPackage.key == uuid.uuid5(uuid.UUID(form["key"]), "found")
         )
     ).one()
-    assert held[(store, None, found.id)] == 40
+    assert held[(store, None, found.id)] == Decimal(form["found_left"])
     lost = session.scalars(
         select(LedgerTransaction).where(LedgerTransaction.kind == "adjustment")
     ).one()
@@ -218,7 +218,7 @@ def test_an_open_package_found_where_its_item_was_counted_by_total(
         == HTTPStatus.SEE_OTHER
     )
     held = quantities_by_form(session, spools.cable)
-    assert held[(van, None, None)] == 10
+    assert held[(van, None, None)] == Decimal(form[f"counted_{cable}"])
     assert sorted(
         amount for (place, _, opened), amount in held.items() if place == van and opened
     ) == [40]

@@ -367,12 +367,14 @@ def test_volunteers_sort_filter_and_show_25_50_100_or_all(
     assert ("Clear", VOLUNTEERS) in links(page)
     assert ("Holds stock", f"{VOLUNTEERS}?holds=yes&sort=holds") in links(page)
     other = tag()
-    for number in range(27):
+    made, per_page = 27, 25
+    for number in range(made):
         add(session, Volunteer(name=f"Sized {other} {number:03}"))
     sized = {"q": f"Sized {other}"}
-    assert len(volunteers_named(admin_client.get(VOLUNTEERS, params=sized).text)) == 27
-    small = admin_client.get(VOLUNTEERS, params=sized | {"per": "25"})
-    assert len(volunteers_named(small.text)) == 25
+    every = admin_client.get(VOLUNTEERS, params=sized).text
+    assert len(volunteers_named(every)) == made
+    small = admin_client.get(VOLUNTEERS, params=sized | {"per": str(per_page)})
+    assert len(volunteers_named(small.text)) == per_page
     assert "Page 1 of 2" in text(small)
     # Suggestions come from the filter.
     offered = admin_client.get(

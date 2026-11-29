@@ -187,7 +187,9 @@ def test_marking_one_checked_asks_why(
     (check,) = checks(session)
     assert problem(response.text, f"reason-{check.id}") == str(SAY_WHY)
     # Each reason, and the words, described by it, as the count is.
-    assert len(described(response.text, check)) == 5
+    assert (
+        len(described(response.text, check)) == len(over_recorded.CHECKED_REASONS) + 1
+    )
     if form.get("reason") == "other":
         assert checked(response.text, "reason") == ["other"]
         assert form.get("words", "") in box_values(response.text, "words")
@@ -259,7 +261,9 @@ def test_words_for_another_reason_are_asked_about(
     assert response.status_code == HTTPStatus.BAD_REQUEST
     (check,) = checks(session)
     assert problem(response.text, f"reason-{check.id}") == str(WORDS_FOR_ANOTHER)
-    assert len(described(response.text, check)) == 5
+    assert (
+        len(described(response.text, check)) == len(over_recorded.CHECKED_REASONS) + 1
+    )
     assert checked(response.text, "reason") == [reason]
     assert " typed, then not " in box_values(response.text, "words")
     assert check.settled_at is None
@@ -362,7 +366,8 @@ def test_enter_in_the_words_of_a_refusal_marks_checked(
     response = correct(admin_client, session)
     assert response.status_code == HTTPStatus.CONFLICT
     forms = checked_forms(response.text)
-    assert len(forms) == 2
+    the_row_and_the_refusal = 2
+    assert len(forms) == the_row_and_the_refusal
     assert not any(
         "Bring back" in form.text or "formaction" in each.attrs
         for form in forms

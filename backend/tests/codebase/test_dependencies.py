@@ -11,6 +11,8 @@ from packaging.version import Version
 from inventory_tng.core.local_env import CLONE
 
 PYPROJECT: Final = CLONE / "backend" / "pyproject.toml"
+# How many parts a release of MAJOR.MINOR has.
+MAJOR_MINOR: Final = 2
 
 
 def minor_floor(requirement: str) -> bool:
@@ -21,8 +23,8 @@ def minor_floor(requirement: str) -> bool:
         return False
     version = Version(specifiers[0].version)
     if version.pre is not None:
-        return version.pre == ("b", 0) and len(version.release) == 2
-    return len(version.release) == 2 or version.release[:2] == (0, 0)
+        return version.pre == ("b", 0) and len(version.release) == MAJOR_MINOR
+    return len(version.release) == MAJOR_MINOR or version.release[:2] == (0, 0)
 
 
 def test_every_dependency_has_a_minor_floor() -> None:

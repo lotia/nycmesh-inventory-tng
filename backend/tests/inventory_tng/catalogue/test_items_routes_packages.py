@@ -260,8 +260,9 @@ def test_a_packages_labels_fix_its_size_until_revoked(
     assert labels.revoke(session, label.id, NOW)
     assert items.sizes_fixed(session, [box.id]) == {}
     assert wording not in words_on(admin_client.get(page).text)
-    items.save_package(session, box, "Box", Decimal(25), seen=None)
-    assert box.size == 25
+    size = Decimal(25)
+    items.save_package(session, box, "Box", size, seen=None)
+    assert box.size == size
     # The spool has moved: fixed for good, its labels revoked too.
     spool_label = labels.make_for_item(session, spools.cable.id, spools.spool.id)
     assert spool_label is not None

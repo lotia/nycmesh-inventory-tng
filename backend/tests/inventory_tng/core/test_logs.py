@@ -51,12 +51,13 @@ def test_json_puts_our_lines_and_the_libraries_in_one_shape(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     configure(LOG_FORMAT="json")
-    structlog.get_logger("inventory_tng.test").info("ours", volunteer_id=7)
+    volunteer_id = 7
+    structlog.get_logger("inventory_tng.test").info("ours", volunteer_id=volunteer_id)
     logging.getLogger("uvicorn.error").info("theirs")
 
     ours, theirs = (json.loads(line) for line in capsys.readouterr().out.splitlines())
     assert ours["event"] == "ours"
-    assert ours["volunteer_id"] == 7
+    assert ours["volunteer_id"] == volunteer_id
     assert theirs["event"] == "theirs"
     for line in (ours, theirs):
         assert {"level", "logger", "timestamp"} <= line.keys()

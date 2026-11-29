@@ -15,6 +15,9 @@ import { assertNone, test as base, watch } from "./csp-violations";
 import { prepared } from "./prepared";
 import { settled } from "./taps";
 
+/** How much of a random UUID a name takes to be its own. */
+const UNIQUE_LENGTH = 8;
+
 /**
  * A name no other test, or run of this one, has. Its end in letters only,
  * so no part of it is read as a unit after a number ("3f" as farads), which
@@ -22,7 +25,7 @@ import { settled } from "./taps";
  */
 export function unique(what: string): string {
   const id = randomUUID()
-    .slice(0, 8)
+    .slice(0, UNIQUE_LENGTH)
     .replace(/[0-9]/g, (digit) => "ghijklmnop".charAt(Number(digit)));
   return `${what} ${id}`;
 }
@@ -149,7 +152,7 @@ export function itemIdOf(page: Page): number {
 export async function invite(
   page: Page,
 ): Promise<{ username: string; link: string }> {
-  const username = `admin-${randomUUID().slice(0, 8)}`;
+  const username = `admin-${randomUUID().slice(0, UNIQUE_LENGTH)}`;
   await page.goto("/admin/admins");
   await page.getByLabel("Username").fill(username);
   const asked = page.getByLabel("Your password");

@@ -276,7 +276,7 @@ def test_mail_to_one_account_is_limited_whoever_asks(
     with_email(session)
     for n in range(5):
         ask(make_client(client.app, address=f"192.0.2.{10 + n}"))
-    assert len(sent_mail) == 3
+    assert len(sent_mail) == accounts.EMAILED_PER_ACCOUNT.amount
 
 
 def test_using_reset_links_is_rate_limited(

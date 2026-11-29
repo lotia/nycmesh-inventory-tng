@@ -308,25 +308,23 @@ def test_stock_pages_count_groups_and_never_split_one(
     stores = [
         add(session, Location(name=f"Shelf {tag()}", kind="store")) for _ in range(26)
     ]
+    lines: list[dict[str, object]] = [
+        {"item_id": place.item.id, "quantity": "1", "unit": place.item.unit},
+        {"item_id": place.cable.id, "quantity": "1", "unit": place.cable.unit},
+    ]
     for store in stores:
         place.store = store
-        received(
-            session,
-            place,
-            [
-                {"item_id": place.item.id, "quantity": "1", "unit": place.item.unit},
-                {"item_id": place.cable.id, "quantity": "1", "unit": place.cable.unit},
-            ],
-        )
-    first = admin_client.get(STOCK, params={"per": "25"})
-    assert len(amounts_shown(first.text)) == 50
+        received(session, place, lines)
+    per_page, every = 25, len(stores) * len(lines)
+    first = admin_client.get(STOCK, params={"per": str(per_page)})
+    assert len(amounts_shown(first.text)) == per_page * len(lines)
     assert "Page 1 of 2" in text(first)
     second = admin_client.get(STOCK, params={"per": "25", "page": "2"}).text
-    assert len(amounts_shown(second)) == 2
-    assert len(amounts_shown(admin_client.get(STOCK).text)) == 52
+    assert len(amounts_shown(second)) == (len(stores) - per_page) * len(lines)
+    assert len(amounts_shown(admin_client.get(STOCK).text)) == every
     # By item: two groups, each with every place, on one page.
     by_item = admin_client.get(STOCK, params={"by": "item", "per": "25"})
-    assert len(amounts_shown(by_item.text)) == 52
+    assert len(amounts_shown(by_item.text)) == every
     assert "Page 1 of" not in text(by_item)
 
 

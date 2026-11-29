@@ -107,7 +107,8 @@ def test_current_retired_and_all(
 def test_pages_of_fifty(
     admin_client: TestClient, session: Session, radios: Category
 ) -> None:
-    for number in range(PER_PAGE + 5):
+    more = 5
+    for number in range(PER_PAGE + more):
         new_item(session, radios, f"Paged {number:03}")
     first = admin_client.get(ITEMS, params={"q": "Paged"})
     assert len(items_named(first.text)) == PER_PAGE
@@ -116,7 +117,7 @@ def test_pages_of_fifty(
         f"{ITEMS}?q=Paged&page=2"
     )
     second = admin_client.get(ITEMS, params={"q": "Paged", "page": "2"}).text
-    assert len(items_named(second)) == 5
+    assert len(items_named(second)) == more
     # A page past the end, or none, is the last or the first.
     assert "Page 2 of 2" in text(
         admin_client.get(ITEMS, params={"q": "Paged", "page": "9"})
@@ -188,25 +189,28 @@ def test_items_show_25_50_100_or_all(
     admin_client: TestClient, session: Session, radios: Category
 ) -> None:
     mark = tag()
-    for number in range(30):
+    made, per_page = 30, 25
+    for number in range(made):
         new_item(session, radios, f"Sized {mark} {number:03}")
     query = {"q": f"Sized {mark}"}
     page = read(admin_client.get(ITEMS, params=query).text)
-    assert len(items_named(page)) == 30
+    assert len(items_named(page)) == made
     assert ("25", f"{ITEMS}?q=Sized+{mark}&per=25") in links(page)
     fifty = read(page).one("a", "50", aria_current="page")
     assert fifty.attrs["href"] == f"{ITEMS}?q=Sized+{mark}"
-    sized = admin_client.get(ITEMS, params=query | {"per": "25"})
-    assert len(items_named(sized.text)) == 25
+    sized = admin_client.get(ITEMS, params=query | {"per": str(per_page)})
+    assert len(items_named(sized.text)) == per_page
     assert "Page 1 of 2" in text(sized)
     second = admin_client.get(ITEMS, params=query | {"per": "25", "page": "2"}).text
-    assert len(items_named(second)) == 5
+    assert len(items_named(second)) == made - per_page
     every = admin_client.get(ITEMS, params=query | {"per": "all"}).text
-    assert len(items_named(every)) == 30
+    assert len(items_named(every)) == made
     assert read(every).one("a", "All", aria_current="page")
     assert "Page 1 of" not in every
     # A size not offered is 50; a new search keeps the size.
-    assert len(items_named(admin_client.get(ITEMS, params={"per": "7"}).text)) <= 50
+    assert (
+        len(items_named(admin_client.get(ITEMS, params={"per": "7"}).text)) <= PER_PAGE
+    )
     assert ("per", "25") in hidden_fields(
         admin_client.get(ITEMS, params={"per": "25"}).text
     )

@@ -447,10 +447,11 @@ class StructlogBridge(LoggingHandler):
 
 def _exc_info(value: object) -> ExcInfo | None:
     """The forms structlog accepts: True, an exception, or a sys.exc_info() tuple."""
-    if value is True:
-        value = sys.exc_info()[1]
-    elif isinstance(value, tuple) and len(value) == 3:
-        value = value[1]
+    match value:
+        case True:
+            value = sys.exc_info()[1]
+        case tuple([_, error, _]):
+            value = error
     if isinstance(value, BaseException):
         return type(value), value, value.__traceback__
     return None

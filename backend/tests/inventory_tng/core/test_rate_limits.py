@@ -57,7 +57,7 @@ def test_attempts_at_once_allow_exactly_the_limit(
 
     with ThreadPoolExecutor(max_workers=10) as pool:
         allowed = list(pool.map(attempt, range(25)))
-    assert allowed.count(True) == 10
+    assert allowed.count(True) == TEN.amount
 
 
 def test_an_attempt_counts_though_its_request_rolls_back(session: Session) -> None:
@@ -97,9 +97,10 @@ def test_the_window_says_how_many_and_since_when(
     start, count = storage.get_moving_window("nothing yet", 10, 60)
     assert count == 0
     assert start > 0
-    limiter(session).hit(TEN, "forgot", "192.0.2.5", cost=3)
+    cost = 3
+    limiter(session).hit(TEN, "forgot", "192.0.2.5", cost=cost)
     stats = limiter(session).get_window_stats(TEN, "forgot", "192.0.2.5")
-    assert stats.remaining == 7
+    assert stats.remaining == TEN.amount - cost
     # More than the limit at once is never allowed.
     assert not limiter(session).hit(TEN, "forgot", "192.0.2.6", cost=11)
 
@@ -141,11 +142,12 @@ def test_the_fixed_window_is_not_offered(
 
 
 def test_a_refund_takes_back_one_attempt(app_session: Session) -> None:
-    for _ in range(3):
+    hits = 3
+    for _ in range(hits):
         limiter(app_session).hit(TEN, "register", "192.0.2.9")
     refund(app_session, TEN, "register", "192.0.2.9")
     stats = limiter(app_session).get_window_stats(TEN, "register", "192.0.2.9")
-    assert stats.remaining == 8
+    assert stats.remaining == TEN.amount - (hits - 1)
     # A key never counted has nothing to take back.
     refund(app_session, TEN, "register", "192.0.2.10")
     assert limiter(app_session).test(TEN, "register", "192.0.2.10")

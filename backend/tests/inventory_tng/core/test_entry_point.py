@@ -15,6 +15,8 @@ from inventory_tng import manage
 from inventory_tng.core.local_env import CLONE
 
 ENTRY_POINTS: Final = {"manage": manage, "devtools": devtools}
+# argparse's exit status for arguments it refuses.
+USAGE_ERROR: Final = 2
 each_entry_point = pytest.mark.parametrize(
     "entry", ENTRY_POINTS.values(), ids=ENTRY_POINTS.keys()
 )
@@ -80,7 +82,7 @@ def test_an_unknown_command_is_refused(
 ) -> None:
     with pytest.raises(SystemExit) as done:
         entry.main(["lockdown"])
-    assert done.value.code == 2
+    assert done.value.code == USAGE_ERROR
     assert "invalid choice: 'lockdown'" in capsys.readouterr().err
 
 
@@ -91,7 +93,7 @@ def test_arguments_without_a_command_are_refused(
     """Not the list of commands and success, as if they had run."""
     with pytest.raises(SystemExit) as done:
         entry.main(["--", "admins", "lockdown", "--expect", "3"])
-    assert done.value.code == 2
+    assert done.value.code == USAGE_ERROR
     assert "required: command" in capsys.readouterr().err
 
 

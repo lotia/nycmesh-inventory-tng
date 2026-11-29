@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from ipaddress import ip_address
+from typing import Final
 
 import pytest
 import structlog
@@ -27,6 +28,10 @@ from inventory_tng.models.devices import Device, RegistrationCode
 from helpers.concurrency import Committed
 from helpers.devices import ADDRESS, new_device
 from helpers.rows import history
+
+# Nearly all of the EFF's large list, a word for each roll of five dice
+# (6**5): the few left out are not plain letters.
+WORDS_MIN: Final = 7700
 
 
 def whoami(device: RegisteredDevice) -> dict[str, int]:
@@ -89,7 +94,7 @@ def committed_cookie(committed: Committed) -> tuple[int, str]:
 
 def test_the_wordlist_is_plain_words() -> None:
     words = devices.words()
-    assert len(words) > 7700
+    assert len(words) > WORDS_MIN
     assert all(word.isascii() and word.isalpha() and word.islower() for word in words)
 
 
@@ -112,7 +117,7 @@ def test_codes_made_together_are_alike_but_for_their_phrases(
     made = devices.create_codes(
         session, 4, max_uses=1, lifetime=timedelta(days=1), label="Training"
     )
-    assert len({phrase for _, phrase in made}) == 4
+    assert len({phrase for _, phrase in made}) == len(made)
     assert len({(c.max_uses, c.expires_at, c.label) for c, _ in made}) == 1
 
 
@@ -156,7 +161,7 @@ def test_registering_gives_a_device_its_own_id(session: Session, phrase: str) ->
     assert first.token_hash == devices.digest(token)
     code = session.get(RegistrationCode, first.registration_code_id)
     assert code is not None
-    assert code.uses == 2
+    assert code.uses == len((first, second))
     assert code.phrase_hash == devices.digest(phrase)
     session.refresh(first)
     assert first.first_seen_from == ip_address(ADDRESS)
@@ -403,10 +408,11 @@ def test_guesses_sent_at_once_get_no_more_than_the_limit(
                 return rejected.reason
         return "registered"
 
+    guesses, allowed = 25, devices.ATTEMPTS.amount
     with ThreadPoolExecutor(max_workers=10) as pool:
-        reasons = list(pool.map(guess, range(25)))
-    assert reasons.count("rate_limited") == 15
-    assert reasons.count("unknown") == 10
+        reasons = list(pool.map(guess, range(guesses)))
+    assert reasons.count("rate_limited") == guesses - allowed
+    assert reasons.count("unknown") == allowed
 
 
 def test_another_like_a_code_waits_for_a_registration_under_way(

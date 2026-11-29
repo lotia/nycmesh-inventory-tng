@@ -88,18 +88,23 @@ options = "format REVISION_SCRIPT_FILENAME"
 
 [tool.ruff.lint]
 extend-select = [
-    "ANN",  # every function is annotated
-    "ARG",  # unused arguments
-    "B",    # likely bugs
-    "FAST", # FastAPI
-    "I",    # import order
-    "N818", # a fault's exception name ends in Error (CONTRIBUTING.md)
-    "PT",   # pytest style
+    "ANN",     # every function is annotated
+    "ARG",     # unused arguments
+    "B",       # likely bugs
+    "FAST",    # FastAPI
+    "I",       # import order
+    "N",       # PEP 8 names; a fault's exception name ends in Error (CONTRIBUTING.md)
+    "PLR2004", # a value compared is named (CONTRIBUTING.md)
+    "PT",      # pytest style
     "RUF",
     "SIM",
-    "TID",  # banned APIs, below
-    "UP",   # modern syntax for the Python version in requires-python
+    "TID",     # banned APIs, below
+    "UP",      # modern syntax for the Python version in requires-python
 ]
+
+[tool.ruff.lint.pep8-naming]
+# SQLAlchemy calls a declared_attr with the class, as a classmethod is.
+classmethod-decorators = ["sqlalchemy.orm.declared_attr"]
 
 [tool.ruff.lint.isort]
 # What tests import from tests/ (pythonpath, below), not from a package.

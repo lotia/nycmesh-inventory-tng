@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Final
 
 from inventory_tng.core.local_env import CLONE, ENV_FILE, local_env_values, setting
+from inventory_tng.core.settings import PORT_MAX
 
 # compose.yaml's name: the project of every checkout whose .env names none,
 # as each did before it had a stack of its own. Never stale: more than one
@@ -136,7 +137,7 @@ def free_port(
     port = preferred
     while port in taken or busy(port):
         port += 1
-        if port > 65535:
+        if port > PORT_MAX:
             raise SystemExit(f"No port from {preferred} up is free")
     return port
 

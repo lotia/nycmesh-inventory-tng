@@ -8,6 +8,7 @@ import io
 import json
 import re
 import socket
+import stat
 import sys
 import zlib
 from collections.abc import Iterator
@@ -27,6 +28,10 @@ EXAMPLE: Final = "\n".join(
     + [f"{key}={default}" for key, default in PORTS.items()]
     + ["OTHER=kept", ""]
 )
+# The longest name PostgreSQL keeps whole: NAMEDATALEN less one.
+POSTGRESQL_NAME_MAX: Final = 63
+# Read and written by its owner only, as a .env holding secrets is.
+OWNER_ONLY: Final = 0o600
 
 
 def project(name: str, checkout: Path) -> stack.Project:
@@ -100,8 +105,9 @@ def test_without_ipv6_only_127_0_0_1_counts(monkeypatch: pytest.MonkeyPatch) -> 
 
 @pytest.mark.usefixtures("nothing_listens")
 def test_a_free_port_skips_those_claimed() -> None:
-    assert stack.free_port(5433, {5433, 5434}) == 5435
-    assert stack.free_port(5433, set()) == 5433
+    db = PORTS["INVENTORY_DB_PORT"]
+    assert stack.free_port(db, {db, db + 1}) == db + 2
+    assert stack.free_port(db, set()) == db
     with pytest.raises(SystemExit, match="No port from 65535 up is free"):
         stack.free_port(65535, {65535})
 
@@ -147,7 +153,7 @@ def test_ports_another_stack_claims_are_skipped(tmp_path: Path) -> None:
 
 def test_a_long_name_fits_postgresql(tmp_path: Path) -> None:
     name = stack.checkout_name(tmp_path / ("x" * 100))
-    assert len(f"inventory_{name}") <= 63
+    assert len(f"inventory_{name}") <= POSTGRESQL_NAME_MAX
 
 
 @pytest.mark.clone
@@ -279,13 +285,14 @@ def publishing(service: str, *ports: int) -> dict:
 def test_a_port_is_the_shell_s_else_env_s_else_its_default(
     monkeypatch: pytest.MonkeyPatch, env_file: Path
 ) -> None:
-    env_file.write_text("INVENTORY_DB_PORT=5434\nINVENTORY_APP_PORT=app\n")
-    assert stack.port("INVENTORY_DB_PORT") == 5434
-    assert stack.port("INVENTORY_VITE_PORT") == 5173
+    in_env, in_shell = 5434, 6000
+    env_file.write_text(f"INVENTORY_DB_PORT={in_env}\nINVENTORY_APP_PORT=app\n")
+    assert stack.port("INVENTORY_DB_PORT") == in_env
+    assert stack.port("INVENTORY_VITE_PORT") == PORTS["INVENTORY_VITE_PORT"]
     with pytest.raises(SystemExit, match="INVENTORY_APP_PORT must be a port number"):
         stack.port("INVENTORY_APP_PORT")
-    monkeypatch.setenv("INVENTORY_DB_PORT", "6000")
-    assert stack.port("INVENTORY_DB_PORT") == 6000
+    monkeypatch.setenv("INVENTORY_DB_PORT", str(in_shell))
+    assert stack.port("INVENTORY_DB_PORT") == in_shell
 
 
 @pytest.mark.usefixtures("env_file", "nothing_listens")
@@ -410,7 +417,9 @@ def test_new_ports_leave_a_shared_stack_s_env_as_it_is(
     monkeypatch.setattr(stack, "in_use", lambda port: port in {5433, 8000})
     env = "APP_ENV=development\n"
     assert stack.new_ports(env, {}, [], held=[5433, 8000]) == (env, {})
-    monkeypatch.setattr(stack, "in_use", lambda port: port == 5433)
+    monkeypatch.setattr(
+        stack, "in_use", lambda port: port == PORTS["INVENTORY_DB_PORT"]
+    )
     assert stack.new_ports(env, {}, [], held=[]) == (
         env + "INVENTORY_DB_PORT=5434\n",
         {"INVENTORY_DB_PORT": ("", 5434)},
@@ -475,7 +484,7 @@ def test_a_free_port_is_the_setting_s_and_asks_compose_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     calls = compose_answers(monkeypatch)
-    assert stack.free_port_for("INVENTORY_APP_PORT") == 8000
+    assert stack.free_port_for("INVENTORY_APP_PORT") == PORTS["INVENTORY_APP_PORT"]
     assert calls == []
 
 
@@ -491,17 +500,18 @@ def test_a_taken_port_moves_past_claims_to_one_free_or_this_stack_s(
     (other / ".env").write_text(
         f"COMPOSE_PROJECT_NAME={SHARED}-other_2\nINVENTORY_APP_PORT=8002\n"
     )
-    held = {8000, 8003, 8004}
+    caddy, app = 8003, 8004
+    held = {8000, caddy, app}
     monkeypatch.setattr(stack, "in_use", lambda port: port in held)
     compose_answers(
         monkeypatch,
-        ps=[publishing("caddy", 8003), publishing("app", 8004)],
+        ps=[publishing("caddy", caddy), publishing("app", app)],
         ls=[project(f"{SHARED}-other_2", other)],
     )
-    assert stack.free_port_for("INVENTORY_APP_PORT") == 8004
-    held.discard(8004)
+    assert stack.free_port_for("INVENTORY_APP_PORT") == app
+    held.discard(app)
     compose_answers(monkeypatch, ls=[project(f"{SHARED}-other_2", other)])
-    assert stack.free_port_for("INVENTORY_APP_PORT") == 8004
+    assert stack.free_port_for("INVENTORY_APP_PORT") == app
     monkeypatch.setattr(stack, "in_use", lambda _: True)
     env_file.write_text("INVENTORY_APP_PORT=65535\n")
     with pytest.raises(SystemExit, match="No port from 65535 up is free"):
@@ -549,15 +559,17 @@ def test_it_gives_env_new_ports_and_says_which(
     lines = [f"COMPOSE_PROJECT_NAME={SHARED}-mine_1", "SETUP_TOKEN=kept"]
     lines += [f"{key}={default}" for key, default in PORTS.items()]
     env_file.write_text("\n".join(lines) + "\n")
-    env_file.chmod(0o600)
+    env_file.chmod(OWNER_ONLY)
     calls = compose_answers(
         monkeypatch, ls=[project(f"{SHARED}-mine_1", env_file.parent)]
     )
     run_devtools(["stack", "new-ports"])
     assert capsys.readouterr().out == "Each port in .env was free already.\n"
     assert calls == [("ls", "--all"), ("ps",)]
-    monkeypatch.setattr(stack, "in_use", lambda port: port == 5433)
+    monkeypatch.setattr(
+        stack, "in_use", lambda port: port == PORTS["INVENTORY_DB_PORT"]
+    )
     run_devtools(["stack", "new-ports"])
     assert capsys.readouterr().out == "INVENTORY_DB_PORT: 5433 -> 5434\n"
     assert env_file.read_text() == "\n".join(lines).replace("5433", "5434") + "\n"
-    assert env_file.stat().st_mode & 0o777 == 0o600
+    assert stat.S_IMODE(env_file.stat().st_mode) == OWNER_ONLY

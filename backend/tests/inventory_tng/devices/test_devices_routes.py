@@ -173,17 +173,18 @@ def test_up_to_four_codes_are_made_together_on_one_sheet(
 ) -> None:
     """Alike, each with its own phrase, printed two by two (Ali,
     2026-11-19)."""
+    count = 4
     made = admin_client.post(
-        CODES, data=single_use(uses="1", days="1", label="Training", count="4")
+        CODES, data=single_use(uses="1", days="1", label="Training", count=str(count))
     )
     assert made.status_code == HTTPStatus.OK
     shown = read(made.text)
     phrases = [key.text for key in shown.all("p", class_="key")]
-    assert len(set(phrases)) == 4
+    assert len(set(phrases)) == count
     (sheet,) = shown.all("*", class_="print-sheet")
     assert "code-sheet" in sheet.classes
     cards = sheet.all("*", class_="print-card")
-    assert len(cards) == 4
+    assert len(cards) == count
     codes = session.scalars(select(RegistrationCode)).all()
     assert [(c.label, c.max_uses) for c in codes] == [("Training", 1)] * 4
     # Alike but for their numbers, so a lost one can be told apart.
@@ -291,11 +292,12 @@ def test_another_asks_for_a_fresh_code_and_is_made_once(
     )
     again = admin_client.post(f"{CODES}/{code.id}/another", data=form)
     assert again.status_code == HTTPStatus.CONFLICT
-    assert len(session.scalars(select(RegistrationCode)).all()) == 2
+    it_and_another = 2
+    assert len(session.scalars(select(RegistrationCode)).all()) == it_and_another
     confirmed_long_ago(session)
     asked, _ = make_another(admin_client, code.id)
     assert asked.status_code == HTTPStatus.FORBIDDEN
-    assert len(session.scalars(select(RegistrationCode)).all()) == 2
+    assert len(session.scalars(select(RegistrationCode)).all()) == it_and_another
 
 
 def test_unknown_codes_and_devices_are_not_found(admin_client: TestClient) -> None:
@@ -559,7 +561,7 @@ def test_devices_come_in_pages_of_the_size_asked(
     made = [device_at(session, start + timedelta(minutes=n)) for n in range(26)]
     window = {"since": "2026-11-07T07:00", "until": "2026-11-07T08:00"}
     listed = admin_client.get(DEVICE_LIST, params=window)
-    assert len(listed_ids(listed.text)) == 26
+    assert len(listed_ids(listed.text)) == len(made)
     assert "26 listed." in text(listed)
     listed = admin_client.get(DEVICE_LIST, params=window | {"per": "25"})
     page = text(listed)
@@ -584,7 +586,7 @@ def test_devices_come_in_pages_of_the_size_asked(
     assert ("per", "25") in hidden_fields(second)
     assert ("page", "2") in hidden_fields(second)
     every = admin_client.get(DEVICE_LIST, params=window | {"per": "all"}).text
-    assert len(listed_ids(every)) == 26
+    assert len(listed_ids(every)) == len(made)
     assert "Every current one listed is selected" in words_on(every)
     assert "other pages" not in words_on(every)
     # Clear drops the filter, not the size.
@@ -678,12 +680,13 @@ def test_codes_sort_filter_by_state_and_come_in_pages(
     assert ("expired", "Expired", True) in options(page)
     assert ("Clear", DEVICES) in links(page)
     assert ("Until", f"{DEVICES}?state=expired&sort=until") in links(page)
-    for number in range(26):
+    before, more, per_page = len(listed()), 26, 25
+    for number in range(more):
         devices.create_code(
             session, max_uses=1, lifetime=timedelta(days=1), label=f"More {number}"
         )
     session.commit()
-    paged = admin_client.get(DEVICES, params={"per": "25"}).text
-    assert len(row_links(paged, CODES)) == 25
+    paged = admin_client.get(DEVICES, params={"per": str(per_page)}).text
+    assert len(row_links(paged, CODES)) == per_page
     assert "Page 1 of 2" in paged
-    assert len(listed(per="all")) == 30
+    assert len(listed(per="all")) == before + more

@@ -8,6 +8,11 @@ from inventory_tng.admins import authenticator_totp
 from helpers.sign_in import code
 
 NOW: Final = datetime(2026, 11, 2, 12, tzinfo=UTC)
+# What authenticator apps expect: RFC 6238's digits and seconds, and a key
+# of 160 bits, as RFC 4226 recommends, in base32's five bits a character.
+RFC_6238_DIGITS: Final = 6
+RFC_6238_SECONDS: Final = 30
+KEY_OF_160_BITS: Final = 160 // 5
 
 
 def test_a_code_a_step_either_side_is_accepted() -> None:
@@ -23,9 +28,8 @@ def test_a_code_a_step_either_side_is_accepted() -> None:
 def test_pyotps_defaults_are_what_apps_and_the_page_expect() -> None:
     # Read from pyotp, so an upgrade that changed them would change the
     # codes taken and the keys made without a word: the sign-in page says
-    # "6-digit", and authenticator apps expect RFC 6238's 6 digits and 30
-    # seconds, and a key of 160 bits, as RFC 4226 recommends.
-    assert authenticator_totp.TOTP_DIGITS == 6
-    assert authenticator_totp.TOTP_INTERVAL == 30
-    assert authenticator_totp.TOTP_KEY_LENGTH == 32
+    # "6-digit", and authenticator apps expect what RFC 6238 and RFC 4226 say.
+    assert authenticator_totp.TOTP_DIGITS == RFC_6238_DIGITS
+    assert authenticator_totp.TOTP_INTERVAL == RFC_6238_SECONDS
+    assert authenticator_totp.TOTP_KEY_LENGTH == KEY_OF_160_BITS
     assert authenticator_totp.is_totp_key(authenticator_totp.new_totp_key())

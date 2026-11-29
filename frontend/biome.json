@@ -30,6 +30,7 @@
         "noUnusedVariables": "error"
       },
       "style": {
+        "noMagicNumbers": "error",
         "useNamingConvention": {
           "level": "error",
           "options": { "strictCase": true }
@@ -45,6 +46,17 @@
     }
   },
   "overrides": [
+    {
+      "includes": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.spec.ts",
+        "lint/*.cases.ts"
+      ],
+      "linter": {
+        "rules": { "style": { "noMagicNumbers": "off" } }
+      }
+    },
     {
       "includes": ["src/api/generated/**"],
       "linter": {

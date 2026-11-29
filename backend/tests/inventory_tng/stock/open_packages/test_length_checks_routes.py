@@ -34,7 +34,15 @@ from helpers.markup import box_values, forms, links, read, text, unit_beside, wo
 from helpers.query_counts import counting
 from helpers.rows import add, tag
 from helpers.sign_in import new_admin_id
-from helpers.stock import URL, Spools, count_form_at, cut, length, report
+from helpers.stock import (
+    SPOOL_LENGTH,
+    URL,
+    Spools,
+    count_form_at,
+    cut,
+    length,
+    report,
+)
 
 LENGTHS: Final = "/admin/stock/length-checks"
 
@@ -129,8 +137,8 @@ def test_a_volunteer_reports_what_is_on_it_and_nothing_moves(
     assert made.length_reported == Decimal("250.5")
     assert made.length_reported_by_volunteer_id == spools.place.volunteer.id
     assert made.length_reported_in_id is not None
-    # A report, not an adjustment: it still shows all 305 m.
-    assert left_on(session, made) == 305
+    # A report, not an adjustment: it still shows all of the spool.
+    assert left_on(session, made) == SPOOL_LENGTH
     # Sent again with another figure: refused as the key reused.
     other = batch | {"lengths": [length(made, "200")]}
     assert (
@@ -284,12 +292,13 @@ def test_set_counts_it_at_what_it_really_has(
 ) -> None:
     made = spools.opened()
     registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
-    form = set_form(session, made, "260")
+    measured = "260"
+    form = set_form(session, made, measured)
     done = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
     session.refresh(made)
     assert made.length_reported is None
-    assert left_on(session, made) == 260
+    assert left_on(session, made) == Decimal(measured)
     counted = session.scalars(
         select(LedgerTransaction).where(
             LedgerTransaction.kind == "count",
@@ -300,7 +309,7 @@ def test_set_counts_it_at_what_it_really_has(
     # Asked again, nothing more: it was settled.
     again = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form | {"left": "200"})
     assert again.headers["location"] == f"{LENGTHS}?notice=length_unchanged"
-    assert left_on(session, made) == 260
+    assert left_on(session, made) == Decimal(measured)
 
 
 def test_set_finds_what_was_more_than_it_showed(
@@ -313,9 +322,10 @@ def test_set_finds_what_was_more_than_it_showed(
     registered_client.post(
         URL, json=as_sent(spools.place.batch(lines=[cut(made, "310")]))
     )
-    form = set_form(session, made, "3")
+    measured = "3"
+    form = set_form(session, made, measured)
     admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
-    assert left_on(session, made) == 3
+    assert left_on(session, made) == Decimal(measured)
 
 
 def test_set_keeps_a_cut_since_the_report(
@@ -327,11 +337,14 @@ def test_set_keeps_a_cut_since_the_report(
     """The reported figure is set against what it showed at the report, so
     a cut since stays (inventory-tng-b1z)."""
     made, other = spools.opened(), spools.opened()
-    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
+    said, cut_since, said_of_other = 250, 10, 100
+    registered_client.post(URL, json=as_sent(report(spools, length(made, str(said)))))
     registered_client.post(
-        URL, json=as_sent(spools.place.batch(lines=[cut(made, "10")]))
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, str(cut_since))]))
     )
-    registered_client.post(URL, json=as_sent(report(spools, length(other, "100"))))
+    registered_client.post(
+        URL, json=as_sent(report(spools, length(other, str(said_of_other))))
+    )
     done = admin_client.post(
         LENGTHS,
         data={"open_package": ticked(session, made, other), "do": "set"},
@@ -341,9 +354,9 @@ def test_set_keeps_a_cut_since_the_report(
     session.refresh(other)
     assert made.length_reported is None
     assert other.length_reported is None
-    assert left_on(session, other) == 100
-    # Showed 305 at the report, really 250; cut 10 since.
-    assert left_on(session, made) == 240
+    assert left_on(session, other) == said_of_other
+    # Showed all of the spool at the report, really what was said; cut since.
+    assert left_on(session, made) == said - cut_since
 
 
 def test_leave_it_and_what_is_refused(
@@ -376,7 +389,7 @@ def test_leave_it_and_what_is_refused(
     assert left.headers["location"] == f"{LENGTHS}?notice=length_left"
     session.refresh(made)
     assert made.length_reported is None
-    assert left_on(session, made) == 305
+    assert left_on(session, made) == SPOOL_LENGTH
     assert str(length_checks_routes.KINDS[0].title) not in text(
         admin_client.get("/admin")
     )
@@ -408,14 +421,18 @@ def test_counting_an_open_package_twice_under_its_key_writes_once(
     key = uuid.uuid4()
     count = partial(counts.count_open_package, session, key, counter, made)
     # What it shows already: nothing differs, nothing is written.
-    assert count(Decimal(305), Decimal(305)) == (305, [])
-    assert left_on(session, made) == 305
-    counted = count(Decimal(300), Decimal(305))
+    whole, found = Decimal(SPOOL_LENGTH), Decimal(300)
+    assert count(whole, whole) == (whole, [])
+    assert left_on(session, made) == whole
+    counted = count(found, whole)
     assert counted is not None
-    assert (counted.shows, [each.kind for each in counted.written]) == (300, ["count"])
+    assert (counted.shows, [each.kind for each in counted.written]) == (
+        found,
+        ["count"],
+    )
     # Sent again under its key: written once.
-    assert count(Decimal(290), Decimal(305)) is None
-    assert left_on(session, made) == 300
+    assert count(Decimal(290), whole) is None
+    assert left_on(session, made) == found
     # Nothing to settle: said so.
     assert open_packages.settle_check(session, made.id, "/", how="left") is False
 
@@ -429,13 +446,14 @@ def test_a_report_since_the_page_was_shown_is_not_settled_unseen(
     made = spools.opened()
     registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
     form = set_form(session, made, "250")
-    registered_client.post(URL, json=as_sent(report(spools, length(made, "5"))))
+    since = "5"
+    registered_client.post(URL, json=as_sent(report(spools, length(made, since))))
     for path, sent in (("leave", {"seen": form["seen"]}), ("set", form)):
         done = admin_client.post(f"{LENGTHS}/{made.id}/{path}", data=sent)
         assert done.headers["location"] == f"{LENGTHS}?notice=length_unchanged"
     session.refresh(made)
-    assert made.length_reported == 5
-    assert left_on(session, made) == 305
+    assert made.length_reported == Decimal(since)
+    assert left_on(session, made) == SPOOL_LENGTH
 
 
 def test_each_kind_has_its_page(
@@ -469,15 +487,18 @@ def test_a_count_leaves_a_check_to_be_answered_but_a_close_ends_it(
     """The count form shows what the records say, not the report: one left
     as it was says nothing of it. Closed, nobody checks it."""
     made = spools.opened()
-    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
+    said = "250"
+    registered_client.post(URL, json=as_sent(report(spools, length(made, said))))
     store = spools.store.id
-    count = count_form_at(admin_client, store) | {f"opened_{made.id}": "305"}
+    count = count_form_at(admin_client, store) | {
+        f"opened_{made.id}": str(SPOOL_LENGTH)
+    }
     assert (
         admin_client.post(f"/admin/counts/{store}", data=count).status_code
         == HTTPStatus.SEE_OTHER
     )
     session.refresh(made)
-    assert made.length_reported == 250
+    assert made.length_reported == Decimal(said)
     closer = new_admin_id(session)
     open_packages.close(session, made.id, closer, made.opened_at, how="direct")
     session.flush()
@@ -617,12 +638,12 @@ def test_the_count_page_hints_at_the_printed_length_of_items_in_length(
     admin_client: TestClient, session: Session, spools: Spools
 ) -> None:
     store = spools.store.id
-    spools.opened()
+    first = spools.opened()
     made = spools.opened()
     response = admin_client.get(f"/admin/counts/{store}")
     page, shown = text(response), response.text
     # Each open package's, and under one nobody recorded (inventory-tng-lby).
-    assert page.count(str(formatting.PRINTED_LENGTH)) == 3
+    assert page.count(str(formatting.PRINTED_LENGTH)) == len((first, made)) + 1
     boxes = read(shown)
     # Among what else describes the box, as its unit (inventory-tng-mdvz).
     described = [
@@ -686,9 +707,10 @@ def test_set_moves_it_by_what_it_was_off_so_cuts_since_stay(
     registered_client.post(
         URL, json=as_sent(spools.place.batch(lines=[cut(made, "310")]))
     )
-    form = set_form(session, made, "3")
+    had, cut_since = 3, 1
+    form = set_form(session, made, str(had))
     registered_client.post(
-        URL, json=as_sent(spools.place.batch(lines=[cut(made, "1")]))
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, str(cut_since))]))
     )
     # A form that does not say what it showed, or when: nothing to set it
     # against.
@@ -704,8 +726,8 @@ def test_set_moves_it_by_what_it_was_off_so_cuts_since_stay(
         assert refused.headers["location"] == f"{LENGTHS}?notice=length_reload"
     done = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
-    # Showed -5, really had 3; the cut of 1 since stays.
-    assert left_on(session, made) == 2
+    # Showed -5, really had what was typed; the cut since stays.
+    assert left_on(session, made) == had - cut_since
 
 
 def test_a_place_with_no_saves_is_at_nothing(session: Session, spools: Spools) -> None:
@@ -756,10 +778,11 @@ def test_a_figure_other_than_the_volunteers_is_set_against_the_page(
     registered_client.post(
         URL, json=as_sent(spools.place.batch(lines=[cut(made, "10")]))
     )
-    form = set_form(session, made, "240")
+    measured = "240"
+    form = set_form(session, made, measured)
     done = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
-    assert left_on(session, made) == 240
+    assert left_on(session, made) == Decimal(measured)
 
 
 def test_a_set_that_leaves_it_below_zero_asks_again(
@@ -770,16 +793,17 @@ def test_a_set_that_leaves_it_below_zero_asks_again(
 ) -> None:
     """Cuts since took more than it really had: still wrong, asked about."""
     made = spools.opened()
-    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
+    said, cut_since = 250, 300
+    registered_client.post(URL, json=as_sent(report(spools, length(made, str(said)))))
     registered_client.post(
-        URL, json=as_sent(spools.place.batch(lines=[cut(made, "300")]))
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, str(cut_since))]))
     )
     done = admin_client.post(
         LENGTHS, data={"open_package": ticked(session, made), "do": "set"}
     )
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
     session.refresh(made)
-    assert left_on(session, made) == -50
+    assert left_on(session, made) == said - cut_since
     assert (made.length_reported, made.below_zero_at is not None) == (None, True)
 
 
@@ -794,15 +818,16 @@ def test_a_count_since_the_report_is_not_taken_off_twice(
     made = spools.opened()
     registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
     counter = new_admin_id(session)
+    found = Decimal(250)
     counts.count_open_package(
-        session, uuid.uuid4(), counter, made, Decimal(250), Decimal(305)
+        session, uuid.uuid4(), counter, made, found, Decimal(SPOOL_LENGTH)
     )
-    assert left_on(session, made) == 250
+    assert left_on(session, made) == found
     done = admin_client.post(
         LENGTHS, data={"open_package": ticked(session, made), "do": "set"}
     )
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
-    assert left_on(session, made) == 250
+    assert left_on(session, made) == found
 
 
 def test_a_count_since_the_page_is_not_taken_off_twice(
@@ -811,7 +836,8 @@ def test_a_count_since_the_page_is_not_taken_off_twice(
     """What is typed is what it had when the page showed it: a count of it
     since put that right too, so it is added to what the page showed."""
     made = spools.opened()
-    form = set_form(session, made, "200")
+    measured = "200"
+    form = set_form(session, made, measured)
     counter = new_admin_id(session)
     counts.count_open_package(
         session, uuid.uuid4(), counter, made, Decimal(250), Decimal(305)
@@ -821,8 +847,9 @@ def test_a_count_since_the_page_is_not_taken_off_twice(
     form["seen"] = seen(session, made)
     done = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
-    # Showed 305 on the page, really had 200: 105 off, whatever the count.
-    assert left_on(session, made) == 200
+    # Showed all of the spool on the page, really had what was typed: off by
+    # the difference, whatever the count.
+    assert left_on(session, made) == Decimal(measured)
 
 
 def test_a_package_moved_from_the_places_locked_is_not_set(
@@ -914,14 +941,15 @@ def test_the_volunteers_figure_typed_is_set_against_the_report(
     """The box filled with what the volunteer said: set against what it
     showed at the report, so a cut since stays, whatever the page showed."""
     made = spools.opened()
-    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
+    said, cut_since = 250, 10
+    registered_client.post(URL, json=as_sent(report(spools, length(made, str(said)))))
     registered_client.post(
-        URL, json=as_sent(spools.place.batch(lines=[cut(made, "10")]))
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, str(cut_since))]))
     )
-    form = set_form(session, made, "250") | {"showed": "", "as_of": ""}
+    form = set_form(session, made, str(said)) | {"showed": "", "as_of": ""}
     done = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
-    assert left_on(session, made) == 240
+    assert left_on(session, made) == said - cut_since
 
 
 def test_those_to_check_sort_and_come_in_pages(
@@ -952,7 +980,7 @@ def test_those_to_check_sort_and_come_in_pages(
     by_shows = f"{reported}?item={spools.cable.id}&sort=shows"
     assert ("What it shows, and why", by_shows) in links(page)
     assert ("Show all", reported) in links(page)
-    assert len(listed(per="25")) == 2
+    assert len(listed(per="25")) == len((first, second))
 
 
 def test_an_answer_comes_back_to_the_checks_as_they_were(

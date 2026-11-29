@@ -44,6 +44,8 @@ from inventory_tng.volunteers import volunteers
 from helpers.rows import add, breaks, item_fields, violates
 
 NOW: Final = datetime(2026, 11, 1, tzinfo=UTC)
+# UTF-16's surrogates, which PostgreSQL cannot hold.
+SURROGATES: Final = range(0xD800, 0xE000)
 
 
 def change(session: Session, row: Base, **values: object) -> None:
@@ -237,7 +239,7 @@ def _sample() -> list[str]:
     name of up to five of digits, points, a comma, a space and letters, for
     what a point between digits keeps."""
     every = [
-        "".join(chr(c) for c in range(start, start + 256) if not 0xD800 <= c < 0xE000)
+        "".join(chr(c) for c in range(start, start + 256) if c not in SURROGATES)
         for start in range(0, 0x110000, 256)
     ]
     every[0] = every[0][1:]  # PostgreSQL's text holds no NUL.
@@ -393,8 +395,9 @@ def test_nothing_is_deleted_out_from_under_a_reference(
 
 
 def test_codes_of_any_length_come_from_the_alphabet() -> None:
-    code = mint_code(40)
-    assert len(code) == 40
+    length = 40
+    code = mint_code(length)
+    assert len(code) == length
     assert set(code) <= set(LABEL_ALPHABET)
 
 

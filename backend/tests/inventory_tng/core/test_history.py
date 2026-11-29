@@ -44,6 +44,8 @@ from helpers.source import SOURCE, How, Write, offending, outside, writes
 # The pure functions.
 
 MOMENT: Final = datetime(2026, 11, 8, 12, 30, 5, tzinfo=UTC)
+# What the item fixture has on order.
+ON_ORDER: Final = Decimal("2.500")
 
 
 @pytest.mark.parametrize(
@@ -394,7 +396,7 @@ def item(session: Session) -> Item:
             name="LiteBeam",
             manufacturer="Ubiquiti",
             category_id=radios.id,
-            on_order=Decimal("2.500"),
+            on_order=ON_ORDER,
         ),
     )
 
@@ -432,7 +434,7 @@ def test_an_update_records_the_row_before_even_when_not_loaded(
     assert changed.old_row is not None
     assert changed.new_row is not None
     assert (changed.old_row["notes"], changed.new_row["notes"]) == (None, "by the door")
-    assert changed.old_row["on_order"] == 2.5
+    assert changed.old_row["on_order"] == float(ON_ORDER)
 
 
 @pytest.mark.parametrize(

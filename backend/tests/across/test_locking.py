@@ -46,6 +46,8 @@ from helpers.source import SOURCE, offending, outside
 # The only code that may lock with with_for_update: the wrappers' bodies.
 WRAPPERS: Final = ("locked", "get_locked")
 DB_LOCKING: Final = SOURCE / "core" / "db" / "locking.py"
+# How many positional arguments reach Session.refresh's with_for_update.
+REFRESH_LOCK_AT: Final = 3
 # A row lock written in SQL: FOR UPDATE, FOR NO KEY UPDATE, FOR SHARE,
 # FOR KEY SHARE.
 SQL_LOCK: Final = re.compile(
@@ -79,7 +81,7 @@ def lockings(tree: ast.AST, _path: Path | None = None) -> list[int]:
                 if isinstance(called, ast.Attribute)
                 else (called.id if isinstance(called, ast.Name) else None)
             )
-            if (name == "refresh" and len(node.args) >= 3) or (
+            if (name == "refresh" and len(node.args) >= REFRESH_LOCK_AT) or (
                 name == "text"
                 and any(
                     isinstance(arg, ast.Constant)

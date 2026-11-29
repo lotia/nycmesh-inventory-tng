@@ -19,6 +19,8 @@ from helpers.swept_pages import PAGES
 
 # Open to anyone, as they are how one signs in.
 OPEN: Final = {path for path, page in PAGES.items() if page.signed_out}
+# Far fewer than the app has: fewer found, the routes are read wrongly.
+ADMIN_ROUTES_MIN: Final = 100
 
 
 def test_every_admin_route_sends_one_signed_out_to_sign_in(
@@ -35,7 +37,9 @@ def test_every_admin_route_sends_one_signed_out_to_sign_in(
             location = client.request(method, url).headers.get("location", "")
             assert location.startswith(paths.SIGN_IN), f"{method} {path}"
             asked.append(path)
-    assert len(asked) > 100, "too few admin routes found: the routes are read wrongly"
+    assert len(asked) > ADMIN_ROUTES_MIN, (
+        "too few admin routes found: the routes are read wrongly"
+    )
 
 
 def test_only_the_sign_in_and_reset_pages_are_outside_the_guard(

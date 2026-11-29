@@ -1,8 +1,9 @@
 /**
  * The scan page's taps that take away what is above other controls, each
- * tapped twice by a finger, 150 ms apart, as a phone's double tap lands:
- * the second tap does nothing, and focus is where the first put it (Ali,
- * 2026-11-27, inventory-tng-r3jx; docs/decisions/0019, Double taps). How
+ * tapped twice by a finger, DOUBLE_TAP_MS apart (taps.ts), as a phone's
+ * double tap lands: the second tap does nothing, and focus is where the
+ * first put it (Ali, 2026-11-27, inventory-tng-r3jx; docs/decisions/0019,
+ * Double taps). How
  * each behaves otherwise is in src/scan/ScanPage.double-taps.test.tsx.
  * The cables are the test's own (own-rows.ts).
  */

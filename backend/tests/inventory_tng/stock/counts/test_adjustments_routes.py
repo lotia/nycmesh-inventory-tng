@@ -644,7 +644,8 @@ def test_a_counts_filter_matching_nothing_says_so(listed: Listed) -> None:
 
 
 def test_counts_come_in_pages(listed: Listed) -> None:
-    for _ in range(28):
+    before, more, per_page = len(listed()), 28, 25
+    for _ in range(more):
         record_adjustment(
             listed.session,
             uuid.uuid4(),
@@ -656,9 +657,9 @@ def test_counts_come_in_pages(listed: Listed) -> None:
             reason_id=listed.found_reason_id,
         )
     listed.session.commit()
-    assert len(listed()) == 31
-    assert len(listed(per="25")) == 25
-    assert len(listed(per="25", page="2")) == 6
+    assert len(listed()) == before + more
+    assert len(listed(per=str(per_page))) == per_page
+    assert len(listed(per=str(per_page), page="2")) == before + more - per_page
     assert "Page 2 of 2" in text(
         listed.client.get(COUNTS, params={"per": "25", "page": "2"})
     )

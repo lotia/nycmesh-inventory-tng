@@ -17,19 +17,24 @@ def run(session: Session, *argv: str) -> int:
 
 
 def test_the_migration_makes_the_one_row_with_its_default(session: Session) -> None:
-    assert session.scalars(select(ScanSettings)).one().name_check_minutes == 15
+    migrations_default = 15
+    assert (
+        session.scalars(select(ScanSettings)).one().name_check_minutes
+        == migrations_default
+    )
 
 
 def test_set_changes_it_and_says_so(
     session: Session, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    minutes = 20
     with capture_logs() as logs:
-        assert run(session, "set", "--name-check-minutes", "20") == 0
+        assert run(session, "set", "--name-check-minutes", str(minutes)) == 0
         session.commit()  # As run_command does: logged once committed.
-    assert session.get_one(ScanSettings, 1).name_check_minutes == 20
+    assert session.get_one(ScanSettings, 1).name_check_minutes == minutes
     assert capsys.readouterr().out == "name check: asks after 20 minutes unused\n"
     (line,) = [line for line in logs if line["event"] == "scan settings changed"]
-    assert line["name_check_minutes"] == 20
+    assert line["name_check_minutes"] == minutes
 
 
 def test_show_says_what_it_is(
@@ -45,7 +50,8 @@ def test_zero_never_asks(session: Session, capsys: pytest.CaptureFixture[str]) -
 
 
 def test_a_change_is_history_with_who_made_it(session: Session) -> None:
-    run(session, "set", "--name-check-minutes", "30")
+    minutes = 30
+    run(session, "set", "--name-check-minutes", str(minutes))
     change = session.scalars(
         select(CatalogueHistory)
         .where(CatalogueHistory.table_name == "scan_settings")
@@ -54,7 +60,7 @@ def test_a_change_is_history_with_who_made_it(session: Session) -> None:
     assert change is not None
     assert change.actor == "system:cli"
     assert change.new_row is not None
-    assert change.new_row["name_check_minutes"] == 30
+    assert change.new_row["name_check_minutes"] == minutes
 
 
 @pytest.mark.parametrize(

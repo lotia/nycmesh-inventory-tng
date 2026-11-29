@@ -4,6 +4,7 @@ revoked from the labels page (labels/labels_routes.py)."""
 from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
+from math import ceil
 from urllib.parse import parse_qs, urlencode
 
 import pytest
@@ -14,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.core.phrases import PATH_BETWEEN
-from inventory_tng.labels import labels
+from inventory_tng.labels import labels, labels_routes
 from inventory_tng.labels.labels import (
     INACTIVE_WORDS,
     Inactive,
@@ -187,12 +188,18 @@ def test_the_sheet_prints_each_copy_twelve_to_a_page(
 ) -> None:
     item_label = add(session, Label(item_id=cable.id))
     place_label = add(session, Label(location_id=shelf.id))
-    query = {"label": [item_label.id, place_label.id, item_label.id], "copies": 7}
+    copies = 7
+    query = {
+        "label": [item_label.id, place_label.id, item_label.id],
+        "copies": copies,
+    }
     page = admin_client.get(PRINT, params=query)
     assert page.status_code == HTTPStatus.OK
     shown = read(page.text)
-    assert len(shown.all("*", class_="print-sheet label-sheet")) == 2  # 14 labels
-    assert len(shown.all("*", class_="print-label")) == 14
+    printed = copies * len({item_label.id, place_label.id})
+    sheets = shown.all("*", class_="print-sheet label-sheet")
+    assert len(sheets) == ceil(printed / labels_routes.PER_PAGE)
+    assert len(shown.all("*", class_="print-label")) == printed
     assert "14 labels, on 2 pages" in words_on(shown)
     # A full QR code of the bare code: segno would make a Micro QR of it.
     assert segno.make(item_label.code, error="q").is_micro
@@ -462,7 +469,8 @@ def test_labels_come_in_pages_of_fifty_each_printed_from_its_own(
     admin_client: TestClient, session: Session
 ) -> None:
     hub = add(session, Location(name="Paged hub", kind="store"))
-    for number in range(PER_PAGE + 5):
+    more = 5
+    for number in range(PER_PAGE + more):
         area = add(
             session,
             Location(name=f"Paged {number:03}", kind="area", parent_id=hub.id),
@@ -475,7 +483,7 @@ def test_labels_come_in_pages_of_fifty_each_printed_from_its_own(
     assert len(in_form) == PER_PAGE + 2  # And copies, Print.
     assert "Page 1 of 2" in first
     second = admin_client.get(LABELS, params={"q": "Paged", "page": "2"}).text
-    assert len(codes_listed(second)) == 5
+    assert len(codes_listed(second)) == more
 
 
 def test_printing_refused_goes_back_to_the_list_as_it_was(
@@ -537,20 +545,21 @@ def test_labels_show_25_50_100_or_all(
     admin_client: TestClient, session: Session, shelf: Location
 ) -> None:
     mark = tag()
-    for number in range(30):
+    made, per_page = 30, 25
+    for number in range(made):
         area = add(
             session,
             Location(name=f"Sized {mark} {number:03}", kind="area", parent_id=shelf.id),
         )
         add(session, Label(location_id=area.id))
     query = {"q": f"Sized {mark}"}
-    assert len(codes_listed(admin_client.get(LABELS, params=query).text)) == 30
-    shown = admin_client.get(LABELS, params=query | {"per": "25"})
+    assert len(codes_listed(admin_client.get(LABELS, params=query).text)) == made
+    shown = admin_client.get(LABELS, params=query | {"per": str(per_page)})
     sized = text(shown)
-    assert len(codes_listed(shown.text)) == 25
+    assert len(codes_listed(shown.text)) == per_page
     assert "Page 1 of 2" in sized
     every = admin_client.get(LABELS, params=query | {"per": "all"}).text
-    assert len(codes_listed(every)) == 30
+    assert len(codes_listed(every)) == made
     assert read(every).one("a", "All", aria_current="page")
 
 
