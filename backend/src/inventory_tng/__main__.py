@@ -1,9 +1,10 @@
 """Runs the server: `uv run python -m inventory_tng --reload` (CONTRIBUTING.md).
 
-uvicorn is told not to configure logging (`log_config=None`), so its lines
-reach our handler like any library's (docs/decisions/0007). It reads
-FORWARDED_ALLOW_IPS from the environment itself: set it to the reverse
-proxy's address, so the logged client address is the real one.
+uvicorn is told not to configure logging (`log_config=None`), so it leaves
+the setup main has just done (docs/decisions/0005, 0007). Its access log is
+off (`access_log=False`), and configure_logging() keeps it off in every
+process. It reads FORWARDED_ALLOW_IPS from the environment itself: set it to
+the reverse proxy's address, so the logged client address is the real one.
 """
 
 import argparse

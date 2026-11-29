@@ -143,6 +143,15 @@ def _pytests(handler: logging.Handler) -> bool:
     return type(handler).__module__.startswith("_pytest.")
 
 
+def _loggers() -> list[logging.Logger]:
+    """The root and every named logger there is now."""
+    named = logging.Logger.manager.loggerDict.values()
+    return [
+        logging.getLogger(),
+        *(lg for lg in named if isinstance(lg, logging.Logger)),
+    ]
+
+
 @pytest.fixture(autouse=True)
 def restore_logging() -> Iterator[None]:
     """Every logger put back after each test, as a command's main calls
@@ -150,23 +159,26 @@ def restore_logging() -> Iterator[None]:
     binds the root's handler to the stdout of the moment (a test's capture,
     closed after it): left so, later tests' logs print tracebacks. Handlers
     pytest has put on for the phase are left to it."""
-    manager = logging.Logger.manager
-    loggers = [logging.getLogger()]
-    loggers += [
-        lg for lg in manager.loggerDict.values() if isinstance(lg, logging.Logger)
-    ]
-    saved = [
-        (
-            lg,
+    saved = {
+        lg: (
             [h for h in lg.handlers if not _pytests(h)],
             lg.level,
             lg.propagate,
             lg.disabled,
         )
-        for lg in loggers
-    ]
+        for lg in _loggers()
+    }
     yield
-    for lg, handlers, level, propagate, disabled in saved:
+    for lg in _loggers():
+        # A logger the test brought into being goes back to a new logger's
+        # defaults; a library's own NullHandler, put on as it was imported,
+        # stays.
+        handlers, level, propagate, disabled = saved.get(lg) or (
+            [h for h in lg.handlers if type(h) is logging.NullHandler],
+            logging.NOTSET,
+            True,
+            False,
+        )
         lg.handlers[:] = [*filter(_pytests, lg.handlers), *handlers]
         lg.level, lg.propagate, lg.disabled = level, propagate, disabled
     configure_structlog()

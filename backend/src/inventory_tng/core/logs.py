@@ -23,6 +23,19 @@ log = structlog.get_logger(__name__)
 # Loggers that are too chatty at the overall level. LOG_LEVELS overrides them.
 QUIET: Final = {"sqlalchemy.engine": "WARNING"}
 
+# uvicorn's loggers, which it sets up itself when started any other way than
+# `python -m inventory_tng` (bare `uvicorn`): taken back here, in every
+# process that loads the app, so their lines reach our handler. dictConfig
+# drops their own handlers. NOTSET follows LOG_LEVEL; LOG_LEVELS overrides it.
+UVICORN: Final = ("uvicorn", "uvicorn.error", "uvicorn.asgi")
+
+# uvicorn's access log, which prints query strings and client addresses
+# unmasked (our request line replaces it). It is left with no handler and no
+# propagation, so its hasHandlers() is False, which is how uvicorn decides not
+# to write it at all, however uvicorn was started. A LOG_LEVELS entry for it
+# is ignored, with a warning.
+ACCESS: Final = "uvicorn.access"
+
 
 def add_process(_logger: object, _method: str, event: EventDict) -> EventDict:
     """The process id, to tell workers apart."""
@@ -82,9 +95,17 @@ def configure_logging(settings: Settings) -> Masker:
             colors=sys.stdout.isatty(), exception_formatter=masker.write_exception
         )
         pre = []
-    loggers = {
-        name: {"level": level} for name, level in {**QUIET, **config.levels}.items()
+    loggers: dict[str, dict[str, object]] = {
+        name: {"level": level}
+        for name, level in {
+            **dict.fromkeys(UVICORN, "NOTSET"),
+            **QUIET,
+            **config.levels,
+        }.items()
     }
+    for name in UVICORN:
+        loggers[name]["propagate"] = True
+    loggers[ACCESS] = {"propagate": False}
     logging.config.dictConfig(
         {
             "version": 1,
@@ -114,4 +135,8 @@ def configure_logging(settings: Settings) -> Masker:
     configure_structlog(masker)
     if config.unmask_secrets:
         log.warning("secrets are not masked", log_unmasked=True)
+    if ACCESS in config.levels:
+        log.warning(
+            "LOG_LEVELS for uvicorn.access is ignored: its access log stays off"
+        )
     return masker

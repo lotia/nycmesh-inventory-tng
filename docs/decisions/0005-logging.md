@@ -1,6 +1,7 @@
 # 0005 — Logging with structlog
 
-**Status:** accepted · 2026-10-30
+**Status:** accepted · 2026-10-30 · amended 2026-11-27 (uvicorn's loggers
+taken back, Ali)
 
 ## Context
 
@@ -19,6 +20,12 @@ dependencies.
   output is a terminal.
 - **`LOG_LEVEL`** sets the overall level, and **`LOG_LEVELS`** sets single
   loggers' levels, such as SQLAlchemy's.
+- **uvicorn's loggers are ours** in every process that loads the app,
+  however uvicorn was started: the setup takes them back from uvicorn's own
+  configuration, so their lines reach our handler. Its access log stays off,
+  because it prints query strings and client addresses unmasked; our request
+  line replaces it. `LOG_LEVELS` cannot turn it on: an entry for it is
+  ignored, with a warning at start-up.
 - Exporting logs over OpenTelemetry, and the request id on each line, are in
   0006. Where logging is set up is in 0007.
 
