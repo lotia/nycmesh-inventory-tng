@@ -9,10 +9,7 @@ def as_sent(body: object) -> object:
     """`body` with the key of every object in it, however deep, spelt as
     the API spells it: {"install_number": 1} is {"installNumber": 1}."""
     if isinstance(body, dict):
-        return {
-            api_name(key) if isinstance(key, str) else key: as_sent(value)
-            for key, value in body.items()
-        }
+        return {api_name(key): as_sent(value) for key, value in body.items()}
     if isinstance(body, (list, tuple)):
         return [as_sent(value) for value in body]
     return body

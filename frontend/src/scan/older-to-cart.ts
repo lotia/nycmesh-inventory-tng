@@ -84,12 +84,11 @@ type Part = {
  * `older` as a cart to check and save, keeping `last`'s choices where it
  * has none; what of it the cart cannot hold, in words (Gaps); and it as
  * listed, line by line, each named from `catalogue`, a package no longer
- * offered too where it names it (Item.retiredPackages). A batch's package line goes
- * back as packages, if the item still has the package and the amount is
- * whole ones of it; else as loose, for the cart to say what is wrong; one
- * of an item counted in another unit since it was saved, of a package
- * resized since, or of one the catalogue no
- * longer offers, is left to do again, as is an older cart's count of one
+ * offered too where it names it (Item.retiredPackages). A batch's package
+ * line goes back as packages, if the item still has the package and the
+ * amount is whole ones of it; else as loose, for the cart to say what is
+ * wrong; one of an item counted in another unit since it was saved, of a
+ * package resized since, or of one the catalogue no longer offers, is left to do again, as is an older cart's count of one
  * no longer offered, unless blank or none, or of one counted at a size
  * since changed (v2's sizes). What was taken from an open
  * package, and what was said of one, are left to do again too, as the

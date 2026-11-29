@@ -6,11 +6,8 @@ Query parameters and headers are not JSON fields, and are not checked."""
 
 import json
 from collections.abc import Iterator
-from typing import Final
 
-from inventory_tng.core.local_env import CLONE
-
-SCHEMA: Final = CLONE / "frontend" / "src" / "api" / "openapi.json"
+from devtools.write_api_schema import SCHEMA
 
 
 def field_names(node: object) -> Iterator[str]:

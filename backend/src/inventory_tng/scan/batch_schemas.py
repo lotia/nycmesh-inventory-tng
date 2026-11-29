@@ -12,7 +12,7 @@ from typing import Annotated, Final, Literal
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
-from inventory_tng.core.api_schemas import ApiReply, ApiRequest, api_name
+from inventory_tng.core.api_schemas import ApiReply, ApiRequest
 from inventory_tng.models.base import INTEGER_MAX, QUANTITY_PRECISION, QUANTITY_SCALE
 
 # What a volunteer records. Counts and adjustments are an administrator's
@@ -105,9 +105,7 @@ class Line(ApiRequest):
         """packageSize left out, checked as given as null: pydantic names a
         default it checks by its Python name, and a refusal names the field
         as the API spells it."""
-        if isinstance(data, dict) and api_name("package_size") not in data:
-            return {**data, api_name("package_size"): None}
-        return data
+        return {"packageSize": None, **data} if isinstance(data, dict) else data
 
     @field_validator("package_size")
     @classmethod

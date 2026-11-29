@@ -26,9 +26,7 @@ export const FLUSH_AT = 10;
 export function perHour(kind: Event["kind"]): number {
   switch (kind) {
     case "web_vital":
-      return 10;
     case "error":
-      return 10;
     case "outbox_retry":
       return 10;
     // Gave part of its share to difference_added (Ali, inventory-tng-0gg,

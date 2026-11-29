@@ -246,7 +246,7 @@ def test_the_catalogue_sends_names_as_shown(
     registered_client: TestClient, session: Session, cables: Category
 ) -> None:
     """Items', packages' and retired ones', for the scan page to show; it
-    searches searchText, which keeps them as typed."""
+    searches search_text, which keeps them as typed."""
     mark = tag()
     now = datetime.now(UTC)
     item = add(session, Item(name=f"Box {mark} 1,000ft", category_id=cables.id))
