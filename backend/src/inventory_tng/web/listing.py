@@ -343,6 +343,13 @@ def tidied(typed: str) -> str:
     return " ".join(typed.split())[:SEARCH_MAX]
 
 
+def _whole_form(forms: Sequence[str]) -> str:
+    """What was typed as a column matched only whole holds it
+    (Searched.whole): folded as typed (folded's first form), so its digits
+    are 0-9 whatever script they were typed in, and in capitals."""
+    return forms[0].upper()
+
+
 def folded(search: str, rules: units.Rules | None = None) -> tuple[str, ...]:
     """What was typed as what is searched is kept (models.search_text.folds):
     as typed, and with its units respelt if that differs, by `rules` first,
@@ -469,7 +476,7 @@ class Searched[T]:
         self, search: str, rules: units.Rules | None = None
     ) -> ColumnElement[bool]:
         forms, every = folded(search, rules), every_group(self.text, search, rules)
-        return self._matching(search, forms, every)
+        return self._matching(forms, every)
 
     def searching(
         self,
@@ -483,29 +490,29 @@ class Searched[T]:
         first unless not `best_first`: what was typed read once for
         both."""
         forms, every = folded(search, rules), every_group(self.text, search, rules)
-        query = query.where(self._matching(search, forms, every))
+        query = query.where(self._matching(forms, every))
         if not best_first:
             return query
-        return query.order_by(self._closeness(search, forms, every).desc())
+        return query.order_by(self._closeness(forms, every).desc())
 
     def _matching(
-        self, search: str, forms: Sequence[str], every: ColumnElement[bool] | None
+        self, forms: Sequence[str], every: ColumnElement[bool] | None
     ) -> ColumnElement[bool]:
         found = or_(*(fuzzy(self.text, form) for form in forms))
         if every is not None:
             found = or_(found, every)
         if self.whole is None:
             return found
-        return or_(found, self.whole == search.upper())
+        return or_(found, self.whole == _whole_form(forms))
 
     def _closeness(
-        self, search: str, forms: Sequence[str], every: ColumnElement[bool] | None
+        self, forms: Sequence[str], every: ColumnElement[bool] | None
     ) -> ColumnElement[float]:
         """As closeness(), and the whole column matched before anything."""
         near = closeness(self.text, forms, every)
         if self.whole is None:
             return near
-        return case((self.whole == search.upper(), 3.0), else_=0.0) + near
+        return case((self.whole == _whole_form(forms), 3.0), else_=0.0) + near
 
     def is_current(self) -> ColumnElement[bool]:
         table: Any = self.model

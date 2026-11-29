@@ -1068,6 +1068,12 @@ On the server (`backend/src/inventory_tng/core/phrases.py`, which
   (`web/decimal_separator.py`); a field the page writes itself, such as a
   hidden one, takes `{{ left | plain_amount }}`, read with
   `web/forms.read_amount`, as does a printed label's size.
+- A number or code typed is read with digits of any script as 0-9, such
+  as Arabic-Indic ones: through `core/typed_digits.ascii_digits`, which
+  `models/base.whole`, `web/forms.read_decimal` and the sign-in codes
+  call, and in the frontend, for the scan page and the admin pages'
+  scripts alike, `frontend/src/shared/typed-digits.ts`.
+  `tests/codebase/test_digits_read_once.py` refuses a copy of either.
 - Values are always filled, so a per cent sign in a message is `%%`; a
   test refuses a lone one.
 - The app's name is `phrases.BRAND`, the same in every language: a

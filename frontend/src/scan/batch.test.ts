@@ -514,6 +514,17 @@ describe("turning a cart into a batch", () => {
     expect("draft" in install && install.draft.toLocationId).toBe(undefined);
   });
 
+  test("an install number in another script's digits is sent as 0-9", () => {
+    const lines = [{ itemId: 100, packages: {}, loose: "1" }];
+    const install = toBatch(
+      cart({ kind: "install", installNumber: "٤٢٤٢", lines, fromId: 11 }),
+      testCatalogue,
+    );
+    expect(worded(install)).toMatchObject({
+      draft: { installNumber: 4242 },
+    });
+  });
+
   test("a retired item can be taken but not received", () => {
     const retired = {
       ...testCatalogue,

@@ -24,7 +24,7 @@ from inventory_tng.labels.labels import (
 from inventory_tng.labels.labels_routes import PICK_LABELS
 from inventory_tng.labels.paths import LABELS, PRINT, item_labels
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
-from inventory_tng.models.labels import Label
+from inventory_tng.models.labels import LABEL_LENGTH, Label, mint_code
 from inventory_tng.models.places import Location
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.places.paths import LOCATIONS
@@ -46,6 +46,7 @@ from helpers.markup import (
     text,
     words_on,
 )
+from helpers.other_digits import in_arabic_indic
 from helpers.rows import add, history, tag
 from helpers.stock import retire, stocked, write
 
@@ -298,7 +299,9 @@ def test_revoking_voids_the_code_and_the_next_labels_get_a_new_one(
 def test_finding_labels_by_code_or_by_name(
     admin_client: TestClient, session: Session, cable: Item, shelf: Location
 ) -> None:
-    item_label = add(session, Label(item_id=cable.id))
+    # A digit in it, to type in another script.
+    with_digit = "2" + mint_code(LABEL_LENGTH - 1)
+    item_label = add(session, Label(item_id=cable.id, code=with_digit))
     place_label = add(session, Label(location_id=shelf.id))
 
     def found(search: str) -> set[str]:
@@ -306,6 +309,8 @@ def test_finding_labels_by_code_or_by_name(
         return {x.code for x in (item_label, place_label) if x.code in page}
 
     assert found(item_label.code.lower()) == {item_label.code}
+    # Its digits typed in another script are its digits (inventory-tng-1sb9).
+    assert found(in_arabic_indic(item_label.code)) == {item_label.code}
     # Only a whole code: part of one is no match, whatever it shares.
     assert found(item_label.code[:4]) == set()
     assert found("cat6") == {item_label.code}

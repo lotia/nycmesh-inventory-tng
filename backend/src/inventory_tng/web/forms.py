@@ -5,7 +5,6 @@ templates, so each feature's forms.py may import it
 (docs/decisions/0023)."""
 
 import re
-import unicodedata
 from decimal import Decimal
 from enum import StrEnum
 from typing import Final, Literal, Unpack
@@ -21,6 +20,7 @@ from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.phrases import Separator, Words, gettext, lazy_gettext, number
 from inventory_tng.core.refusals import Fields, refusals
+from inventory_tng.core.typed_digits import ascii_digits
 from inventory_tng.models.base import (
     INTEGER_MAX,
     QUANTITY_MAX,
@@ -239,14 +239,7 @@ def read_decimal(text: str, separator: Separator = ".") -> Decimal | Unreadable:
     zero. Neither grouping, an exponent, "+" nor "_"; -0 reads as 0. With
     the default it reads a field the page wrote itself (plain_amount)."""
     other = "," if separator == "." else "."
-    plain = "".join(
-        str(unicodedata.decimal(char))
-        if char.isdecimal()
-        else separator
-        if char == ARABIC_DECIMAL
-        else char
-        for char in text.strip()
-    )
+    plain = ascii_digits(text.strip()).replace(ARABIC_DECIMAL, separator)
     parts = _split(plain, separator)
     if parts is None:
         mistaken = _split(plain, other)

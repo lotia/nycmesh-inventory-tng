@@ -3,8 +3,11 @@
 from datetime import UTC, datetime, timedelta
 from typing import Final
 
+import pytest
+
 from inventory_tng.admins import authenticator_totp
 
+from helpers.other_digits import SCRIPTS
 from helpers.sign_in import code
 
 NOW: Final = datetime(2026, 11, 2, 12, tzinfo=UTC)
@@ -23,6 +26,23 @@ def test_a_code_a_step_either_side_is_accepted() -> None:
     stale = code(key, NOW - timedelta(seconds=90))
     if stale != code(key, NOW):
         assert authenticator_totp.accepted_step(key, stale, None, NOW) is None
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_a_code_typed_in_another_scripts_digits_is_accepted(
+    script: dict[int, str],
+) -> None:
+    """Read as 0-9, as the scan page reads them (inventory-tng-1sb9): \\d
+    took them as a code, which pyotp then never matched."""
+    key = authenticator_totp.new_totp_key()
+    typed = code(key, NOW)
+    other = f"{typed[:3]} {typed[3:]}".translate(script)
+    assert authenticator_totp.totp_code(other) == typed
+    assert authenticator_totp.accepted_step(key, other, None, NOW) is not None
+
+
+def test_no_decimal_digit_is_no_code() -> None:
+    assert authenticator_totp.totp_code("12345²") is None
 
 
 def test_pyotps_defaults_are_what_apps_and_the_page_expect() -> None:

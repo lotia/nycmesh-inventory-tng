@@ -49,6 +49,7 @@ from inventory_tng.web.navigation import retired_holding
 
 from helpers.mail import SentMail
 from helpers.markup import hidden_fields, read, text
+from helpers.other_digits import in_arabic_indic
 from helpers.sign_in import (
     PASSWORD,
     TIME_STEP,
@@ -351,6 +352,21 @@ def test_a_recovery_code_signs_in_once(client: TestClient, session: Session) -> 
     client.cookies.clear()
     assert sign_in_with(client, code=codes[0]).status_code == HTTPStatus.BAD_REQUEST
     assert sign_in_with(client, code=codes[1]).status_code == HTTPStatus.SEE_OTHER
+
+
+def test_a_recovery_code_and_a_totp_code_typed_in_other_digits_are_taken(
+    session: Session,
+) -> None:
+    """Digits of any script read as 0-9 in the code field, as the scan page
+    reads them (inventory-tng-1sb9)."""
+    admin, key = new_admin(session)
+    codes = accounts.make_recovery_codes(session, admin.id, NOW)
+    # Nearly every code has one of LABEL_ALPHABET's eight digits.
+    with_digits = next(c for c in codes if any(ch.isdigit() for ch in c))
+    assert second_factor(session, admin.id, in_arabic_indic(with_digits)) == (
+        "recovery"
+    )
+    assert second_factor(session, admin.id, in_arabic_indic(code(key, NOW))) == "totp"
 
 
 def test_a_recovery_code_used_is_told(

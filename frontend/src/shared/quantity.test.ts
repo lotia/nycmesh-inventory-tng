@@ -145,6 +145,9 @@ test.each([
   ["4.5", null],
   ["-1", null],
   ["x", null],
+  // Digits of any script, as a box reads them (inventory-tng-1sb9).
+  ["٤٢", 42],
+  ["²", null],
 ])("count(%j) is %j", (text, expected) => {
   expect(count(text)).toBe(expected);
 });

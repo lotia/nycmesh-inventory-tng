@@ -5,6 +5,8 @@
  * uses.
  */
 
+import { asciiDigits } from "./typed-digits";
+
 /** Decimal places the ledger keeps (the database's numeric(12,3)). */
 export const AMOUNT_PLACES = 3;
 /** Digits the ledger keeps in all, those places among them (numeric(12,3);
@@ -82,25 +84,11 @@ export function boxSeparator(): Separator {
  * Both sides are tested against quantity-cases.json. */
 export type Unreadable = "number" | "separator" | "thousands" | "places";
 
-/** A decimal digit of any script. */
-const DIGIT = /\p{Nd}/u;
 /** Nothing but the digits 0-9, or nothing at all. */
 const ASCII_DIGITS = /^[0-9]*$/;
 /** The Arabic decimal sign, read as the box's own separator, as digits of
  * any script are read as 0-9 (Ali, 2026-11-23, inventory-tng-qnwz). */
 const ARABIC_DECIMAL = "\u066B";
-
-/** A digit of any script as 0-9: Unicode keeps each script's in runs of
- * ten, from zero, so its place in its run of digits is its value. */
-function asciiDigit(char: string): string {
-  // One code point, as a string's iterator gives them.
-  const point = char.codePointAt(0) as number;
-  let zero = point;
-  while (DIGIT.test(String.fromCodePoint(zero - 1))) {
-    zero -= 1;
-  }
-  return String((point - zero) % 10);
-}
 
 /** `plain` as a sign, whole digits and decimals, `separator` between
  * them; null if it is not so. */
@@ -126,14 +114,7 @@ export function amountTyped(
   text: string,
   separator: Separator = pageSeparator,
 ): number | Unreadable {
-  let plain = "";
-  for (const char of text.trim()) {
-    plain += DIGIT.test(char)
-      ? asciiDigit(char)
-      : char === ARABIC_DECIMAL
-        ? separator
-        : char;
-  }
+  const plain = asciiDigits(text.trim()).replaceAll(ARABIC_DECIMAL, separator);
   const parts = split(plain, separator);
   if (parts === null) {
     const mistaken = split(plain, separator === "." ? "," : ".");
@@ -201,9 +182,10 @@ export function otherSeparator(
   }
 }
 
-/** A count of whole things, such as packages. Blank is none. */
+/** A count of whole things, such as packages, in digits of any script.
+ * Blank is none. */
 export function count(text: string): number | null {
-  const trimmed = text.trim() || "0";
+  const trimmed = asciiDigits(text.trim()) || "0";
   return WHOLE.test(trimmed) ? Number(trimmed) : null;
 }
 

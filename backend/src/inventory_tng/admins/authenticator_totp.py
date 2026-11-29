@@ -13,6 +13,7 @@ from typing import Final
 import pyotp
 
 from inventory_tng.core.phrases import BRAND
+from inventory_tng.core.typed_digits import ascii_digits
 
 # pyotp's own defaults, which authenticator apps expect: a code's digits,
 # the seconds each code lasts, and a key's base32 characters. The sign-in
@@ -25,7 +26,7 @@ TOTP_INTERVAL: Final = _DEFAULTS.interval
 TOTP_KEY_LENGTH: Final = len(_DEFAULTS.secret)
 # A TOTP-only field takes a code of TOTP_DIGITS, with room for two spaces.
 TOTP_FIELD_MAX: Final = TOTP_DIGITS + 2
-TOTP_CODE: Final = re.compile(rf"\d{{{TOTP_DIGITS}}}")
+TOTP_CODE: Final = re.compile(rf"[0-9]{{{TOTP_DIGITS}}}")
 TOTP_KEY: Final = re.compile(rf"[A-Z2-7]{{{TOTP_KEY_LENGTH}}}")
 # A key for typing by hand is shown in groups of this many characters, to
 # read out and type more easily.
@@ -59,9 +60,9 @@ def key_for_typing(key: str) -> str:
 
 
 def totp_code(typed: str) -> str | None:
-    """The code's digits, if that is what was typed, spaces aside; else it may
-    be a recovery code."""
-    code = re.sub(r"\s", "", typed)
+    """The code's digits as 0-9, if that is what was typed, in any script and
+    spaces aside; else it may be a recovery code."""
+    code = ascii_digits(re.sub(r"\s", "", typed))
     return code if TOTP_CODE.fullmatch(code) else None
 
 

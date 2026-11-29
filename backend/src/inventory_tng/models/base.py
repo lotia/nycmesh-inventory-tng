@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, MappedColumn, mapped_column
 # Imported for its flush listeners: whatever can write these tables records
 # their history.
 from inventory_tng.core import history  # noqa: F401
+from inventory_tng.core.typed_digits import ascii_digits
 
 # Quantities are numeric(12,3): this many digits in all, and this many of
 # them after the point, so an amount is whole thousandths of its unit
@@ -45,11 +46,10 @@ RetiredAt = Annotated[datetime | None, mapped_column(DateTime(timezone=True))]
 
 
 def whole(typed: str, low: int, high: int) -> int | None:
-    """A whole number typed, from low to high. Plain digits only: isdigit()
-    alone lets through "²", which int() refuses, and a number too long to
-    read."""
-    typed = typed.strip()
-    if not (typed.isascii() and typed.isdigit() and len(typed) <= len(str(high))):
+    """A whole number typed, from low to high, in digits of any script.
+    Decimal digits only, not "²", and not a number too long to read."""
+    typed = ascii_digits(typed.strip())
+    if not (typed.isdecimal() and len(typed) <= len(str(high))):
         return None
     number = int(typed)
     return number if low <= number <= high else None

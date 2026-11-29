@@ -23,6 +23,13 @@ test("a label names an item, a package of one, or a place", () => {
   });
 });
 
+test("a label's digits typed in another script are its digits", () => {
+  expect(readLabel(testCatalogue, "B٣ZT٩W")).toEqual({
+    kind: "item",
+    itemId: 100,
+  });
+});
+
 test("a code the catalogue lacks says so, as read", () => {
   expect(readLabel(testCatalogue, "https://docs.google.com/forms/x")).toEqual({
     kind: "unknown",

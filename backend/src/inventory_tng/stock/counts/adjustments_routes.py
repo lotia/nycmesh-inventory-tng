@@ -191,9 +191,10 @@ def counts(
 @router.get(f"{COUNTS}/place")
 def choose_place(location_id: str = "") -> Response:
     """The "Count a place" form, sent as a GET, goes to that place's count."""
-    if not location_id.isdigit():
+    place_id = whole(location_id, 1, INTEGER_MAX)
+    if place_id is None:
         return redirect(COUNTS)
-    return redirect(f"{COUNTS}/{location_id}")
+    return redirect(f"{COUNTS}/{place_id}")
 
 
 @router.post(ADJUSTMENTS)

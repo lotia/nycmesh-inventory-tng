@@ -349,8 +349,9 @@ export function toBatch(
   if (toId !== null) {
     draft.toLocationId = toId;
   }
-  if (installNumber !== "") {
-    draft.installNumber = Number(installNumber);
+  // null was refused above; a blank install number reads as 0, so none.
+  if (install !== null && install > 0) {
+    draft.installNumber = install;
   }
   // Each kind names the places its batch must have (problems above).
   const place = (placeId: number | null) =>

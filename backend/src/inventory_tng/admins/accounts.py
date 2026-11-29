@@ -44,6 +44,7 @@ from inventory_tng.core.phrases import Words, gettext, lazy_gettext, number
 from inventory_tng.core.rate_limits import limiter
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.core.settings import RateLimits
+from inventory_tng.core.typed_digits import ascii_digits
 from inventory_tng.devices import devices
 from inventory_tng.devices.devices import digest
 from inventory_tng.models.admins import (
@@ -382,8 +383,9 @@ def add_authenticator(
 
 
 def _recovery_digest(typed: str) -> bytes:
-    """ "abcde-fghjk-..." and "ABCDEFGHJK..." are one code."""
-    return digest(re.sub(r"[^A-Z0-9]", "", typed.upper()))
+    """ "abcde-fghjk-...", "ABCDEFGHJK..." and its digits in another script
+    are one code."""
+    return digest(re.sub(r"[^A-Z0-9]", "", ascii_digits(typed).upper()))
 
 
 # Counts reminders too, which write nothing, so are added at once.

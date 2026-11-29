@@ -58,6 +58,7 @@ from helpers.markup import (
     units_offered,
     words_on,
 )
+from helpers.other_digits import in_arabic_indic
 from helpers.rows import item_fields, shown, violates
 from helpers.sign_in import new_admin, sign_in_with
 from helpers.stock import (
@@ -101,6 +102,10 @@ def test_count_a_place_goes_to_the_place_picked(admin_client: TestClient) -> Non
     anything but a number goes back to the list."""
     picked = admin_client.get(f"{COUNTS}/place", params={"location_id": "7"})
     assert picked.headers["location"] == f"{COUNTS}/7"
+    other = admin_client.get(
+        f"{COUNTS}/place", params={"location_id": in_arabic_indic("7")}
+    )
+    assert other.headers["location"] == f"{COUNTS}/7"
     odd = admin_client.get(f"{COUNTS}/place", params={"location_id": "x"})
     assert odd.headers["location"] == COUNTS
 
