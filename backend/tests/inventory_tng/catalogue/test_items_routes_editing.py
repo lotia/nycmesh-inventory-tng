@@ -1,6 +1,7 @@
 """Items on the administrators' pages (catalogue/items_routes.py): adding
 and editing one, its name and the names it clashes with, close names
-asked about first, and retiring and bringing one back."""
+asked about first, whether its opened packages are followed, its amounts
+as its boxes hold them, and retiring and bringing one back."""
 
 import uuid
 from decimal import Decimal
@@ -43,6 +44,7 @@ from helpers.items import NOW, item_form, new_item, shown_item_form
 from helpers.markup import (
     Element,
     box_values,
+    checked,
     described_and_invalid,
     hidden_fields,
     links,
@@ -885,3 +887,55 @@ def test_a_name_asked_about_stays_answered_through_another_refusal(
     assert "A different item?" not in text(refused)
     added = admin_client.post(ITEMS, data=form | {"part_number": "Q"})
     assert added.status_code == HTTPStatus.SEE_OTHER
+
+
+def test_an_items_opened_packages_are_followed_when_ticked(
+    admin_client: TestClient, session: Session, radios: Category
+) -> None:
+    item = new_item(session, radios, "Cat6 cable")
+    assert item.track_opened is False  # A new item's are not.
+    page = admin_client.get(f"{ITEMS}/{item.id}").text
+    assert box_values(page, "track_opened") == [None]
+    assert checked(page, "track_opened") == []
+    path = f"{ITEMS}/{item.id}"
+    admin_client.post(path, data=shown_item_form(item, track_opened="on"))
+    session.refresh(item)
+    assert item.track_opened is True
+    assert checked(admin_client.get(path).text, "track_opened") == [None]
+    # A box left unticked is not sent: the form says off.
+    admin_client.post(path, data=shown_item_form(item))
+    session.refresh(item)
+    assert item.track_opened is False
+
+
+def test_an_items_amounts_read_as_its_boxes_hold_them(
+    admin_client: TestClient, session: Session, radios: Category
+) -> None:
+    """Shown ungrouped (inventory-tng-ua04); a box holds what its form
+    reads back (inventory-tng-31q3)."""
+    item = add(
+        session,
+        Item(
+            name="Cable",
+            category_id=radios.id,
+            unit="m",
+            minimum=Decimal("1234.5"),
+            track_opened=True,
+        ),
+    )
+    add(
+        session,
+        ItemPackage(
+            item_id=item.id,
+            name="Spool",
+            size=Decimal("2000.000"),
+            short_below=Decimal("1234.500"),
+        ),
+    )
+    shown = admin_client.get(f"{ITEMS}/{item.id}")
+    page = read(shown.text)
+    minimum, short_below = box_values(page, "minimum"), box_values(page, "short_below")
+    assert minimum == short_below == ["1234.5"]
+    # The spool's, then an empty one to add a package.
+    assert box_values(page, "size") == ["2000", ""]
+    assert "2000 m" in text(shown)

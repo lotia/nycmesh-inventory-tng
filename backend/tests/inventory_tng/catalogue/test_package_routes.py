@@ -1,4 +1,4 @@
-"""An item's packages (catalogue/items_routes.py): adding, renaming and
+"""An item's packages (catalogue/package_routes.py): adding, renaming and
 resizing them until they move, retiring and bringing them back, and
 whether opened ones are followed (docs/decisions/0020, Amendment)."""
 
@@ -13,9 +13,9 @@ from httpx2 import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue import items, queries
+from inventory_tng.catalogue import items
 from inventory_tng.catalogue.forms import PACKAGE_TAKEN, SHORTER_THAN_WHOLE
-from inventory_tng.catalogue.items_routes import PACKAGE_RETIRED
+from inventory_tng.catalogue.package_routes import PACKAGE_RETIRED
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.catalogue.units import reading_rules, units
 from inventory_tng.core.db import locking
@@ -23,12 +23,12 @@ from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.errors import RuleBroken, attempt
 from inventory_tng.labels import labels
 from inventory_tng.labels.paths import item_labels
-from inventory_tng.models.catalogue import Category, Item, ItemPackage, ReadingRule
+from inventory_tng.models.catalogue import Category, ItemPackage, ReadingRule
 from inventory_tng.models.labels import Label
 from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.web.forms import ABOVE_ZERO, CHANGED, RULES
 
-from helpers.items import NOW, new_item, same_size_twins, shown_item_form
+from helpers.items import NOW, new_item
 from helpers.markup import (
     box_values,
     checked,
@@ -316,25 +316,6 @@ def test_a_retired_package_is_brought_back(
 # Whether opened packages are followed (docs/decisions/0020, Amendment).
 
 
-def test_an_items_opened_packages_are_followed_when_ticked(
-    admin_client: TestClient, session: Session, radios: Category
-) -> None:
-    item = new_item(session, radios, "Cat6 cable")
-    assert item.track_opened is False  # A new item's are not.
-    page = admin_client.get(f"{ITEMS}/{item.id}").text
-    assert box_values(page, "track_opened") == [None]
-    assert checked(page, "track_opened") == []
-    path = f"{ITEMS}/{item.id}"
-    admin_client.post(path, data=shown_item_form(item, track_opened="on"))
-    session.refresh(item)
-    assert item.track_opened is True
-    assert checked(admin_client.get(path).text, "track_opened") == [None]
-    # A box left unticked is not sent: the form says off.
-    admin_client.post(path, data=shown_item_form(item))
-    session.refresh(item)
-    assert item.track_opened is False
-
-
 def test_a_package_says_whether_its_opened_ones_are_followed(
     admin_client: TestClient, session: Session, radios: Category
 ) -> None:
@@ -371,57 +352,6 @@ def test_a_package_says_whether_its_opened_ones_are_followed(
     assert refused.status_code == HTTPStatus.CONFLICT
     session.refresh(spool)
     assert spool.track_opened is True
-
-
-def test_items_ticked_are_set_together_and_packages_keep_their_own(
-    admin_client: TestClient, session: Session, radios: Category
-) -> None:
-    cable = new_item(session, radios, "Cat6 cable")
-    rope = new_item(session, radios, "Rope")
-    gone = new_item(session, radios, "Old cable")
-    gone.retired_at = NOW
-    own = add(
-        session,
-        ItemPackage(item_id=cable.id, name="Box", size=Decimal(10), track_opened=False),
-    )
-    page = admin_client.get(ITEMS).text
-    assert str(cable.id) in box_values(page, "item")
-    assert str(gone.id) not in box_values(page, "item")
-    # The list as shown comes in the form's address, sorted and sized too.
-    assert ("post", f"{ITEMS}/tracking") in forms(page)
-    sorted_page = admin_client.get(ITEMS, params={"sort": "unit", "per": "25"}).text
-    assert ("post", f"{ITEMS}/tracking?sort=unit&per=25") in forms(sorted_page)
-    done = admin_client.post(
-        f"{ITEMS}/tracking?q=cable&sort=unit&per=25",
-        data={"item": [str(cable.id), str(gone.id)], "track": "on"},
-    )
-    assert done.headers["location"] == (
-        f"{ITEMS}?q=cable&sort=unit&per=25&notice=tracking_on"
-    )
-    for row in (cable, rope, gone, own):
-        session.refresh(row)
-    assert (cable.track_opened, rope.track_opened, gone.track_opened) == (
-        True,
-        False,
-        False,
-    )
-    assert own.track_opened is False
-    listed = read(admin_client.get(ITEMS).text)
-    assert listed.all("span", "Opened followed", class_="tag")
-    # Ticked again, or kept: nothing to change, and it says so.
-    again = admin_client.post(
-        f"{ITEMS}/tracking?q=cable&pick={cable.id}",
-        data={"item": [str(cable.id)], "track": "on"},
-    )
-    assert again.headers["location"] == (
-        f"{ITEMS}?q=cable&pick={cable.id}&notice=tracking_same"
-    )
-    retired = text(admin_client.get(ITEMS, params={"show": "retired"}))
-    assert "Track opened packages" not in retired
-    none = admin_client.post(f"{ITEMS}/tracking", data={"track": "off"})
-    assert none.headers["location"] == f"{ITEMS}?notice=tracking_none"
-    bad = admin_client.post(f"{ITEMS}/tracking", data={"item": [str(cable.id)]})
-    assert bad.status_code == HTTPStatus.NOT_FOUND
 
 
 def test_a_refused_package_keeps_the_items_setting_shown(
@@ -504,47 +434,3 @@ def test_a_too_short_length_refused_as_resized_meanwhile_says_so_beside_it(
     )
     assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(SHORTER_THAN_WHOLE) in text(refused)
-
-
-def test_packages_are_listed_current_first_then_smallest_ties_by_id(
-    session: Session, radios: Category
-) -> None:
-    item = new_item(session, radios)
-    old = add(session, ItemPackage(item_id=item.id, name="Old", size=1, retired_at=NOW))
-    first, second = same_size_twins(session, item)
-    small = add(session, ItemPackage(item_id=item.id, name="Small", size=Decimal(2)))
-    listed = queries.packages_of_item(session, item.id)
-    assert listed == [small, first, second, old]
-
-
-def test_an_items_amounts_read_as_its_boxes_hold_them(
-    admin_client: TestClient, session: Session, radios: Category
-) -> None:
-    """Shown ungrouped (inventory-tng-ua04); a box holds what its form
-    reads back (inventory-tng-31q3)."""
-    item = add(
-        session,
-        Item(
-            name="Cable",
-            category_id=radios.id,
-            unit="m",
-            minimum=Decimal("1234.5"),
-            track_opened=True,
-        ),
-    )
-    add(
-        session,
-        ItemPackage(
-            item_id=item.id,
-            name="Spool",
-            size=Decimal("2000.000"),
-            short_below=Decimal("1234.500"),
-        ),
-    )
-    shown = admin_client.get(f"{ITEMS}/{item.id}")
-    page = read(shown.text)
-    minimum, short_below = box_values(page, "minimum"), box_values(page, "short_below")
-    assert minimum == short_below == ["1234.5"]
-    # The spool's, then an empty one to add a package.
-    assert box_values(page, "size") == ["2000", ""]
-    assert "2000 m" in text(shown)

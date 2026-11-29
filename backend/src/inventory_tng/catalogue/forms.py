@@ -2,8 +2,9 @@
 package's name as it will be stored, the units in it to ask about, what
 to set, and what is wrong, in words, beside the field it is about; and
 the readings chosen on the unit readings pages, and a category's name
-taken. The handlers in items_routes.py, units/reading_rules_routes.py and
-categories_routes.py read the request and pass the form's fields."""
+taken. The handlers in items_routes.py, package_routes.py,
+units/reading_rules_routes.py and categories_routes.py read the request
+and pass the form's fields."""
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field

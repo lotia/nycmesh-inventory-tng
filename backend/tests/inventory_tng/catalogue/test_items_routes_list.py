@@ -1,17 +1,23 @@
 """The items list (catalogue/items_routes.py): search and suggestions,
-current and retired, pages, sorting and filtering."""
+current and retired, pages, sorting and filtering, and following the
+opened packages of the items ticked."""
+
+from decimal import Decimal
+from http import HTTPStatus
 
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.paths import ITEMS
-from inventory_tng.models.catalogue import Category, Item
+from inventory_tng.models.catalogue import Category, Item, ItemPackage
 from inventory_tng.web.listing import PER_PAGE
 
-from helpers.items import items_named, new_item
+from helpers.items import NOW, items_named, new_item
 from helpers.markup import (
     addresses,
+    box_values,
+    forms,
     hidden_fields,
     links,
     read,
@@ -281,3 +287,54 @@ def test_a_search_sorted_by_a_heading_goes_back_to_best_match(
 def test_an_empty_list_says_what_to_do_next(admin_client: TestClient) -> None:
     page = text(admin_client.get(ITEMS, params={"q": "zzzqqqxxx"}))
     assert "Nothing matches. Check the spelling" in page
+
+
+def test_items_ticked_are_set_together_and_packages_keep_their_own(
+    admin_client: TestClient, session: Session, radios: Category
+) -> None:
+    cable = new_item(session, radios, "Cat6 cable")
+    rope = new_item(session, radios, "Rope")
+    gone = new_item(session, radios, "Old cable")
+    gone.retired_at = NOW
+    own = add(
+        session,
+        ItemPackage(item_id=cable.id, name="Box", size=Decimal(10), track_opened=False),
+    )
+    page = admin_client.get(ITEMS).text
+    assert str(cable.id) in box_values(page, "item")
+    assert str(gone.id) not in box_values(page, "item")
+    # The list as shown comes in the form's address, sorted and sized too.
+    assert ("post", f"{ITEMS}/tracking") in forms(page)
+    sorted_page = admin_client.get(ITEMS, params={"sort": "unit", "per": "25"}).text
+    assert ("post", f"{ITEMS}/tracking?sort=unit&per=25") in forms(sorted_page)
+    done = admin_client.post(
+        f"{ITEMS}/tracking?q=cable&sort=unit&per=25",
+        data={"item": [str(cable.id), str(gone.id)], "track": "on"},
+    )
+    assert done.headers["location"] == (
+        f"{ITEMS}?q=cable&sort=unit&per=25&notice=tracking_on"
+    )
+    for row in (cable, rope, gone, own):
+        session.refresh(row)
+    assert (cable.track_opened, rope.track_opened, gone.track_opened) == (
+        True,
+        False,
+        False,
+    )
+    assert own.track_opened is False
+    listed = read(admin_client.get(ITEMS).text)
+    assert listed.all("span", "Opened followed", class_="tag")
+    # Ticked again, or kept: nothing to change, and it says so.
+    again = admin_client.post(
+        f"{ITEMS}/tracking?q=cable&pick={cable.id}",
+        data={"item": [str(cable.id)], "track": "on"},
+    )
+    assert again.headers["location"] == (
+        f"{ITEMS}?q=cable&pick={cable.id}&notice=tracking_same"
+    )
+    retired = text(admin_client.get(ITEMS, params={"show": "retired"}))
+    assert "Track opened packages" not in retired
+    none = admin_client.post(f"{ITEMS}/tracking", data={"track": "off"})
+    assert none.headers["location"] == f"{ITEMS}?notice=tracking_none"
+    bad = admin_client.post(f"{ITEMS}/tracking", data={"item": [str(cable.id)]})
+    assert bad.status_code == HTTPStatus.NOT_FOUND

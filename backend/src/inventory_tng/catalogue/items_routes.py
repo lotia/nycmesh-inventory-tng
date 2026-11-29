@@ -1,18 +1,18 @@
-"""Items and the packages they come in. An item's unit is fixed once stock
-has moved in it or its amounts have been converted, or while a label of it
-is printed and not revoked (changes.unit_fixed): the form offers only
-another length, for one in a length, and asks "Were the recorded amounts
-really in m?" before it converts them (Ali, 2026-11-24, inventory-tng-y50b).
-Answered No, it links to the guided recount (units/recount_routes), or,
-fixed only by labels, to the item's labels, to revoke them and correct a
-mistake. A package's size fixed only by labels says so too
-(items.sizes_fixed). A retired item with stock left may still be taken,
-never received (docs/decisions/0003)."""
+"""The items list and an item's page, with its aliases; its packages'
+actions are in package_routes.py, which draws this page. An item's unit
+is fixed once stock has moved in it or its amounts have been converted,
+or while a label of it is printed and not revoked (changes.unit_fixed):
+the form offers only another length, for one in a length, and asks "Were
+the recorded amounts really in m?" before it converts them (Ali,
+2026-11-24, inventory-tng-y50b). Answered No, it links to the guided
+recount (units/recount_routes), or, fixed only by labels, to the item's
+labels, to revoke them and correct a mistake. A package's size fixed
+only by labels says so too (items.sizes_fixed). A retired item with
+stock left may still be taken, never received (docs/decisions/0003)."""
 
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from enum import StrEnum
-from functools import partial
 from http import HTTPStatus
 from typing import Annotated, Final, NamedTuple
 
@@ -39,7 +39,6 @@ from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.local_time import site_zone
 from inventory_tng.core.phrases import (
-    Separator,
     Words,
     lazy_gettext,
     ngettext,
@@ -57,7 +56,6 @@ from inventory_tng.models.catalogue import (
 from inventory_tng.models.labels import Label
 from inventory_tng.models.names import canonical
 from inventory_tng.models.stock import OpenPackage
-from inventory_tng.stock.forms import now_counted_in
 from inventory_tng.stock.ledger import tracks_opened
 from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.stock.open_packages.listing import (
@@ -82,7 +80,6 @@ from inventory_tng.web.forms import (
     RULES,
     WHOLE_UNITS,
     form_version,
-    unit_free_problem,
 )
 from inventory_tng.web.listing import (
     UNASKED,
@@ -200,14 +197,6 @@ def _change_or_note[T](
     return done, broken
 
 
-PACKAGE_ADDED: Final = lazy_gettext("Package added.")
-PACKAGE_RETIRED: Final = lazy_gettext("Package retired.")
-PACKAGE_SAVED: Final = lazy_gettext("Package saved.")
-PACKAGE_RESTORED: Final = lazy_gettext("Package brought back.")
-PACKAGE_TRACKING: Final = lazy_gettext("Saved: how its opened packages are followed.")
-PACKAGE_SETTINGS: Final = lazy_gettext(
-    "Saved: when an open one is a short end, and how many sealed to keep."
-)
 TRACKING_ON: Final = lazy_gettext(
     "Their opened packages are followed now, where a package does not say otherwise."
 )
@@ -227,12 +216,6 @@ RENAMED: Final = lazy_gettext(
 ALIAS_REMOVED: Final = lazy_gettext("Alias removed.")
 add_notices(
     {
-        "package_added": PACKAGE_ADDED,
-        "package_retired": PACKAGE_RETIRED,
-        "package_saved": PACKAGE_SAVED,
-        "package_restored": PACKAGE_RESTORED,
-        "package_tracking": PACKAGE_TRACKING,
-        "package_settings": PACKAGE_SETTINGS,
         "tracking_on": TRACKING_ON,
         "tracking_off": TRACKING_OFF,
         "tracking_none": TRACKING_NONE,
@@ -244,7 +227,8 @@ add_notices(
     }
 )
 
-# What "Same as the item", "Track" and "Don't track" send for a package.
+# What "Same as the item", "Track" and "Don't track" send for a package,
+# and "Track" and "Don't track" for the items ticked on the list.
 TRACKING: Final = {"": None, "on": True, "off": False}
 
 
@@ -289,7 +273,7 @@ def _loose_said(request: Request) -> dict[str, str]:
     return {"notice": f"{NOTICES[said]} {made_loose(count)}"}
 
 
-def _loose_query(count: int) -> dict[str, str]:
+def loose_query(count: int) -> dict[str, str]:
     """What a redirect's address says of the open packages a change made
     loose, for _loose_said."""
     return {"loose": str(count)} if count else {}
@@ -416,7 +400,11 @@ class ItemForm(StrEnum):
     NEW_PACKAGE = "new_package"
 
 
-def _package_form(package_id: int) -> str:
+# A size at or below its too-short length (models.catalogue.ItemPackage).
+SHORT_UNDER_SIZE: Final[RuleName] = "ck_item_package_short_below_under_size"
+
+
+def package_form(package_id: int) -> str:
     """A package's own forms, its name and size and its settings, as
     `form_sent_back` names them: one name for both, as no box either reads
     back from what was sent has a name the other's has (each sends a
@@ -464,7 +452,7 @@ def _short_shown(
         if tracks_opened(item.track_opened, package.track_opened)
         or package.id == short_fraction
         or (each and forms.short_has_fraction(package))
-        or (resized and form_sent_back == _package_form(package.id))
+        or (resized and form_sent_back == package_form(package.id))
     }
 
 
@@ -515,7 +503,7 @@ def _fixed_by(session: Session, item: Item) -> FixedBy:
     return FixedBy(None if why == "labelled" and not printed else why, printed)
 
 
-def _item_page(
+def item_page(
     request: Request,
     session: Session,
     signed: SignedIn,
@@ -539,7 +527,7 @@ def _item_page(
 ) -> HTMLResponse:
     """The item's page; its open packages sorted as `asked`, all of them.
     `values` and `problems`, those of the form `form_sent_back` names, sent
-    back refused or asking more (ItemForm, _package_form).
+    back refused or asking more (ItemForm, package_form).
     `asking_unit`, the form sent back asks whether what was recorded was
     in its unit, Yes and No in place of Save (changes.UNIT_UNCONFIRMED).
     With `held_back`, a retired package not brought back for its size's
@@ -615,7 +603,7 @@ def _item_page(
             "values": values,
             "form_sent_back": form_sent_back,
             "item_forms": ItemForm,
-            "package_form": _package_form,
+            "package_form": package_form,
             "short_fraction": short_fraction,
             "alert": alert,
             "held_back": held_back,
@@ -632,7 +620,7 @@ def _item_page(
     )
 
 
-def _item_changed(
+def item_changed(
     request: Request,
     session: Session,
     signed: SignedIn,
@@ -649,27 +637,27 @@ def _item_changed(
     _, broken = refusal(session, change, RETIRED, item_id=item_id)
     if broken:
         found = session.get_one(Item, item_id)
-        return _item_page(request, session, signed, found, alert=RULES[RETIRED])
+        return item_page(request, session, signed, found, alert=RULES[RETIRED])
     session.commit()
     return redirect(f"{ITEMS}/{item_id}", notice=notice, section=section, **query)
 
 
-def _deciding[T](
+def deciding[T](
     session: Session, typed: forms.Typed, signed: SignedIn, change: Callable[[], T]
 ) -> Callable[[], T]:
     """`change`, after the answers it was asked keep as reading rules, in
     its savepoint: refused, it keeps neither."""
 
-    def deciding() -> T:
+    def decide_then_change() -> T:
         if typed.answered:
             written = reading_rules.decide(session, typed.answered, signed.admin.id)
             typed.decided[:] = [rule.id for rule in written]
         return change()
 
-    return deciding
+    return decide_then_change
 
 
-def _decided(session: Session, typed: forms.Typed, **ids: int) -> None:
+def decided(session: Session, typed: forms.Typed, **ids: int) -> None:
     """Log the reading rules a form wrote, once committed."""
     if typed.decided:
         once_committed(
@@ -713,7 +701,7 @@ def add_item(
     item = None
     if fields is not None:
         asked = None if forms.confirmed(session, form, fields) else []
-        adding = _deciding(session, typed, signed, lambda: items.add(session, fields))
+        adding = deciding(session, typed, signed, lambda: items.add(session, fields))
         item, broken = _change_or_note(
             session, adding, problems, fields, typed, asked=asked
         )
@@ -723,7 +711,7 @@ def add_item(
             )
     if item is None:
         return _list_page(request, session, signed, problems=problems, values=form)
-    _decided(session, typed, item_id=item.id)
+    decided(session, typed, item_id=item.id)
     session.commit()
     return redirect(f"{ITEMS}/{item.id}", notice="added")
 
@@ -765,7 +753,7 @@ def track_items(
     # Ticked items set so already may still have had open packages made loose.
     if not changed and not loose:
         return redirect(back, notice="tracking_same")
-    return redirect(back, notice=f"tracking_{track}", **_loose_query(loose))
+    return redirect(back, notice=f"tracking_{track}", **loose_query(loose))
 
 
 @router.get(f"{ITEMS}/{{item_id}}")
@@ -783,14 +771,14 @@ def item(
         return not_found()
     # A package just retired, offered back.
     back = undo_retire(session, ItemPackage, undo, f"{ITEMS}/{item_id}/packages")
-    return _item_page(
+    return item_page(
         request,
         session,
         signed,
         found,
         undo=back,
         asked=asked,
-        short_to_set=_short_to_set(session, found, whole(short, 1, INTEGER_MAX)),
+        short_to_set=short_end_to_set(session, found, whole(short, 1, INTEGER_MAX)),
     )
 
 
@@ -813,7 +801,15 @@ def _unit_since(
     return RULES[rule]
 
 
-def _short_to_set(
+def package_of_item(
+    session: Session, item_id: int, package_id: int
+) -> ItemPackage | None:
+    """The package a path names, if it is of the item it names."""
+    package = session.get(ItemPackage, package_id)
+    return package if package is not None and package.item_id == item_id else None
+
+
+def short_end_to_set(
     session: Session, item: Item, package_id: int | None
 ) -> ItemPackage | None:
     """The package, just brought back, if it is current and too short to
@@ -822,7 +818,7 @@ def _short_to_set(
     show, so a reload once it is set whole outlines nothing."""
     if package_id is None or not counted_whole(item.unit):
         return None
-    package = _package(session, item.id, package_id)
+    package = package_of_item(session, item.id, package_id)
     if package is None or package.retired_at is not None:
         return None
     if not forms.short_has_fraction(package):
@@ -854,7 +850,7 @@ def save_item(
     # once it is.
     stale = stale_as_read(found, seen)
     if answer != "no" and stale:
-        return _item_page(request, session, signed, found, alert=RULES[CHANGED])
+        return item_page(request, session, signed, found, alert=RULES[CHANGED])
     fields, problems, typed = forms.item_fields(
         session, form, found, separator=decimal_separator(request)
     )
@@ -863,7 +859,7 @@ def save_item(
         if fields is not None:
             return _unit_declined(request, session, signed, found, form, fields.unit)
         if stale:
-            return _item_page(request, session, signed, found, alert=RULES[CHANGED])
+            return item_page(request, session, signed, found, alert=RULES[CHANGED])
     if fields is not None:
         recorded_in = form.get(RECORDED_IN) if answer == "yes" else None
         same = forms.same_name(session, found, form, fields, typed)
@@ -879,7 +875,7 @@ def save_item(
                 session,
                 signed.admin.id,
                 now(),
-                _deciding(
+                deciding(
                     session,
                     typed,
                     signed,
@@ -900,7 +896,7 @@ def save_item(
             session, saving, problems, fields, typed, item_id, asked=asked
         )
         if broken == CLOSE:
-            return _item_page(
+            return item_page(
                 request,
                 session,
                 signed,
@@ -910,7 +906,7 @@ def save_item(
                 similar=asked or (),
             )
         if broken in UNIT_SINCE_ALERTS:
-            return _item_page(
+            return item_page(
                 request,
                 session,
                 signed,
@@ -922,9 +918,9 @@ def save_item(
             )
         if broken in ITEM_ALERTS:
             alert = RULES[broken]
-            return _item_page(request, session, signed, found, alert=alert)
+            return item_page(request, session, signed, found, alert=alert)
         if broken == changes.UNIT_UNCONFIRMED and not problems:
-            return _item_page(
+            return item_page(
                 request,
                 session,
                 signed,
@@ -934,7 +930,7 @@ def save_item(
                 asking_unit=True,
             )
     if problems:
-        return _item_page(
+        return item_page(
             request,
             session,
             signed,
@@ -944,9 +940,9 @@ def save_item(
             form_sent_back=ItemForm.ITEM,
             alert=_unit_since(session, found, form, shown_free),
         )
-    _decided(session, typed, item_id=item_id)
+    decided(session, typed, item_id=item_id)
     session.commit()
-    said = _loose_query(loose)
+    said = loose_query(loose)
     if renamed is None:
         return redirect(f"{ITEMS}/{item_id}", notice="saved", **said)
     return redirect(
@@ -973,7 +969,7 @@ def _unit_declined(
         # Answered on a page drawn before the item changed, its labels
         # revoked since, or about a change that is not between lengths:
         # ask afresh.
-        return _item_page(
+        return item_page(
             request,
             session,
             signed,
@@ -991,7 +987,7 @@ def _unit_declined(
             item.unit, unit, why, example, len(printed), retired
         )
     }
-    return _item_page(
+    return item_page(
         request,
         session,
         signed,
@@ -1033,414 +1029,9 @@ def restore_item(
     # Beside the name: the category list shows only current categories.
     if broken:
         problem = RULES[broken]
-        return _item_page(request, session, signed, found, problems={"name": problem})
+        return item_page(request, session, signed, found, problems={"name": problem})
     session.commit()
     return redirect(f"{ITEMS}/{item_id}", notice="restored")
-
-
-def _package(session: Session, item_id: int, package_id: int) -> ItemPackage | None:
-    """The package a path names, if it is of the item it names."""
-    package = session.get(ItemPackage, package_id)
-    return package if package is not None and package.item_id == item_id else None
-
-
-# A size at or below its too-short length (models.catalogue.ItemPackage).
-SHORT_UNDER_SIZE: Final[RuleName] = "ck_item_package_short_below_under_size"
-# The unit a package form showed its amount in, the item's to add one or
-# the package's for its too-short length, compared as it is saved
-# (changes.require_unit_shown); the package's for its size, to say a
-# form refused as changed since was so as its unit changed.
-UNIT_SHOWN: Final = "unit_shown"
-
-
-def _asked_in_unit_now(
-    problems: dict[str, Words],
-    form: Mapping[str, str],
-    box: str,
-    unit: str,
-    *,
-    required: Words | None = None,
-    separator: Separator,
-) -> None:
-    """A package form drawn again, for whatever reason, its amount in `box`
-    typed in a unit other than `unit`, the one it is in now: said beside
-    it, so the number is checked, not saved again in the new unit as the
-    form now shows it. Anything else wrong with it in any unit is said
-    after, so both are fixed at once; what depends on the unit is not, as
-    the number is to be typed again in the new one (inventory-tng-hhlr)."""
-    if form.get(UNIT_SHOWN, "") == unit:
-        return
-    problems[box] = now_counted_in(
-        unit,
-        unit_free_problem(
-            form.get(box, ""), positive=True, required=required, separator=separator
-        ),
-    )
-
-
-@router.post(f"{ITEMS}/{{item_id}}/packages")
-def add_package(
-    request: Request,
-    signed: AdminSignedIn,
-    session: DbSession,
-    item_id: int,
-    form: TextForm,
-    package_name: Annotated[str, Form()] = "",
-    size: Annotated[str, Form()] = "",
-) -> Response:
-    found = session.get(Item, item_id)
-    if found is None:
-        return not_found()
-    typed = forms.typed_name(session, package_name, form)
-    name = typed.name
-    separator = decimal_separator(request)
-    parsed, problems = forms.package_fields(
-        found, name, typed.asked, size, separator=separator
-    )
-    if parsed is not None and not problems:
-        package, broken = refusal(
-            session,
-            _deciding(
-                session,
-                typed,
-                signed,
-                lambda: items.add_package(
-                    session, found, name, parsed, shown_unit=form.get(UNIT_SHOWN, "")
-                ),
-            ),
-            "unique",
-            RETIRED,
-            items.READ_ALIKE,
-            items.PACKAGE_WHOLE,
-            changes.UNIT_CHANGED,
-            item_id=item_id,
-        )
-        if broken == RETIRED:
-            return _item_page(request, session, signed, found, alert=RULES[RETIRED])
-        if package is not None:
-            _decided(session, typed, item_package_id=package.id)
-            session.commit()
-            return redirect(
-                f"{ITEMS}/{item_id}", notice="package_added", section="packages"
-            )
-        if broken == items.PACKAGE_WHOLE:  # Its item made each meanwhile.
-            problems["size"] = WHOLE_UNITS
-        elif broken == changes.UNIT_CHANGED:  # Asked again in its unit now.
-            problems["size"] = now_counted_in(found.unit)
-        else:
-            problems["package_name"] = (
-                forms.read_alike(session, typed)
-                if broken == items.READ_ALIKE
-                else forms.PACKAGE_TAKEN
-            )
-    _asked_in_unit_now(
-        problems,
-        form,
-        "size",
-        found.unit,
-        required=forms.SIZE_REQUIRED,
-        separator=separator,
-    )
-    # With the units chosen, if any.
-    values = {**form, "package_name": name, "size": size}
-    return _item_page(
-        request,
-        session,
-        signed,
-        found,
-        problems=problems,
-        values=values,
-        form_sent_back=ItemForm.NEW_PACKAGE,
-    )
-
-
-@router.post(f"{ITEMS}/{{item_id}}/packages/{{package_id}}")
-def save_package(
-    request: Request,
-    signed: AdminSignedIn,
-    session: DbSession,
-    item_id: int,
-    package_id: int,
-    form: TextForm,
-    package_name: Annotated[str, Form()] = "",
-    size: Annotated[str, Form()] = "",
-    package_version: Annotated[str, Form()] = "",
-) -> Response:
-    """A package renamed, or resized while none of it has moved."""
-    package = _package(session, item_id, package_id)
-    if package is None:
-        return not_found()
-    found = session.get_one(Item, item_id)
-    typed = forms.typed_name(session, package_name, form)
-    name = typed.name
-    separator = decimal_separator(request)
-    # Read once the form is known not to be shown as it is now, so a
-    # number with the other separator is counted refused only when said so.
-    read = partial(
-        forms.package_fields,
-        found,
-        name,
-        typed.asked,
-        size,
-        kept=package.size,
-        separator=separator,
-    )
-    # Beside the fields of the package it was sent for, with the units
-    # chosen, if any.
-    values = {
-        **form,
-        "package_name": name,
-        "size": size,
-        "package_version": package_version,
-    }
-    seen = form_version(package_version)
-    # Changed since it was shown: said before what is wrong with what was
-    # typed, so the admin learns it once (inventory-tng-hnta). Not found
-    # if retired, as the save would be; both checked again as it saves.
-    # Not locked: the save's answers read names again first, locking their
-    # items before this package (_deciding, items.reread), as a stock save
-    # holds them (stock/ledger.py).
-    if package.retired_at is not None:
-        return not_found()
-    if stale_as_read(package, seen):
-        if form.get(UNIT_SHOWN, package.unit) == package.unit or (
-            not changes.only_unit_changed(session, package, seen)
-        ):
-            return _item_page(request, session, signed, found, alert=RULES[CHANGED])
-        # Only its item's unit switched, which moves its packages' versions
-        # (inventory-tng-74f3): asked again in the new unit, as the other
-        # package forms ask, keeping what was typed, at the version as
-        # read, which only_unit_changed's history covers; a change after
-        # it is refused as the form is sent again.
-        _, problems = read()
-        _asked_in_unit_now(
-            problems,
-            form,
-            "size",
-            package.unit,
-            required=forms.SIZE_REQUIRED,
-            separator=separator,
-        )
-        return _item_page(
-            request,
-            session,
-            signed,
-            found,
-            problems=problems,
-            values=values | {"package_version": str(package.edit_version)},
-            form_sent_back=_package_form(package_id),
-            status_code=HTTPStatus.CONFLICT,
-        )
-    parsed, problems = read()
-    if parsed is not None and not problems:
-        _, broken = refusal(
-            session,
-            _deciding(
-                session,
-                typed,
-                signed,
-                lambda: items.save_package(session, package, name, parsed, seen=seen),
-            ),
-            items.READ_ALIKE,
-            "unique",
-            *items.SIZE_FIXED_RULES.values(),
-            SHORT_UNDER_SIZE,
-            items.PACKAGE_WHOLE,
-            *ALERTS,
-            item_package_id=package_id,
-        )
-        # Its size field is gone once fixed: said above the page, as for a
-        # form that went stale.
-        if broken in {*ALERTS, *items.SIZE_FIXED_RULES.values()}:
-            return _item_page(request, session, signed, found, alert=RULES[broken])
-        if broken is None:
-            _decided(session, typed, item_package_id=package_id)
-            session.commit()
-            return redirect(
-                f"{ITEMS}/{item_id}", notice="package_saved", section="packages"
-            )
-        if broken == "unique":
-            problems["package_name"] = forms.PACKAGE_TAKEN
-        elif broken == items.READ_ALIKE:
-            problems["package_name"] = forms.read_alike(session, typed)
-        else:  # SHORT_UNDER_SIZE, or PACKAGE_WHOLE: its item made each.
-            problems["size"] = RULES[broken]
-    return _item_page(
-        request,
-        session,
-        signed,
-        found,
-        problems=problems,
-        values=values,
-        form_sent_back=_package_form(package_id),
-    )
-
-
-@router.post(f"{ITEMS}/{{item_id}}/packages/{{package_id}}/restore")
-def restore_package(
-    request: Request,
-    signed: AdminSignedIn,
-    session: DbSession,
-    item_id: int,
-    package_id: int,
-) -> Response:
-    package = _package(session, item_id, package_id)
-    if package is None:
-        return not_found()
-    _, broken = refusal(
-        session,
-        lambda: items.restore_package(session, package),
-        RETIRED,
-        items.PACKAGE_WHOLE,
-        item_package_id=package_id,
-    )
-    found = session.get_one(Item, item_id)
-    if broken is None:
-        session.commit()
-        to_set = _short_to_set(session, found, package_id)
-        short = {"short": str(package_id)} if to_set else {}
-        return redirect(
-            f"{ITEMS}/{item_id}", notice="package_restored", section="packages", **short
-        )
-    # Nor holding a fraction, to an item counted each: it has no box to
-    # change while retired, so a new package is added instead (Ali,
-    # 2026-11-23, inventory-tng-fa5i).
-    if broken == items.PACKAGE_WHOLE:
-        return _item_page(request, session, signed, found, held_back=package)
-    return _item_page(request, session, signed, found, alert=RULES[RETIRED])
-
-
-@router.post(f"{ITEMS}/{{item_id}}/packages/{{package_id}}/retire")
-def retire_package(
-    request: Request,
-    signed: AdminSignedIn,
-    session: DbSession,
-    item_id: int,
-    package_id: int,
-) -> Response:
-    package = _package(session, item_id, package_id)
-    if package is None:
-        return not_found()
-    return _item_changed(
-        request,
-        session,
-        signed,
-        item_id,
-        lambda: items.retire_package(session, package, now()),
-        "package_retired",
-        undo=str(package_id),
-    )
-
-
-@router.post(f"{ITEMS}/{{item_id}}/packages/{{package_id}}/tracking")
-def track_package(
-    request: Request,
-    signed: AdminSignedIn,
-    session: DbSession,
-    item_id: int,
-    package_id: int,
-    track: Annotated[str, Form()] = "",
-) -> Response:
-    """A package's own "track each opened package", or as its item says.
-    No longer followed, what is left on its open packages is made loose
-    (open_packages.unfollowing)."""
-    package = _package(session, item_id, package_id)
-    if package is None or track not in TRACKING:
-        return not_found()
-    done, broken = refusal(
-        session,
-        lambda: open_packages.unfollowing(
-            session,
-            signed.admin.id,
-            now(),
-            lambda: items.track_package(session, package, TRACKING[track]),
-            package_ids=() if TRACKING[track] else [package_id],
-        ),
-        RETIRED,
-        CHANGED,
-        item_package_id=package_id,
-    )
-    if done is None:
-        assert broken is not None  # refusal() returns one or the other.
-        found = session.get_one(Item, item_id)
-        return _item_page(request, session, signed, found, alert=RULES[broken])
-    session.commit()
-    return redirect(
-        f"{ITEMS}/{item_id}",
-        notice="package_tracking",
-        section="packages",
-        **_loose_query(done[1]),
-    )
-
-
-@router.post(f"{ITEMS}/{{item_id}}/packages/{{package_id}}/settings")
-def package_settings(
-    request: Request,
-    signed: AdminSignedIn,
-    session: DbSession,
-    item_id: int,
-    package_id: int,
-    form: TextForm,
-) -> Response:
-    """A package's too-short-to-use length and minimum sealed, each blank
-    for none; the length kept as it is where the page has no box for it
-    (_short_shown), so none is sent."""
-    short_below = form.get("short_below")
-    minimum_sealed = form.get("minimum_sealed", "")
-    package = _package(session, item_id, package_id)
-    if package is None:
-        return not_found()
-    found = session.get_one(Item, item_id)
-    separator = decimal_separator(request)
-    short, minimum, problems = forms.package_settings_fields(
-        package, found.unit, short_below, minimum_sealed, separator=separator
-    )
-    values = {"minimum_sealed": minimum_sealed}
-    if short_below is not None:
-        values["short_below"] = short_below
-    if not problems:
-        _, broken = refusal(
-            session,
-            lambda: items.package_settings(
-                session,
-                package,
-                short,
-                minimum,
-                shown_unit=form.get(UNIT_SHOWN, ""),
-                keep_short=short_below is None,
-            ),
-            RETIRED,
-            SHORT_UNDER_SIZE,
-            items.PACKAGE_WHOLE,
-            changes.UNIT_CHANGED,
-            item_package_id=package.id,
-        )
-        if broken == RETIRED:
-            return _item_page(request, session, signed, found, alert=RULES[RETIRED])
-        if not broken:
-            session.commit()
-            return redirect(
-                f"{ITEMS}/{item_id}", notice="package_settings", section="packages"
-            )
-        # Resized meanwhile to no more than it, its item made each, or its
-        # unit changed: said beside it, as above.
-        problems["short_below"] = {
-            items.PACKAGE_WHOLE: WHOLE_UNITS,
-            changes.UNIT_CHANGED: now_counted_in(package.unit),
-        }.get(broken, forms.SHORTER_THAN_WHOLE)
-    if short_below and short_below.strip():  # A length typed, in a unit.
-        _asked_in_unit_now(
-            problems, form, "short_below", package.unit, separator=separator
-        )
-    return _item_page(
-        request,
-        session,
-        signed,
-        found,
-        problems=problems,
-        values=values,
-        form_sent_back=_package_form(package_id),
-    )
 
 
 @router.post(f"{ITEMS}/{{item_id}}/aliases")
@@ -1462,7 +1053,7 @@ def add_alias(
     if problem is None:
         alias, broken = refusal(
             session,
-            _deciding(
+            deciding(
                 session, typed, signed, lambda: items.add_alias(session, found, name)
             ),
             items.READ_ALIKE,
@@ -1472,9 +1063,9 @@ def add_alias(
             item_id=item_id,
         )
         if broken == RETIRED:
-            return _item_page(request, session, signed, found, alert=RULES[RETIRED])
+            return item_page(request, session, signed, found, alert=RULES[RETIRED])
         if alias is not None:
-            _decided(session, typed, item_alias_id=alias.id)
+            decided(session, typed, item_alias_id=alias.id)
             session.commit()
             return redirect(
                 f"{ITEMS}/{item_id}", notice="alias_added", section="aliases"
@@ -1486,7 +1077,7 @@ def add_alias(
         )
     values = {**form, "alias_name": name}
     problems = {"alias_name": problem}
-    return _item_page(
+    return item_page(
         request,
         session,
         signed,
@@ -1509,7 +1100,7 @@ def remove_alias(
     alias = session.get(ItemAlias, alias_id)
     if alias is None or alias.item_id != item_id:
         return not_found()
-    return _item_changed(
+    return item_changed(
         request,
         session,
         signed,

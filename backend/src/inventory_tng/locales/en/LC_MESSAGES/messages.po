@@ -2987,7 +2987,7 @@ msgstr ""
 msgid "Package"
 msgstr ""
 
-#: src/inventory_tng/catalogue/items_routes.py
+#: src/inventory_tng/catalogue/package_routes.py
 msgid "Package added."
 msgstr ""
 
@@ -2995,7 +2995,7 @@ msgstr ""
 msgid "Package and place"
 msgstr ""
 
-#: src/inventory_tng/catalogue/items_routes.py
+#: src/inventory_tng/catalogue/package_routes.py
 msgid "Package brought back."
 msgstr ""
 
@@ -3003,11 +3003,11 @@ msgstr ""
 msgid "Package retired"
 msgstr ""
 
-#: src/inventory_tng/catalogue/items_routes.py
+#: src/inventory_tng/catalogue/package_routes.py
 msgid "Package retired."
 msgstr ""
 
-#: src/inventory_tng/catalogue/items_routes.py
+#: src/inventory_tng/catalogue/package_routes.py
 msgid "Package saved."
 msgstr ""
 
@@ -3744,7 +3744,7 @@ msgstr ""
 msgid "Saved. Open scan pages pick it up within ten minutes."
 msgstr ""
 
-#: src/inventory_tng/catalogue/items_routes.py
+#: src/inventory_tng/catalogue/package_routes.py
 msgid "Saved: how its opened packages are followed."
 msgstr ""
 
@@ -3752,7 +3752,7 @@ msgstr ""
 msgid "Saved: times are shown in the new zone."
 msgstr ""
 
-#: src/inventory_tng/catalogue/items_routes.py
+#: src/inventory_tng/catalogue/package_routes.py
 msgid "Saved: when an open one is a short end, and how many sealed to keep."
 msgstr ""
 

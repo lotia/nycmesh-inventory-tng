@@ -17,7 +17,7 @@ from structlog.testing import capture_logs
 
 from inventory_tng.catalogue import items
 from inventory_tng.catalogue.forms import SIZE_REQUIRED
-from inventory_tng.catalogue.items_routes import UNIT_SHOWN
+from inventory_tng.catalogue.package_routes import UNIT_SHOWN
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
 from inventory_tng.stock.forms import now_counted_in
