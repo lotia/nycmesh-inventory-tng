@@ -10,6 +10,7 @@ import { type Outbox, sharedOutbox } from "../shared/outbox";
 import { type Outcome, REFUSALS, register } from "../shared/registration";
 import { focusAndIgnoreTaps } from "../shared/settling";
 
+/** The query parameter a registration code's QR link carries it in. */
 const CODE = "code";
 
 export const REGISTERED = msg`This browser is registered.`;
@@ -18,7 +19,7 @@ export const BATCHES_WAITING = msg({
     "{count, plural, one {The batch waiting on this browser is being sent.} other {The # batches waiting on this browser are being sent.}}",
 });
 
-// One for every page, rather than one for each render.
+/** One for every page, rather than one for each render. */
 const API = makeApi();
 
 export const GO_TO_SCAN = msg`Go to the scan page`;

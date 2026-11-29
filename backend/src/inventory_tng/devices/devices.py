@@ -24,7 +24,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from importlib import resources
 from ipaddress import IPv4Address, IPv6Address, ip_address
-from typing import Literal, NoReturn, Unpack
+from typing import Final, Literal, NoReturn, Unpack
 
 import structlog
 from limits import RateLimitItemPerMinute
@@ -50,6 +50,9 @@ COOKIE = "inventory_device"
 COOKIE_MAX_AGE = int(timedelta(days=COOKIE_DAYS_MAX).total_seconds())
 PHRASE_WORDS = 5  # About 64 bits from this list.
 LAST_SEEN_EVERY = timedelta(hours=1)
+# Random bytes in a device's cookie (128 bits): only its SHA-256 is kept,
+# and no one can guess a cookie that finds a row.
+TOKEN_BYTES: Final = 16
 # Guessing a phrase has to go through here, one address at a time, shared
 # by every instance: with 64-bit phrases that is far more than enough.
 ATTEMPTS = RateLimitItemPerMinute(10)
@@ -261,7 +264,7 @@ def register(session: Session, phrase: str, address: str | None) -> tuple[Device
     # first's use.
     use: CodeUse = "first" if code.uses == 0 else "again"
     code.uses += 1
-    token = secrets.token_urlsafe(16)
+    token = secrets.token_urlsafe(TOKEN_BYTES)
     device = Device(
         token_hash=digest(token),
         registration_code_id=code.id,

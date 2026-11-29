@@ -8,7 +8,7 @@
 import { expect } from "@playwright/test";
 import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
-import { ownCable, record } from "./own-rows";
+import { BOX, BOX_LABEL, BOX_METRES, ownCable, record } from "./own-rows";
 import { fillMove, fillOpening, pick, SAM, SHELF } from "./scan-page";
 import { settled } from "./taps";
 
@@ -17,16 +17,16 @@ test("a package counted on the scan page is saved sealed", async ({ page }) => {
   await page.goto("/scan");
   await fillMove(page, cable);
   // Picking it adds a metre; a box instead.
-  await page.getByLabel(/^Box of 305\sm/).fill("1");
+  await page.getByLabel(BOX_LABEL).fill("1");
   await page.getByLabel(/^Loose/).fill("");
   const response = await record(page);
   expect(response.status()).toBe(HTTP_STATUS.created);
   expect(response.request().postDataJSON().lines).toEqual([
     {
       item_id: expect.any(Number),
-      quantity: "305",
+      quantity: String(BOX_METRES),
       package_id: expect.any(Number),
-      package_size: "305",
+      package_size: String(BOX_METRES),
       unit: "m",
     },
   ]);
@@ -38,7 +38,7 @@ test("the same opening recorded twice is one transaction, said by no note (inven
   const cable = await ownCable(page);
   await page.goto("/scan");
   await fillOpening(page, cable);
-  await page.getByLabel(/^Box of 305\sm/).fill("2");
+  await page.getByLabel(BOX_LABEL).fill("2");
   await page.getByLabel(/^Loose/).fill("");
   const left = await page.evaluate(
     () => localStorage.getItem("inventory.cart.v2") ?? "",
@@ -68,7 +68,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   const cable = await ownCable(page);
   await page.goto("/scan");
   await fillOpening(page, cable);
-  await page.getByLabel(/^Box of 305\sm/).fill("1");
+  await page.getByLabel(BOX_LABEL).fill("1");
   await page.getByLabel(/^Loose/).fill("");
   const response = await record(page);
   expect(response.status()).toBe(HTTP_STATUS.created);
@@ -81,16 +81,16 @@ test("a package opened on the scan page is saved as an opening", async ({
   expect(key).toEqual(expect.any(String));
   await page.goto("/scan");
   await fillMove(page, cable);
-  await page.getByLabel(/^Box of 305\sm/).fill("");
+  await page.getByLabel(BOX_LABEL).fill("");
   await page.getByLabel(/^Loose/).fill("");
   // A cut of all it shows ticks the box, and says why (inventory-tng-ck0).
-  const cutBox = page.getByLabel(/^Cut or take from the Box of 305\sm opened/);
+  const cutBox = page.getByLabel(
+    new RegExp(`^Cut or take from the Box of ${BOX_METRES}\\sm opened`),
+  );
   const nothingLeft = page.getByLabel("Nothing usable left on it");
-  await cutBox.fill("305");
+  await cutBox.fill(String(BOX_METRES));
   await expect(nothingLeft).toBeChecked();
-  await expect(
-    page.getByText("Your cut uses up the Box of 305 m"),
-  ).toBeVisible();
+  await expect(page.getByText(`Your cut uses up the ${BOX}`)).toBeVisible();
   await cutBox.fill("20");
   await expect(nothingLeft).not.toBeChecked();
   const cut = await record(page);
@@ -107,7 +107,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   await page.goto("/scan");
   await page.getByLabel("From", { exact: true }).selectOption({ label: SHELF });
   await pick(page, cable);
-  await page.getByLabel(/^Box of 305\sm/).fill("");
+  await page.getByLabel(BOX_LABEL).fill("");
   await page.getByLabel(/^Loose/).fill("");
   await page.getByLabel("Nothing usable left on it").check();
   const report = await record(page);
@@ -129,7 +129,7 @@ test("opening, an item fills its package sealed where it is opened", async ({
   await page.getByLabel("Receiving stock").check();
   await page.getByLabel("To", { exact: true }).selectOption({ label: SHELF });
   await pick(page, cable);
-  await page.getByLabel(/^Box of 305\sm/).fill("1");
+  await page.getByLabel(BOX_LABEL).fill("1");
   await page.getByLabel(/^Loose/).fill("");
   expect((await record(page)).status()).toBe(HTTP_STATUS.created);
   // Loaded again, the page knows it is sealed there, and nowhere else
@@ -137,7 +137,7 @@ test("opening, an item fills its package sealed where it is opened", async ({
   await page.goto("/scan");
   await page.getByLabel("Opening packages").check();
   const where = page.getByLabel("Where", { exact: true });
-  const box = page.getByLabel(/^Box of 305\sm/);
+  const box = page.getByLabel(BOX_LABEL);
   await where.selectOption({ label: "Van" });
   await pick(page, cable);
   await expect(box).toHaveValue("");
@@ -170,17 +170,17 @@ test("what is on an open package, said, is set by an administrator", async ({
   const cable = await ownCable(page);
   await page.goto("/scan");
   await fillOpening(page, cable);
-  await page.getByLabel(/^Box of 305\sm/).fill("1");
+  await page.getByLabel(BOX_LABEL).fill("1");
   expect((await record(page)).status()).toBe(HTTP_STATUS.created);
   // Said to show the wrong length (inventory-tng-wy7).
   await page.goto("/scan");
   await page.getByLabel("Moving stock").check();
   await pick(page, cable);
-  await page.getByLabel(/^Box of 305\sm/).fill("");
+  await page.getByLabel(BOX_LABEL).fill("");
   await page.getByLabel(/^Loose/).fill("");
   await page.getByRole("button", { name: "Shows the wrong length?" }).click();
   await page
-    .getByLabel("What's on the Box of 305 m now (m), if you can tell")
+    .getByLabel(`What's on the ${BOX} now (m), if you can tell`)
     .fill("250");
   const report = await record(page);
   expect(report.status()).toBe(HTTP_STATUS.created);
@@ -189,9 +189,7 @@ test("what is on an open package, said, is set by an administrator", async ({
     lengths: [{ left: "250" }],
   });
   await page.goto("/admin");
-  await page
-    .getByRole("link", { name: `${cable}: 1 \u00d7 Box of 305 m` })
-    .click();
+  await page.getByRole("link", { name: `${cable}: 1 \u00d7 ${BOX}` }).click();
   await expect(page.getByText("said 250 m is on it")).toBeVisible();
   await page.getByRole("button", { name: `Set to 250 m ${cable}` }).click();
   await expect(

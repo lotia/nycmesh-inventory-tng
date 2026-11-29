@@ -27,6 +27,8 @@ SIDES: dict[str, tuple[bool, bool]] = {
     # Nothing moves: the place the open packages reported used up are at.
     "report": (True, False),
 }
+# The most lines one batch may carry, so no request asks for unbounded
+# work.
 LINES_MAX = 500
 # Longer than any unit an item may have (models.catalogue.UNITS).
 UNIT_MAX = 32

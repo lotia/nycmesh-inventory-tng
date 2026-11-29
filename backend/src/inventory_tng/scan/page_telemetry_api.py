@@ -12,7 +12,7 @@ of them must not hold one up from those.
 """
 
 from http import HTTPStatus
-from typing import Annotated, Literal, Unpack
+from typing import Annotated, Final, Literal, Unpack
 
 import structlog
 from fastapi import APIRouter, FastAPI, Request, Response
@@ -34,11 +34,24 @@ meter = metrics.get_meter(__name__)
 router = APIRouter()
 
 PATH = "/telemetry"
+# The most events one report may carry: a page sends FLUSH_AT at a time
+# (frontend/src/shared/telemetry.ts), and a hidden page what is left.
 EVENTS_MAX = 50
 
 Page = Literal["scan", "register"]
-# Seconds a page measured: a day at most.
-UpToADay = Annotated[float, Field(ge=0, le=86_400)]
+# The most seconds a page may report it measured: a day.
+SECONDS_MAX: Final = 86_400
+UpToADay = Annotated[float, Field(ge=0, le=SECONDS_MAX)]
+# The most a web vital may be: as LCP's or INP's milliseconds, ten minutes,
+# far past poor; no CLS score comes near it.
+VITAL_MAX: Final = 600_000
+# The most seconds a camera may report it took to open: OPEN_SECONDS's last
+# bucket, past which no two are told apart.
+OPEN_SECONDS_MAX: Final = 120
+# The most labels of each kind a camera session may report it read.
+LABELS_MAX: Final = 10_000
+# A web vital's milliseconds in a second: the histograms are in seconds.
+MS_PER_SECOND: Final = 1000
 
 
 class Strict(BaseModel):
@@ -50,7 +63,7 @@ class WebVital(Strict):
     page: Page
     name: Literal["LCP", "INP", "CLS"]
     # LCP and INP in milliseconds; CLS a score.
-    value: Annotated[float, Field(ge=0, le=600_000)]
+    value: Annotated[float, Field(ge=0, le=VITAL_MAX)]
     rating: Literal["good", "needs-improvement", "poor"]
 
 
@@ -153,7 +166,7 @@ class OtherSeparator(Strict):
     separator: forms.OtherSeparator
 
 
-LabelCount = Annotated[int, Field(ge=0, le=10_000)]
+LabelCount = Annotated[int, Field(ge=0, le=LABELS_MAX)]
 
 
 class LabelsRead(Strict):
@@ -189,7 +202,7 @@ class CameraSession(Strict):
     # read; none where the camera never opened.
     decoder: Literal["native", "ponyfill", "none"]
     # From asking for the camera to its opening: opened sessions only.
-    open_seconds: Annotated[float, Field(ge=0, le=120)] | None = None
+    open_seconds: Annotated[float, Field(ge=0, le=OPEN_SECONDS_MAX)] | None = None
     # From asking for the camera, or the page shown again, to its closing.
     seconds: UpToADay
     labels: LabelsRead
@@ -411,7 +424,7 @@ def record(event: AnyEvent) -> None:
             )
         case WebVital():
             vital_durations.record(
-                event.value / 1000,
+                event.value / MS_PER_SECOND,
                 {
                     "page": event.page,
                     "browser.web_vital.name": event.name,

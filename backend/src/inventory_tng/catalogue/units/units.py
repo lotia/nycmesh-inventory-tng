@@ -32,7 +32,7 @@ import re
 import unicodedata
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final
 
 from babel.support import LazyProxy
 
@@ -918,19 +918,29 @@ def _spelt(name: str, spelt: Mapping[Found, str]) -> str:
 _SHOWN_NUMBER = re.compile(
     r"([-\u2212]?)([1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)([.][0-9]+)?"
 )
+# The digits in a group of thousands, however a number is grouped: not the
+# amount scale's places (models.base.QUANTITY_SCALE), though they are the
+# same.
+THOUSANDS_DIGITS: Final = 3
+# The fewest digits a whole part shown in a name is grouped from: SI's
+# style, which leaves a four-digit number whole (`1000`, `10 000`).
+GROUPED_FROM: Final = 5
 
 
 def _shown_number(number: str) -> str:
     """`number` without its thousands separators, and grouped by thin
-    no-break spaces from five digits (`10,000` is `10 000`, `1,000`
+    no-break spaces from GROUPED_FROM digits (`10,000` is `10 000`, `1,000`
     `1000`); as typed if it is not plainly a number (_SHOWN_NUMBER)."""
     parts = _SHOWN_NUMBER.fullmatch(number)
     if parts is None:
         return number
     sign, whole, fraction = parts[1], parts[2].replace(",", ""), parts[3] or ""
-    if len(whole) >= 5:
-        head = len(whole) % 3 or 3
-        thousands = [whole[i : i + 3] for i in range(head, len(whole), 3)]
+    if len(whole) >= GROUPED_FROM:
+        head = len(whole) % THOUSANDS_DIGITS or THOUSANDS_DIGITS
+        thousands = [
+            whole[i : i + THOUSANDS_DIGITS]
+            for i in range(head, len(whole), THOUSANDS_DIGITS)
+        ]
         whole = name_keys.THIN_NO_BREAK_SPACE.join([whole[:head], *thousands])
     return sign + whole + fraction
 

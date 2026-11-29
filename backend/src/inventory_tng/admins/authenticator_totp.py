@@ -1,5 +1,5 @@
 """An authenticator's TOTP key and its codes: making a key, the link and
-the typed form an app reads it from, and checking a six-digit code.
+the typed form an app reads it from, and checking a code.
 Sealing keys at rest is admins/sealed_totp_keys.py's job.
 
 Only established calls here (AGENTS.md rule 3): pyotp makes TOTP keys and
@@ -8,15 +8,24 @@ checks codes.
 
 import re
 from datetime import datetime, timedelta
+from typing import Final
 
 import pyotp
 
 from inventory_tng.core.phrases import BRAND
 
-# A TOTP-only field takes a six-digit code, with room for spaces.
-TOTP_FIELD_MAX = 8
-TOTP_CODE = re.compile(r"\d{6}")
+# pyotp's own defaults, which authenticator apps expect: a code's digits,
+# the seconds each code lasts, and a key's base32 characters.
+TOTP_DIGITS: Final = pyotp.TOTP(pyotp.random_base32()).digits
 TOTP_INTERVAL = pyotp.TOTP(pyotp.random_base32()).interval
+TOTP_KEY_LENGTH: Final = len(pyotp.random_base32())
+# A TOTP-only field takes a code of TOTP_DIGITS, with room for two spaces.
+TOTP_FIELD_MAX = TOTP_DIGITS + 2
+TOTP_CODE = re.compile(rf"\d{{{TOTP_DIGITS}}}")
+TOTP_KEY = re.compile(rf"[A-Z2-7]{{{TOTP_KEY_LENGTH}}}")
+# A key for typing by hand is shown in groups of this many characters, to
+# read out and type more easily.
+KEY_GROUP: Final = 4
 # What authenticator apps show beside the account.
 ISSUER = BRAND
 
@@ -27,7 +36,7 @@ def new_totp_key() -> str:
 
 def is_totp_key(key: str) -> bool:
     """A key as new_totp_key() makes them, sent back by a form."""
-    return re.fullmatch(r"[A-Z2-7]{32}", key) is not None
+    return TOTP_KEY.fullmatch(key) is not None
 
 
 def totp_link(key: str, username: str) -> str:
@@ -42,11 +51,11 @@ def grouped(text: str, size: int, separator: str) -> str:
 
 def key_for_typing(key: str) -> str:
     """For apps that cannot scan."""
-    return grouped(key, 4, " ")
+    return grouped(key, KEY_GROUP, " ")
 
 
 def totp_code(typed: str) -> str | None:
-    """The six digits, if that is what was typed, spaces aside; else it may
+    """The code's digits, if that is what was typed, spaces aside; else it may
     be a recovery code."""
     code = re.sub(r"\s", "", typed)
     return code if TOTP_CODE.fullmatch(code) else None

@@ -27,12 +27,16 @@ export interface Options {
   go: (href: string) => void;
 }
 
+/** How long typing pauses, in milliseconds, before suggestions are asked
+ * for: long enough to ask once a burst of keys, not once a key. */
+const SUGGEST_WAIT_MS = 150;
+
 let made = 0;
 
 /** Makes `input` a combobox suggesting from its `data-suggest` address. */
 export function suggest(
   input: HTMLInputElement,
-  { wait = 150, fetch: get = fetch, go }: Options,
+  { wait = SUGGEST_WAIT_MS, fetch: get = fetch, go }: Options,
 ): void {
   const document = input.ownerDocument;
   const id = `suggestions-${++made}`;

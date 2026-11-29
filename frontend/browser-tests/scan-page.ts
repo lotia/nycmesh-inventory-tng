@@ -9,6 +9,9 @@ import { settled } from "./taps";
 /** The seed's volunteer and shelf, as the scan page names them. */
 export const SAM = "Sam Example";
 export const SHELF = "Supernode 1 › Shelf A";
+/** How long a test waits for the camera to open and read a label: longer
+ * than Playwright's default for an expect. */
+export const CAMERA_READ_MS = 15_000;
 
 /** Picks `cable` on the scan page, from a search for it; then waits as
  * the page ignores taps a moment, as the matches went (docs/decisions/0019,

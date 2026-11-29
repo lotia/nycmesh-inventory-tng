@@ -58,6 +58,7 @@ import {
  * of v1 to v3, only the newest held stands for what was not sent. */
 const TOOK_OVER = 3;
 
+/** The kinds of batch any build kept. */
 const KINDS = ["move", "receipt", "install", "open", "report"] as const;
 const maybe = <T extends v.GenericSchema>(schema: T) =>
   v.fallback(v.nullable(schema), null);

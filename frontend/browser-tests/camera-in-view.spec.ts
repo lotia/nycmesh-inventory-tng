@@ -13,7 +13,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { prepared } from "./prepared";
 import { printLabels } from "./print-labels";
-import { looseBox, startMove } from "./scan-page";
+import { CAMERA_READ_MS, looseBox, startMove } from "./scan-page";
 
 /** A label's QR code, as its print page draws it: the path of its dark
  * modules, and how many modules across, its border with them. */
@@ -133,7 +133,7 @@ test("the camera stays put as labels are scanned, reads none off the screen, and
   const back = page.getByRole("button", { name: "Back to camera" });
   await expect(camera.getByRole("status")).toHaveText(
     "Point the camera at a label.",
-    { timeout: 15_000 },
+    { timeout: CAMERA_READ_MS },
   );
   // Opened from the page's top, where the picture would run off the
   // screen's bottom: the page brings it wholly on, with no Back to camera.
@@ -159,7 +159,7 @@ test("the camera stays put as labels are scanned, reads none off the screen, and
   for (const [at, name] of [radio, other, cable].entries()) {
     await show(page, labels[at] as Drawn);
     await expect(camera.getByRole("status")).toHaveText(`Added one: ${name}.`, {
-      timeout: 15_000,
+      timeout: CAMERA_READ_MS,
     });
     const now = await cameraPlace(page);
     expect(now.scrolled).toBe(before.scrolled);
@@ -211,6 +211,8 @@ test("the camera stays put as labels are scanned, reads none off the screen, and
   await expect(back).toBeHidden();
   await expect(camera).toBeFocused();
   // Wholly on the screen again, the label is read.
-  await expect(status).toHaveText(`Added one: ${radio}.`, { timeout: 15_000 });
+  await expect(status).toHaveText(`Added one: ${radio}.`, {
+    timeout: CAMERA_READ_MS,
+  });
   await expect(loose).toHaveValue("4");
 });

@@ -15,7 +15,7 @@ import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Literal, NoReturn, Unpack
+from typing import Final, Literal, NoReturn, Unpack
 
 import structlog
 from argon2 import PasswordHasher
@@ -71,14 +71,23 @@ meter = metrics.get_meter(__name__)
 # NIST SP 800-63B-4's least for a password used alone, which it may be while
 # TOTP is optional. No other rules about what is in it.
 PASSWORD_MIN = 15
+# The longest password taken: room for any passphrase or password
+# manager's, and a bound on what a form may post.
 PASSWORD_MAX = 256
+# A username as models/admins.py allows one.
 USERNAME = re.compile(USERNAME_PATTERN)
+# An address with something either side of one @: whether it works is for
+# the mail to find out.
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+")
+# How many recovery codes an administrator is given at once
+# (docs/decisions/0012).
 RECOVERY_CODES = 10
 # From LABEL_ALPHABET's 30 hard-to-misread characters: about 98 bits, so,
 # like a session cookie, a stolen database's SHA-256 of one cannot be
 # guessed back (docs/decisions/0012).
 RECOVERY_CODE_LENGTH = 20
+# A recovery code is shown in groups of this many characters, joined by
+# hyphens, to read and type more easily.
 RECOVERY_CODE_GROUP = 5
 # What a code field takes, and the most a code typed may be: a recovery code
 # shown with its separators, and a few stray spaces. TOTP-only fields take
@@ -87,7 +96,17 @@ CODE_FIELD_MAX = RECOVERY_CODE_LENGTH + RECOVERY_CODE_LENGTH // RECOVERY_CODE_GR
 # How often a session's last use is written: often enough for the account
 # page's list, not on every request.
 SEEN_EVERY = timedelta(minutes=5)
+# The most of a browser's User-Agent kept for the account page's list of
+# sessions: enough to tell browsers apart, and no more from a header a
+# client writes.
 USER_AGENT_MAX = 300
+# The window RATE_LIMIT_PER_ACCOUNT counts one administrator's codes over,
+# in minutes: it bounds how fast a known password's TOTP code can be guessed
+# (docs/decisions/0012).
+ACCOUNT_WINDOW_MINUTES: Final = 15
+# Random bytes in a session cookie's or a reset link's token (256 bits): only
+# its SHA-256 is kept, and that cannot be guessed back (docs/decisions/0012).
+TOKEN_BYTES: Final = 32
 
 
 def _per_address(limits: RateLimits) -> RateLimitItem:
@@ -96,9 +115,9 @@ def _per_address(limits: RateLimits) -> RateLimitItem:
 
 
 def _per_account(limits: RateLimits) -> RateLimitItem:
-    """Codes per administrator once their password was right, in 15
-    minutes."""
-    return RateLimitItemPerMinute(limits.per_account, 15)
+    """Codes per administrator once their password was right, in
+    ACCOUNT_WINDOW_MINUTES."""
+    return RateLimitItemPerMinute(limits.per_account, ACCOUNT_WINDOW_MINUTES)
 
 
 Reason = Literal["unknown_user", "bad_password", "bad_code", "rate_limited"]
@@ -525,7 +544,7 @@ def _refuse_sign_in(reason: Reason, admin: Admin | None) -> NoReturn:
 
 def _new_token() -> tuple[str, bytes]:
     """A cookie's or a link's token, and the hash that is all that is kept."""
-    token = secrets.token_urlsafe(32)
+    token = secrets.token_urlsafe(TOKEN_BYTES)
     return token, digest(token)
 
 

@@ -48,6 +48,8 @@ log = structlog.get_logger(__name__)
 POOL, OVERFLOW = 10, 5
 SIDE_POOL, SIDE_OVERFLOW = 3, 0
 LIMITS_POOL, LIMITS_OVERFLOW = 2, 0
+# Seconds to wait for a connection, or a place for a session, before
+# answering that the database is unavailable.
 POOL_TIMEOUT = 10
 # Longer than any lock the rules wait for in the normal run of things (the
 # catalogue lock, a row a save holds): a wait this long is something stuck,

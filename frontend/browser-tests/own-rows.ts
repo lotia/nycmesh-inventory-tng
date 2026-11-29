@@ -98,8 +98,16 @@ export async function addItem(page: Page, shown: string): Promise<Locator> {
   return heading;
 }
 
+/** How many metres the box ownCable's cable comes in holds. */
+export const BOX_METRES = 305;
+/** The box ownCable's cable comes in, as typed. */
+export const BOX = `Box of ${BOX_METRES} m`;
+/** A label that starts with BOX, as the scan page writes it: the unit
+ * after a no-break space. */
+export const BOX_LABEL = new RegExp(`^Box of ${BOX_METRES}\\sm`);
+
 /**
- * A new cable, in metres, that comes in a box of 305 m whose opened ones
+ * A new cable, in metres, that comes in BOX, whose opened ones
  * are followed (docs/decisions/0020), as the seed's is, named `what` and
  * something unique, its page headed by it as shown, `shown` in place of
  * `what` (docs/decisions/0021, names shown). Its name as typed.
@@ -113,15 +121,14 @@ export async function ownCable(
   await page.getByLabel(/^Category/).selectOption({ label: "Cables" });
   await page.getByLabel(/^Unit/).selectOption("m");
   await addItem(page, name.replace(what, shown));
-  const box = "Box of 305 m";
-  await page.getByLabel("Package", { exact: true }).fill(box);
-  await page.getByLabel("Holds").fill("305");
+  await page.getByLabel("Package", { exact: true }).fill(BOX);
+  await page.getByLabel("Holds").fill(String(BOX_METRES));
   await page.getByRole("button", { name: "Add package" }).click();
   await page
-    .getByLabel(`When one of ${box} is opened`)
+    .getByLabel(`When one of ${BOX} is opened`)
     .selectOption({ label: "Track" });
   await settled(page);
-  await page.getByRole("button", { name: `Set for ${box}` }).click();
+  await page.getByRole("button", { name: `Set for ${BOX}` }).click();
   await expect(page.getByText("Opened ones followed")).toBeVisible();
   await settled(page);
   return name;

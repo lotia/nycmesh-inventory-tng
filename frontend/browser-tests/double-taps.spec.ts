@@ -10,7 +10,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { ownCable, unique } from "./own-rows";
 import { prepared } from "./prepared";
-import { fillMove, pick } from "./scan-page";
+import { CAMERA_READ_MS, fillMove, pick } from "./scan-page";
 import { doubleTap, middleOf, settled } from "./taps";
 
 /** The scan page's cart lines. */
@@ -101,7 +101,7 @@ test("a double tap on the camera's Done closes it, and Scan with the camera has 
   await page.getByRole("button", { name: "Scan with the camera" }).click();
   await expect(
     page.getByText(`Added one: ${prepared().labelled}.`, { exact: true }),
-  ).toBeVisible({ timeout: 15_000 });
+  ).toBeVisible({ timeout: CAMERA_READ_MS });
   await settled(page);
   const lines = await linesOf(page).count();
   await doubleTap(

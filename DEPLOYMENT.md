@@ -49,7 +49,7 @@ required, and for migrations only `MIGRATION_DATABASE_URL`.
 - `RATE_LIMIT_PER_ADDRESS`: attempts from one address in a minute at signing
   in, setup, recovery, and asking for or using a reset link, each counted
   apart. `RATE_LIMIT_PER_ACCOUNT`: codes for one administrator in
-  `_per_account`'s window (`admins/accounts.py`), or their password where it
+  `ACCOUNT_WINDOW_MINUTES` (`admins/accounts.py`), or their password where it
   stands in for one, at signing in and to confirm. Both are
   `core/settings.py`'s defaults unless set (`RateLimits`). Leave both unset
   in production: they are raised for the browser tests, which sign in and

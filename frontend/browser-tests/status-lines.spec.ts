@@ -11,7 +11,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { prepared } from "./prepared";
-import { looseBox, pick, startMove } from "./scan-page";
+import { CAMERA_READ_MS, looseBox, pick, startMove } from "./scan-page";
 import { settled } from "./taps";
 
 const NOT_ADDED = "Not added. Fix the incorrect amount below, then scan again.";
@@ -56,7 +56,7 @@ test("too old, the camera's line says to upgrade in its room, and its link goes 
   ];
   await page.getByRole("button", { name: "Scan with the camera" }).click();
   await expect(line).toHaveText(`Added one: ${prepared().labelled}.`, {
-    timeout: 15_000,
+    timeout: CAMERA_READ_MS,
   });
   const added = await placed(line, below);
   await page.getByRole("button", { name: "Record" }).click();
@@ -96,7 +96,7 @@ test("the camera's status line keeps its room as a refusal appears and clears", 
   ];
   await scan.click();
   await expect(line).toHaveText(`Added one: ${prepared().labelled}.`, {
-    timeout: 15_000,
+    timeout: CAMERA_READ_MS,
   });
   const added = await placed(line, below);
   // Read again by a camera opened again, it is refused.
@@ -106,7 +106,7 @@ test("the camera's status line keeps its room as a refusal appears and clears", 
   await settled(page);
   await looseBox(page, prepared().labelled).fill("abc");
   await scan.click();
-  await expect(line).toHaveText(NOT_ADDED, { timeout: 15_000 });
+  await expect(line).toHaveText(NOT_ADDED, { timeout: CAMERA_READ_MS });
   expect(await placed(line, below)).toEqual(added);
   // Fixed while typing in its box, it clears, and once a tap on the
   // picture ends typing, the line says to point the camera

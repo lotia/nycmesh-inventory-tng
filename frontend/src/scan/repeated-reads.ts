@@ -1,3 +1,7 @@
+/** How long, in milliseconds, a label still in view is not taken again:
+ * Repeats' quietMs unless it is given one. */
+const QUIET_MS = 2000;
+
 /**
  * Tells a label shown again from the same label still in view: the camera
  * reads a code many times a second, so one is taken once in `quietMs`.
@@ -5,7 +9,7 @@
 export class Repeats {
   private readonly last = new Map<string, number>();
 
-  constructor(private readonly quietMs = 2000) {}
+  constructor(private readonly quietMs = QUIET_MS) {}
 
   /** Whether `code`, read at `now` (in milliseconds), is a new scan. */
   fresh(code: string, now: number): boolean {

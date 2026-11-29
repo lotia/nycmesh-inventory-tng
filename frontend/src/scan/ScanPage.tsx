@@ -22,6 +22,7 @@ import { type AddDifference, type AddRest, OutboxList } from "./OutboxList";
 import { OlderStore } from "./older-builds";
 import { unseen } from "./unseen-batches";
 
+/** One for every page, rather than one for each render. */
 const API = makeApi();
 /** A page left open fetches the catalogue again once it is this old, so a
  * hub tablet sees new items, volunteers and settings. */

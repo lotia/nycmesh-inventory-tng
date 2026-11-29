@@ -15,6 +15,7 @@ from opentelemetry import metrics
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue.units.amount_rules import whole_enough
+from inventory_tng.catalogue.units.units import THOUSANDS_DIGITS
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.metrics.at_once import at_once
@@ -201,8 +202,8 @@ ZERO_OR_MORE = lazy_gettext("Use 0 or more.")
 class Unreadable(StrEnum):
     """Why what was typed in a number box is not an amount: not a number;
     written with the other decimal separator than the box's; that
-    separator followed by three digits after a whole part above 0, as
-    thousands are grouped; or more decimal places than the ledger keeps
+    separator followed by THOUSANDS_DIGITS digits after a whole part above
+    0, as thousands are grouped; or more decimal places than the ledger keeps
     (QUANTITY_SCALE).
     frontend/src/shared/quantity.ts says the same of the scan page's boxes,
     and both are tested against frontend/src/shared/quantity-cases.json."""
@@ -254,7 +255,7 @@ def read_decimal(text: str, separator: Separator = ".") -> Decimal | Unreadable:
         _, units, fraction = mistaken
         # A whole part of 0, or none, is no thousands, so a decimal
         # (Ali, 2026-11-23, inventory-tng-mat2).
-        if units.strip("0") and len(fraction) == 3:
+        if units.strip("0") and len(fraction) == THOUSANDS_DIGITS:
             return Unreadable.THOUSANDS
         return Unreadable.SEPARATOR
     negative, units, fraction = parts

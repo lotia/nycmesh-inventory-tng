@@ -16,6 +16,9 @@ from inventory_tng.models.names import NAME_MAX
 from inventory_tng.web.form_problems import Problem, whole_problem
 from inventory_tng.web.forms import up_to
 
+# The most registrations one code may make, and the most days it may last:
+# a code is for a room or an event, so a bound keeps a lost one from
+# registering devices for long.
 USES_MAX = 500
 DAYS_MAX = 90
 # Made together, as many as print on one sheet, two by two (Ali,

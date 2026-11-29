@@ -7,6 +7,13 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { makeCode } from "./registration-codes";
 
+/** As long a label as the server takes (models/names.py NAME_MAX). */
+const NAME_MAX = 200;
+/** A label of NAME_MAX characters, in words. */
+const LONG_LABEL = "A label ".repeat(NAME_MAX / "A label ".length);
+/** Each paper a code prints on, and its page's size in points. */
+const papers = { "US Letter": "612x792", A4: "595x842" };
+
 const sheet = (page: Page) =>
   page.locator(".print-sheet").filter({ visible: true });
 
@@ -41,10 +48,8 @@ function pages(pdf: Buffer): string[] {
 
 test("the code fits one page of each paper", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium prints to PDF");
-  // As long a label as the server takes (models/names.py NAME_MAX).
-  await makeCode(page, "A label ".repeat(25));
-  const sizes = { "US Letter": "612x792", A4: "595x842" };
-  for (const [paper, size] of Object.entries(sizes)) {
+  await makeCode(page, LONG_LABEL);
+  for (const [paper, size] of Object.entries(papers)) {
     await page.getByLabel(paper).check();
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pages(pdf), paper).toEqual([size]);
@@ -52,7 +57,7 @@ test("the code fits one page of each paper", async ({ page, browserName }) => {
 });
 
 test("four codes made together share a page, two by two", async ({ page }) => {
-  await makeCode(page, "A label ".repeat(25), undefined, 4);
+  await makeCode(page, LONG_LABEL, undefined, 4);
   await page.emulateMedia({ media: "print" });
   const cards = sheet(page).locator(".print-card");
   await expect(cards).toHaveCount(4);
@@ -68,9 +73,8 @@ test("four codes made together share a page, two by two", async ({ page }) => {
 
 test("four codes fit one page of each paper", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium prints to PDF");
-  await makeCode(page, "A label ".repeat(25), undefined, 4);
-  const sizes = { "US Letter": "612x792", A4: "595x842" };
-  for (const [paper, size] of Object.entries(sizes)) {
+  await makeCode(page, LONG_LABEL, undefined, 4);
+  for (const [paper, size] of Object.entries(papers)) {
     await page.getByLabel(paper).check();
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pages(pdf), paper).toEqual([size]);
@@ -78,9 +82,9 @@ test("four codes fit one page of each paper", async ({ page, browserName }) => {
 });
 
 test("a long label with no spaces wraps on the page", async ({ page }) => {
-  await makeCode(page, "x".repeat(200));
+  await makeCode(page, "x".repeat(NAME_MAX));
   await page.emulateMedia({ media: "print" });
-  const label = sheet(page).getByText("x".repeat(200));
+  const label = sheet(page).getByText("x".repeat(NAME_MAX));
   const wide = await label.evaluate(
     (element) => element.scrollWidth > element.clientWidth,
   );

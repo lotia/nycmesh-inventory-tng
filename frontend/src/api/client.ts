@@ -38,6 +38,8 @@ export type Checked<E extends Expected> =
 /** What openapi-fetch resolves to, whatever the call. */
 type Sent = { data?: unknown; error?: unknown; response: Response };
 
+/** The statuses that say the database, or a proxy in front of the app,
+ * cannot answer just now: `unavailable`, worth trying again soon. */
 const UNAVAILABLE = new Set<number>([
   HTTP_STATUS.badGateway,
   HTTP_STATUS.serviceUnavailable,

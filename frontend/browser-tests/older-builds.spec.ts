@@ -10,7 +10,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { holdSaves } from "./held-saves";
-import { itemIdOf, ownCable, record } from "./own-rows";
+import { BOX, BOX_LABEL, itemIdOf, ownCable, record } from "./own-rows";
 import { pick, SAM, SHELF } from "./scan-page";
 import {
   clicksReaching,
@@ -150,8 +150,7 @@ test("a save's package retired since is named, never offered, and goes by its li
   const cable = await ownCable(page, "Retired cable");
   const itemId = itemIdOf(page);
   const listing = listingOf(page);
-  const box = "Box of 305 m";
-  const retireBox = page.getByRole("button", { name: `Retire ${box}` });
+  const retireBox = page.getByRole("button", { name: `Retire ${BOX}` });
   const packageId = Number(
     (
       (await page.locator("form", { has: retireBox }).getAttribute("action")) ??
@@ -162,7 +161,7 @@ test("a save's package retired since is named, never offered, and goes by its li
   );
   await retireBox.click();
   await expect(
-    page.getByRole("button", { name: `Bring it back ${box}` }),
+    page.getByRole("button", { name: `Bring it back ${BOX}` }),
   ).toBeVisible();
   await page.goto("/scan");
   await leave(page, [
@@ -172,21 +171,21 @@ test("a save's package retired since is named, never offered, and goes by its li
   await page.reload();
 
   // Named from the catalogue (retired_packages), in bold, without "Sorry."
-  await expect(listing.getByText(`${cable}: 2 × ${box}`)).toBeVisible();
+  await expect(listing.getByText(`${cable}: 2 × ${BOX}`)).toBeVisible();
   const note = listing.locator(".alert", {
     hasText: "This item has been retired.",
   });
   await expect(note.locator("strong")).toHaveText(
     "This item has been retired.",
   );
-  await lineDiscard(listing, `${cable}: 2 × ${box}`).click();
+  await lineDiscard(listing, `${cable}: 2 × ${BOX}`).click();
   // What is left goes back whole, without a tap: its only count, the box
   // not offered. What such a cart saves
   // ScanPage.older-build-recorded.test.tsx checks.
   await expect(listing).toHaveCount(0);
   await expect(page.getByText(PUT_BACK)).toBeVisible();
   await expect(page.getByLabel("How many m")).toHaveValue("3");
-  await expect(page.getByLabel(new RegExp(`^${box}`))).toHaveCount(0);
+  await expect(page.getByLabel(BOX_LABEL)).toHaveCount(0);
 });
 
 /** Two saves of a new cable, of 2 m and of 3 m, left on the scan page after

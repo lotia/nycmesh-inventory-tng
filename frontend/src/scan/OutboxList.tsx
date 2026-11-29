@@ -100,7 +100,7 @@ export type AddRest = (entry: Entry, rest: Body) => NotPut | null;
  * lists its lines, to compare with what was recorded. One sent under its
  * cart's key and refused as another tab recorded it first shows what that
  * tab recorded and what differs (RecordedElsewhere), or, from a server
- * that does not say, what is left to do (SCAN_AGAIN_CHANGED), as the older
+ * that does not say, what is left to do (MAKE_CHANGES), as the older
  * list does, while the page refreshes the stock (Ali, inventory-tng-g0e,
  * d; inventory-tng-0gg). One refused (422) whose problems name lines
  * offers Add to cart, for the rest (add-the-rest.ts). A tap that takes an

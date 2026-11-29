@@ -18,7 +18,7 @@ import { say, sayParts } from "../shared/i18n";
 import { type Body, batchId, type Entry, type Outbox } from "../shared/outbox";
 import { type Said, wordsOf } from "../shared/outbox-notes";
 import { focusInPlace, focusInView, ignoreTaps } from "../shared/settling";
-import { SECONDS_MAX, telemetry } from "../shared/telemetry";
+import { SECOND_MS, SECONDS_MAX, telemetry } from "../shared/telemetry";
 import { takenOff } from "./add-the-rest";
 import { BackToCamera } from "./BackToCamera";
 import { type Batch, batchWords, toBatch } from "./batch";
@@ -142,6 +142,9 @@ export const PICK_A_PLACE = msg`Pick a place`;
 type How = { tapped: boolean };
 const TAPPED: How = { tapped: true };
 const NOT_TAPPED: How = { tapped: false };
+/** How long the phone buzzes as a label adds to the cart, in milliseconds:
+ * a short one, felt as each is taken. */
+const ADDED_BUZZ_MS = 60;
 
 export function CartForm({
   catalogue,
@@ -469,7 +472,7 @@ export function CartForm({
       }
       const added = add(read.itemId, read.packageId);
       // A buzz where the phone has one (not iOS Safari).
-      navigator.vibrate?.(60);
+      navigator.vibrate?.(ADDED_BUZZ_MS);
       return added;
     });
   }
@@ -600,7 +603,7 @@ export function CartForm({
     if (current.startedAt > 0) {
       // A cart kept overnight counts as a day, and a clock put back as none.
       const seconds = Math.min(
-        Math.max((Date.now() - current.startedAt) / 1000, 0),
+        Math.max((Date.now() - current.startedAt) / SECOND_MS, 0),
         SECONDS_MAX,
       );
       telemetry.record({ kind: "scan_to_save", seconds });

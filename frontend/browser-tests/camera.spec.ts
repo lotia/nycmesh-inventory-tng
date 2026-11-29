@@ -7,6 +7,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { prepared } from "./prepared";
+import { CAMERA_READ_MS } from "./scan-page";
 
 test("a label shown to the camera adds its item to the cart", async ({
   page,
@@ -27,7 +28,7 @@ test("a label shown to the camera adds its item to the cart", async ({
   await page.getByRole("button", { name: "Scan with the camera" }).click();
   await expect(
     page.getByText(`Added one: ${prepared().labelled}.`, { exact: true }),
-  ).toBeVisible({ timeout: 15_000 });
+  ).toBeVisible({ timeout: CAMERA_READ_MS });
   await expect(page.getByText("Nothing in the cart yet.")).toBeHidden();
   await page.getByRole("button", { name: "Done" }).click();
   // The camera's report, sent as it closes.

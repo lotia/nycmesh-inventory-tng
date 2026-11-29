@@ -52,17 +52,18 @@ export function read(token: string): string | undefined {
   return undefined;
 }
 
-// What may be a unit, and that it ends where a letter or digit does not
-// follow: units._TOKEN and units._ENDS, character for character.
+/** What may be a unit: units._TOKEN, character for character. */
 const TOKEN = String.raw`(?:[A-Za-z°µμΜΩω]|\[[A-Za-z_]+\])+[0-9]?(?:\/[A-Za-z]+)?`;
+/** That a unit ends where a letter or digit does not follow: units._ENDS,
+ * character for character. */
 const ENDS = String.raw`(?![\p{L}\p{N}])`;
-// A digit, perhaps a space, then what may be a unit.
+/** A digit, perhaps a space, then what may be a unit. */
 const AFTER_A_NUMBER = new RegExp(
   `([0-9]) ?([Dd][Ee][Gg] [CFcf]|${TOKEN})${ENDS}`,
   "gu",
 );
-// What may be a unit with no number before it: read only if spelt with a
-// sign no word is (units.ALONE).
+/** What may be a unit with no number before it: read only if spelt with a
+ * sign no word is (units.ALONE). */
 const ALONE = new RegExp(String.raw`(?<![\p{L}\p{N}])(${TOKEN})${ENDS}`, "gu");
 
 /** Whether a combining mark is at any of `at` in `text` (units._marked):
@@ -76,7 +77,7 @@ const marked = (text: string, ...at: number[]): boolean =>
  * unit. */
 export type Rules = ReadonlyMap<string, string | null>;
 
-// The number a unit follows, ending at its last digit (units._NUMBER).
+/** The number a unit follows, ending at its last digit (units._NUMBER). */
 const NUMBER = /(?:(?<![\p{L}\p{N}])[-−])?[0-9][0-9,]*(?:[.][0-9]+)?$/u;
 
 type Unit = (typeof table.units)[number];
@@ -122,7 +123,7 @@ const bareRates: Record<string, string> = table.bare_rates;
 const clues: Record<string, string[]> = table.clues;
 const kinds: Record<string, number[]> = table.kinds;
 const products = new Set(table.products);
-// Every space but the space itself (name_keys.SPACES).
+/** Every space but the space itself (name_keys.SPACES). */
 const SPACES = new RegExp(`[${table.spaces}]`, "g");
 
 /** Each unit `token` spells in any case, a bare rate too, and whether it
@@ -169,9 +170,12 @@ function plausible(each: Reading, number: number): boolean {
   return low <= compared && compared <= high;
 }
 
+/** A word, hyphens and all, as clues have them. */
 const WORD = /[A-Za-z0-9+]+(?:-[A-Za-z0-9+]+)*/g;
-// A word, as clues have them; a part of one between hyphens, as products.
+/** A part of a word between hyphens, as products have them. */
 const PART = /[A-Za-z0-9+]+/g;
+/** The word, or part of one, a text ends in, perhaps then a space or a
+ * hyphen. */
 const BEFORE = /([A-Za-z0-9+]+)[ -]?$/;
 
 /** The match of `pattern` in `text` holding the character at `at`. */
@@ -241,14 +245,14 @@ function settled(
   return likeliest(found)?.symbol;
 }
 
-// A number grouped in thousands by commas or by spaces, ending at its
-// last digit, with its minus as NUMBER's, as search keeps it, before a
-// unit it reads, without them (units._GROUPED).
+/** A number grouped in thousands by commas or by spaces, ending at its
+ * last digit, with its minus as NUMBER's, as search keeps it, before a
+ * unit it reads, without them (units._GROUPED). */
 const GROUPED =
   /(?:(?<![\p{L}\p{N}])[-−])?(?<![\p{L}\p{N}])(?<digits>(?<![0-9][.,])(?!0,)[0-9]{1,3}(?:,[0-9]{3})+|(?<![0-9][., ])[0-9]{1,3}(?: [0-9]{3})+)(?:[.][0-9]+)?$/du;
-// A lone nought, then a comma and digits, ending at its last digit, with
-// its minus as NUMBER's: the comma is a decimal point to search
-// (units._NOUGHT).
+/** A lone nought, then a comma and digits, ending at its last digit, with
+ * its minus as NUMBER's: the comma is a decimal point to search
+ * (units._NOUGHT). */
 const NOUGHT =
   /(?:(?<![\p{L}\p{N}])[-−])?(?<![\p{L}\p{N}])(?<![0-9][.,])0,[0-9]+$/u;
 

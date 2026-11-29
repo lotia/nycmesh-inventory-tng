@@ -49,6 +49,8 @@ import { sealedKey } from "./unseen-batches";
  * before kept one only from a save put back), and keeps the size each
  * package was counted at (sizes). */
 export const STORAGE_KEY = "inventory.cart.v2";
+/** Milliseconds in a minute, as name_check_minutes is set in. */
+const MINUTE_MS = 60_000;
 
 export type Catalogue = Schemas["Catalogue"];
 export type Item = Schemas["ItemEntry"];
@@ -185,7 +187,7 @@ export function askWho(
   return (
     minutes > 0 &&
     cart.volunteerId !== null &&
-    now - cart.usedAt > minutes * 60_000
+    now - cart.usedAt > minutes * MINUTE_MS
   );
 }
 

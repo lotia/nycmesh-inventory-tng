@@ -7,10 +7,16 @@
 
 /** Decimal places the ledger keeps (the database's numeric(12,3)). */
 export const AMOUNT_PLACES = 3;
+/** The digits in a group of thousands, as the backend's THOUSANDS_DIGITS
+ * (catalogue/units/units.py): not AMOUNT_PLACES, though they are the same. */
+const THOUSANDS_DIGITS = 3;
 /** Thousandths in one of an item's units: what an amount here counts. */
 export const THOUSANDTHS_PER_UNIT = 10 ** AMOUNT_PLACES;
 
+/** An amount as the API writes it: digits, then up to AMOUNT_PLACES
+ * decimals after a point. */
 const DECIMAL = new RegExp(`^(\\d+)(?:\\.(\\d{1,${AMOUNT_PLACES}}))?$`);
+/** A whole number, digits only. */
 const WHOLE = /^\d+$/;
 
 /** "12.5" as 12500, as the server or the page itself wrote it. Blank is
@@ -73,10 +79,12 @@ export function boxSeparator(): Separator {
  * Both sides are tested against quantity-cases.json. */
 export type Unreadable = "number" | "separator" | "thousands" | "places";
 
+/** A decimal digit of any script. */
 const DIGIT = /\p{Nd}/u;
+/** Nothing but the digits 0-9, or nothing at all. */
 const ASCII_DIGITS = /^[0-9]*$/;
-// Read as the box's own separator, as digits of any script are read as
-// 0-9 (Ali, 2026-11-23, inventory-tng-qnwz).
+/** The Arabic decimal sign, read as the box's own separator, as digits of
+ * any script are read as 0-9 (Ali, 2026-11-23, inventory-tng-qnwz). */
 const ARABIC_DECIMAL = "\u066B";
 
 /** A digit of any script as 0-9: Unicode keeps each script's in runs of
@@ -129,10 +137,11 @@ export function amountTyped(
     if (mistaken === null) {
       return "number";
     }
-    // Three digits after it, as thousands are grouped, whatever the
+    // THOUSANDS_DIGITS after it, as thousands are grouped, whatever the
     // ledger's places. A whole part of 0, or none, is no thousands, so a
     // decimal (Ali, 2026-11-23, inventory-tng-mat2).
-    return /[1-9]/.test(mistaken.units) && mistaken.fraction.length === 3
+    return /[1-9]/.test(mistaken.units) &&
+      mistaken.fraction.length === THOUSANDS_DIGITS
       ? "thousands"
       : "separator";
   }

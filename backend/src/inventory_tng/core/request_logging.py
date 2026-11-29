@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable, Iterable
 from contextvars import ContextVar
 from http import HTTPStatus
+from typing import Final
 
 import structlog
 from starlette.datastructures import Headers, MutableHeaders
@@ -25,6 +26,9 @@ _fields: ContextVar[dict[str, object] | None] = ContextVar(
 
 REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 TRACEPARENT = re.compile(r"[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}")
+# Random bytes in a request id made here: a trace id's, so one made looks
+# like one taken from a traceparent.
+ID_BYTES: Final = 16
 
 
 def bind(**fields: object) -> None:
@@ -58,7 +62,7 @@ def request_id(headers: Iterable[tuple[bytes, bytes]]) -> str:
         return given
     if match := TRACEPARENT.fullmatch(found.get("traceparent", "")):
         return match.group(1)
-    return secrets.token_hex(16)
+    return secrets.token_hex(ID_BYTES)
 
 
 class RequestLogging:

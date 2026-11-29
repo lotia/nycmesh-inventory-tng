@@ -6,11 +6,10 @@
  */
 import { expect } from "@playwright/test";
 import { test } from "./csp-violations";
-import { itemIdOf, ownCable, record } from "./own-rows";
+import { BOX, BOX_LABEL, itemIdOf, ownCable, record } from "./own-rows";
 import { fillMove, newestCart, pick } from "./scan-page";
 import { settled } from "./taps";
 
-const BOX = "Box of 305 m";
 const ADD_TO_CART = "Add to cart";
 const NONE_LEFT =
   "This package is retired, and the inventory has none left sealed. Ask an administrator to count it.";
@@ -26,7 +25,7 @@ test("a save refused for a line goes back without it, saying why, and the rest i
   const looseId = itemIdOf(page);
   await page.goto("/scan");
   await fillMove(page, boxed);
-  await page.getByLabel(/^Box of 305\sm/).fill("1");
+  await page.getByLabel(BOX_LABEL).fill("1");
   await page.getByLabel(/^Loose/).fill("");
   await pick(page, loose);
   // Its box retired in another tab, after this page loaded, with none

@@ -76,6 +76,7 @@ export function sayAmount(amount: number): string {
 /** Marks a value's place in a message as it is said: private-use
  * characters no phrase or catalogue holds. */
 const HOLE = /\uE000(\d+)\uE001/;
+/** Every HOLE in a message. */
 const HOLES = new RegExp(HOLE, "g");
 /** Words a phrase marks `<n>…</n>`, such as a link's. */
 const MARKED = /<(\d+)>([\s\S]*?)<\/\1>/;
