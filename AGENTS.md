@@ -72,7 +72,8 @@ is, read [README.md](README.md).
     `docs/decisions/0023-code-laid-out-by-feature.md`.
 13. **Work goes in batches, each with a bead of its own.** The batch bead
     says the order of its issues and anything else the batch needs, and
-    each issue blocks it (`bd dep add <batch> <issue>`).
+    each issue blocks it (`bd dep add <batch> <issue>`). Every batch bead
+    is labelled `batch`, so `bd list --label batch` finds them all.
     - **The next batch** is the one bead labelled `do-next`. A planned
       batch gets the label only once the person agrees it comes next.
       Only one bead ever carries it: move the label, never add a second.
