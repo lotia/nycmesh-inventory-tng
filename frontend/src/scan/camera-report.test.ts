@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { type Event, SECONDS_MAX, Telemetry } from "../shared/telemetry";
+import {
+  type Event,
+  SECOND_MS,
+  SECONDS_MAX,
+  Telemetry,
+} from "../shared/telemetry";
 import { DecoderUnavailable } from "./camera";
 import {
   CameraReport,
@@ -138,12 +143,12 @@ describe("what a session reports", () => {
 
   test("numbers past what the backend takes are sent as its most", () => {
     const { report, clock, sent } = reporting();
-    clock.now = (OPEN_SECONDS_MAX + 1) * 1000;
+    clock.now = (OPEN_SECONDS_MAX + 1) * SECOND_MS;
     report.opened("native");
     for (let i = 0; i <= LABELS_MAX; i++) {
       report.read("unknown");
     }
-    clock.now = (SECONDS_MAX + OPEN_SECONDS_MAX + 1) * 1000;
+    clock.now = (SECONDS_MAX + OPEN_SECONDS_MAX + 1) * SECOND_MS;
     report.closed();
     expect(sent).toEqual([
       expect.objectContaining({

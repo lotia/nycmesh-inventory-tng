@@ -29,6 +29,8 @@ TRACEPARENT = re.compile(r"[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}")
 # Random bytes in a request id made here: a trace id's, so one made looks
 # like one taken from a traceparent.
 ID_BYTES: Final = 16
+# Milliseconds in a second: the request line gives its duration in ms.
+MS_PER_SECOND: Final = 1000
 
 
 def bind(**fields: object) -> None:
@@ -145,4 +147,4 @@ class RequestLogging:
 
 
 def _ms(started: float) -> float:
-    return round((time.perf_counter() - started) * 1000, 1)
+    return round((time.perf_counter() - started) * MS_PER_SECOND, 1)

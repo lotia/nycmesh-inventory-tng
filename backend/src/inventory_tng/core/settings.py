@@ -168,9 +168,9 @@ class RateLimits:
     (admins/accounts.py). From one address, in a minute: signing in, setting up
     the first administrator, recovery, and asking for or using a reset
     link, each counted apart (RATE_LIMIT_PER_ADDRESS). For one
-    administrator, in admins/accounts.py ACCOUNT_WINDOW_MINUTES: codes, or
-    the password where it stands in for one, at signing in and to confirm
-    (RATE_LIMIT_PER_ACCOUNT).
+    administrator, in admins/accounts.py's window (ACCOUNT_WINDOW_MINUTES):
+    codes, or the password where it stands in for one, at signing in and to
+    confirm (RATE_LIMIT_PER_ACCOUNT).
     And how many reports may come from one address in a minute: of
     themselves, from the pages (scan/page_telemetry_api.py,
     RATE_LIMIT_PAGE_REPORTS), and of what the policy refused, from

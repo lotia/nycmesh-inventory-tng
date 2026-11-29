@@ -4,7 +4,7 @@ import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { STORAGE_KEY as OUTBOX_KEY } from "../shared/outbox";
 import { SOME_NOT_RECORDED } from "../shared/outbox-notes";
-import { SECONDS_MAX, telemetry } from "../shared/telemetry";
+import { SECOND_MS, SECONDS_MAX, telemetry } from "../shared/telemetry";
 import { CATALOGUE, WITH_CAFE } from "../testing/catalogue";
 import { answering, json } from "../testing/fetch";
 import {
@@ -480,7 +480,7 @@ test("a cart kept for days reports a day, the most the backend takes", async () 
     fromId: 10,
     toId: 12,
     lines: [{ itemId: 101, packages: {}, loose: "4" }],
-    startedAt: Date.now() - 3 * SECONDS_MAX * 1000,
+    startedAt: Date.now() - 3 * SECONDS_MAX * SECOND_MS,
   });
   const { api, sent } = server();
   open(api);

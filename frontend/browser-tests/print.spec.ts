@@ -9,8 +9,9 @@ import { makeCode } from "./registration-codes";
 
 /** As long a label as the server takes (models/names.py NAME_MAX). */
 const NAME_MAX = 200;
-/** A label of NAME_MAX characters, in words. */
-const LONG_LABEL = "A label ".repeat(NAME_MAX / "A label ".length);
+/** A label of NAME_MAX characters, in words: it ends in a letter, as the
+ * server strips a space. */
+const LONG_LABEL = `${"A label ".repeat(NAME_MAX).slice(0, NAME_MAX - 1)}s`;
 /** Each paper a code prints on, and its page's size in points. */
 const papers = { "US Letter": "612x792", A4: "595x842" };
 

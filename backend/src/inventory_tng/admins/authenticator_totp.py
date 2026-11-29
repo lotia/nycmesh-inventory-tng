@@ -15,7 +15,10 @@ import pyotp
 from inventory_tng.core.phrases import BRAND
 
 # pyotp's own defaults, which authenticator apps expect: a code's digits,
-# the seconds each code lasts, and a key's base32 characters.
+# the seconds each code lasts, and a key's base32 characters. The sign-in
+# page's label names the digits (templates/admins/_totp_fields.html),
+# and test_authenticator_totp.py pins all three, so an upgrade cannot change
+# them unseen.
 TOTP_DIGITS: Final = pyotp.TOTP(pyotp.random_base32()).digits
 TOTP_INTERVAL = pyotp.TOTP(pyotp.random_base32()).interval
 TOTP_KEY_LENGTH: Final = len(pyotp.random_base32())

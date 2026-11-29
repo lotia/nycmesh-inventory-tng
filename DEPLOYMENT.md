@@ -48,12 +48,12 @@ required, and for migrations only `MIGRATION_DATABASE_URL`.
   address and scheme come from its headers.
 - `RATE_LIMIT_PER_ADDRESS`: attempts from one address in a minute at signing
   in, setup, recovery, and asking for or using a reset link, each counted
-  apart. `RATE_LIMIT_PER_ACCOUNT`: codes for one administrator in
-  `ACCOUNT_WINDOW_MINUTES` (`admins/accounts.py`), or their password where it
-  stands in for one, at signing in and to confirm. Both are
-  `core/settings.py`'s defaults unless set (`RateLimits`). Leave both unset
-  in production: they are raised for the browser tests, which sign in and
-  confirm many times over.
+  apart. `RATE_LIMIT_PER_ACCOUNT`: codes for one administrator in the
+  window `admins/accounts.py` sets in code (`ACCOUNT_WINDOW_MINUTES`),
+  or their password where it stands in for one, at signing in and to
+  confirm. Both are `core/settings.py`'s defaults unless set
+  (`RateLimits`). Leave both unset in production: they are raised for the
+  browser tests, which sign in and confirm many times over.
 - `RATE_LIMIT_PAGE_REPORTS`: reports the scan and register pages send of
   themselves from one address in a minute; `core/settings.py`'s default
   unless set (`RateLimits`). Raise it where many pages share one address,

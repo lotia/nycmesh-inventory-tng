@@ -17,3 +17,14 @@ def test_a_code_a_step_either_side_is_accepted() -> None:
     stale = code(key, NOW - timedelta(seconds=90))
     if stale != code(key, NOW):
         assert authenticator_totp.accepted_step(key, stale, None, NOW) is None
+
+
+def test_pyotps_defaults_are_what_apps_and_the_page_expect() -> None:
+    # Read from pyotp, so an upgrade that changed them would change the
+    # codes taken and the keys made without a word: the sign-in page says
+    # "6-digit", and authenticator apps expect RFC 6238's 6 digits and 30
+    # seconds, and a key of 160 bits, as RFC 4226 recommends.
+    assert authenticator_totp.TOTP_DIGITS == 6
+    assert authenticator_totp.TOTP_INTERVAL == 30
+    assert authenticator_totp.TOTP_KEY_LENGTH == 32
+    assert authenticator_totp.is_totp_key(authenticator_totp.new_totp_key())
