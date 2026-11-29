@@ -45,10 +45,22 @@ def test_a_request_that_is_no_object_is_refused_as_pydantic_refuses_it() -> None
     assert [e["type"] for e in refused.value.errors()] == ["model_type"]
 
 
-def test_a_field_the_schema_does_not_name_is_ignored() -> None:
-    """As before: a field gone from a schema is ignored, not refused, so a
-    page of the build before still saves (CONTRIBUTING.md, The scan page)."""
-    assert Asked.model_validate({"note": "x"}).install_number is None
+def test_a_field_the_schema_does_not_name_is_refused() -> None:
+    """Never ignored (Ali, 2026-11-28): a field is taken out of a schema
+    only once no page sends it (CONTRIBUTING.md, The scan page)."""
+    with pytest.raises(ValidationError) as refused:
+        Asked.model_validate({"installNumber": 5, "note": "x"})
+    assert [(e["type"], e["loc"]) for e in refused.value.errors()] == [
+        ("extra_forbidden", ("note",))
+    ]
+
+
+def test_a_snake_case_spelling_is_refused_as_such_not_as_unknown() -> None:
+    """The 422 says the field is spelt by its Python name, not that the
+    schema lacks it."""
+    with pytest.raises(ValidationError) as refused:
+        Asked.model_validate({"install_number": 5, "note": "x"})
+    assert [e["type"] for e in refused.value.errors()] == ["python_name"]
 
 
 def test_a_refused_request_names_its_field_in_camel_case() -> None:

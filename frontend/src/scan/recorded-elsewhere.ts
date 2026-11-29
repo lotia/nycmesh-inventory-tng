@@ -8,7 +8,7 @@
  * cannot, as the open package may have changed since. What it holds less
  * of was recorded, and only an administrator can correct the ledger
  * (docs/decisions/0003): the server keeps that for one
- * (stock/openPackages/over_recorded.py), as it refused the save.
+ * (stock/open_packages/over_recorded.py), as it refused the save.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";

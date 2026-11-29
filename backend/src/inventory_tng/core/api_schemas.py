@@ -26,12 +26,13 @@ class ApiReply(BaseModel):
 
 
 class ApiRequest(BaseModel):
-    """What the API takes: camelCase names only. A field spelt by its
-    Python name is refused, never ignored as a field the schema does not
-    name would be. Dumped by Python names, as the server keeps what it was
-    sent."""
+    """What the API takes: camelCase names only, and only the fields the
+    schema names (Ali, 2026-11-28, inventory-tng-qsp5). Any other is
+    refused, and one spelt by its Python name is refused as such
+    (python_name), so the 422 says why. Dumped by Python names, as the
+    server keeps what it was sent."""
 
-    model_config = ConfigDict(alias_generator=api_name)
+    model_config = ConfigDict(alias_generator=api_name, extra="forbid")
 
     @model_validator(mode="before")
     @classmethod

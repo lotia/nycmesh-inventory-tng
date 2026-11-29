@@ -5,6 +5,7 @@
   },
   "models": {
     "Batch": {
+      "additionalProperties": false,
       "properties": {
         "changedFrom": {
           "anyOf": [
@@ -121,6 +122,7 @@
       "type": "object"
     },
     "LengthReport": {
+      "additionalProperties": false,
       "properties": {
         "left": {
           "anyOf": [
@@ -151,6 +153,7 @@
       "type": "object"
     },
     "Line": {
+      "additionalProperties": false,
       "properties": {
         "itemId": {
           "exclusiveMinimum": 0.0,

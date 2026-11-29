@@ -120,8 +120,8 @@ step you take many times a day you run directly, in `backend/` or
 The API's JSON fields are camelCase, and their Python names snake_case:
 every schema derives from `ApiReply` or `ApiRequest`
 (`backend/src/inventory_tng/core/api_schemas.py`), and a codebase test fails
-on a field in the schema with an underscore. A request spelt in snake_case
-is refused.
+on a field in the schema with an underscore. A request is refused if it
+spells a field in snake_case, or sends one its schema does not name.
 
 The pages call the API through types generated from its schema. After you
 change an endpoint, regenerate both, and commit `frontend/src/api/`:
@@ -570,8 +570,10 @@ and made required only in a later deploy, after the one whose page sends
 it. Better still, the server works the field out itself where it can, so
 it never needs to be required. The same goes for any change that makes
 the endpoint accept less: a narrower limit, a value dropped from a kind's
-list, null no longer taken, or fields it does not name refused. That later
-change also sets `OLDEST_BUILD` in
+list, or null no longer taken. The server refuses any field a request's
+schema does not name, so a field is taken out of the schema only once no
+page still sends it: first the page stops sending it, then, in a later
+deploy, the schema drops it. That later change also sets `OLDEST_BUILD` in
 `backend/src/inventory_tng/scan/page_builds.py` to the id of the build the
 earlier deploy served (DEPLOYMENT.md, Tightening what a batch accepts). A
 batch whose `X-Inventory-Build` header names a build before that is then

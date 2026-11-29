@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
 from opentelemetry import metrics
-from pydantic import ConfigDict, Field
+from pydantic import Field
 
 from inventory_tng.core.api_schemas import ApiRequest
 from inventory_tng.core.metrics.at_once import at_once
@@ -56,11 +56,7 @@ LABELS_MAX: Final = 10_000
 MS_PER_SECOND: Final = 1000
 
 
-class Strict(ApiRequest):
-    model_config = ConfigDict(extra="forbid")
-
-
-class WebVital(Strict):
+class WebVital(ApiRequest):
     kind: Literal["web_vital"]
     page: Page
     name: Literal["LCP", "INP", "CLS"]
@@ -69,24 +65,24 @@ class WebVital(Strict):
     rating: Literal["good", "needs-improvement", "poor"]
 
 
-class PageError(Strict):
+class PageError(ApiRequest):
     kind: Literal["error"]
     page: Page
     source: Literal["error", "unhandledrejection"]
 
 
-class OutboxRetry(Strict):
+class OutboxRetry(ApiRequest):
     kind: Literal["outbox_retry"]
     reason: Literal["no_answer", "unavailable", "unexpected"]
 
 
-class ScanToSave(Strict):
+class ScanToSave(ApiRequest):
     kind: Literal["scan_to_save"]
     # From a batch's first line to saving it.
     seconds: UpToADay
 
 
-class OutOfDate(Strict):
+class OutOfDate(ApiRequest):
     """A scan page's tab learned that a newer build is out (page_builds.py),
     once a tab."""
 
@@ -96,7 +92,7 @@ class OutOfDate(Strict):
     learned: Literal["other_tab", "server", "too_old"]
 
 
-class OlderStorage(Strict):
+class OlderStorage(ApiRequest):
     """What an older build left under its own key, saves not sent or a cart
     with lines: a scan page found it as it loaded, a volunteer put one back
     in the cart, discarded it or discarded one line of it, or the page put
@@ -114,33 +110,33 @@ class OlderStorage(Strict):
     ] = "found"
 
 
-class CartDiscarded(Strict):
+class CartDiscarded(ApiRequest):
     """A volunteer discarded the scan page's cart, once they confirmed it."""
 
     kind: Literal["cart_discarded"]
 
 
-class LineRemoved(Strict):
+class LineRemoved(ApiRequest):
     """A volunteer removed a line from the scan page's cart."""
 
     kind: Literal["line_removed"]
 
 
-class RemovalUndone(Strict):
+class RemovalUndone(ApiRequest):
     """A volunteer pressed Undo after removing a line from the scan page's
     cart, putting it back where it was."""
 
     kind: Literal["removal_undone"]
 
 
-class BackToCamera(Strict):
+class BackToCamera(ApiRequest):
     """A volunteer tapped Back to camera on the scan page, as the camera's
     picture was off the screen (frontend/src/scan/BackToCamera.tsx)."""
 
     kind: Literal["back_to_camera"]
 
 
-class DifferenceAdded(Strict):
+class DifferenceAdded(ApiRequest):
     """What a save refused as another tab recorded its cart first holds
     more of, or new, put in the scan page's cart: by the page itself into
     an empty cart, or by a volunteer's tap
@@ -150,7 +146,7 @@ class DifferenceAdded(Strict):
     how: Literal["automatic", "tap"]
 
 
-class RestPutBack(Strict):
+class RestPutBack(ApiRequest):
     """A volunteer tapped Add to cart under a batch the inventory
     refused for some of its lines, putting its other lines in the scan
     page's cart (frontend/src/scan/add-the-rest.ts)."""
@@ -158,7 +154,7 @@ class RestPutBack(Strict):
     kind: Literal["rest_put_back"]
 
 
-class OtherSeparator(Strict):
+class OtherSeparator(ApiRequest):
     """A scan page's box refused as written with the decimal separator its
     locale does not use, as Record was tapped: a point, a comma, or either
     followed by three digits after a whole part above 0, as thousands are
@@ -171,7 +167,7 @@ class OtherSeparator(Strict):
 LabelCount = Annotated[int, Field(ge=0, le=LABELS_MAX)]
 
 
-class LabelsRead(Strict):
+class LabelsRead(ApiRequest):
     """Labels a camera session read, by what each names: an item, an
     item's package, a place, or nothing the catalogue has (old stickers)."""
 
@@ -181,7 +177,7 @@ class LabelsRead(Strict):
     unknown: LabelCount
 
 
-class CameraSession(Strict):
+class CameraSession(ApiRequest):
     """One session of the scan page's camera, sent as it closed, or as the
     page was hidden with it open (frontend/src/scan/camera-report.ts)."""
 
@@ -229,7 +225,7 @@ AnyEvent = (
 Event = Annotated[AnyEvent, Field(discriminator="kind")]
 
 
-class Report(Strict):
+class Report(ApiRequest):
     events: Annotated[list[Event], Field(min_length=1, max_length=EVENTS_MAX)]
 
 

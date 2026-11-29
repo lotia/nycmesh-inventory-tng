@@ -447,3 +447,19 @@ keeps `rel="noreferrer"`, as it goes to another site.
 
 We rejected keeping `no-referrer` and stating the oldest browsers
 supported, and leaving it as it was.
+
+## Amendment: requests refuse fields their schema does not name (2026-11-28)
+
+Decided by Ali on 2026-11-28 (inventory-tng-qsp5): the API refuses a
+request with a field its schema does not name, as well as one that spells
+a known field in snake_case, where it used to ignore unknown fields.
+Nothing uses the API yet, so nothing sent today is refused by it.
+
+So taking a field out of a request's schema now accepts less, and follows
+the same two deploys as making one required: first the page stops sending
+the field, then a later deploy drops it from the schema and moves
+`OLDEST_BUILD`. A batch from a build that still sends it is then answered
+409 `build_too_old` rather than refused.
+
+We rejected keeping unknown fields ignored, which let a mistyped or stale
+field pass unseen.

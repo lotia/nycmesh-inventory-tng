@@ -21,6 +21,7 @@ dependencies = [
     "opentelemetry-instrumentation-psycopg>=0.66b0",
     "opentelemetry-sdk>=1.45",
     "psycopg[binary]>=3.3",
+    "pydantic>=2.11",
     "pyotp>=2.10",
     "python-dotenv>=1.2",
     "python-multipart>=0.0.33",

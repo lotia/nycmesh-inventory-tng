@@ -484,18 +484,36 @@ def test_a_line_in_another_unit_than_its_items_is_refused(
     assert not session.scalars(select(Movement)).all()
 
 
-def test_the_server_clock_decides_when(
+def test_a_batch_cannot_say_when(
     client: TestClient, session: Session, place: Place
 ) -> None:
-    """A created_at sent with a batch is ignored: the database's now() is
-    when it happened."""
+    """A createdAt sent with a batch is refused, as any field the schema
+    does not name is (core/api_schemas): the database's now() is when it
+    happened."""
     long_ago = datetime(2020, 1, 1, tzinfo=UTC)
     response = client.post(
         URL, json=as_sent(place.batch(created_at=long_ago.isoformat()))
     )
-    assert response.status_code == HTTPStatus.CREATED
-    transaction = session.get_one(LedgerTransaction, response.json()["transactionId"])
-    assert transaction.created_at > long_ago + timedelta(days=365)
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
+    [problem] = response.json()["detail"]
+    assert (problem["type"], problem["loc"]) == (
+        "extra_forbidden",
+        ["body", "createdAt"],
+    )
+    assert not session.scalars(select(LedgerTransaction)).all()
+
+
+def test_a_batch_spelt_in_snake_case_is_refused(
+    client: TestClient, session: Session, place: Place
+) -> None:
+    """The API takes camelCase only (Ali, 2026-11-28): a batch spelt by
+    the Python names is refused, saying so, and nothing is written."""
+    response = client.post(URL, json=place.batch())
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
+    [problem] = response.json()["detail"]
+    assert (problem["type"], problem["loc"]) == ("python_name", ["body"])
+    assert "volunteerId" in problem["msg"]
+    assert not session.scalars(select(LedgerTransaction)).all()
 
 
 def test_the_server_clock_decides_when_whoever_writes(

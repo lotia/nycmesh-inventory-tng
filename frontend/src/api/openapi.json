@@ -479,6 +479,7 @@
             "description": "The lines this batch held when its cart was put back under its key, before the volunteer changed it: what it holds less of than these, and than another batch recorded under the key, the volunteer took off, kept for an administrator when this batch is refused (409 key_reused). Compared with nothing else: a batch sent again with other lines here is the same batch."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": ["key", "kind", "volunteerId", "lines"],
         "title": "Batch"
@@ -1071,6 +1072,7 @@
             "description": "The item's unit the page showed `left` in, from the catalogue. A report on an open package of an item counted in another unit since is refused (unit_changed), as a line is, never kept in the new unit."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": ["openPackageKey", "left", "unit"],
         "title": "LengthReport",
@@ -1159,6 +1161,7 @@
             "description": "The item's unit the page showed `quantity` in, from the catalogue. A line of an item counted in another unit since is refused (unit_changed), never recorded in the new unit."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": ["itemId", "quantity", "unit"],
         "title": "Line"
@@ -1666,6 +1669,7 @@
             "title": "Code"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": ["code"],
         "title": "Registration"
