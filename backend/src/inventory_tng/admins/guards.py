@@ -183,7 +183,7 @@ class SignedIn:
         return not self.uses_totp and (required or self.admin.must_set_up_totp)
 
 
-class Redirect(Exception):  # noqa: N818 - control flow, not a fault
+class Redirect(Exception):  # noqa: N818 - control flow
     """Sends the browser elsewhere first: to sign in, set up TOTP or confirm
     a sensitive action."""
 
@@ -258,7 +258,7 @@ RETYPED: Final[dict[str, LazyProxy]] = {
 }
 
 
-class Answered(Exception):  # noqa: N818 - control flow, not a fault
+class Answered(Exception):  # noqa: N818 - control flow
     """A form's answer, given before its route runs."""
 
     def __init__(self, response: Response) -> None:
@@ -266,7 +266,7 @@ class Answered(Exception):  # noqa: N818 - control flow, not a fault
         self.response = response
 
 
-class ConfirmHere(Exception):  # noqa: N818 - control flow, not a fault
+class ConfirmHere(Exception):  # noqa: N818 - control flow
     """A form sent once the window had closed: shown again as a code field,
     carrying what was typed, so it goes on once the code is accepted. Its
     navigation is read as it is made, a query, so off the event loop
