@@ -1181,8 +1181,10 @@ A Python module's constants, its names in CONSTANT_CASE such as
 `NAME_MAX`, are annotated bare `Final` (`NAME_MAX: Final = 200`), which
 keeps the value's literal type, or `Final[...]` where a wider type is
 meant, each on a line of its own rather than unpacked. ty then refuses
-the module assigning one again. `tests/codebase/test_constants_final.py`
-refuses a constant without it, and says what counts as one.
+the module assigning one again; a table it holds can still change, so
+`Final` does not make one safe to share.
+`tests/codebase/test_constants_final.py` refuses a constant without it,
+and says what counts as one.
 
 For the frontend:
 
