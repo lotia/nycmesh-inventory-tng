@@ -19,7 +19,7 @@ const pattern = /a+/; // flagged
 const plain = `text`; // flagged
 const withHole = `a ${source}`; // flagged
 const raw = String.raw`a\b`; // flagged
-const maxId = 2 ** 31 - 1; // flagged
+const idMax = 2 ** 31 - 1; // flagged
 const doubled = count * 2; // flagged
 const notOn = !on; // flagged
 const typed: number = 4; // flagged
@@ -56,7 +56,7 @@ const FIXED = 1,
 
 // Named as the rule says.
 const NAME = "a";
-const MAX_ID = 2 ** 31 - 1;
+const ID_MAX = 2 ** 31 - 1;
 const PATTERN = /a+/;
 const SOURCE = String.raw`a\b`;
 const HOLE = `a ${NAME}`;
@@ -103,12 +103,12 @@ export {
   fromCall,
   HOLE,
   HOLE_CALLED,
+  ID_MAX,
+  idMax,
   inside,
   KNOWN,
   MADE,
   MADE_READ,
-  MAX_ID,
-  maxId,
   NAME,
   NOT_MADE,
   name,
