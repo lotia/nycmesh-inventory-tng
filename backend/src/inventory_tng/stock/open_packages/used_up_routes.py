@@ -22,15 +22,11 @@ from inventory_tng.core.phrases import gettext, lazy_gettext
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import ledger, queries
 from inventory_tng.stock.forms import TICK_OPEN_PACKAGES
-from inventory_tng.stock.needs_action import (
-    Kind,
-    OnlyItem,
-    of_only,
-    query,
-)
+from inventory_tng.stock.only_item import OnlyItem, of_only, query
 from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.stock.open_packages.listing import BY_PACKAGE, BY_SHOWS
 from inventory_tng.stock.paths import CLOSE, STOCK, USED_UP
+from inventory_tng.stock.waiting import Kind
 from inventory_tng.web.admin_pages import admin_page, now
 from inventory_tng.web.listing import AskedView, Sort, Sorting, View, arranged
 from inventory_tng.web.navigation import SECTION_STOCK

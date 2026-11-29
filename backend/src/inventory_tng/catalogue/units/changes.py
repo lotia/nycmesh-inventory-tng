@@ -25,10 +25,10 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue.units.conversion import converted_kept, convertible
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.locking import locked
+from inventory_tng.core.db.quantities import QUANTITY_MAX, QUANTITY_STEP
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.db.sessions import exists_where
 from inventory_tng.core.metrics.writes import WriteMetric
-from inventory_tng.models.base import QUANTITY_MAX, QUANTITY_STEP
 from inventory_tng.models.catalogue import UNITS, Item, ItemPackage, VendorOffer
 from inventory_tng.models.core import CatalogueHistory
 from inventory_tng.models.labels import Label

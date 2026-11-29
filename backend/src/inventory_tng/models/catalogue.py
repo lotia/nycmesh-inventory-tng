@@ -36,9 +36,9 @@ from inventory_tng.catalogue.units.conversion import converted_kept_sql
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.locking import READ_AGAIN_ONCE_LOCKED
 from inventory_tng.core.db.protection import protection
+from inventory_tng.core.db.quantities import QUANTITY
 from inventory_tng.models.base import (
     MONEY,
-    QUANTITY,
     CreatedAt,
     IntId,
     RetiredAt,

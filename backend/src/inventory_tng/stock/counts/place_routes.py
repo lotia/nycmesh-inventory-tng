@@ -97,7 +97,7 @@ from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.models.places import Location
 from inventory_tng.places import locations
-from inventory_tng.stock import needs_action, queries
+from inventory_tng.stock import only_item, queries
 from inventory_tng.stock.counts.areas_leaving import (
     areas_leaving,
     as_shown,
@@ -158,7 +158,7 @@ from inventory_tng.stock.moments import (
     seen_up_to,
 )
 from inventory_tng.stock.moved_out import MovedOut, moved_out
-from inventory_tng.stock.needs_action import OnlyItem
+from inventory_tng.stock.only_item import OnlyItem
 from inventory_tng.stock.open_packages import over_recorded
 from inventory_tng.stock.paths import COUNTS
 from inventory_tng.stock.queries import PlaceTree
@@ -315,9 +315,7 @@ class Shown(NamedTuple):
 
     def params(self) -> dict[str, str]:
         """The query that shows the count so."""
-        return needs_action.query(self.only) | (
-            {"q": self.search} if self.search else {}
-        )
+        return only_item.query(self.only) | ({"q": self.search} if self.search else {})
 
     def query(self) -> str:
         """The query string that shows the count so, for links and the

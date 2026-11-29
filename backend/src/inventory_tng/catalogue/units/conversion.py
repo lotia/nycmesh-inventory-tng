@@ -14,7 +14,7 @@ from typing import Any, Final
 
 from sqlalchemy import Numeric, SQLColumnExpression, case, func, literal
 
-from inventory_tng.models.base import QUANTITY_SCALE, QUANTITY_STEP
+from inventory_tng.core.db.quantities import QUANTITY_SCALE, QUANTITY_STEP
 
 # A foot in metres, exactly, by international agreement (1959).
 METRES_PER_FOOT: Final = Decimal("0.3048")

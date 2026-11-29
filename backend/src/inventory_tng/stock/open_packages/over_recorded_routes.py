@@ -35,13 +35,7 @@ from inventory_tng.places.queries import changeable
 from inventory_tng.stock import balance, ledger
 from inventory_tng.stock.counts import counts
 from inventory_tng.stock.forms import confirmed_count, why_problem
-from inventory_tng.stock.needs_action import (
-    ItemWaiting,
-    Kind,
-    OnlyItem,
-    query,
-    query_string,
-)
+from inventory_tng.stock.only_item import OnlyItem, query, query_string
 from inventory_tng.stock.open_packages import over_recorded, over_recorded_queries
 from inventory_tng.stock.paths import (
     COUNTS,
@@ -49,6 +43,7 @@ from inventory_tng.stock.paths import (
     OVER_RECORDED_SETTLED,
     STOCK,
 )
+from inventory_tng.stock.waiting import ItemWaiting, Kind
 from inventory_tng.web.admin_pages import admin_page
 from inventory_tng.web.decimal_separator import decimal_separator
 from inventory_tng.web.forms import row_id, rule_words

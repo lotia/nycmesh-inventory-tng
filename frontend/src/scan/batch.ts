@@ -35,7 +35,7 @@ import { indexOf } from "./search";
 /** The server's limits are checked here too (api/limits.ts), so a batch
  * it would refuse is never queued and the cart is kept to fix it. This one
  * is not in its schema, so it is written again: in thousandths, one more
- * than numeric(12,3) holds (backend models/base.py QUANTITY_MAX). */
+ * than numeric(12,3) holds (backend core/db/quantities.py QUANTITY_MAX). */
 const AMOUNT_MAX = 10 ** AMOUNT_DIGITS;
 
 /** Why a cart cannot be recorded yet (toBatch). Those of a line start

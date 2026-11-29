@@ -35,15 +35,11 @@ from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import forms, ledger, moments, queries  # forms: stock/forms.py
 from inventory_tng.stock.counts import counts
 from inventory_tng.stock.forms import TICK_OPEN_PACKAGES
-from inventory_tng.stock.needs_action import (
-    Kind,
-    OnlyItem,
-    of_only,
-    query,
-)
+from inventory_tng.stock.only_item import OnlyItem, of_only, query
 from inventory_tng.stock.open_packages import open_packages, over_recorded
 from inventory_tng.stock.open_packages.listing import BY_PACKAGE, BY_SHOWS, OLDEST_FIRST
 from inventory_tng.stock.paths import LENGTHS, STOCK
+from inventory_tng.stock.waiting import Kind
 from inventory_tng.web.admin_pages import admin_page, now
 from inventory_tng.web.decimal_separator import decimal_separator
 from inventory_tng.web.forms import (

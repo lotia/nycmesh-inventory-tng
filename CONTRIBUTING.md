@@ -1267,6 +1267,9 @@ when a large feature holds a package per subject, as `stock/counts/`.
 `tests/codebase/test_import_directions.py` and Biome (`frontend/biome.json`)
 refuse an import the wrong way, such as `core/` importing a feature or
 `shared/` importing a page's folder.
+The first also refuses modules that import one another at runtime, even
+through an import inside a function: move what both need into a module
+both import, as `stock/waiting.py` is.
 
 For the frontend:
 

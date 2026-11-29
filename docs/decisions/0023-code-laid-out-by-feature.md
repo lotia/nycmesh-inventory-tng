@@ -657,6 +657,9 @@ as nine `count_` files in `stock/` and eight `db_` files in `core/`.
 - **A sub-feature is part of its feature for the import rules**: the two
   may import each other both ways, but a runtime import cycle is refused
   (Ali, 2026-11-28).
+  `test_import_directions.py` refuses one among any of the app's modules,
+  counting imports inside functions and those a package's `__init__.py`
+  makes, but not those under `if TYPE_CHECKING:` (inventory-tng-hqff).
 
 Ali chose this over holding a sub-feature apart as a feature is, which
 would save rerouting its imports if it were later promoted to a feature.

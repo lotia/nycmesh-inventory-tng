@@ -921,8 +921,8 @@ _SHOWN_NUMBER: Final = re.compile(
     r"([-\u2212]?)([1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)([.][0-9]+)?"
 )
 # The digits in a group of thousands, however a number is grouped: not the
-# amount scale's places (models.base.QUANTITY_SCALE), though they are the
-# same.
+# amount scale's places (core/db/quantities.py QUANTITY_SCALE), though they
+# are the same.
 THOUSANDS_DIGITS: Final = 3
 # The fewest digits a whole part shown in a name is grouped from: SI's
 # style, which leaves a four-digit number whole (`1000`, `10 000`).

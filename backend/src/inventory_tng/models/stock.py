@@ -12,8 +12,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.protection import protection
+from inventory_tng.core.db.quantities import QUANTITY
 from inventory_tng.models.base import (
-    QUANTITY,
     CreatedAt,
     IntId,
     RetiredAt,

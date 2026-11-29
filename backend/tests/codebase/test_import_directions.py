@@ -11,6 +11,12 @@ inside functions count, as do relative ones.
 | stock_imports_scan | stock importing scan/, which imports stock |
 | app_imports_devtools | any of the app importing backend/devtools/, which no image ships |
 
+Nor may modules import one another in a cycle at runtime
+(test_no_modules_import_one_another): one held together by an import
+inside a function breaks the app's start once that import moves to the
+top, and one through a package's __init__.py fails at import already,
+whichever module is imported first.
+
 The app breaks none of them. The last test holds where templates sit: a
 feature's folder is used by that feature alone, and what sits at the top
 is shared.
@@ -19,7 +25,8 @@ is shared.
 import ast
 import re
 from collections import defaultdict
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from graphlib import CycleError, TopologicalSorter
 from importlib.util import resolve_name
 from pathlib import Path
 from typing import Final
@@ -76,19 +83,34 @@ ROUTE_DECORATORS: Final = {
 QUERY_CALLS: Final = {"select", "execute", "scalar", "scalars"}
 
 
-def imports(path: str, app: App) -> set[str]:
+def imports(path: str, app: App, *, at_runtime: bool = False) -> set[str]:
     """What the module at `path` imports: the app's modules by path, and any
     other package by its top-level name. Of `from x import y`, y counts where
-    it is a module, x where y is a name in it."""
+    it is a module, x where y is a name in it. At runtime, those under
+    `if TYPE_CHECKING:` are left out, as they never run."""
     package = ".".join(["inventory_tng", *path.split("/")[:-1]])
     names: list[str] = []
-    for node in ast.walk(app[path]):
+    for node in _run(app[path]) if at_runtime else ast.walk(app[path]):
         if isinstance(node, ast.Import):
             names += [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom):
             base = resolve_name("." * node.level + (node.module or ""), package)
             names += [f"{base}.{alias.name}" for alias in node.names]
     return {module for name in names if (module := _module(name, app))}
+
+
+def _run(tree: ast.AST) -> Iterator[ast.AST]:
+    """ast.walk, but for what is under `if TYPE_CHECKING:` (its else runs)."""
+    match tree:
+        case ast.If(
+            test=ast.Name(id="TYPE_CHECKING") | ast.Attribute(attr="TYPE_CHECKING")
+        ):
+            for node in tree.orelse:
+                yield from _run(node)
+            return
+    yield tree
+    for node in ast.iter_child_nodes(tree):
+        yield from _run(node)
 
 
 def _module(name: str, app: App) -> str | None:
@@ -104,6 +126,35 @@ def _module(name: str, app: App) -> str | None:
                 return path
         parts.pop()
     return None
+
+
+def _packages(path: str) -> set[str]:
+    """The __init__.py of each package the module at `path` is in, below
+    inventory_tng: models/catalogue.py is in models/__init__.py's, and
+    models/__init__.py in its own."""
+    parts = path.split("/")
+    return {"/".join([*parts[:end], "__init__.py"]) for end in range(1, len(parts))}
+
+
+def runtime_imports(path: str, app: App) -> set[str]:
+    """The app's modules that importing the one at `path` runs, directly:
+    those it imports at runtime, in a function too, and the __init__.py of
+    each package they are in, which Python runs first; but for the packages
+    `path` is in itself, which are running already."""
+    found = {module for module in imports(path, app, at_runtime=True) if module in app}
+    packages = {init for module in found for init in _packages(module) if init in app}
+    return (found | (packages - _packages(path))) - {path}
+
+
+def import_cycle(app: App) -> list[str]:
+    """A cycle of the app's modules importing one another at runtime, each
+    imported by the next, ending where it starts; none if there is none."""
+    graph = {path: runtime_imports(path, app) for path in app}
+    try:
+        TopologicalSorter(graph).prepare()
+    except CycleError as error:
+        return error.args[1]
+    return []
 
 
 def is_rules(path: str) -> bool:
@@ -223,6 +274,62 @@ def test_the_app_breaks_no_import_rule() -> None:
         for what in check(path, app)
     }
     assert breaks == set(), "breaks of docs/decisions/0023: put them right"
+
+
+def test_no_modules_import_one_another() -> None:
+    """No runtime import cycle (Ali, 2026-11-28; docs/decisions/0023), so
+    every module imports first in a fresh interpreter. The only import this
+    cannot see, core/entry_point.py's import_module, runs a command, not an
+    import."""
+    assert import_cycle(parsed()) == [], "break the cycle: move what both share"
+
+
+@pytest.mark.parametrize(
+    ("app", "cycle"),
+    [
+        # Held together by an import inside a function.
+        (
+            {
+                "stock/needs_action.py": "def f():\n    from .used_up_routes import KIND",
+                "stock/used_up_routes.py": "from inventory_tng.stock import needs_action",
+            },
+            {"stock/needs_action.py", "stock/used_up_routes.py"},
+        ),
+        # Through a package's __init__.py, run before any module in it.
+        (
+            {
+                "catalogue/conversion.py": "from inventory_tng.models.base import X",
+                "models/__init__.py": "from inventory_tng.models import catalogue",
+                "models/base.py": "",
+                "models/catalogue.py": "from ..catalogue import conversion",
+            },
+            {"catalogue/conversion.py", "models/__init__.py", "models/catalogue.py"},
+        ),
+        # Under if TYPE_CHECKING:, which never runs.
+        (
+            {
+                "core/db/errors.py": (
+                    "import typing\nif typing.TYPE_CHECKING:\n"
+                    "    from .sessions import DbSession\nelse:\n    pass"
+                ),
+                "core/db/sessions.py": "from . import errors",
+            },
+            set(),
+        ),
+        # A module importing a sibling, in a package whose __init__.py
+        # imports it: that __init__.py is running already.
+        (
+            {
+                "models/__init__.py": "from inventory_tng.models import catalogue",
+                "models/base.py": "",
+                "models/catalogue.py": "from inventory_tng.models.base import X",
+            },
+            set(),
+        ),
+    ],
+)
+def test_import_cycle_is_found(app: dict[str, str], cycle: set[str]) -> None:
+    assert set(import_cycle({p: ast.parse(text) for p, text in app.items()})) == cycle
 
 
 # Each rule, shown a break, finds it. The modules a case's imports may name.

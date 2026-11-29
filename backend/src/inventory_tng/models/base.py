@@ -1,8 +1,8 @@
-"""What the models' modules share: column types, the columns and
-constraints most tables have, and edit versions (Versioned)."""
+"""What the models' modules share: column types (a quantity's is
+core/db/quantities.py's), the columns and constraints most tables have,
+and edit versions (Versioned)."""
 
 from datetime import datetime
-from decimal import Decimal
 from typing import Annotated, Any, Final
 
 from sqlalchemy import (
@@ -22,18 +22,6 @@ from sqlalchemy.orm import Mapped, MappedColumn, mapped_column
 from inventory_tng.core import history  # noqa: F401
 from inventory_tng.core.typed_digits import ascii_digits
 
-# Quantities are numeric(12,3): this many digits in all, and this many of
-# them after the point, so an amount is whole thousandths of its unit
-# (frontend shared/quantity.ts AMOUNT_DIGITS and AMOUNT_PLACES).
-QUANTITY_PRECISION: Final = 12
-QUANTITY_SCALE: Final = 3
-QUANTITY: Final = Numeric(QUANTITY_PRECISION, QUANTITY_SCALE)
-# The largest amount QUANTITY holds: every digit a 9. The schema does not
-# carry it, so the scan page writes it again (frontend scan/batch.ts
-# AMOUNT_MAX).
-QUANTITY_MAX: Final = Decimal(10**QUANTITY_PRECISION - 1).scaleb(-QUANTITY_SCALE)
-# The smallest amount above none QUANTITY holds: one in its last place.
-QUANTITY_STEP: Final = Decimal(1).scaleb(-QUANTITY_SCALE)
 # The largest PostgreSQL integer: what an id or other integer column holds.
 INTEGER_MAX: Final = 2**31 - 1
 MONEY: Final = Numeric(10, 2)

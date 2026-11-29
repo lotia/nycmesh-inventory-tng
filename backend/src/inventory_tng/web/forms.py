@@ -16,17 +16,13 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue.units.amount_rules import whole_enough
 from inventory_tng.catalogue.units.units import THOUSANDS_DIGITS
 from inventory_tng.core.db.base import Base
+from inventory_tng.core.db.quantities import QUANTITY_MAX, QUANTITY_SCALE
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.phrases import Separator, Words, gettext, lazy_gettext, number
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.core.typed_digits import ascii_digits
-from inventory_tng.models.base import (
-    INTEGER_MAX,
-    QUANTITY_MAX,
-    QUANTITY_SCALE,
-    whole,
-)
+from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.names import NAME_MAX, canonical
 from inventory_tng.web.form_problems import Kind, Problem
 

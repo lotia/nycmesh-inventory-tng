@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import AdjustmentReason, LedgerTransaction, OpenPackage
-from inventory_tng.stock import balance, needs_action
+from inventory_tng.stock import balance, waiting
 from inventory_tng.stock.counts import adjustment_reasons
 from inventory_tng.stock.ledger import (
     Entry,
@@ -339,10 +339,10 @@ def test_an_items_packages_are_counted_by_name(
     )
     session.flush()
 
-    def line() -> needs_action.ItemWaiting:
+    def line() -> waiting.ItemWaiting:
         [found] = [
             each
-            for each in needs_action.by_item(
+            for each in waiting.by_item(
                 open_packages.shown(session, *used_up_routes.REPORTED)
             )
             if each.item_id == spools.cable.id

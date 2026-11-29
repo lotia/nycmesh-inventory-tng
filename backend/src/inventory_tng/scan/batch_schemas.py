@@ -13,7 +13,8 @@ from pydantic import Field, ValidationInfo, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 from inventory_tng.core.api_schemas import ApiReply, ApiRequest
-from inventory_tng.models.base import INTEGER_MAX, QUANTITY_PRECISION, QUANTITY_SCALE
+from inventory_tng.core.db.quantities import QUANTITY_PRECISION, QUANTITY_SCALE
+from inventory_tng.models.base import INTEGER_MAX
 
 # What a volunteer records. Counts and adjustments are an administrator's
 # (inventory-tng-8i4.14). Whether each kind has a from side and a to side; the
