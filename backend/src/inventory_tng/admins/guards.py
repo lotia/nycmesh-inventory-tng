@@ -315,9 +315,12 @@ BY_AUTHENTICATOR = Need(_never, False, False, "recovery_codes")
 
 
 def code_field(signed: SignedIn, need: Need) -> dict[str, object]:
-    """What admins/_code_field.html takes on a form that `need` guards:
-    whether it needs a code (its window has closed), and whose kind, the
-    one acting's. So the code is asked on the form, not on a page after."""
+    """What a form that `need` guards gives the code_field macro
+    (admins/_code_field.html): whether it needs a code (its window has
+    closed), whose kind (`code_totp`, the one acting's, which the form
+    passes to the macro), and the field's name, which the macro reads
+    from the context. So the code is asked on the form, not on a page
+    after."""
     return {
         "code_needed": not need.window(signed.row, signed.settings, _now()),
         "code_totp": signed.asks_code,
