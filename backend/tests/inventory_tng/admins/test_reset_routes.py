@@ -191,6 +191,16 @@ def test_the_sign_in_page_offers_it_with_mail(
     assert "Forgot your password?" in text(client.get(paths.SIGN_IN))
 
 
+def test_the_forgot_page_shows_no_notice_from_the_address(
+    client: TestClient,
+) -> None:
+    """Its notice is only its own answer: one the address names would hide
+    the form, as though a link were on its way."""
+    page = text(client.get(f"{paths.FORGOT}?notice=reset"))
+    assert str(RESET_NOTICE) not in page
+    assert "Send the link" in page
+
+
 # Links another administrator makes (inventory-tng-8i4.12.4 makes them from
 # a page; the reset page already does what each says)
 

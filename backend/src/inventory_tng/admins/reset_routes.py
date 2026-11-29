@@ -54,10 +54,14 @@ RECOVER_TITLE = lazy_gettext("Recover an account")
 def _forgot_page(
     request: Request,
     *,
-    notice: Words | None = None,
+    notice: Words = "",
     alert: Words | None = None,
     status_code: int = HTTPStatus.OK,
 ) -> HTMLResponse:
+    """Its notice is only its own answer, that a link is on its way, never
+    one an address's ?notice= names: the form gives way to its notice, so
+    one from the address would hide it. Hence "" when it has none, which,
+    unlike None, page() does not fill in from the address."""
     return page(
         request,
         "admins/forgot.html",
