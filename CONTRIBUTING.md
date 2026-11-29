@@ -1213,7 +1213,7 @@ cd frontend
 npm run fix                      # optional: Biome's fixes and formatting
 npm run typecheck                # types
 npm run lint                     # Biome: lint and formatting
-npm run lint-plugins             # the naming plugin still catches names
+npm run lint-plugins             # the naming plugins still catch names
 npm run coverage                 # Vitest, with coverage (npm test: without)
 ```
 
@@ -1224,26 +1224,28 @@ The frontend's names:
 | A module-level const holding a fixed primitive, written or computed (`MAX_ID = 2 ** 31 - 1`), or a regex literal | CONSTANT_CASE |
 | An exported `as const` table (`HTTP_STATUS`) | CONSTANT_CASE |
 | An unexported `as const` table, any other object | camelCase |
+| A module-level const holding a call's result or an instance (`api = makeApi()`, `new Set`, `new RegExp`, `say(...)`) | camelCase |
 | An object's keys, a table's included (`HTTP_STATUS.conflict`) | camelCase |
-| A Lingui message descriptor (`saveFailed`) | camelCase |
+| A Lingui message descriptor (`saveFailedMessage`) | camelCase, ending in `Message` |
 | A const inside a function or a test | camelCase |
 | A Valibot schema (`LineSchema`) | PascalCase |
 
-A descriptor whose name another name in its scope already has ends in
-`Message`, as `cameraMessage`. API field names appear only in the files
-generated in `frontend/src/api/generated/`.
+API field names appear only in the files generated in
+`frontend/src/api/generated/`.
 
 Biome's `useNamingConvention` (`frontend/biome.json`) checks every name
 but those generated files. A name a library, the platform or the
 environment owns, such as Playwright's `baseURL`, takes a line
 `// biome-ignore lint/style/useNamingConvention: <why>` above it, never a
 range or a whole file. The rule cannot tell a fixed value from a function,
-so a GritQL plugin, `frontend/lint/constant-case.grit`, checks the
-CONSTANT_CASE rows; one exception takes
+so three GritQL plugins in `frontend/lint/` check what it cannot:
+`constant-case.grit` the CONSTANT_CASE rows, `camel-case.grit` that no
+other module-level const is in CONSTANT_CASE, and `message-suffix.grit`
+the descriptors' `Message`. A plugin's exception takes
 `// biome-ignore lint/plugin: <why>`. Biome's GritQL grammar can change
-between versions, so `npm run lint-plugins` lints a file of cases with the
-plugin and fails when it stops catching one. The plugin gives way to
-tsgolint's naming rule, run through Oxlint, once that ships
+between versions, so `npm run lint-plugins` lints each plugin's file of
+cases with it and fails when it stops catching one. The plugins give way
+to tsgolint's naming rule, run through Oxlint, once that ships
 (inventory-tng-8tj2).
 
 Those are unit tests: Vitest runs the frontend's in a page it simulates

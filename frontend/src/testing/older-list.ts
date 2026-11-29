@@ -1,19 +1,19 @@
 /** What an older build left, as the scan page's tests leave it and find
  * it listed (ScanPage.older-build-*.test.tsx). Never bundled. */
 import { screen, within } from "@testing-library/preact";
-import { addedBack as addedBackPhrase } from "../scan/CartForm";
-import { discard } from "../scan/Notes";
-import { checkedOut, notKept as notKeptPhrase } from "../scan/OlderList";
+import { addedBackMessage } from "../scan/CartForm";
+import { discardMessage } from "../scan/Notes";
+import { checkedOutMessage, notKeptMessage } from "../scan/OlderList";
 import { say } from "../shared/i18n";
 import { KEY, keep, keepOlderCart, moveBody, olderSave } from "./saves";
 
 /** The heading of the list of what older builds left. */
-export const HEADING = say(checkedOut);
+export const heading = say(checkedOutMessage);
 /** What the cart says once something an older build left goes in it. */
-export const ADDED_BACK = say(addedBackPhrase);
+export const addedBack = say(addedBackMessage);
 /** The browser would not keep the cart: a failure, in bold (Ali,
  * inventory-tng-93z). */
-export const NOT_KEPT = say(notKeptPhrase);
+export const notKept = say(notKeptMessage);
 /** When what the tests leave was kept. */
 export const AT = 1_700_000_000_000;
 
@@ -52,7 +52,7 @@ export function leaveCart(fields = {}) {
 /** The list of what older builds left. */
 export const listing = () =>
   screen
-    .getByRole("heading", { name: HEADING })
+    .getByRole("heading", { name: heading })
     .closest("section") as HTMLElement;
 
 /** A note under a line, in the alert's style, which says `text`, its
@@ -67,13 +67,13 @@ export const noted =
  * after any of its lines' own; once tapped, the one confirming it. */
 export const lastDiscard = (entry: HTMLElement = listing()) =>
   within(entry)
-    .getAllByRole("button", { name: say(discard) })
+    .getAllByRole("button", { name: say(discardMessage) })
     .at(-1) as HTMLElement;
 /** The Discard of the listed line that says `words`. */
 export const discardOf = (words: string) =>
   within(
     within(listing()).getByText(words).closest("li") as HTMLElement,
-  ).getByRole("button", { name: say(discard) });
+  ).getByRole("button", { name: say(discardMessage) });
 
 /** The cart's boxes of radios, as the field shows them. */
 export const boxes = () =>

@@ -23,7 +23,7 @@ const pages = ["src/scan.tsx", "src/register.tsx", "src/admin.ts"];
 // (backend frontend_bundle.BUILD_ID). The pages stamp it on what they keep
 // and send it with each batch (src/shared/build.ts); the backend reads it
 // from dist.
-const BUILD = new Date().toISOString();
+const build = new Date().toISOString();
 /**
  * A setting as the backend reads it: from the shell, else from the
  * repository's .env and no other file, wherever Vite is started from.
@@ -66,14 +66,14 @@ export default defineConfig({
         this.emitFile({
           type: "asset",
           fileName: ".vite/build.json",
-          source: JSON.stringify({ build: BUILD }),
+          source: JSON.stringify({ build }),
         });
       },
     },
   ],
   define: {
     // biome-ignore lint/style/useNamingConvention: the global Vite puts in, declared in src/shared/build.ts
-    __BUILD__: JSON.stringify(BUILD),
+    __BUILD__: JSON.stringify(build),
     // The server's limits, read from its schema here so the pages carry
     // only the numbers (src/api/limits.ts): the build puts each in where
     // it is read, and the dev server sets them on the page before it runs.

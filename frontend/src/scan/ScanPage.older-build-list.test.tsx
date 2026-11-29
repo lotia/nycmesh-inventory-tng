@@ -7,17 +7,17 @@ import { SETTLE_MS } from "../shared/settling";
 import { telemetry } from "../shared/telemetry";
 import { json, tooOld } from "../testing/fetch";
 import {
-  ADDED_BACK,
   AT,
+  addedBack,
   boxes,
   discardOf,
-  HEADING,
+  heading,
   lastDiscard,
   leaveCart,
   leaveSave,
   listing,
-  NOT_KEPT,
   noted,
+  notKept,
 } from "../testing/older-list";
 import {
   KEY,
@@ -47,37 +47,42 @@ import {
 import { refusingWrites } from "../testing/storage";
 import {
   cartMessage,
-  from,
-  installNumber,
-  nothingInCart,
-  notRemoved as notRemovedPhrase,
-  to,
-  yourName,
+  fromMessage,
+  installNumberMessage,
+  nothingInCartMessage,
+  notRemovedMessage,
+  toMessage,
+  yourNameMessage,
 } from "./CartForm";
 import { removeMessage } from "./CartLine";
 import { STORAGE_KEY as CART_KEY, freshCart, storeCart } from "./cart";
-import { addToCart, confirmDiscard, discard, keepItMessage } from "./Notes";
 import {
-  cannotAdd,
-  cartNotEmpty,
-  changedCheckAgain,
-  changedElsewhere,
-  changedNotDiscarded,
-  fixThenRecord,
-  notDiscarded as notDiscardedPhrase,
-  something,
+  addToCartMessage,
+  confirmDiscardMessage,
+  discardMessage,
+  keepItMessage,
+} from "./Notes";
+import {
+  cannotAddMessage,
+  cartNotEmptyMessage,
+  changedCheckAgainMessage,
+  changedElsewhereMessage,
+  changedNotDiscardedMessage,
+  fixThenRecordMessage,
+  notDiscardedMessage,
+  somethingMessage,
 } from "./OlderList";
-import { cartsFromDevice } from "./OutboxList";
-import { rescanMessage as rescanPhrase } from "./older-to-cart";
+import { cartsFromDeviceMessage } from "./OutboxList";
+import { rescanMessage } from "./older-to-cart";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
 
 describe("what an older build left", () => {
   // Failures, in bold (Ali, inventory-tng-93z).
-  const notDiscarded = say(notDiscardedPhrase);
-  const notRemoved = say(notRemovedPhrase);
-  const rescan = say(rescanPhrase);
+  const notDiscarded = say(notDiscardedMessage);
+  const notRemoved = say(notRemovedMessage);
+  const rescan = say(rescanMessage);
   const older = "2026-11-12T09:00:00.000Z";
   const at = new Date(AT).toLocaleString([], {
     dateStyle: "medium",
@@ -102,7 +107,7 @@ describe("what an older build left", () => {
       .getByText("Cat6 cable: 3 m from an open package")
       .closest("li") as HTMLElement;
     expectBold(within(taken).getByText(noted(rescan)), rescan);
-    within(taken).getByRole("button", { name: say(discard) });
+    within(taken).getByRole("button", { name: say(discardMessage) });
     // What goes back has none.
     expect(
       within(
@@ -194,7 +199,7 @@ describe("what an older build left", () => {
     // Nothing in it can go in the cart: discarding is all there is.
     expect(
       within(report as HTMLElement).queryByRole("button", {
-        name: say(addToCart),
+        name: say(addToCartMessage),
       }),
     ).toBeNull();
     within(opening as HTMLElement).getByText("Cat6 cable: 1 × Spool");
@@ -221,7 +226,7 @@ describe("what an older build left", () => {
     ]);
     open();
     await ready();
-    within(listing()).getByText(say(something));
+    within(listing()).getByText(say(somethingMessage));
   });
 
   test("a browser that will not keep the cart keeps the older one", async () => {
@@ -229,12 +234,12 @@ describe("what an older build left", () => {
     open();
     await ready();
     const setItem = refusingWrites();
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
     setItem.mockRestore();
-    expect(within(listing()).getByText(NOT_KEPT).tagName).toBe("STRONG");
+    expect(within(listing()).getByText(notKept).tagName).toBe("STRONG");
     // Not filled either: saved from here, then put back, it would go twice.
-    screen.getByText(say(nothingInCart));
-    expect(selected(say(from))).not.toBe("10");
+    screen.getByText(say(nothingInCartMessage));
+    expect(selected(say(fromMessage))).not.toBe("10");
     expect(localStorage.getItem("inventory.outbox.v3")).not.toBeNull();
   });
 
@@ -274,12 +279,12 @@ describe("what an older build left", () => {
     const setItem = refusingWrites("inventory.outbox.v3");
     tap(
       within(listing()).getAllByRole("button", {
-        name: say(addToCart),
+        name: say(addToCartMessage),
       })[0] as HTMLElement,
     );
     setItem.mockRestore();
     expect(screen.getByText(notRemoved).tagName).toBe("STRONG");
-    expect(selected(say(from))).toBe("10");
+    expect(selected(say(fromMessage))).toBe("10");
   });
 
   test("an older cart discarded goes", async () => {
@@ -306,7 +311,7 @@ describe("what an older build left", () => {
     // Sent by an older tab, the storage event not yet heard.
     localStorage.removeItem("inventory.outbox.v3");
     tap(lastDiscard());
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
   });
 
   test("a cart's line with nothing readable in it is not told", async () => {
@@ -330,11 +335,11 @@ describe("what an older build left", () => {
     const { api } = server(() => json(tooOld, HTTP_STATUS.conflict));
     const outbox = open(api);
     await ready();
-    await screen.findByText(ADDED_BACK);
+    await screen.findByText(addedBack);
     expect(outbox.builds.newer.value).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByText(say(cartsFromDevice))).toBeNull();
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(say(cartsFromDeviceMessage))).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
     expect(
       (screen.getByLabelText("Box (4 each)") as HTMLInputElement).value,
     ).toBe("2");
@@ -349,7 +354,7 @@ describe("what an older build left", () => {
     await ready();
     // A cart with lines takes none without a tap.
     fillMove();
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
     storeOutbox(
       [outboxEntry({ build: older, state: "too_old", queuedAt: AT })],
       older,
@@ -361,7 +366,7 @@ describe("what an older build left", () => {
     // Put back in the cart there.
     storeOutbox([]);
     window.dispatchEvent(new StorageEvent("storage", { key: OUTBOX_KEY }));
-    await vi.waitFor(() => expect(screen.queryByText(HEADING)).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByText(heading)).toBeNull());
   });
 
   test("a refused one says why", async () => {
@@ -375,7 +380,7 @@ describe("what an older build left", () => {
     // numbers in italic (Ali, inventory-tng-93z), each problem on a line
     // of its own (Ali, 2026-11-20, inventory-tng-61ys).
     const why = within(listing()).getByText(
-      noted(`Not saved.Line 1: no.Line 2: gone ${say(fixThenRecord)}`),
+      noted(`Not saved.Line 1: no.Line 2: gone ${say(fixThenRecordMessage)}`),
     );
     expectRefusal(
       why,
@@ -386,7 +391,7 @@ describe("what an older build left", () => {
     // What to do, in bold as after any other refusal (row 11).
     expect(
       [...why.querySelectorAll("strong")].map((each) => each.textContent),
-    ).toEqual(["Not saved.", say(fixThenRecord)]);
+    ).toEqual(["Not saved.", say(fixThenRecordMessage)]);
   });
 
   test("put in the cart, it fills the cart, goes from the list, and saves as any cart", async () => {
@@ -395,15 +400,15 @@ describe("what an older build left", () => {
     const { api, sent } = server();
     const outbox = open(api);
     await ready();
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
-    expect(screen.queryByText(HEADING)).toBeNull();
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
+    expect(screen.queryByText(heading)).toBeNull();
     expect(localStorage.getItem("inventory.outbox.v3")).toBeNull();
-    screen.getByText(ADDED_BACK);
+    screen.getByText(addedBack);
     // Each note left behind, naming its item (Ali, inventory-tng-0su).
     screen.getByText(`Cat6 cable: ${rescan}`);
-    expect(selected(say(yourName))).toBe("1");
-    expect(selected(say(from))).toBe("10");
-    expect(selected(say(to))).toBe("12");
+    expect(selected(say(yourNameMessage))).toBe("1");
+    expect(selected(say(fromMessage))).toBe("10");
+    expect(selected(say(toMessage))).toBe("12");
     expect(
       (screen.getByLabelText("Box (4 each)") as HTMLInputElement).value,
     ).toBe("2");
@@ -442,10 +447,10 @@ describe("what an older build left", () => {
     await ready();
     within(listing()).getByText(noted(rescan));
     expect(
-      within(listing()).queryByRole("button", { name: say(addToCart) }),
+      within(listing()).queryByRole("button", { name: say(addToCartMessage) }),
     ).toBeNull();
     const [line, entry] = within(listing()).getAllByRole("button", {
-      name: say(discard),
+      name: say(discardMessage),
     });
     expect(line?.getAttribute("aria-describedby")).toBe("older-0-0");
     expect(screen.getByText("Cat6 cable: 3 m from an open package").id).toBe(
@@ -454,7 +459,7 @@ describe("what an older build left", () => {
     expect(entry?.getAttribute("aria-describedby")).toBe("older-0");
     // Without asking: one line goes.
     tap(line as HTMLElement);
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
     expect(localStorage.getItem("inventory.outbox.v3")).toBeNull();
     expect(record).toHaveBeenLastCalledWith({
       kind: "older_storage",
@@ -474,15 +479,15 @@ describe("what an older build left", () => {
     // What is left goes back whole, so in the empty cart without a tap,
     // saying "Added back to cart. Review before Record." and nothing
     // left out to say (Ali, 2026-11-13, inventory-tng-0su).
-    await screen.findByText(ADDED_BACK);
-    expect(status().textContent).toBe(ADDED_BACK);
+    await screen.findByText(addedBack);
+    expect(status().textContent).toBe(addedBack);
     expect(record).toHaveBeenCalledWith({
       kind: "older_storage",
       held: "saves",
       action: "put_in_cart_automatically",
     });
     record.mockRestore();
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
     expect(boxes()).toBe("2");
     save();
     await vi.waitFor(() => expect(saves(sent)).toHaveLength(1));
@@ -550,14 +555,16 @@ describe("what an older build left", () => {
     expect(kind.checked).toBe(false);
     fireEvent.click(lastDiscard(), { detail: 1 });
     fireEvent.click(
-      within(listing()).getByRole("button", { name: say(addToCart) }),
+      within(listing()).getByRole("button", { name: say(addToCartMessage) }),
       { detail: 1 },
     );
-    expect(within(listing()).queryByText(say(confirmDiscard))).toBeNull();
+    expect(
+      within(listing()).queryByText(say(confirmDiscardMessage)),
+    ).toBeNull();
     expect(localStorage.getItem("inventory.outbox.v3")).not.toBeNull();
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     tap(lastDiscard());
-    within(listing()).getByText(say(confirmDiscard));
+    within(listing()).getByText(say(confirmDiscardMessage));
     // Asked, a line discarded meanwhile holds the answer back too.
     tap(discardOf("Cat6 cable: 5 m from an open package"));
     fireEvent.click(lastDiscard(), { detail: 1 });
@@ -565,10 +572,12 @@ describe("what an older build left", () => {
       within(listing()).getByRole("button", { name: say(keepItMessage) }),
       { detail: 1 },
     );
-    within(listing()).getByText(say(confirmDiscard));
+    within(listing()).getByText(say(confirmDiscardMessage));
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     tap(within(listing()).getByRole("button", { name: say(keepItMessage) }));
-    expect(within(listing()).queryByText(say(confirmDiscard))).toBeNull();
+    expect(
+      within(listing()).queryByText(say(confirmDiscardMessage)),
+    ).toBeNull();
   });
 
   test("a cart's line of an item no longer in the catalogue says so, and can be removed", async () => {
@@ -615,11 +624,11 @@ describe("what an older build left", () => {
       within(listing())
         .getAllByRole("button")
         .map((each) => each.textContent),
-    ).toEqual([say(discard)]);
+    ).toEqual([say(discardMessage)]);
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     tap(lastDiscard());
     tap(lastDiscard());
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
     expect(localStorage.getItem("inventory.outbox.v3")).toBeNull();
   });
 
@@ -644,9 +653,9 @@ describe("what an older build left", () => {
     keep("inventory.outbox.v3", [{ ...first, state: "refused", note: "No." }]);
     tap(discardOf("Cat6 cable: 3 m from an open package"));
     expect(within(listing()).queryByText(notDiscarded)).toBeNull();
-    expect(within(listing()).getByText(say(changedNotDiscarded)).tagName).toBe(
-      "STRONG",
-    );
+    expect(
+      within(listing()).getByText(say(changedNotDiscardedMessage)).tagName,
+    ).toBe("STRONG");
     within(listing()).getByText(
       noted("No. Add it to the cart, fix that, then record it."),
     );
@@ -658,7 +667,7 @@ describe("what an older build left", () => {
     const { api, sent } = server();
     const outbox = open(api);
     await ready();
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
     save();
     await screen.findByText(/^Sending: /);
     await vi.waitFor(() => expect(saves(sent)).toHaveLength(1));
@@ -677,11 +686,12 @@ describe("what an older build left", () => {
     leaveCart();
     open();
     await ready();
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
     expect(localStorage.getItem("inventory.cart.v1")).toBeNull();
-    expect(selected(say(yourName))).toBe("2");
+    expect(selected(say(yourNameMessage))).toBe("2");
     expect(
-      (screen.getByLabelText(say(installNumber)) as HTMLInputElement).value,
+      (screen.getByLabelText(say(installNumberMessage)) as HTMLInputElement)
+        .value,
     ).toBe("456");
   });
 
@@ -690,8 +700,8 @@ describe("what an older build left", () => {
     open();
     await ready();
     fillMove();
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
-    expect(within(listing()).getByText(say(cartNotEmpty)).tagName).toBe(
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
+    expect(within(listing()).getByText(say(cartNotEmptyMessage)).tagName).toBe(
       "STRONG",
     );
     expect(localStorage.getItem("inventory.outbox.v3")).not.toBeNull();
@@ -746,10 +756,12 @@ describe("what an older build left", () => {
     within(listing()).getByText(five);
     expect(document.activeElement).toBe(movedUp);
     fireEvent.click(lastDiscard(), { detail: 1 });
-    expect(within(listing()).queryByText(say(confirmDiscard))).toBeNull();
+    expect(
+      within(listing()).queryByText(say(confirmDiscardMessage)),
+    ).toBeNull();
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     fireEvent.click(movedUp, { detail: 1 });
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
   });
 
   test("an entry's Discard, confirmed, makes every entry's taps wait, and focuses the next entry's heading (inventory-tng-ensw)", async () => {
@@ -763,11 +775,13 @@ describe("what an older build left", () => {
     expect(within(listing()).queryByText(three)).toBeNull();
     // The next entry's Discard, moved up: ignored.
     fireEvent.click(lastDiscard(), { detail: 1 });
-    expect(within(listing()).queryByText(say(confirmDiscard))).toBeNull();
+    expect(
+      within(listing()).queryByText(say(confirmDiscardMessage)),
+    ).toBeNull();
     expect(document.activeElement?.id).toBe("older-0");
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     tap(lastDiscard());
-    within(listing()).getByText(say(confirmDiscard));
+    within(listing()).getByText(say(confirmDiscardMessage));
   });
 
   test("Add to cart, taking its entry away, makes every entry's taps wait, and focuses the next entry's heading (inventory-tng-ensw)", async () => {
@@ -786,8 +800,8 @@ describe("what an older build left", () => {
     keep("inventory.outbox.v3", [first, second]);
     open();
     await ready();
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
-    await screen.findByText(ADDED_BACK);
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
+    await screen.findByText(addedBack);
     await vi.waitFor(() => expect(document.activeElement?.id).toBe("older-0"));
     expect(within(listing()).queryByText(three)).toBeNull();
     fireEvent.click(discardOf(five), { detail: 1 });
@@ -813,7 +827,7 @@ describe("what an older build left", () => {
     leaveSavesAlike();
     open();
     await ready();
-    const list = screen.getByRole("heading", { name: HEADING });
+    const list = screen.getByRole("heading", { name: heading });
     tap(discardOf(five));
     await vi.waitFor(() => expect(document.activeElement).toBe(list));
     const above = discardOf(three);
@@ -829,7 +843,7 @@ describe("what an older build left", () => {
     leaveSavesAlike();
     open();
     await ready();
-    const list = screen.getByRole("heading", { name: HEADING });
+    const list = screen.getByRole("heading", { name: heading });
     // To the list's heading, the entry below gone.
     tap(discardOf(five));
     await vi.waitFor(() => expect(document.activeElement).toBe(list));
@@ -861,7 +875,7 @@ describe("what an older build left", () => {
     tap(lastDiscard(entryOf(five)));
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole("heading", { name: HEADING }),
+        screen.getByRole("heading", { name: heading }),
       ),
     );
     expect(within(listing()).queryByText(five)).toBeNull();
@@ -896,7 +910,7 @@ describe("what an older build left", () => {
     open();
     await ready();
     await take();
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
     await vi.waitFor(() => expect(document.activeElement).toBe(cartHeading()));
     const space = keptSpace();
     await expectSpaceBlank(space, 240, cartHeading);
@@ -920,8 +934,12 @@ describe("what an older build left", () => {
   test("Add to cart on the last entry keeps the list's space blank a moment, and focuses the Cart heading (inventory-tng-lm1b)", async () => {
     await expectSpaceKept(
       async () => {
-        tap(within(listing()).getByRole("button", { name: say(addToCart) }));
-        await screen.findByText(ADDED_BACK);
+        tap(
+          within(listing()).getByRole("button", {
+            name: say(addToCartMessage),
+          }),
+        );
+        await screen.findByText(addedBack);
       },
       // The entry fills a cart too, with radios beside its line.
       [{ itemId: 100, quantity: "8", unit: "each", packageId: 1000 }],
@@ -938,7 +956,7 @@ describe("what an older build left", () => {
     open();
     await ready();
     tap(lastDiscard());
-    within(listing()).getByText(say(confirmDiscard));
+    within(listing()).getByText(say(confirmDiscardMessage));
     tap(within(listing()).getByRole("button", { name: say(keepItMessage) }));
     expect(localStorage.getItem("inventory.outbox.v3")).not.toBeNull();
     // Keep it took the question's alert away: its entry's taps wait.
@@ -946,7 +964,7 @@ describe("what an older build left", () => {
     tap(lastDiscard());
     tap(lastDiscard());
     expect(localStorage.getItem("inventory.outbox.v3")).toBeNull();
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
     expect(confirm).not.toHaveBeenCalled();
     expect(record).toHaveBeenCalledWith({
       kind: "older_storage",
@@ -981,15 +999,15 @@ describe("what an older build left", () => {
     open();
     await ready();
     const button = within(listing()).getByRole("button", {
-      name: say(addToCart),
+      name: say(addToCartMessage),
     });
     // Sent, but the storage event not yet heard.
     const sent = JSON.parse(localStorage.getItem("inventory.outbox.v3") ?? "");
     sent[0].state = "saved";
     keep("inventory.outbox.v3", sent);
     tap(button);
-    expect(screen.queryByText(HEADING)).toBeNull();
-    expect(screen.getByText(say(nothingInCart))).not.toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
+    expect(screen.getByText(say(nothingInCartMessage))).not.toBeNull();
   });
 
   test("one an older tab refused for its key meanwhile is not put in the cart under that key", async () => {
@@ -997,7 +1015,7 @@ describe("what an older build left", () => {
     open();
     await ready();
     const button = within(listing()).getByRole("button", {
-      name: say(addToCart),
+      name: say(addToCartMessage),
     });
     // Refused for its key, which the inventory holds for another batch,
     // but the storage event not yet heard: put back under it, it would
@@ -1009,13 +1027,13 @@ describe("what an older build left", () => {
     kept[0] = { ...kept[0], state: "refused", note: words };
     keep("inventory.outbox.v3", kept);
     tap(button);
-    screen.getByText(say(nothingInCart));
+    screen.getByText(say(nothingInCartMessage));
     expect(localStorage.getItem(CART_KEY)).toBeNull();
     // Listed as it is now, it goes back without its key.
     within(listing()).getByText(
       noted(`${words} Add it to the cart, fix that, then record it.`),
     );
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
     expect(boxes()).toBe("2");
     // Under a key of its own, made as it went in.
     expect(storedCart().batchKey).toMatch(UUID);
@@ -1027,23 +1045,23 @@ describe("what an older build left", () => {
     open();
     await ready();
     const button = within(listing()).getByRole("button", {
-      name: say(addToCart),
+      name: say(addToCartMessage),
     });
     // Refused there, but the storage event not yet heard.
     const kept = JSON.parse(localStorage.getItem("inventory.outbox.v3") ?? "");
     kept[0] = { ...kept[0], state: "refused", note: "No." };
     keep("inventory.outbox.v3", kept);
     tap(button);
-    screen.getByText(say(nothingInCart));
-    expect(within(listing()).getByText(say(changedElsewhere)).tagName).toBe(
-      "STRONG",
-    );
+    screen.getByText(say(nothingInCartMessage));
+    expect(
+      within(listing()).getByText(say(changedElsewhereMessage)).tagName,
+    ).toBe("STRONG");
     expect(within(listing()).queryByText(/has gone/)).toBeNull();
     within(listing()).getByText(
       noted("No. Add it to the cart, fix that, then record it."),
     );
     // Checked, it goes in.
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
     expect(boxes()).toBe("2");
   });
 
@@ -1051,7 +1069,7 @@ describe("what an older build left", () => {
     [
       "nothing of it goes back",
       [{ itemId: 101, quantity: "3", openPackageKey: KEY }],
-      say(addToCart),
+      say(addToCartMessage),
     ],
     [
       "it holds an item retired since",
@@ -1059,7 +1077,7 @@ describe("what an older build left", () => {
         { itemId: 100, quantity: "8", packageId: 1000 },
         { itemId: 103, quantity: "4", packageId: 1003 },
       ],
-      say(cannotAdd),
+      say(cannotAddMessage),
     ],
   ])(
     "one changed meanwhile so that %s says only to check it, bold whole",
@@ -1068,7 +1086,7 @@ describe("what an older build left", () => {
       open();
       await ready();
       const button = within(listing()).getByRole("button", {
-        name: say(addToCart),
+        name: say(addToCartMessage),
       });
       // Changed there, the storage event not yet heard.
       const kept = JSON.parse(
@@ -1077,17 +1095,19 @@ describe("what an older build left", () => {
       kept[0] = { ...kept[0], body: { ...kept[0].body, lines } };
       keep("inventory.outbox.v3", kept);
       tap(button);
-      screen.getByText(say(nothingInCart));
-      expect(within(listing()).getByText(say(changedCheckAgain)).tagName).toBe(
-        "STRONG",
-      );
+      screen.getByText(say(nothingInCartMessage));
+      expect(
+        within(listing()).getByText(say(changedCheckAgainMessage)).tagName,
+      ).toBe("STRONG");
       expect(
         within(listing()).queryByText(/add it to the cart again/),
       ).toBeNull();
       expect(
-        within(listing()).queryByRole("button", { name: say(addToCart) }),
+        within(listing()).queryByRole("button", {
+          name: say(addToCartMessage),
+        }),
       ).toBeNull();
-      if (gone !== say(addToCart)) {
+      if (gone !== say(addToCartMessage)) {
         within(listing()).getByRole("button", { name: gone });
       }
     },
@@ -1103,9 +1123,9 @@ describe("what an older build left", () => {
     kept[0] = { ...kept[0], state: "refused", note: "No." };
     keep("inventory.outbox.v3", kept);
     tap(lastDiscard());
-    expect(within(listing()).getByText(say(changedNotDiscarded)).tagName).toBe(
-      "STRONG",
-    );
+    expect(
+      within(listing()).getByText(say(changedNotDiscardedMessage)).tagName,
+    ).toBe("STRONG");
     expect(
       JSON.parse(localStorage.getItem("inventory.outbox.v3") ?? ""),
     ).toEqual(kept);
@@ -1115,7 +1135,7 @@ describe("what an older build left", () => {
     // Checked, it goes.
     tap(lastDiscard());
     tap(lastDiscard());
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(heading)).toBeNull();
   });
 
   test("an older cart's Discard, changed meanwhile, discards nothing, and says so", async () => {
@@ -1127,7 +1147,7 @@ describe("what an older build left", () => {
     const changed = { ...kept, installNumber: "789" };
     keep("inventory.cart.v1", changed);
     tap(lastDiscard());
-    within(listing()).getByText(say(changedNotDiscarded));
+    within(listing()).getByText(say(changedNotDiscardedMessage));
     expect(JSON.parse(localStorage.getItem("inventory.cart.v1") ?? "")).toEqual(
       changed,
     );
@@ -1137,15 +1157,15 @@ describe("what an older build left", () => {
     leaveSave();
     open();
     await ready();
-    screen.getByText(say(nothingInCart));
+    screen.getByText(say(nothingInCartMessage));
     const theirs = {
       ...freshCart(),
       lines: [{ itemId: 101, packages: {}, loose: "4" }],
       revision: "theirs",
     };
     storeCart(theirs);
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
-    expect(within(listing()).getByText(say(cartNotEmpty)).tagName).toBe(
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
+    expect(within(listing()).getByText(say(cartNotEmptyMessage)).tagName).toBe(
       "STRONG",
     );
     expect(storedCart().lines).toEqual(theirs.lines);
@@ -1173,8 +1193,8 @@ describe("what an older build left", () => {
     fillMove();
     save();
     await screen.findByText(/^Sending: /);
-    tap(within(listing()).getByRole("button", { name: say(addToCart) }));
-    screen.getByText(ADDED_BACK);
+    tap(within(listing()).getByRole("button", { name: say(addToCartMessage) }));
+    screen.getByText(addedBack);
     expect(screen.queryByText(/^Sending: /)).toBeNull();
   });
 });

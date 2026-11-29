@@ -14,20 +14,20 @@ import { focusAndIgnoreTaps } from "../shared/settling";
 const CODE = "code";
 
 export const registeredMessage = msg`This browser is registered.`;
-export const batchesWaiting = msg({
+export const batchesWaitingMessage = msg({
   message:
     "{count, plural, one {The batch waiting on this browser is being sent.} other {The # batches waiting on this browser are being sent.}}",
 });
 
 /** One for every page, rather than one for each render. */
-const API = makeApi();
+const defaultApi = makeApi();
 
-export const goToScan = msg`Go to the scan page`;
-export const whatRegisteringDoes = msg`Registering lets this browser record in the inventory. It covers only this browser, so use the same one for the scan page. If the QR code opened a browser you don't usually use, open the link in yours.`;
+export const goToScanMessage = msg`Go to the scan page`;
+export const whatRegisteringDoesMessage = msg`Registering lets this browser record in the inventory. It covers only this browser, so use the same one for the scan page. If the QR code opened a browser you don't usually use, open the link in yours.`;
 export const phraseMessage = msg`Registration phrase`;
-export const registering = msg`Registering…`;
+export const registeringMessage = msg`Registering…`;
 export const registerMessage = msg`Register`;
-export const registerThisDevice = msg`Register this device`;
+export const registerThisDeviceMessage = msg`Register this device`;
 
 export const problems = {
   blank: msg`Enter the phrase you were given.`,
@@ -55,7 +55,7 @@ function phraseRefused(outcome: Outcome | null): boolean {
 
 /** The page a registration QR code opens: /register?code=<phrase>. */
 export function RegisterPage({
-  api = API,
+  api = defaultApi,
   outbox = sharedOutbox(),
 }: {
   api?: Api;
@@ -112,10 +112,10 @@ export function RegisterPage({
           {say(registeredMessage)}
         </p>
         {waiting.value > 0 && (
-          <p>{say(batchesWaiting, { count: waiting.value })}</p>
+          <p>{say(batchesWaitingMessage, { count: waiting.value })}</p>
         )}
         <p>
-          <a href="/scan">{say(goToScan)}</a>
+          <a href="/scan">{say(goToScanMessage)}</a>
         </p>
       </Page>
     );
@@ -125,7 +125,7 @@ export function RegisterPage({
   const refused = phraseRefused(outcome.value);
   return (
     <Page>
-      <p>{say(whatRegisteringDoes)}</p>
+      <p>{say(whatRegisteringDoesMessage)}</p>
       <form onSubmit={submit}>
         <Field label={say(phraseMessage)}>
           {(id) => (
@@ -147,7 +147,7 @@ export function RegisterPage({
           )}
         </Field>
         <button type="submit" class="primary" disabled={sending.value}>
-          {say(sending.value ? registering : registerMessage)}
+          {say(sending.value ? registeringMessage : registerMessage)}
         </button>
       </form>
       {message !== null && (
@@ -162,7 +162,7 @@ export function RegisterPage({
 function Page({ children }: { children: ComponentChildren }) {
   return (
     <main class="volunteer page-width">
-      <h1>{say(registerThisDevice)}</h1>
+      <h1>{say(registerThisDeviceMessage)}</h1>
       {children}
     </main>
   );

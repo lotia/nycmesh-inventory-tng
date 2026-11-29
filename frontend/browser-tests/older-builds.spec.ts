@@ -10,7 +10,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { holdSaves } from "./held-saves";
-import { BOX, BOX_LABEL, itemIdOf, ownCable, record } from "./own-rows";
+import { BOX, boxLabel, itemIdOf, ownCable, record } from "./own-rows";
 import { pick, SAM, SHELF } from "./scan-page";
 import {
   clicksReaching,
@@ -185,7 +185,7 @@ test("a save's package retired since is named, never offered, and goes by its li
   await expect(listing).toHaveCount(0);
   await expect(page.getByText(PUT_BACK)).toBeVisible();
   await expect(page.getByLabel("How many m")).toHaveValue("3");
-  await expect(page.getByLabel(BOX_LABEL)).toHaveCount(0);
+  await expect(page.getByLabel(boxLabel)).toHaveCount(0);
 });
 
 /** Two saves of a new cable, of 2 m and of 3 m, left on the scan page after

@@ -24,7 +24,7 @@ import { OlderStore } from "./older-builds";
 import { unseen } from "./unseen-batches";
 
 /** One for every page, rather than one for each render. */
-const API = makeApi();
+const defaultApi = makeApi();
 /** A page left open fetches the catalogue again once it is this old, so a
  * hub tablet sees new items, volunteers and settings. */
 const CATALOGUE_FRESH_MS = 10 * MINUTE_MS;
@@ -39,16 +39,16 @@ const CATALOGUE_FRESH_MS = 10 * MINUTE_MS;
  */
 const RECORD_CATALOGUE_WAIT_MS = 3_000;
 
-export const scan = msg`Scan`;
-export const loading = msg`Loading the catalogue…`;
+export const scanMessage = msg`Scan`;
+export const loadingMessage = msg`Loading the catalogue…`;
 /** After why this browser cannot record (registration.notRegistered). */
-export const registerIt = msg`<0>Register it</0>, then come back.`;
-export const couldNotLoad = msg`Couldn't load the catalogue.`;
-export const tryAgain = msg`Try again`;
+export const registerItMessage = msg`<0>Register it</0>, then come back.`;
+export const couldNotLoadMessage = msg`Couldn't load the catalogue.`;
+export const tryAgainMessage = msg`Try again`;
 
 /** The volunteer's page: fill a cart, then Record it, through the outbox. */
 export function ScanPage({
-  api = API,
+  api = defaultApi,
   outbox = sharedOutbox(),
   reload,
 }: {
@@ -232,7 +232,7 @@ export function ScanPage({
   return (
     <main class="volunteer page-width">
       <h1 ref={pageHeading} tabIndex={-1}>
-        {say(scan)}
+        {say(scanMessage)}
       </h1>
       {/* With the cart, below the camera and the item search (CartForm). */}
       {current.state !== "ready" && (
@@ -243,12 +243,12 @@ export function ScanPage({
           reload={reload}
         />
       )}
-      {current.state === "loading" && <p>{say(loading)}</p>}
+      {current.state === "loading" && <p>{say(loadingMessage)}</p>}
       {current.state === "unregistered" && (
         <p role="alert">
           <strong>
             {say(notRegistered[current.reason])}{" "}
-            {sayParts(registerIt, {}, [
+            {sayParts(registerItMessage, {}, [
               (inside) => <a href="/register">{inside}</a>,
             ])}
           </strong>
@@ -256,7 +256,7 @@ export function ScanPage({
       )}
       {current.state === "unavailable" && (
         <p role="alert">
-          <strong>{say(couldNotLoad)}</strong>{" "}
+          <strong>{say(couldNotLoadMessage)}</strong>{" "}
           <button
             type="button"
             onClick={() => {
@@ -266,7 +266,7 @@ export function ScanPage({
               focusAndIgnoreTaps(document, () => pageHeading.current);
             }}
           >
-            {say(tryAgain)}
+            {say(tryAgainMessage)}
           </button>
         </p>
       )}

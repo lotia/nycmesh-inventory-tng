@@ -10,9 +10,9 @@ import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import {
   BOX,
-  BOX_LABEL,
   BOX_METRES,
   BOX_SHOWN,
+  boxLabel,
   ownCable,
   record,
 } from "./own-rows";
@@ -24,7 +24,7 @@ test("a package counted on the scan page is saved sealed", async ({ page }) => {
   await page.goto("/scan");
   await fillMove(page, cable);
   // Picking it adds a metre; a box instead.
-  await page.getByLabel(BOX_LABEL).fill("1");
+  await page.getByLabel(boxLabel).fill("1");
   await page.getByLabel(/^Loose/).fill("");
   const response = await record(page);
   expect(response.status()).toBe(HTTP_STATUS.created);
@@ -45,7 +45,7 @@ test("the same opening recorded twice is one transaction, said by no note (inven
   const cable = await ownCable(page);
   await page.goto("/scan");
   await fillOpening(page, cable);
-  await page.getByLabel(BOX_LABEL).fill("2");
+  await page.getByLabel(boxLabel).fill("2");
   await page.getByLabel(/^Loose/).fill("");
   const left = await page.evaluate(
     () => localStorage.getItem("inventory.cart.v3") ?? "",
@@ -75,7 +75,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   const cable = await ownCable(page);
   await page.goto("/scan");
   await fillOpening(page, cable);
-  await page.getByLabel(BOX_LABEL).fill("1");
+  await page.getByLabel(boxLabel).fill("1");
   await page.getByLabel(/^Loose/).fill("");
   const response = await record(page);
   expect(response.status()).toBe(HTTP_STATUS.created);
@@ -88,7 +88,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   expect(key).toEqual(expect.any(String));
   await page.goto("/scan");
   await fillMove(page, cable);
-  await page.getByLabel(BOX_LABEL).fill("");
+  await page.getByLabel(boxLabel).fill("");
   await page.getByLabel(/^Loose/).fill("");
   // A cut of all it shows ticks the box, and says why (inventory-tng-ck0).
   const cutBox = page.getByLabel(
@@ -114,7 +114,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   await page.goto("/scan");
   await page.getByLabel("From", { exact: true }).selectOption({ label: SHELF });
   await pick(page, cable);
-  await page.getByLabel(BOX_LABEL).fill("");
+  await page.getByLabel(boxLabel).fill("");
   await page.getByLabel(/^Loose/).fill("");
   await page.getByLabel("Nothing usable left on it").check();
   const report = await record(page);
@@ -136,7 +136,7 @@ test("opening, an item fills its package sealed where it is opened", async ({
   await page.getByLabel("Receiving stock").check();
   await page.getByLabel("To", { exact: true }).selectOption({ label: SHELF });
   await pick(page, cable);
-  await page.getByLabel(BOX_LABEL).fill("1");
+  await page.getByLabel(boxLabel).fill("1");
   await page.getByLabel(/^Loose/).fill("");
   expect((await record(page)).status()).toBe(HTTP_STATUS.created);
   // Loaded again, the page knows it is sealed there, and nowhere else
@@ -144,7 +144,7 @@ test("opening, an item fills its package sealed where it is opened", async ({
   await page.goto("/scan");
   await page.getByLabel("Opening packages").check();
   const where = page.getByLabel("Where", { exact: true });
-  const box = page.getByLabel(BOX_LABEL);
+  const box = page.getByLabel(boxLabel);
   await where.selectOption({ label: "Van" });
   await pick(page, cable);
   await expect(box).toHaveValue("");
@@ -177,13 +177,13 @@ test("what is on an open package, said, is set by an administrator", async ({
   const cable = await ownCable(page);
   await page.goto("/scan");
   await fillOpening(page, cable);
-  await page.getByLabel(BOX_LABEL).fill("1");
+  await page.getByLabel(boxLabel).fill("1");
   expect((await record(page)).status()).toBe(HTTP_STATUS.created);
   // Said to show the wrong length (inventory-tng-wy7).
   await page.goto("/scan");
   await page.getByLabel("Moving stock").check();
   await pick(page, cable);
-  await page.getByLabel(BOX_LABEL).fill("");
+  await page.getByLabel(boxLabel).fill("");
   await page.getByLabel(/^Loose/).fill("");
   await page.getByRole("button", { name: "Shows the wrong length?" }).click();
   await page

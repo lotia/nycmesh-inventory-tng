@@ -4,7 +4,12 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { expect, vi } from "vitest";
-import { from, record, to, yourName } from "../scan/CartForm";
+import {
+  fromMessage,
+  recordMessage,
+  toMessage,
+  yourNameMessage,
+} from "../scan/CartForm";
 import { openCamera } from "../scan/camera";
 import { STORAGE_KEY as CART_KEY, type Catalogue } from "../scan/cart";
 import { findMessage } from "../scan/Finder";
@@ -83,7 +88,7 @@ export const saves = (sent: Request[]) =>
   sent.filter((request) => request.url.endsWith("/api/transactions"));
 
 export async function ready() {
-  await screen.findByLabelText(say(yourName));
+  await screen.findByLabelText(say(yourNameMessage));
 }
 
 /** The page's statuses with words: the status lines under the camera
@@ -136,15 +141,15 @@ export function find(text: string) {
 
 /** A move from the hub to the van, of one cable, by Ada. */
 export function fillMove(cable = "Cat6 cable") {
-  pick(say(yourName), "1");
-  pick(say(from), "10");
-  pick(say(to), "12");
+  pick(say(yourNameMessage), "1");
+  pick(say(fromMessage), "10");
+  pick(say(toMessage), "12");
   find("cable");
   tap(screen.getByRole("button", { name: cable }));
 }
 
 export const save = () =>
-  tap(screen.getByRole("button", { name: say(record) }));
+  tap(screen.getByRole("button", { name: say(recordMessage) }));
 
 /** Record, then wait until `outbox` holds `count` batches: Record asks for
  * the catalogue before it queues the cart (inventory-tng-h7ua). */

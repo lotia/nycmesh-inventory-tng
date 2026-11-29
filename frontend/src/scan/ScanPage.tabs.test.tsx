@@ -19,7 +19,7 @@ import {
   server,
   tap,
 } from "../testing/scan-page";
-import { nothingInCart, to, yourName } from "./CartForm";
+import { nothingInCartMessage, toMessage, yourNameMessage } from "./CartForm";
 import { STORAGE_KEY as CART_KEY, freshCart, storeCart } from "./cart";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
@@ -82,7 +82,7 @@ describe("other tabs and a changing catalogue", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "changed in another tab",
     );
-    expect(screen.getByText(say(nothingInCart))).toBeDefined();
+    expect(screen.getByText(say(nothingInCartMessage))).toBeDefined();
     expect(saves(sent)).toEqual([]);
   });
 
@@ -137,7 +137,7 @@ describe("other tabs and a changing catalogue", () => {
       ["8"],
     );
     // It stays through other changes.
-    pick(say(to), "11");
+    pick(say(toMessage), "11");
     expect(screen.getByText(/since this item was added/)).toBeDefined();
     fireEvent.input(count, { target: { value: "1" } });
     expect(screen.queryByText(/since this item was added/)).toBeNull();
@@ -173,7 +173,7 @@ describe("other tabs and a changing catalogue", () => {
     storeCart({ ...freshCart(), volunteerId: 99, toId: 98 });
     open();
     await ready();
-    expect(selected(say(yourName))).toBe("");
-    expect(selected(say(to))).toBe("");
+    expect(selected(say(yourNameMessage))).toBe("");
+    expect(selected(say(toMessage))).toBe("");
   });
 });

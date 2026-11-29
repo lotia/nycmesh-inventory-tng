@@ -25,12 +25,12 @@ import {
 } from "../shared/outbox";
 import type { Note, Said } from "../shared/outbox-notes";
 import { decimal, thousandths, wholePackages } from "../shared/quantity";
-import { type Catalogue, type Item, itemSays } from "./cart";
+import { type Catalogue, type Item, itemSaysMessage } from "./cart";
 import {
   fromOpenMessage,
   inUnit,
   nameOf,
-  packagesOf,
+  packagesOfMessage,
   rescanMessage,
   withRetired,
 } from "./older-to-cart";
@@ -56,27 +56,27 @@ export type Difference = {
  * the save holds, or null if it holds none. */
 export function loweredWords(was: Said, now: Said | null): Said {
   return now === null
-    ? sayParts(removedIt, { was })
-    : sayParts(changedIt, { was, now });
+    ? sayParts(removedItMessage, { was })
+    : sayParts(changedItMessage, { was, now });
 }
 
-export const removedIt = msg`Recorded {was}, you removed it. An administrator will correct it.`;
-export const changedIt = msg`Recorded {was}, you changed it to {now}. An administrator will correct it.`;
+export const removedItMessage = msg`Recorded {was}, you removed it. An administrator will correct it.`;
+export const changedItMessage = msg`Recorded {was}, you changed it to {now}. An administrator will correct it.`;
 
 /** The button that puts what the save adds in a cart with lines (Ali,
  * inventory-tng-0gg, 2026-11-15, 2). */
-export const addDifference = msg`Add these to cart`;
+export const addDifferenceMessage = msg`Add these to cart`;
 
 /** Beside what the save adds, once it is in the cart (Ali,
  * inventory-tng-0gg, 2026-11-15, 2). */
-export const inCart = msg`These are in your cart, waiting to be recorded.`;
+export const inCartMessage = msg`These are in your cart, waiting to be recorded.`;
 
 /** What the save holds otherwise than was recorded, line by line (Ali,
  * inventory-tng-0gg, 1, and 2026-11-15, 7). */
 export const removedMessage = msg`{name}: removed`;
-export const fewer = msg`{name}: {amount} fewer`;
+export const fewerMessage = msg`{name}: {amount} fewer`;
 export const newMessage = msg`{name}: {amount}, new`;
-export const more = msg`{name}: {amount} more`;
+export const moreMessage = msg`{name}: {amount} more`;
 /** A report the save makes that was not recorded. */
 export const reportNew: Record<ReportKind, MessageDescriptor> = {
   usedUp: msg`Open package said used up, new`,
@@ -202,7 +202,7 @@ class Namer {
     const said: Said =
       pack === null
         ? [this.inUnit(line, amount)]
-        : sayParts(packagesOf, {
+        : sayParts(packagesOfMessage, {
             count: sayNumber(pack.n),
             package: { quoted: pack.name },
           });
@@ -236,7 +236,7 @@ export function recordedLines(
   const { batch } = recorded;
   return [
     ...batch.lines.map((line) =>
-      sayParts(itemSays, {
+      sayParts(itemSaysMessage, {
         name: named.name(line),
         what: named.amount(
           line,
@@ -279,7 +279,7 @@ export function changesShown(
         return {
           words: removed
             ? sayParts(removedMessage, { name })
-            : sayParts(fewer, {
+            : sayParts(fewerMessage, {
                 name,
                 amount: named.amount(line, kind, -changed),
               }),
@@ -297,7 +297,10 @@ export function changesShown(
               name,
               amount: named.amount(line, kind, now),
             })
-          : sayParts(more, { name, amount: named.amount(line, kind, changed) });
+          : sayParts(moreMessage, {
+              name,
+              amount: named.amount(line, kind, changed),
+            });
       return { words, note: fromOpen(line, kind) ? rescan : null };
     },
   );

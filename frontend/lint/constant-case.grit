@@ -2,7 +2,7 @@
 // exported `as const` table, are named in CONSTANT_CASE (CONTRIBUTING.md,
 // Running the checks). Tagged templates (Lingui's msg, String.raw) are left
 // alone.
-// lint/constant-case.test.ts lints lint/constant-case.cases.ts with it.
+// plugins.test.ts lints constant-case.cases.ts with it.
 language js
 
 or {

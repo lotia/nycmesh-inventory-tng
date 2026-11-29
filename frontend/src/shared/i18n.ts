@@ -77,7 +77,7 @@ export function sayAmount(amount: number): string {
  * characters no phrase or catalogue holds. */
 const HOLE = /\uE000(\d+)\uE001/;
 /** Every HOLE in a message. */
-const HOLES = new RegExp(HOLE, "g");
+const holes = new RegExp(HOLE, "g");
 /** Words a phrase marks `<n>…</n>`, such as a link's. */
 const MARKED = /<(\d+)>([\s\S]*?)<\/\1>/;
 
@@ -121,7 +121,7 @@ export function say(
   values: Record<string, unknown> = {},
 ): string {
   const [said, held] = holed(phrase, values);
-  return said.replace(HOLES, (_, at) => String(held[at]));
+  return said.replace(holes, (_, at) => String(held[at]));
 }
 
 /**

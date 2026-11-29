@@ -10,10 +10,10 @@ import { describe, expect, test, vi } from "vitest";
 import {
   BUILD_KEY,
   Builds,
-  mustUpgradeNotKept,
-  mustUpgrade as mustUpgradePhrase,
-  updated as updatedPhrase,
-  upgrade,
+  mustUpgradeMessage,
+  mustUpgradeNotKeptMessage,
+  updatedMessage,
+  upgradeMessage,
 } from "../shared/build";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
@@ -41,22 +41,22 @@ import {
 } from "../testing/scan-page";
 import { refusingRemovals, refusingWrites } from "../testing/storage";
 import {
-  addedBack as addedBackPhrase,
-  discardCart,
-  nothingInCart,
-  notKeeping,
-  yourName,
+  addedBackMessage,
+  discardCartMessage,
+  nothingInCartMessage,
+  notKeepingMessage,
+  yourNameMessage,
 } from "./CartForm";
 import { addOne, STORAGE_KEY as CART_KEY, freshCart, storeCart } from "./cart";
 import { findMessage } from "./Finder";
 import { UPGRADE_BUTTON } from "./NewerBuild";
-import { addToCart, discard } from "./Notes";
-import { checkedOut } from "./OlderList";
+import { addToCartMessage, discardMessage } from "./Notes";
+import { checkedOutMessage } from "./OlderList";
 import {
-  cartsFromDevice,
+  cartsFromDeviceMessage,
   dismissMessage,
   heldMessage,
-  sending,
+  sendingMessage,
 } from "./OutboxList";
 import { ScanPage } from "./ScanPage";
 
@@ -86,9 +86,9 @@ describe("a newer build", () => {
   const search = () =>
     screen.getByLabelText<HTMLInputElement>(say(findMessage));
   const reloadButton = () =>
-    screen.queryByRole("button", { name: say(upgrade) });
-  const updated = say(updatedPhrase);
-  const mustUpgrade = say(mustUpgradePhrase);
+    screen.queryByRole("button", { name: say(upgradeMessage) });
+  const updated = say(updatedMessage);
+  const mustUpgrade = say(mustUpgradeMessage);
   /** The banner's words, if it shows. */
   const banner = () =>
     screen
@@ -166,7 +166,7 @@ describe("a newer build", () => {
   /** The list of carts from this device. */
   const list = () =>
     screen
-      .getByRole("heading", { name: say(cartsFromDevice) })
+      .getByRole("heading", { name: say(cartsFromDeviceMessage) })
       .closest("section") as HTMLElement;
 
   /** That the list's `count` saves each say they are held, in the banner's
@@ -179,7 +179,7 @@ describe("a newer build", () => {
     for (const note of notes) {
       expect(note.classList).toContain("border-caution");
     }
-    expect(within(list()).queryByText(say(sending))).toBeNull();
+    expect(within(list()).queryByText(say(sendingMessage))).toBeNull();
     expect(within(list()).queryByText(mustUpgrade)).toBeNull();
     expect(within(list()).queryByRole("alert")).toBeNull();
   }
@@ -196,7 +196,7 @@ describe("a newer build", () => {
     await saveQueued(outbox, 2);
     // The first is out; the second waits its turn, said to be on its way.
     await vi.waitFor(() =>
-      expect(within(list()).getAllByText(say(sending))).toHaveLength(2),
+      expect(within(list()).getAllByText(say(sendingMessage))).toHaveLength(2),
     );
     // A third filled now, as too old the item search adds nothing.
     fillMove();
@@ -227,15 +227,15 @@ describe("a newer build", () => {
       new Builds("2026-11-12T11:00:00.000Z"),
     );
     render(<ScanPage api={api} outbox={upgraded} reload={vi.fn()} />);
-    await screen.findByText(say(addedBackPhrase));
+    await screen.findByText(say(addedBackMessage));
     expect(upgraded.builds.newer.value).toBeNull();
     await vi.waitFor(() =>
       expect(
         within(
           screen
-            .getByRole("heading", { name: say(checkedOut) })
+            .getByRole("heading", { name: say(checkedOutMessage) })
             .closest("section") as HTMLElement,
-        ).getAllByRole("button", { name: say(addToCart) }),
+        ).getAllByRole("button", { name: say(addToCartMessage) }),
       ).toHaveLength(2),
     );
     expect(screen.queryByText(say(heldMessage))).toBeNull();
@@ -271,9 +271,9 @@ describe("a newer build", () => {
     fillMove();
     await saveQueued(outbox, 1);
     const list = screen
-      .getByRole("heading", { name: say(cartsFromDevice) })
+      .getByRole("heading", { name: say(cartsFromDeviceMessage) })
       .closest("section") as HTMLElement;
-    const note = within(list).getByText(say(sending));
+    const note = within(list).getByText(say(sendingMessage));
     expect(note.tagName).toBe("SMALL");
     // No class at all is the point: plain, not in any note's style.
     expect(note.className).toBe("");
@@ -310,8 +310,8 @@ describe("a newer build", () => {
     // Once the page has done what it does as the catalogue arrives.
     await act(() => new Promise((done) => setTimeout(done, 20)));
     expect(banner()).toBe(updated);
-    screen.getByText(say(nothingInCart));
-    screen.getByRole("button", { name: say(addToCart) });
+    screen.getByText(say(nothingInCartMessage));
+    screen.getByRole("button", { name: say(addToCartMessage) });
     expect(localStorage.getItem("inventory.outbox.v3")).not.toBeNull();
   });
 
@@ -342,10 +342,12 @@ describe("a newer build", () => {
       act(() => outbox.builds.learn("too_old"));
       find(typed);
       take();
-      screen.getByText(say(nothingInCart));
+      screen.getByText(say(nothingInCartMessage));
       const line = status();
       expect(line.textContent).toBe(UPGRADE_WORDS);
-      const link = within(line).getByRole("link", { name: say(upgrade) });
+      const link = within(line).getByRole("link", {
+        name: say(upgradeMessage),
+      });
       expect(link.getAttribute("href")).toBe(`#${UPGRADE_BUTTON}`);
     },
   );
@@ -364,9 +366,11 @@ describe("a newer build", () => {
     await ready();
     refusingWrites(CART_KEY);
     fillMove();
-    screen.getByText(say(notKeeping));
+    screen.getByText(say(notKeepingMessage));
     outbox.builds.learn("too_old");
-    await vi.waitFor(() => expect(banner()).toBe(say(mustUpgradeNotKept)));
+    await vi.waitFor(() =>
+      expect(banner()).toBe(say(mustUpgradeNotKeptMessage)),
+    );
     // Still offered: the volunteer may note the cart first.
     tap(reloadButton() as HTMLElement);
     expect(reload).toHaveBeenCalledOnce();
@@ -376,8 +380,8 @@ describe("a newer build", () => {
     const { outbox } = openMine();
     await ready();
     refusingWrites(CART_KEY);
-    pick(say(yourName), "1");
-    expect(screen.queryByText(say(notKeeping))).toBeNull();
+    pick(say(yourNameMessage), "1");
+    expect(screen.queryByText(say(notKeepingMessage))).toBeNull();
     outbox.builds.learn("too_old");
     await vi.waitFor(() => expect(banner()).toBe(updated));
   });
@@ -388,12 +392,14 @@ describe("a newer build", () => {
     fillMove();
     refusingWrites(CART_KEY);
     refusingRemovals(CART_KEY);
-    tap(screen.getByRole("button", { name: say(discardCart) }));
-    tap(screen.getByRole("button", { name: say(discard) }));
-    screen.getByText(say(nothingInCart));
-    screen.getByText(say(notKeeping));
+    tap(screen.getByRole("button", { name: say(discardCartMessage) }));
+    tap(screen.getByRole("button", { name: say(discardMessage) }));
+    screen.getByText(say(nothingInCartMessage));
+    screen.getByText(say(notKeepingMessage));
     outbox.builds.learn("too_old");
-    await vi.waitFor(() => expect(banner()).toBe(say(mustUpgradeNotKept)));
+    await vi.waitFor(() =>
+      expect(banner()).toBe(say(mustUpgradeNotKeptMessage)),
+    );
   });
 
   test("too old with the cart not kept, once another tab writes the cart it is kept again, and not said otherwise (inventory-tng-xm07)", async () => {
@@ -401,12 +407,12 @@ describe("a newer build", () => {
     await ready();
     const refused = refusingWrites(CART_KEY);
     fillMove();
-    screen.getByText(say(notKeeping));
+    screen.getByText(say(notKeepingMessage));
     refused.mockRestore();
     storeCart(addOne(freshCart(), 100));
     window.dispatchEvent(new StorageEvent("storage", { key: CART_KEY }));
     await vi.waitFor(() =>
-      expect(screen.queryByText(say(notKeeping))).toBeNull(),
+      expect(screen.queryByText(say(notKeepingMessage))).toBeNull(),
     );
     outbox.builds.learn("too_old");
     await vi.waitFor(() => expect(banner()).toBe(mustUpgrade));

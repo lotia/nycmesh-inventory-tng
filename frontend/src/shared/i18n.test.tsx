@@ -3,10 +3,13 @@ import { render, screen } from "@testing-library/preact";
 import { expect, test } from "vitest";
 import { messages as english } from "../locales/en.po";
 import { messages as pseudo } from "../locales/pseudo.po";
-import { batchesWaiting, registeredMessage } from "../register/RegisterPage";
-import { addedOne } from "../scan/CartForm";
-import { itemSays } from "../scan/cart";
-import { registerIt } from "../scan/ScanPage";
+import {
+  batchesWaitingMessage,
+  registeredMessage,
+} from "../register/RegisterPage";
+import { addedOneMessage } from "../scan/CartForm";
+import { itemSaysMessage } from "../scan/cart";
+import { registerItMessage } from "../scan/ScanPage";
 import { say, sayAmount, sayNumber, sayParts, speak } from "./i18n";
 import { takeSeparatorFrom } from "./quantity";
 
@@ -16,10 +19,10 @@ test("the page speaks English, from its catalogue", () => {
 });
 
 test("a plural reads the count its placeholder names", () => {
-  expect(say(batchesWaiting, { count: 1 })).toBe(
+  expect(say(batchesWaitingMessage, { count: 1 })).toBe(
     "The batch waiting on this browser is being sent.",
   );
-  expect(say(batchesWaiting, { count: 3 })).toBe(
+  expect(say(batchesWaitingMessage, { count: 3 })).toBe(
     "The 3 batches waiting on this browser are being sent.",
   );
 });
@@ -51,22 +54,20 @@ test("a component renders again when its locale's catalogue is loaded again", as
 const TYPED = String.raw`A\u0042 \x43 <0>D</0> {e} #`;
 
 test("a value is said exactly as given", () => {
-  expect(say(addedOne, { item: TYPED })).toBe(`Added one: ${TYPED}.`);
-  expect(say(addedOne, { item: undefined })).toBe("Added one: .");
+  expect(say(addedOneMessage, { item: TYPED })).toBe(`Added one: ${TYPED}.`);
+  expect(say(addedOneMessage, { item: undefined })).toBe("Added one: .");
 });
 
 test("a value said in parts is put in whole, never read as the phrase's marks", () => {
   const bold = (inside: unknown[]) => ({ bold: inside });
-  expect(sayParts(itemSays, { name: TYPED, what: ["2 m"] }, [bold])).toEqual([
-    TYPED,
-    ": ",
-    "2 m",
-  ]);
+  expect(
+    sayParts(itemSaysMessage, { name: TYPED, what: ["2 m"] }, [bold]),
+  ).toEqual([TYPED, ": ", "2 m"]);
 });
 
 test("words marked for no part given keep their place, unmarked", () => {
   // As a translation numbering its marks otherwise would leave them.
-  expect(sayParts(registerIt, {}).join("")).toBe(
+  expect(sayParts(registerItMessage, {}).join("")).toBe(
     "Register it, then come back.",
   );
 });
@@ -98,7 +99,7 @@ test("on a comma page a quantity takes its comma, ungrouped", () => {
     expect(sayAmount(1500)).toBe("1,5");
     expect(sayAmount(-1_234_567)).toBe("-1234,567");
     expect(sayNumber(1000)).toBe("1000");
-    expect(say(batchesWaiting, { count: 1500 })).toBe(
+    expect(say(batchesWaitingMessage, { count: 1500 })).toBe(
       "The 1500 batches waiting on this browser are being sent.",
     );
   } finally {
@@ -107,7 +108,7 @@ test("on a comma page a quantity takes its comma, ungrouped", () => {
   }
   expect(sayAmount(1_500_000)).toBe("1500");
   expect(sayAmount(1500)).toBe("1.5");
-  expect(say(batchesWaiting, { count: 1500 })).toBe(
+  expect(say(batchesWaitingMessage, { count: 1500 })).toBe(
     "The 1500 batches waiting on this browser are being sent.",
   );
 });

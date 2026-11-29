@@ -51,14 +51,14 @@ import { Repeats } from "./repeated-reads";
 import { isTextBox } from "./text-box-focus";
 
 export const cameraMessage = msg`Camera`;
-export const starting = msg`Starting the camera…`;
-export const point = msg`Point the camera at a label.`;
+export const startingMessage = msg`Starting the camera…`;
+export const pointMessage = msg`Point the camera at a label.`;
 export const typingMessage = msg`Not reading while you type. Tap the picture to scan.`;
-export const torchFailed = msg`The torch wouldn't switch.`;
+export const torchFailedMessage = msg`The torch wouldn't switch.`;
 export const doneMessage = msg`Done`;
 export const torchMessage = msg`Torch`;
 
-export const reloadPage = msg`Reload page`;
+export const reloadPageMessage = msg`Reload page`;
 
 /** Why the camera could not be used, in the cart alerts' form: a bold
  * heading, then a plain hint at what to do, and whether Reload page is
@@ -192,7 +192,7 @@ export function Scanner({
   );
   // A phrase, or said as shown: the words onCode said; once the line a
   // refusal was about changes, empty (typing's end makes that Point).
-  const said = useSignal<MessageDescriptor | string>(starting);
+  const said = useSignal<MessageDescriptor | string>(startingMessage);
   // Set while `said` still stands: true for a refusal; for a question,
   // what stops watching what became of it.
   const standing = useRef<true | (() => void) | undefined>(undefined);
@@ -236,8 +236,8 @@ export function Scanner({
     () =>
       effect(() => {
         typing.value;
-        if (standing.current === undefined && said.peek() !== starting) {
-          said.value = point;
+        if (standing.current === undefined && said.peek() !== startingMessage) {
+          said.value = pointMessage;
         }
       }),
     [],
@@ -269,7 +269,7 @@ export function Scanner({
           return;
         }
         torch.value = session.torch;
-        show(point);
+        show(pointMessage);
         onPicture(video.current);
         // When reading paused (reads).
         let pausedAt: number | null = null;
@@ -372,7 +372,10 @@ export function Scanner({
           <StatusLine said={said} typing={typing} tooOld={tooOld} />
           <div class="actions">
             {torch.value !== null && (
-              <Torch turn={torch.value} onFail={() => show(torchFailed)} />
+              <Torch
+                turn={torch.value}
+                onFail={() => show(torchFailedMessage)}
+              />
             )}
             <button type="button" onClick={onDone}>
               {say(doneMessage)}
@@ -392,7 +395,7 @@ export function Scanner({
           {refusal.reload && (
             <div class="actions">
               <button type="button" ref={reloadButton} onClick={reload}>
-                {say(reloadPage)}
+                {say(reloadPageMessage)}
               </button>
             </div>
           )}

@@ -19,13 +19,13 @@ import {
   UUID,
 } from "../testing/scan-page";
 import {
-  restInCart,
-  restWithoutRefused,
+  restInCartMessage,
+  restWithoutRefusedMessage,
   takenOffMessage,
 } from "./add-the-rest";
-import { addedBack } from "./CartForm";
-import { addToCart } from "./Notes";
-import { cartNotEmpty } from "./OlderList";
+import { addedBackMessage } from "./CartForm";
+import { addToCartMessage } from "./Notes";
+import { cartNotEmptyMessage } from "./OlderList";
 import { dismissMessage } from "./OutboxList";
 
 // The camera, faked, as the page imports it.
@@ -66,7 +66,7 @@ async function refusedWith(...problems: Problem[]) {
 }
 
 const addTheRest = (entry: HTMLElement) =>
-  within(entry).queryByRole("button", { name: say(addToCart) });
+  within(entry).queryByRole("button", { name: say(addToCartMessage) });
 
 test("Add to cart, under a refused batch, puts the other lines in the cart, says each taken off and why, and Record sends them under a key of their own (Ali, 2026-11-20, inventory-tng-clvh)", async () => {
   const record = vi.spyOn(telemetry, "record");
@@ -74,7 +74,7 @@ test("Add to cart, under a refused batch, puts the other lines in the cart, says
   const { entry, outbox, sent } = await refusedWith(retiredNoneLeft);
   // Just above the button, plain, what it does (Ali, 2026-11-20,
   // inventory-tng-3ukw).
-  const hint = within(entry).getByText(say(restWithoutRefused));
+  const hint = within(entry).getByText(say(restWithoutRefusedMessage));
   expect(hint.closest("strong, .alert, [role=alert]")).toBeNull();
   expect(hint.nextElementSibling).toBe(addTheRest(entry));
   tap(addTheRest(entry) as HTMLElement);
@@ -84,7 +84,9 @@ test("Add to cart, under a refused batch, puts the other lines in the cart, says
   ]);
   expect(cart.batchKey).toMatch(UUID);
   expect(cart.batchKey).not.toBe(KEY);
-  const status = screen.getByText(say(addedBack)).closest("[role=status]");
+  const status = screen
+    .getByText(say(addedBackMessage))
+    .closest("[role=status]");
   within(status as HTMLElement).getByText(
     say(takenOffMessage, {
       name: "LiteBeam 5AC",
@@ -94,8 +96,8 @@ test("Add to cart, under a refused batch, puts the other lines in the cart, says
   // Offered no more, nor what it does, and said to be in the cart; the
   // refusal stays listed.
   expect(addTheRest(entry)).toBeNull();
-  expect(within(entry).queryByText(say(restWithoutRefused))).toBeNull();
-  const inCart = within(entry).getByText(say(restInCart));
+  expect(within(entry).queryByText(say(restWithoutRefusedMessage))).toBeNull();
+  const inCart = within(entry).getByText(say(restInCartMessage));
   // The button keeps its room, unseen, so Dismiss does not rise to where it
   // was for a second tap to land on.
   const room = inCart.nextElementSibling as HTMLElement;
@@ -118,7 +120,9 @@ test("Add to cart, under a refused batch, puts the other lines in the cart, says
   // Recorded, the words keep their room, unseen.
   await vi.waitFor(() =>
     expect(
-      within(entry).getByText(say(restInCart)).getAttribute("aria-hidden"),
+      within(entry)
+        .getByText(say(restInCartMessage))
+        .getAttribute("aria-hidden"),
     ).toBe("true"),
   );
 });
@@ -127,13 +131,13 @@ test("Add to cart, under a refused batch, takes only an empty cart, saying so, a
   const { entry } = await refusedWith(retiredNoneLeft);
   fillMove();
   tap(addTheRest(entry) as HTMLElement);
-  expectBold(within(entry).getByRole("alert"), say(cartNotEmpty));
+  expectBold(within(entry).getByRole("alert"), say(cartNotEmptyMessage));
   expect(
     storedCart().lines.map((line: { itemId: number }) => line.itemId),
   ).toEqual([101]);
-  expect(screen.queryByText(say(addedBack))).toBeNull();
+  expect(screen.queryByText(say(addedBackMessage))).toBeNull();
   expect(addTheRest(entry)).not.toBeNull();
-  expect(within(entry).queryByText(say(restInCart))).toBeNull();
+  expect(within(entry).queryByText(say(restInCartMessage))).toBeNull();
 });
 
 test("each refused batch's Add to cart is described by its batch's words (inventory-tng-zwnj)", async () => {
@@ -163,7 +167,7 @@ test("each refused batch's Add to cart is described by its batch's words (invent
     const words = `Move: 2 items from Hub to ${to}`;
     const entry = screen.getByText(words).closest("li") as HTMLElement;
     const add = screen.getByRole("button", {
-      name: say(addToCart),
+      name: say(addToCartMessage),
       description: words,
     });
     expect(entry.contains(add)).toBe(true);
@@ -174,5 +178,5 @@ test("each refused batch's Add to cart is described by its batch's words (invent
 test("a refusal with no rest offers no Add to cart", async () => {
   const { entry } = await refusedWith({ names: null, kind: "not_found" });
   expect(addTheRest(entry)).toBeNull();
-  expect(within(entry).queryByText(say(restWithoutRefused))).toBeNull();
+  expect(within(entry).queryByText(say(restWithoutRefusedMessage))).toBeNull();
 });

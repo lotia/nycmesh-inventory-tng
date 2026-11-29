@@ -15,7 +15,11 @@ import { Builds } from "./build";
 import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
 import { type Entry, Outbox } from "./outbox";
-import { keyReusedMessage, noteOf, someNotRecorded } from "./outbox-notes";
+import {
+  keyReusedMessage,
+  noteOf,
+  someNotRecordedMessage,
+} from "./outbox-notes";
 
 describe("what another tab recorded (inventory-tng-0gg)", () => {
   /** The server's 409 for a key whose transaction 41, from location 1 to
@@ -67,7 +71,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
       },
     });
     // Then it says only that it was not recorded: the list shows the rest.
-    expect(reasonSaid(outbox)).toBe(say(someNotRecorded));
+    expect(reasonSaid(outbox)).toBe(say(someNotRecordedMessage));
   });
 
   test("a keyless batch refused for its key still asks for a report", async () => {
@@ -97,7 +101,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
     const { outbox, sent, key } = await askedAbout(() => recordedReply());
     // Until the server says, nothing to scan again.
     expect(noteOf(second(outbox)?.reason ?? { code: "no_answer" })).toEqual({
-      bold: [say(someNotRecorded)],
+      bold: [say(someNotRecordedMessage)],
     });
     await vi.waitFor(() =>
       expect(second(outbox)?.reason).toHaveProperty("recorded"),

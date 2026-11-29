@@ -26,58 +26,58 @@ import {
  * length (any unit but each), in the words the count page uses
  * (web.formatting.PRINTED_LENGTH, which a backend test keeps the same;
  * inventory-tng-pg7). */
-export const printedLength = msg`Read the length printed on the cable where it leaves the spool. If it counts up from the start, what's left is the package size minus the mark.`;
+export const printedLengthMessage = msg`Read the length printed on the cable where it leaves the spool. If it counts up from the start, what's left is the package size minus the mark.`;
 
 /** The notes when the box follows the cut (Ali, 2026-11-12), by how the
  * cut ends it; an item counted in each says "taking" and "any", in a
  * length "cut" and "cable". Each names the box it ticks, {checkbox}, by
- * its label, nothingUsable (Ali, 2026-11-24, inventory-tng-uwi3). */
-export const usedEach = msg`Taking these uses up the {name}, so “{checkbox}” is ticked. Untick it if any is left. An administrator confirms.`;
-export const usedCable = msg`Your cut uses up the {name}, so “{checkbox}” is ticked. Untick it if cable is left. An administrator confirms.`;
-export const short = msg`This {name} will be unusable after this cut, so “{checkbox}” is ticked. Untick it if you'll keep the short end.`;
-export const shortEach = msg`After taking these, too few are left in the {name} to use, so “{checkbox}” is ticked. Untick it if you'll keep them.`;
-export const overEach = msg`You're taking more than the {name} shows, so “{checkbox}” is ticked. It's recorded as you typed it, and an administrator will check the {name}.`;
-export const over = msg`Your cut is more than the {name} shows, so “{checkbox}” is ticked. It's recorded as you typed it, and an administrator will check the {name}.`;
+ * its label, nothingUsableMessage (Ali, 2026-11-24, inventory-tng-uwi3). */
+export const usedEachMessage = msg`Taking these uses up the {name}, so “{checkbox}” is ticked. Untick it if any is left. An administrator confirms.`;
+export const usedCableMessage = msg`Your cut uses up the {name}, so “{checkbox}” is ticked. Untick it if cable is left. An administrator confirms.`;
+export const shortMessage = msg`This {name} will be unusable after this cut, so “{checkbox}” is ticked. Untick it if you'll keep the short end.`;
+export const shortEachMessage = msg`After taking these, too few are left in the {name} to use, so “{checkbox}” is ticked. Untick it if you'll keep them.`;
+export const overEachMessage = msg`You're taking more than the {name} shows, so “{checkbox}” is ticked. It's recorded as you typed it, and an administrator will check the {name}.`;
+export const overMessage = msg`Your cut is more than the {name} shows, so “{checkbox}” is ticked. It's recorded as you typed it, and an administrator will check the {name}.`;
 
 export const openMessage = msg({ context: "state", message: "open" });
 export const openedMessage = msg`opened {date}`;
-export const showsNothingLeft = msg`Shows nothing left`;
+export const showsNothingLeftMessage = msg`Shows nothing left`;
 /** The flag on a short end's card, by what is on it now (Ali,
- * 2026-11-18, inventory-tng-j5c2); of a box of pieces, tooFewLeft (Ali,
+ * 2026-11-18, inventory-tng-j5c2); of a box of pieces, tooFewLeftMessage (Ali,
  * 2026-11-24, inventory-tng-uwi3). */
-export const shortEnd = msg`Short end`;
-export const tooFewLeft = msg`Too few left`;
-export const now = msg`Now`;
-/** `now`, for a screen reader, before what is on it now. */
-export const nowSaid = msg`Now:`;
-export const afterThisCut = msg`After this cut`;
-/** afterThisCut, for a screen reader, before what is left after it. */
-export const afterThisCutSaid = msg`After this cut:`;
+export const shortEndMessage = msg`Short end`;
+export const tooFewLeftMessage = msg`Too few left`;
+export const nowMessage = msg`Now`;
+/** `nowMessage`, for a screen reader, before what is on it now. */
+export const nowSaidMessage = msg`Now:`;
+export const afterThisCutMessage = msg`After this cut`;
+/** afterThisCutMessage, for a screen reader, before what is left after it. */
+export const afterThisCutSaidMessage = msg`After this cut:`;
 /** What the cut takes past what the package shows. */
-export const amountOver = msg`{amount} {unit} over`;
-export const cutOrTake = msg`Cut or take from the {name} opened {date} ({unit})`;
-export const allOfIt = msg`All of it, moved still open`;
-export const whatsOnNow = msg`What's on the {name} now ({unit}), if you can tell`;
-export const whatsOnAfter = msg`What's on the {name} after this cut ({unit}), if you can tell`;
-export const wrongLength = msg`Shows the wrong length?`;
-export const nothingUsable = msg`Nothing usable left on it`;
+export const amountOverMessage = msg`{amount} {unit} over`;
+export const cutOrTakeMessage = msg`Cut or take from the {name} opened {date} ({unit})`;
+export const allOfItMessage = msg`All of it, moved still open`;
+export const whatsOnNowMessage = msg`What's on the {name} now ({unit}), if you can tell`;
+export const whatsOnAfterMessage = msg`What's on the {name} after this cut ({unit}), if you can tell`;
+export const wrongLengthMessage = msg`Shows the wrong length?`;
+export const nothingUsableMessage = msg`Nothing usable left on it`;
 
 /** The card of an open package of an item counted each, worded for
  * pieces, not a length (Ali, 2026-11-23, inventory-tng-uwi3): "Now 300
  * left", "After taking 20". */
-export const amountLeft = msg`{amount} left`;
+export const amountLeftMessage = msg`{amount} left`;
 /** The heading over what is left, before anything is typed to take. */
-export const afterTakingSome = msg`After taking`;
-/** afterTakingSome, for a screen reader, before what is left after it. */
-export const afterTakingSomeSaid = msg`After taking:`;
-export const afterTaking = msg`After taking {amount}`;
-/** afterTaking, for a screen reader, before what is left after it. */
-export const afterTakingSaid = msg`After taking {amount}:`;
-export const piecesOver = msg`{amount} over`;
-export const take = msg`Take from the {name} opened {date}`;
-export const howManyNow = msg`How many are left in the {name} now, if you can tell`;
-export const howManyAfter = msg`How many will be left in the {name} after taking these, if you can tell`;
-export const wrongNumber = msg`Shows the wrong number left?`;
+export const afterTakingSomeMessage = msg`After taking`;
+/** afterTakingSomeMessage, for a screen reader, before what is left after it. */
+export const afterTakingSomeSaidMessage = msg`After taking:`;
+export const afterTakingMessage = msg`After taking {amount}`;
+/** afterTakingMessage, for a screen reader, before what is left after it. */
+export const afterTakingSaidMessage = msg`After taking {amount}:`;
+export const piecesOverMessage = msg`{amount} over`;
+export const takeMessage = msg`Take from the {name} opened {date}`;
+export const howManyNowMessage = msg`How many are left in the {name} now, if you can tell`;
+export const howManyAfterMessage = msg`How many will be left in the {name} after taking these, if you can tell`;
+export const wrongNumberMessage = msg`Shows the wrong number left?`;
 
 /** Nothing taken yet. */
 export const nothingTaken: Taken = { amount: "", whole: false };
@@ -91,25 +91,25 @@ type Words = Record<
 >;
 
 const piecesWords: Words = {
-  used: usedEach,
-  short: shortEach,
-  over: overEach,
-  shortEnd: tooFewLeft,
-  take,
-  askNow: howManyNow,
-  askAfter: howManyAfter,
-  wrong: wrongNumber,
+  used: usedEachMessage,
+  short: shortEachMessage,
+  over: overEachMessage,
+  shortEnd: tooFewLeftMessage,
+  take: takeMessage,
+  askNow: howManyNowMessage,
+  askAfter: howManyAfterMessage,
+  wrong: wrongNumberMessage,
 };
 
 const lengthWords: Words = {
-  used: usedCable,
-  short,
-  over,
-  shortEnd,
-  take: cutOrTake,
-  askNow: whatsOnNow,
-  askAfter: whatsOnAfter,
-  wrong: wrongLength,
+  used: usedCableMessage,
+  short: shortMessage,
+  over: overMessage,
+  shortEnd: shortEndMessage,
+  take: cutOrTakeMessage,
+  askNow: whatsOnNowMessage,
+  askAfter: whatsOnAfterMessage,
+  wrong: wrongLengthMessage,
 };
 
 /** The card's words for an item in `unit`: pieces, or a length. */
@@ -118,13 +118,16 @@ const wordsFor = (unit: string): Words =>
 
 /** The note when the box follows the cut (Ali, 2026-11-12). */
 export function endingNote(ending: Ending, name: string, unit: string): string {
-  return say(wordsFor(unit)[ending], { name, checkbox: say(nothingUsable) });
+  return say(wordsFor(unit)[ending], {
+    name,
+    checkbox: say(nothingUsableMessage),
+  });
 }
 
 /** An amount on it, in words: "300 left" of pieces, else "300 m". */
 function leftWords(left: number, unit: string): string {
   return countedWhole(unit)
-    ? say(amountLeft, { amount: sayAmount(left) })
+    ? say(amountLeftMessage, { amount: sayAmount(left) })
     : `${sayAmount(left)} ${unit}`;
 }
 
@@ -138,8 +141,8 @@ function afterWords(after: number | undefined, unit: string): string {
   }
   const amount = sayAmount(-after);
   return countedWhole(unit)
-    ? say(piecesOver, { amount })
-    : say(amountOver, { amount, unit });
+    ? say(piecesOverMessage, { amount })
+    : say(amountOverMessage, { amount, unit });
 }
 
 /** The heading over what is left after the cut, and what a screen reader
@@ -150,13 +153,16 @@ function afterHeading(
   unit: string,
 ): [string, string] {
   if (!countedWhole(unit)) {
-    return [say(afterThisCut), say(afterThisCutSaid)];
+    return [say(afterThisCutMessage), say(afterThisCutSaidMessage)];
   }
   if (taking === undefined) {
-    return [say(afterTakingSome), say(afterTakingSomeSaid)];
+    return [say(afterTakingSomeMessage), say(afterTakingSomeSaidMessage)];
   }
   const amount = sayAmount(taking);
-  return [say(afterTaking, { amount }), say(afterTakingSaid, { amount })];
+  return [
+    say(afterTakingMessage, { amount }),
+    say(afterTakingSaidMessage, { amount }),
+  ];
 }
 
 export function OpenPackageCard({
@@ -191,7 +197,7 @@ export function OpenPackageCard({
   const empty = open.left <= 0;
   // One flag at most: a short end has something left.
   const flag = empty
-    ? showsNothingLeft
+    ? showsNothingLeftMessage
     : isShortEnd(open.left, open.shortBelow)
       ? words.shortEnd
       : null;
@@ -225,9 +231,9 @@ export function OpenPackageCard({
       </legend>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <div class="hint">{say(now)}</div>
+          <div class="hint">{say(nowMessage)}</div>
           <div id={nowId}>
-            <span class="sr-only">{say(nowSaid)} </span>
+            <span class="sr-only">{say(nowSaidMessage)} </span>
             {leftWords(open.left, unit)}
           </div>
         </div>
@@ -286,7 +292,7 @@ export function OpenPackageCard({
               }
             }}
           />
-          {say(allOfIt)}
+          {say(allOfItMessage)}
         </label>
       )}
       {asking ? (
@@ -310,7 +316,7 @@ export function OpenPackageCard({
               />
               {printed && (
                 <small id={hintId} class="hint">
-                  {say(printedLength)}
+                  {say(printedLengthMessage)}
                 </small>
               )}
             </>
@@ -336,7 +342,7 @@ export function OpenPackageCard({
                 onTake({ ...taken, usedUp: event.currentTarget.checked })
               }
             />
-            {say(nothingUsable)}
+            {say(nothingUsableMessage)}
           </label>
         )}
         <p aria-live="polite" class={note === "" ? "" : "warning mt-2"}>

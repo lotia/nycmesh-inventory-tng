@@ -58,13 +58,16 @@ const TOKEN = String.raw`(?:[A-Za-z°µμΜΩω]|\[[A-Za-z_]+\])+[0-9]?(?:\/[A-Z
  * character for character. */
 const ENDS = String.raw`(?![\p{L}\p{N}])`;
 /** A digit, perhaps a space, then what may be a unit. */
-const AFTER_A_NUMBER = new RegExp(
+const afterNumber = new RegExp(
   `([0-9]) ?([Dd][Ee][Gg] [CFcf]|${TOKEN})${ENDS}`,
   "gu",
 );
 /** What may be a unit with no number before it: read only if spelt with a
  * sign no word is (units.ALONE). */
-const ALONE = new RegExp(String.raw`(?<![\p{L}\p{N}])(${TOKEN})${ENDS}`, "gu");
+const unitAlone = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])(${TOKEN})${ENDS}`,
+  "gu",
+);
 
 /** Whether a combining mark is at any of `at` in `text` (units._marked):
  * decomposed, a letter's accent is one, so a token beside it is part of a
@@ -124,7 +127,7 @@ const clues: Record<string, string[]> = table.clues;
 const kinds: Record<string, number[]> = table.kinds;
 const products = new Set(table.products);
 /** Every space but the space itself (name_keys.SPACES). */
-const SPACES = new RegExp(`[${table.spaces}]`, "g");
+const spaces = new RegExp(`[${table.spaces}]`, "g");
 
 /** Each unit `token` spells in any case, a bare rate too, and whether it
  * is spelt so as typed: by the profile, those first in each kind
@@ -281,8 +284,8 @@ type Edit = [start: number, end: number, spelling: string];
 function edits(text: string, rules: Rules | undefined): Edit[] {
   const found: Edit[] = [];
   // Matched with any space plain, one for one (units._after_a_number).
-  const plain = text.replaceAll(SPACES, " ");
-  for (const match of plain.matchAll(AFTER_A_NUMBER)) {
+  const plain = text.replaceAll(spaces, " ");
+  for (const match of plain.matchAll(afterNumber)) {
     const [whole, digit, token] = match as unknown as [string, string, string];
     const at = match.index;
     const end = at + whole.length;
@@ -300,7 +303,7 @@ function edits(text: string, rules: Rules | undefined): Edit[] {
     );
   }
   const alone: Edit[] = [];
-  for (const match of text.matchAll(ALONE)) {
+  for (const match of text.matchAll(unitAlone)) {
     const [whole, token] = match as unknown as [string, string];
     const at = match.index;
     const end = at + whole.length;

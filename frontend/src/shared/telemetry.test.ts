@@ -19,8 +19,8 @@ import {
   FLUSH_AT,
   KINDS,
   PATH,
-  PER_HOUR_IN_ALL,
   perHour,
+  perHourInAll,
   Telemetry,
 } from "./telemetry";
 
@@ -142,12 +142,12 @@ describe("reporting", () => {
     ];
     expect(each.map((event) => event.kind)).toEqual(KINDS);
     for (const event of each) {
-      for (let i = 0; i <= PER_HOUR_IN_ALL; i++) {
+      for (let i = 0; i <= perHourInAll; i++) {
         telemetry.record(event);
       }
     }
     telemetry.flush();
-    expect((await Promise.all(reports)).flat()).toHaveLength(PER_HOUR_IN_ALL);
+    expect((await Promise.all(reports)).flat()).toHaveLength(perHourInAll);
   });
 
   test("each kind's share is as decided", () => {

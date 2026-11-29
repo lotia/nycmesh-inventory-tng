@@ -18,12 +18,12 @@ import {
   saves,
 } from "../testing/scan-page";
 import { refusingWrites } from "../testing/storage";
-import { enterAgainIn } from "./batch";
+import { enterAgainInMessage } from "./batch";
 import {
-  changedBeforeRecord,
-  changedWhileChecked,
-  notKeeping,
-  record,
+  changedBeforeRecordMessage,
+  changedWhileCheckedMessage,
+  notKeepingMessage,
+  recordMessage,
 } from "./CartForm";
 import { removeMessage, unitChangedMessage } from "./CartLine";
 import { STORAGE_KEY as CART_KEY, loadCart, storeCart } from "./cart";
@@ -100,8 +100,11 @@ async function changedInAnotherTab(loose: string) {
 async function recordReady() {
   await vi.waitFor(() =>
     expect(
-      (screen.getByRole("button", { name: say(record) }) as HTMLButtonElement)
-        .disabled,
+      (
+        screen.getByRole("button", {
+          name: say(recordMessage),
+        }) as HTMLButtonElement
+      ).disabled,
     ).toBe(false),
   );
 }
@@ -120,7 +123,7 @@ describe("Record checks the cart against the catalogue first", () => {
     shown = inFeet;
     save();
     await screen.findByText(
-      say(enterAgainIn, { name: cable.name, unit: "ft" }),
+      say(enterAgainInMessage, { name: cable.name, unit: "ft" }),
     );
     screen.getByText(
       "The unit changed from m to ft. Enter the amount again in ft.",
@@ -239,20 +242,20 @@ describe("Record checks the cart against the catalogue first", () => {
     const { outbox, answer } = await recordWaiting();
     typeLoose("5");
     answer();
-    await saidOnly(changedWhileChecked);
+    await saidOnly(changedWhileCheckedMessage);
     expect(outbox.entries.value).toEqual([]);
     await saveQueued(outbox, 1);
     expect(outbox.entries.value[0]?.body.lines).toEqual([
       { itemId: cable.id, quantity: "5", unit: "m" },
     ]);
-    expect(screen.queryByText(say(changedWhileChecked))).toBeNull();
+    expect(screen.queryByText(say(changedWhileCheckedMessage))).toBeNull();
   });
 
   test("a cart changed in another tab while Record waits is not queued, asks for it to be checked, and is recorded once Record is tapped again", async () => {
     const { outbox, answer } = await recordWaiting();
     await changedInAnotherTab("40");
     answer();
-    await saidOnly(changedBeforeRecord);
+    await saidOnly(changedBeforeRecordMessage);
     expect(outbox.entries.value).toEqual([]);
     await saveQueued(outbox, 1);
     expect(outbox.entries.value[0]?.body.lines).toEqual([
@@ -265,7 +268,7 @@ describe("Record checks the cart against the catalogue first", () => {
     typeLoose("5");
     await changedInAnotherTab("40");
     answer();
-    await saidOnly(changedBeforeRecord);
+    await saidOnly(changedBeforeRecordMessage);
     expect(outbox.entries.value).toEqual([]);
   });
 
@@ -276,7 +279,7 @@ describe("Record checks the cart against the catalogue first", () => {
     storeCart({ ...loadCart(), usedAt: Date.now() });
     window.dispatchEvent(new StorageEvent("storage", { key: CART_KEY }));
     answer();
-    await saidOnly(changedWhileChecked);
+    await saidOnly(changedWhileCheckedMessage);
   });
 
   test("a cart emptied while Record waits is not queued, and nothing is said", async () => {
@@ -294,9 +297,9 @@ describe("Record checks the cart against the catalogue first", () => {
     typeLoose("5");
     answer();
     await vi.waitFor(() =>
-      expect(screen.getByText(say(changedWhileChecked))).not.toBeNull(),
+      expect(screen.getByText(say(changedWhileCheckedMessage))).not.toBeNull(),
     );
-    expect(screen.getByText(say(notKeeping))).not.toBeNull();
+    expect(screen.getByText(say(notKeepingMessage))).not.toBeNull();
     expect(outbox.entries.value).toEqual([]);
   });
 

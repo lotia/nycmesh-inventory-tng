@@ -1,0 +1,31 @@
+// A module-level const named in CONSTANT_CASE holds a fixed value: a
+// primitive, written or computed, a regex literal, or an exported `as const`
+// table. Anything else, a call's result or an instance included, is named in
+// camelCase (CONTRIBUTING.md, Running the checks). A name or a member read
+// is taken as a fixed value. plugins.test.ts lints camel-case.cases.ts with it.
+language js
+
+or {
+  `const $name = $value`,
+  `const $name: $type = $value`
+} where {
+  $name <: r"^[A-Z][A-Z0-9_]*$",
+  not $name <: within JsFunctionBody(),
+  not $value <: or {
+    JsStringLiteralExpression(),
+    JsNumberLiteralExpression(),
+    JsBooleanLiteralExpression(),
+    JsNullLiteralExpression(),
+    JsRegexLiteralExpression(),
+    JsTemplateExpression(),
+    JsUnaryExpression(),
+    JsBinaryExpression(),
+    JsIdentifierExpression(),
+    JsStaticMemberExpression(),
+    or {
+      `$_ as const`,
+      `$_ as const satisfies $_`
+    } where { $name <: within JsExport() }
+  },
+  register_diagnostic(span=$name, message="A module-level const that holds no fixed value is named in camelCase (CONTRIBUTING.md, Running the checks).")
+}

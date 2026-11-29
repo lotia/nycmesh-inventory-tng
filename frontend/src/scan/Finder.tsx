@@ -8,14 +8,14 @@ import type { ComponentChildren, RefObject } from "preact";
 import { Field } from "../shared/Field";
 import { say } from "../shared/i18n";
 import { focusAndIgnoreTaps } from "../shared/settling";
-import { type Cart, type Catalogue, retired } from "./cart";
+import { type Cart, type Catalogue, retiredMessage } from "./cart";
 import { readLabel, type Scanned } from "./label-codes";
 import { UpgradeToSave } from "./NewerBuild";
 import { type About, useClearedWhenLineChanges } from "./refused-line";
 import { search } from "./search";
 
 export const findMessage = msg`Find an item, or type or scan its code`;
-export const nothingMatches = msg`Nothing matches “{typed}”.`;
+export const nothingMatchesMessage = msg`Nothing matches “{typed}”.`;
 
 /** What a pick did, in words, and whether it was refused, adding nothing;
  * refused, the cart line it is about, if any (refused-line.ts). */
@@ -114,7 +114,7 @@ export function Finder({
         </p>
       </div>
       {query.value.trim() !== "" && matches.length === 0 && (
-        <p>{say(nothingMatches, { typed: query.value.trim() })}</p>
+        <p>{say(nothingMatchesMessage, { typed: query.value.trim() })}</p>
       )}
       {matches.length > 0 && (
         <ul class="list-none p-0 *:py-1">
@@ -133,7 +133,7 @@ export function Finder({
               </button>{" "}
               <small>
                 {[
-                  item.retired ? say(retired) : null,
+                  item.retired ? say(retiredMessage) : null,
                   item.category,
                   item.manufacturer,
                   item.partNumber,

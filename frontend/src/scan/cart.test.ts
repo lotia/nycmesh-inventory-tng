@@ -18,7 +18,7 @@ import {
   type Line,
   loadCart,
   openingPackage,
-  packageNoLongerUsed,
+  packageNoLongerUsedMessage,
   placed,
   placeSides,
   quantityOf,
@@ -29,7 +29,7 @@ import {
   sized,
   storeCart,
   unitChanged,
-  wholeUnits,
+  wholeUnitsMessage,
   withLine,
 } from "./cart";
 import { sealedCounts } from "./unseen-batches";
@@ -132,7 +132,7 @@ describe("quantities", () => {
   test("an item counted in units takes whole numbers", () => {
     const line = { itemId: 100, packages: {}, loose: "1.5" };
     expect(saidAsText(quantityOf(line, radio))).toEqual({
-      problem: say(wholeUnits),
+      problem: say(wholeUnitsMessage),
     });
     // The loose box's own refusal (CartLine ties the two).
     expect(quantityOf(line, radio)).toMatchObject({ box: { kind: "loose" } });
@@ -156,12 +156,12 @@ describe("quantities", () => {
     };
     const line = { itemId: 100, packages: { 7: "1" }, loose: "0.5" };
     expect(saidAsText(quantityOf(line, halves))).toEqual({
-      problem: say(wholeUnits),
+      problem: say(wholeUnitsMessage),
     });
     // Only the box's part a fraction, the loose box is not refused.
     const whole = { ...line, loose: "1" };
     expect(saidAsText(quantityOf(whole, halves))).toEqual({
-      problem: say(wholeUnits),
+      problem: say(wholeUnitsMessage),
     });
     expect(quantityOf(whole, halves)).not.toHaveProperty("box");
     // A fraction taken from an open package: that box is refused.
@@ -172,7 +172,7 @@ describe("quantities", () => {
       open: { "open-1": { amount: "0.5", whole: false } },
     };
     expect(quantityOf(cut, radio)).toMatchObject({
-      problem: [say(wholeUnits)],
+      problem: [say(wholeUnitsMessage)],
       box: { kind: "open", key: "open-1" },
     });
   });
@@ -423,7 +423,7 @@ describe("what has changed since the cart was filled", () => {
   test("counts for a retired package are not dropped silently", () => {
     const line = { itemId: 101, packages: { 9999: "3" }, loose: "1" };
     expect(saidAsText(quantityOf(line, cable))).toEqual({
-      problem: say(packageNoLongerUsed),
+      problem: say(packageNoLongerUsedMessage),
     });
     // A retired package left at nothing is no matter.
     expect(quantityOf({ ...line, packages: { 9999: "" } }, cable)).toEqual({
@@ -932,7 +932,7 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     expect(saidAsText(toBatch(counted, boxOf("8.000")))).toEqual({
       problems: [`[${radio.name}]: enter the count`],
     });
-    // Alone in the cart, said in place of say(addSomething)
+    // Alone in the cart, said in place of say(addSomethingMessage)
     expect(
       saidAsText(toBatch(boxes("2", { 1000: "4.000" }), boxOf("8.000"))),
     ).toEqual({

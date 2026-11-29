@@ -106,7 +106,7 @@ export const BOX = `Box of ${BOX_METRES} m`;
  * space: a pattern's source, for a label with words before it. */
 export const BOX_SHOWN = String.raw`Box of ${BOX_METRES}\sm`;
 /** A label that starts with BOX, as the scan page writes it. */
-export const BOX_LABEL = new RegExp(`^${BOX_SHOWN}`);
+export const boxLabel = new RegExp(`^${BOX_SHOWN}`);
 
 /**
  * A new cable, in metres, that comes in BOX, whose opened ones

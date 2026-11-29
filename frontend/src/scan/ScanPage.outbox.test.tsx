@@ -5,9 +5,9 @@ import { HTTP_STATUS } from "../shared/http-status";
 import { say, speak } from "../shared/i18n";
 import { STORAGE_KEY } from "../shared/outbox";
 import {
-  noAnswer,
-  notRecorded,
-  offline,
+  noAnswerMessage,
+  notRecordedMessage,
+  offlineMessage,
   problemWords,
 } from "../shared/outbox-notes";
 import { SETTLE_MS } from "../shared/settling";
@@ -28,10 +28,20 @@ import {
   server,
   tap,
 } from "../testing/scan-page";
-import { items, move } from "./batch";
-import { cartMessage, from, sendingWhat, to, yourName } from "./CartForm";
+import { itemsMessage, moveMessage } from "./batch";
+import {
+  cartMessage,
+  fromMessage,
+  sendingWhatMessage,
+  toMessage,
+  yourNameMessage,
+} from "./CartForm";
 import { kindWords } from "./cart";
-import { cartsFromDevice, dismissMessage, sending } from "./OutboxList";
+import {
+  cartsFromDeviceMessage,
+  dismissMessage,
+  sendingMessage,
+} from "./OutboxList";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
@@ -61,12 +71,12 @@ describe("the batches listed in the outbox", () => {
         element.textContent ===
           `Not recorded.Line 2: ${problemWords("not_whole")}`,
     );
-    // Only say(notRecorded) in bold; in what follows, the line's number
+    // Only say(notRecordedMessage) in bold; in what follows, the line's number
     // the page wrote in italic (Ali, inventory-tng-93z); each problem on a
     // line of its own (Ali, 2026-11-20, inventory-tng-61ys).
     expectRefusal(
       note,
-      say(notRecorded),
+      say(notRecordedMessage),
       ["2"],
       [`Line 2: ${problemWords("not_whole")}`],
     );
@@ -133,7 +143,7 @@ describe("the batches listed in the outbox", () => {
     const entry = screen
       .getByText("Move: 1 item from Hub to Van")
       .closest("li") as HTMLElement;
-    within(entry).getByText(say(sending));
+    within(entry).getByText(say(sendingMessage));
     const room = within(entry).getByText(say(dismissMessage));
     expect(room.tagName).toBe("BUTTON");
     expect(room.classList).toContain("invisible");
@@ -164,13 +174,13 @@ describe("the batches listed in the outbox", () => {
     screen.getByText(`Sending: ${english}. A new cart is ready.`);
     screen.getByText(english);
     act(() => speak("pseudo", pseudo));
-    const words = say(move, {
-      items: say(items, { count: 1 }),
+    const words = say(moveMessage, {
+      items: say(itemsMessage, { count: 1 }),
       from: "Hub",
       to: "Van",
     });
     expect(words).not.toBe(english);
-    screen.getByText(say(sendingWhat, { what: words }));
+    screen.getByText(say(sendingWhatMessage, { what: words }));
     screen.getByText(words);
     expect(screen.queryByText(english)).toBeNull();
   });
@@ -212,9 +222,9 @@ describe("the batches listed in the outbox", () => {
     const { api } = server(saved, named);
     open(api);
     await ready();
-    pick(say(yourName), "1");
-    pick(say(from), "10");
-    pick(say(to), "12");
+    pick(say(yourNameMessage), "1");
+    pick(say(fromMessage), "10");
+    pick(say(toMessage), "12");
     find("3");
     tap(screen.getByRole("button", { name: "3" }));
     fireEvent.input(screen.getByLabelText("Loose m"), {
@@ -235,15 +245,15 @@ describe("the batches listed in the outbox", () => {
     );
     const outbox = open(api);
     await ready();
-    pick(say(yourName), "2");
+    pick(say(yourNameMessage), "2");
     tap(screen.getByLabelText(say(kindWords.receipt)));
-    pick(say(to), "11");
+    pick(say(toMessage), "11");
     find("cable");
     tap(screen.getByRole("button", { name: "Cat6 cable" }));
     save();
     // A failure, in the alert's style, in bold, but not read out: every
     // note in the list is there as the page loads (Ali, inventory-tng-93z).
-    const note = await screen.findByText(say(noAnswer));
+    const note = await screen.findByText(say(noAnswerMessage));
     expect(note.tagName).toBe("STRONG");
     expect(note.parentElement?.classList).toContain("alert");
     expect(outbox.entries.value[0]).toMatchObject({
@@ -266,14 +276,14 @@ describe("the batches listed in the outbox", () => {
     });
     save();
     // Bold whole, in the alert's style (Ali, inventory-tng-wyq, 'Offline').
-    const note = await screen.findByText(say(offline));
+    const note = await screen.findByText(say(offlineMessage));
     expect(note.tagName).toBe("STRONG");
-    expect(screen.queryByText(say(noAnswer))).toBeNull();
+    expect(screen.queryByText(say(noAnswerMessage))).toBeNull();
     setOnline(onLine, true);
-    await screen.findByText(say(noAnswer));
-    expect(screen.queryByText(say(offline))).toBeNull();
+    await screen.findByText(say(noAnswerMessage));
+    expect(screen.queryByText(say(offlineMessage))).toBeNull();
     setOnline(onLine, false);
-    await screen.findByText(say(offline));
+    await screen.findByText(say(offlineMessage));
     onLine.mockRestore();
   });
 });
@@ -304,7 +314,7 @@ describe("a double tap on Dismiss (Ali, 2026-11-27, inventory-tng-34ns)", () => 
       description: words(to),
     });
   const listHeading = () =>
-    screen.getByRole("heading", { name: say(cartsFromDevice) });
+    screen.getByRole("heading", { name: say(cartsFromDeviceMessage) });
   const cartHeading = () =>
     screen.getByRole("heading", { name: say(cartMessage) });
 
@@ -389,7 +399,7 @@ describe("a double tap on Dismiss (Ali, 2026-11-27, inventory-tng-34ns)", () => 
     open();
     await ready();
     fireEvent.click(dismissOf("Van"), { detail: 1 });
-    expect(screen.queryByText(say(cartsFromDevice))).toBeNull();
+    expect(screen.queryByText(say(cartsFromDeviceMessage))).toBeNull();
     await vi.waitFor(() => expect(document.activeElement).toBe(cartHeading()));
     await expectSpaceBlank(
       screen.getByRole("main").lastElementChild as HTMLElement,

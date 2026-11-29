@@ -6,8 +6,13 @@ import { Outbox } from "../shared/outbox";
 import { testCatalogue } from "../testing/catalogue";
 import { answering, deferred, json, saved } from "../testing/fetch";
 import { expectBold, open, ready, server } from "../testing/scan-page";
-import { from, noNamePicked, pickPlace, yourName } from "./CartForm";
-import { couldNotLoad, ScanPage, tryAgain } from "./ScanPage";
+import {
+  fromMessage,
+  noNamePickedMessage,
+  pickPlaceMessage,
+  yourNameMessage,
+} from "./CartForm";
+import { couldNotLoadMessage, ScanPage, tryAgainMessage } from "./ScanPage";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
@@ -16,19 +21,19 @@ describe("loading", () => {
   test("the catalogue fills the choices", async () => {
     open();
     await ready();
-    const names = within(screen.getByLabelText(say(yourName))).getAllByRole(
-      "option",
-    );
+    const names = within(
+      screen.getByLabelText(say(yourNameMessage)),
+    ).getAllByRole("option");
     expect(names.map((option) => option.textContent)).toEqual([
-      say(noNamePicked),
+      say(noNamePickedMessage),
       "Ada",
       "Grace",
     ]);
-    const places = within(screen.getByLabelText(say(from))).getAllByRole(
+    const places = within(screen.getByLabelText(say(fromMessage))).getAllByRole(
       "option",
     );
     expect(places.map((option) => option.textContent)).toEqual([
-      say(pickPlace),
+      say(pickPlaceMessage),
       "Hub",
       "Hub › Shelf A",
       "Van",
@@ -93,8 +98,10 @@ describe("loading", () => {
       return json(testCatalogue, HTTP_STATUS.ok);
     });
     open(api);
-    expect((await screen.findByText(say(couldNotLoad))).tagName).toBe("STRONG");
-    fireEvent.click(screen.getByRole("button", { name: say(tryAgain) }));
+    expect((await screen.findByText(say(couldNotLoadMessage))).tagName).toBe(
+      "STRONG",
+    );
+    fireEvent.click(screen.getByRole("button", { name: say(tryAgainMessage) }));
     await ready();
   });
 

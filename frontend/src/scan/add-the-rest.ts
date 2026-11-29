@@ -18,9 +18,9 @@ import { indexOf } from "./search";
 export const takenOffMessage = msg`{name}: taken off. {why}`;
 /** Just above Add to cart under a refused batch, while it is offered
  * (Ali, 2026-11-20, inventory-tng-3ukw). */
-export const restWithoutRefused = msg`Add to cart puts the other lines in your cart, without the ones refused.`;
+export const restWithoutRefusedMessage = msg`Add to cart puts the other lines in your cart, without the ones refused.`;
 /** Under the refused batch, once the rest is in the cart, until recorded. */
-export const restInCart = msg`The other lines are in your cart, waiting to be recorded.`;
+export const restInCartMessage = msg`The other lines are in your cart, waiting to be recorded.`;
 
 /** Of a refused batch, each problem naming a line, with that line's item,
  * numbered as outbox.lineNumbers does. */

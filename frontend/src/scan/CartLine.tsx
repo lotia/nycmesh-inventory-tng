@@ -13,26 +13,26 @@ import {
   type Line,
   quantityOf,
   resized,
-  retired,
+  retiredMessage,
   unitChanged,
 } from "./cart";
 import { AlertWords } from "./Notes";
 import { nothingTaken, OpenPackageCard } from "./OpenPackageCard";
 import { type Offered, takingOffered } from "./offered";
 
-export const lineGone = msg`No longer in the catalogue.`;
+export const lineGoneMessage = msg`No longer in the catalogue.`;
 export const removeMessage = msg`Remove`;
-export const resizedTo = msg`The package size has changed to {size} since this item was added. Enter the count again.`;
+export const resizedToMessage = msg`The package size has changed to {size} since this item was added. Enter the count again.`;
 /** Beside a line whose amounts were typed in a unit the item is no longer
  * counted in, and so cleared (Ali, 2026-11-23, inventory-tng-h7ua). */
 export const unitChangedMessage = msg`The unit changed from {was} to {unit}. Enter the amount again in {unit}.`;
-export const packageCount = msg`{package} ({size} {unit})`;
-export const packageCountRetired = msg`{package} ({size} {unit}), retired: taking only`;
-export const looseUnits = msg`Loose units`;
-export const looseIn = msg`Loose {unit}`;
-export const howMany = msg`How many`;
-export const howManyIn = msg`How many {unit}`;
-export const inAll = msg`{amount} {unit} in all`;
+export const packageCountMessage = msg`{package} ({size} {unit})`;
+export const packageCountRetiredMessage = msg`{package} ({size} {unit}), retired: taking only`;
+export const looseUnitsMessage = msg`Loose units`;
+export const looseInMessage = msg`Loose {unit}`;
+export const howManyMessage = msg`How many`;
+export const howManyInMessage = msg`How many {unit}`;
+export const inAllMessage = msg`{amount} {unit} in all`;
 
 /** Whether two boxes are the same box of a line. */
 function sameBox(a: Box, b: Box): boolean {
@@ -74,7 +74,7 @@ export function CartLine({
   if (item === undefined) {
     return (
       <li>
-        {say(lineGone)}{" "}
+        {say(lineGoneMessage)}{" "}
         <button type="button" ref={removeRef} onClick={onRemove}>
           {say(removeMessage)}
         </button>
@@ -100,7 +100,7 @@ export function CartLine({
     <li class="flex flex-col gap-2">
       <div>
         <strong>{item.name}</strong>
-        {item.retired && <small> {say(retired)}</small>}
+        {item.retired && <small> {say(retiredMessage)}</small>}
       </div>
       {unitChanged(line, item) && (
         <p role="alert">
@@ -137,18 +137,21 @@ export function CartLine({
               <p role="alert">
                 <AlertWords
                   note={{
-                    bold: [say(resizedTo, { size })],
+                    bold: [say(resizedToMessage, { size })],
                   }}
                 />
               </p>
             )}
             <Field
               quiet
-              label={say(pack.retired ? packageCountRetired : packageCount, {
-                package: pack.name,
-                size,
-                unit: item.unit,
-              })}
+              label={say(
+                pack.retired ? packageCountRetiredMessage : packageCountMessage,
+                {
+                  package: pack.name,
+                  size,
+                  unit: item.unit,
+                },
+              )}
             >
               {(id) => (
                 <input
@@ -176,10 +179,13 @@ export function CartLine({
         quiet
         label={
           countedWhole(item.unit)
-            ? say(item.packages.length > 0 ? looseUnits : howMany)
-            : say(item.packages.length > 0 ? looseIn : howManyIn, {
-                unit: item.unit,
-              })
+            ? say(item.packages.length > 0 ? looseUnitsMessage : howManyMessage)
+            : say(
+                item.packages.length > 0 ? looseInMessage : howManyInMessage,
+                {
+                  unit: item.unit,
+                },
+              )
         }
       >
         {(id) => (
@@ -198,7 +204,7 @@ export function CartLine({
       <div id={sumId}>
         {"problem" in quantity
           ? wordsOf(quantity.problem)
-          : say(inAll, {
+          : say(inAllMessage, {
               amount: sayAmount(quantity.amount),
               unit: item.unit,
             })}

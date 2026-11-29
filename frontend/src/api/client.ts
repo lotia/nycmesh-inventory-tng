@@ -40,7 +40,7 @@ type Sent = { data?: unknown; error?: unknown; response: Response };
 
 /** The statuses that say the database, or a proxy in front of the app,
  * cannot answer just now: `unavailable`, worth trying again soon. */
-const UNAVAILABLE = new Set<number>([
+const unavailable = new Set<number>([
   HTTP_STATUS.badGateway,
   HTTP_STATUS.serviceUnavailable,
   HTTP_STATUS.gatewayTimeout,
@@ -71,7 +71,7 @@ export async function check<E extends Expected>(
     if (parsed.success) {
       return { status: code, body: parsed.output } as Checked<E>;
     }
-  } else if (UNAVAILABLE.has(code)) {
+  } else if (unavailable.has(code)) {
     return { status: "unavailable" };
   }
   return { status: "unexpected", code };

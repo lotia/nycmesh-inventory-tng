@@ -18,8 +18,8 @@ import {
   Kept,
   Outbox,
   SAVED_KEPT,
-  SAVED_MAX,
   STORAGE_KEY,
+  savedMax,
 } from "./outbox";
 import { problemWords } from "./outbox-notes";
 
@@ -338,13 +338,13 @@ describe("storage", () => {
   });
 
   test("more saved batches are kept than are on show", () => {
-    // SAVED_MAX follows the server's limit on keys asked about.
-    expect(SAVED_MAX).toBeGreaterThan(SAVED_KEPT);
+    // savedMax follows the server's limit on keys asked about.
+    expect(savedMax).toBeGreaterThan(SAVED_KEPT);
   });
 
-  test("at most SAVED_MAX saved batches are kept, shown or not", async () => {
+  test("at most savedMax saved batches are kept, shown or not", async () => {
     store(
-      ...Array.from({ length: SAVED_MAX }, (_, n) =>
+      ...Array.from({ length: savedMax }, (_, n) =>
         entry({
           state: "saved",
           transactionId: n + 1,
@@ -356,7 +356,7 @@ describe("storage", () => {
     outbox.queue(draft(), named("newest"));
     await vi.waitFor(() => expect(states(outbox).at(-1)).toBe("saved"));
     const kept = outbox.entries.value.map((e) => e.summary.from);
-    expect(kept).toHaveLength(SAVED_MAX);
+    expect(kept).toHaveLength(savedMax);
     expect(kept[0]).toBe("batch 1");
     expect(kept.at(-1)).toBe("newest");
   });

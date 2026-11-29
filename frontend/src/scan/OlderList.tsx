@@ -5,14 +5,14 @@ import { useSignal } from "@preact/signals";
 import type { RefObject } from "preact";
 import { useMemo } from "preact/hooks";
 import { say } from "../shared/i18n";
-import { makeChanges } from "../shared/outbox-notes";
+import { makeChangesMessage } from "../shared/outbox-notes";
 import { type Event as Reported, telemetry } from "../shared/telemetry";
 import { type Catalogue, type Kind, kindWords } from "./cart";
 import {
   AlertWords,
-  addToCart,
+  addToCartMessage,
   ConfirmDiscard,
-  discard,
+  discardMessage,
   keyedByWords,
   NoteSaid,
   RULED_LIST,
@@ -35,46 +35,46 @@ const cartKindWords: Record<Kind, MessageDescriptor> = {
   open: msg`A cart: opening packages`,
 };
 
-export const checkedOut = msg`Checked out items. Add to cart or discard before sending`;
-export const retiredItem = msg`Item retired`;
-export const cannotAdd = msg`Cannot Add to Cart`;
-export const sayingWhatIsOn = msg`Saying what is on open packages`;
-export const something = msg`Something`;
-export const aCartSomething = msg`A cart: something`;
+export const checkedOutMessage = msg`Checked out items. Add to cart or discard before sending`;
+export const retiredItemMessage = msg`Item retired`;
+export const cannotAddMessage = msg`Cannot Add to Cart`;
+export const sayingWhatIsOnMessage = msg`Saying what is on open packages`;
+export const somethingMessage = msg`Something`;
+export const aCartSomethingMessage = msg`A cart: something`;
 /** Where an older build's save was for, clause by clause (olderWhere):
  * each clause is whole, so a translator words it alone, and they follow
  * in this order, joined by spaces, rather than as a message for each of
  * the 20 ways they combine. */
-export const atPlace = msg({
+export const atPlaceMessage = msg({
   comment:
     "A clause of where a save was for; clauses that apply follow in this order, joined by spaces: at or from, to, for install. {place} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "at {place}",
 });
-export const fromPlace = msg({
+export const fromPlaceMessage = msg({
   comment:
     "A clause of where a save was for; clauses that apply follow in this order, joined by spaces: at or from, to, for install. {place} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "from {place}",
 });
-export const toPlace = msg({
+export const toPlaceMessage = msg({
   comment:
     "A clause of where a save was for; clauses that apply follow in this order, joined by spaces: at or from, to, for install. {place} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "to {place}",
 });
-export const forInstall = msg({
+export const forInstallMessage = msg({
   comment:
     "A clause of where a save was for; clauses that apply follow in this order, joined by spaces: at or from, to, for install.",
   message: "for install {number}",
 });
-export const by = msg({
+export const byMessage = msg({
   comment:
     "The clauses saying where an older build's save was for, then the volunteer's name.",
   message: "{where}, by {name}",
 });
-export const placeGone = msg`a place no longer in the catalogue`;
-export const addedNotSent = msg`Added but not sent`;
-export const addedOnNotSent = msg`Added on {when} but not sent`;
-export const keptNotSent = msg`Kept on this device, not sent.`;
-export const keptOnNotSent = msg`Kept on this device {when}, not sent.`;
+export const placeGoneMessage = msg`a place no longer in the catalogue`;
+export const addedNotSentMessage = msg`Added but not sent`;
+export const addedOnNotSentMessage = msg`Added on {when} but not sent`;
+export const keptNotSentMessage = msg`Kept on this device, not sent.`;
+export const keptOnNotSentMessage = msg`Kept on this device {when}, not sent.`;
 
 /**
  * What older builds left and the page did not put back in the cart itself,
@@ -166,7 +166,7 @@ export function OlderList({
   return (
     <section ref={settled.list}>
       <h2 ref={settled.heading} tabIndex={-1}>
-        {say(checkedOut)}
+        {say(checkedOutMessage)}
       </h2>
       <ul class={RULED_LIST}>
         {shown.map(({ each, lost, lines, fills, retired }, n) => {
@@ -186,12 +186,12 @@ export function OlderList({
                   then={
                     each.refused.code === "recorded_elsewhere"
                       ? undefined
-                      : say(fixThenRecord)
+                      : say(fixThenRecordMessage)
                   }
                 />
               )}
               {each.refused?.code === "recorded_elsewhere" && (
-                <h3>{say(makeChanges)}</h3>
+                <h3>{say(makeChangesMessage)}</h3>
               )}
               {lost !== null && <NoteSaid note={lost} />}
               {lines.length > 0 && (
@@ -206,7 +206,7 @@ export function OlderList({
                         <div id={named}>
                           {line.retired && (
                             <>
-                              <strong>{say(retiredItem)}</strong>
+                              <strong>{say(retiredItemMessage)}</strong>
                               <br />
                             </>
                           )}
@@ -232,7 +232,7 @@ export function OlderList({
                               }
                             })}
                           >
-                            {say(discard)}
+                            {say(discardMessage)}
                           </button>
                         )}
                       </li>
@@ -280,7 +280,7 @@ export function OlderList({
                         said.value = why === null ? null : { on, why };
                       })}
                     >
-                      {say(retired ? cannotAdd : addToCart)}
+                      {say(retired ? cannotAddMessage : addToCartMessage)}
                     </button>
                   )}
                   <button
@@ -291,7 +291,7 @@ export function OlderList({
                       discarding.value = on;
                     })}
                   >
-                    {say(discard)}
+                    {say(discardMessage)}
                   </button>
                 </div>
               )}
@@ -304,23 +304,23 @@ export function OlderList({
 }
 
 /** Why one cannot go in the cart: it is not empty (row 17). */
-export const cartNotEmpty = msg`Record or discard the current cart before adding more items`;
+export const cartNotEmptyMessage = msg`Record or discard the current cart before adding more items`;
 /** The cart one went in was not kept (row 21). */
-export const notKept = msg`This browser can't keep the cart. Clear local data, reload the page and try again.`;
+export const notKeptMessage = msg`This browser can't keep the cart. Clear local data, reload the page and try again.`;
 /** The browser would not keep a discard. */
-export const notDiscarded = msg`Unable to discard. Clear your site data to remove.`;
+export const notDiscardedMessage = msg`Unable to discard. Clear your site data to remove.`;
 
 /** Add to cart, tapped on one changed in another tab since it was listed
  * (Ali, inventory-tng-8gj). */
-export const changedElsewhere = msg`That one was changed in another tab. Check it, then add it to the cart again.`;
+export const changedElsewhereMessage = msg`That one was changed in another tab. Check it, then add it to the cart again.`;
 
-/** changedElsewhere's words once, as it is now, it offers no Add to cart
+/** changedElsewhereMessage's words once, as it is now, it offers no Add to cart
  * (Ali, inventory-tng-8gj). */
-export const changedCheckAgain = msg`That one was changed in another tab. Check it again.`;
+export const changedCheckAgainMessage = msg`That one was changed in another tab. Check it again.`;
 
 /** An entry's Discard, or a line's, tapped on one changed in another tab
  * since it was listed: nothing is discarded (Ali, inventory-tng-8gj). */
-export const changedNotDiscarded = msg`This item was changed in another tab. Check it before discarding.`;
+export const changedNotDiscardedMessage = msg`This item was changed in another tab. Check it before discarding.`;
 
 /** Why one was not put in the cart: the cart is not empty, it changed
  * meanwhile, or the browser would not keep the cart. */
@@ -336,15 +336,17 @@ type OlderWhy = NotPut | "discard_changed" | "discard_not_kept";
 export function olderSaid(why: OlderWhy, offersAdd: boolean): string {
   switch (why) {
     case "cart_not_empty":
-      return say(cartNotEmpty);
+      return say(cartNotEmptyMessage);
     case "changed":
-      return say(offersAdd ? changedElsewhere : changedCheckAgain);
+      return say(
+        offersAdd ? changedElsewhereMessage : changedCheckAgainMessage,
+      );
     case "not_kept":
-      return say(notKept);
+      return say(notKeptMessage);
     case "discard_changed":
-      return say(changedNotDiscarded);
+      return say(changedNotDiscardedMessage);
     case "discard_not_kept":
-      return say(notDiscarded);
+      return say(notDiscardedMessage);
   }
 }
 
@@ -364,11 +366,11 @@ export function recordOlder(
 /** What it was for, in the words the page asks it in. */
 function olderKind(each: Older): string {
   if (each.kind === "report") {
-    return say(sayingWhatIsOn);
+    return say(sayingWhatIsOnMessage);
   }
   const cart = each.batch === null;
   if (each.kind === null) {
-    return say(cart ? aCartSomething : something);
+    return say(cart ? aCartSomethingMessage : somethingMessage);
   }
   return say((cart ? cartKindWords : kindWords)[each.kind]);
 }
@@ -376,37 +378,45 @@ function olderKind(each: Older): string {
 /** Where, for which install, and by whom, as the catalogue names them. */
 function olderWhere(each: Older, catalogue: Catalogue): string {
   const { places, volunteers } = indexOf(catalogue);
-  const place = (placeId: number) => places.get(placeId) ?? say(placeGone);
+  const place = (placeId: number) =>
+    places.get(placeId) ?? say(placeGoneMessage);
   const words: string[] = [];
   const at = each.kind === "open" || each.kind === "report";
   if (each.fromId !== null) {
-    words.push(say(at ? atPlace : fromPlace, { place: place(each.fromId) }));
+    words.push(
+      say(at ? atPlaceMessage : fromPlaceMessage, {
+        place: place(each.fromId),
+      }),
+    );
   }
   if (each.toId !== null && !at) {
-    words.push(say(toPlace, { place: place(each.toId) }));
+    words.push(say(toPlaceMessage, { place: place(each.toId) }));
   }
   if (each.installNumber !== "") {
-    words.push(say(forInstall, { number: each.installNumber }));
+    words.push(say(forInstallMessage, { number: each.installNumber }));
   }
   const who =
     each.volunteerId === null ? undefined : volunteers.get(each.volunteerId);
   const where = words.length > 0 ? ` ${words.join(" ")}` : "";
-  return who === undefined ? where : say(by, { where, name: who });
+  return who === undefined ? where : say(byMessage, { where, name: who });
 }
 
 /** What to do with one the inventory refused, after why (row 11). */
-export const fixThenRecord = msg`Add it to the cart, fix that, then record it.`;
+export const fixThenRecordMessage = msg`Add it to the cart, fix that, then record it.`;
 
 /** When it was kept, or the cart last changed. */
 function olderWhen(each: Older): string {
   if (each.at === null) {
-    return say(each.batch === null ? addedNotSent : keptNotSent);
+    return say(each.batch === null ? addedNotSentMessage : keptNotSentMessage);
   }
   const when = new Date(each.at).toLocaleString([], {
     dateStyle: "medium",
     timeStyle: "short",
   });
-  return say(each.batch === null ? addedOnNotSent : keptOnNotSent, {
-    when,
-  });
+  return say(
+    each.batch === null ? addedOnNotSentMessage : keptOnNotSentMessage,
+    {
+      when,
+    },
+  );
 }

@@ -7,11 +7,11 @@ import { Outbox, STORAGE_KEY } from "../shared/outbox";
 import { refusalMessage } from "../shared/registration";
 import { answering, deferred, json } from "../testing/fetch";
 import {
-  batchesWaiting,
+  batchesWaitingMessage,
   phraseMessage,
   RegisterPage,
   registeredMessage,
-  registering,
+  registeringMessage,
 } from "./RegisterPage";
 
 function openAt(path: string) {
@@ -93,7 +93,7 @@ test("the button waits while the phrase is checked", async () => {
   render(<RegisterPage api={api} />);
   fireEvent.submit(button());
   expect(button().disabled).toBe(true);
-  expect(button().textContent).toBe(say(registering));
+  expect(button().textContent).toBe(say(registeringMessage));
   reply.resolve(json({ reason: "expired" }, HTTP_STATUS.badRequest));
   await screen.findByRole("alert");
   expect(button().disabled).toBe(false);
@@ -230,7 +230,7 @@ test("registering sends the batches that waited for it", async () => {
   openAt("/register?code=a-b-c-d-e");
   render(<RegisterPage api={api} outbox={outbox} />);
   fireEvent.submit(button());
-  await screen.findByText(say(batchesWaiting, { count: 1 }));
+  await screen.findByText(say(batchesWaitingMessage, { count: 1 }));
   await vi.waitFor(() => expect(outbox.entries.value[0]?.state).toBe("saved"));
   expect(await sent[1]?.json()).toEqual(waiting.body);
 });

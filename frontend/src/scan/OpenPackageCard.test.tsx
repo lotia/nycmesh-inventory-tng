@@ -8,14 +8,14 @@ import { cable, openAt, radio, testCatalogue } from "../testing/catalogue";
 import { saidAsText } from "../testing/said";
 import { toBatch } from "./batch";
 import {
-  allOfIt,
+  allOfItMessage,
   endingNote,
   OpenPackageCard,
-  printedLength,
-  shortEnd,
-  tooFewLeft,
-  wrongLength,
-  wrongNumber,
+  printedLengthMessage,
+  shortEndMessage,
+  tooFewLeftMessage,
+  wrongLengthMessage,
+  wrongNumberMessage,
 } from "./OpenPackageCard";
 import { afterCut, cutOf, usedUpOf } from "./offered";
 
@@ -97,24 +97,24 @@ test("things counted each get no hint to read a printed length", () => {
   expect(
     screen.getByLabelText(/^How many are left in the Box now/),
   ).toBeDefined();
-  expect(screen.queryByText(say(printedLength))).toBeNull();
+  expect(screen.queryByText(say(printedLengthMessage))).toBeNull();
 });
 
 test("an item in a length gets the hint once its field is asked for", () => {
   card(cable, { amount: "", whole: false }).unmount();
-  expect(screen.queryByText(say(printedLength))).toBeNull();
+  expect(screen.queryByText(say(printedLengthMessage))).toBeNull();
   card(cable, { amount: "", whole: false, now: "" });
   const field = screen.getByLabelText(/^What's on the Spool now/);
   expect(
     document.getElementById(field.getAttribute("aria-describedby") ?? "")
       ?.textContent,
-  ).toBe(say(printedLength));
+  ).toBe(say(printedLengthMessage));
 });
 
 test("moved whole, then shown at nothing, its box stays to untick", () => {
   const whole = { amount: "20", whole: true };
   card(cable, whole, { left: -4000, moving: true });
-  expect(screen.getByLabelText(say(allOfIt))).toBeDefined();
+  expect(screen.getByLabelText(say(allOfItMessage))).toBeDefined();
 });
 
 test("moved whole and shown at nothing, unticked, its box goes and taps wait a moment (inventory-tng-r3jx)", async () => {
@@ -126,29 +126,34 @@ test("moved whole and shown at nothing, unticked, its box goes and taps wait a m
     moving: true,
     onTake,
   });
-  fireEvent.click(screen.getByLabelText(say(allOfIt)));
+  fireEvent.click(screen.getByLabelText(say(allOfItMessage)));
   const unticked = onTake.mock.lastCall?.[0];
   expect(unticked).toMatchObject({ whole: false });
   rerender(cardOf(cable, unticked, { left: -4000, moving: true, onTake }));
-  expect(screen.queryByLabelText(say(allOfIt))).toBeNull();
+  expect(screen.queryByLabelText(say(allOfItMessage))).toBeNull();
   const fieldset = screen.getByRole("group");
   expect(document.activeElement).toBe(fieldset);
   // The double tap's second, on what moved up: nothing is asked.
   onTake.mockClear();
-  fireEvent.click(screen.getByRole("button", { name: say(wrongLength) }), {
-    detail: 1,
-  });
+  fireEvent.click(
+    screen.getByRole("button", { name: say(wrongLengthMessage) }),
+    {
+      detail: 1,
+    },
+  );
   expect(onTake).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(fieldset);
   await vi.advanceTimersByTimeAsync(SETTLE_MS);
-  fireEvent.click(screen.getByRole("button", { name: say(wrongLength) }));
+  fireEvent.click(
+    screen.getByRole("button", { name: say(wrongLengthMessage) }),
+  );
   expect(onTake).toHaveBeenCalled();
   vi.useRealTimers();
 });
 
 test("showing nothing, nothing is offered to move whole", () => {
   card(cable, { amount: "", whole: false }, { left: 0, moving: true });
-  expect(screen.queryByLabelText(say(allOfIt))).toBeNull();
+  expect(screen.queryByLabelText(say(allOfItMessage))).toBeNull();
 });
 
 test("what is on it, typed, is asked again once the box asks otherwise", () => {
@@ -176,7 +181,7 @@ test("what is on it, typed, is asked again once the box asks otherwise", () => {
 test("moved whole, what is on it as typed now is said still", () => {
   const onTake = vi.fn();
   card(cable, { amount: "", whole: false, now: "3" }, { moving: true, onTake });
-  fireEvent.click(screen.getByLabelText(say(allOfIt)));
+  fireEvent.click(screen.getByLabelText(say(allOfItMessage)));
   expect(onTake).toHaveBeenLastCalledWith({
     amount: "4",
     whole: true,
@@ -197,7 +202,7 @@ test("what is on it is written ungrouped in the page's separator, a box takes it
   );
   expect(document.body.textContent).toContain("1234,567 m");
   expect(document.body.textContent).toContain("1234,067 m");
-  fireEvent.click(screen.getByLabelText(say(allOfIt)));
+  fireEvent.click(screen.getByLabelText(say(allOfItMessage)));
   expect(onTake).toHaveBeenLastCalledWith({ amount: "1234,567", whole: true });
 });
 
@@ -239,8 +244,12 @@ describe("an open box of 500 connectors, followed", () => {
     ).toEqual(["Now: 300 left", "After taking 20: 280 left"]);
     expect(screen.getByText("After taking 20")).toBeDefined();
     expect(screen.queryByText(/ each/)).toBeNull();
-    expect(screen.queryByRole("button", { name: say(wrongLength) })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: say(wrongNumber) }));
+    expect(
+      screen.queryByRole("button", { name: say(wrongLengthMessage) }),
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: say(wrongNumberMessage) }),
+    );
     expect(onTake).toHaveBeenLastCalledWith({
       amount: "20",
       whole: false,
@@ -257,7 +266,7 @@ describe("an open box of 500 connectors, followed", () => {
       "How many will be left in the Box of 500 after taking these, if you can tell",
     );
     expect(left.getAttribute("inputmode")).toBe("numeric");
-    expect(screen.queryByText(say(printedLength))).toBeNull();
+    expect(screen.queryByText(say(printedLengthMessage))).toBeNull();
   });
 
   test("a part of one said to be left is refused", () => {
@@ -297,7 +306,7 @@ describe("an open box of 500 connectors, followed", () => {
         onTake={() => {}}
       />,
     );
-    expect(screen.getByText(say(tooFewLeft))).toBeDefined();
-    expect(screen.queryByText(say(shortEnd))).toBeNull();
+    expect(screen.getByText(say(tooFewLeftMessage))).toBeDefined();
+    expect(screen.queryByText(say(shortEndMessage))).toBeNull();
   });
 });

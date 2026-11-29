@@ -17,12 +17,12 @@ import { say, speak } from "./i18n";
 import { Outbox, REPORT_AFTER, RETRY_MS, STORAGE_KEY } from "./outbox";
 import {
   keyReusedMessage,
-  notAccepted,
-  notRecorded,
-  onLine,
+  notAcceptedMessage,
+  notRecordedMessage,
+  onLineMessage,
   problemWords,
-  someNotRecorded,
-  unavailable,
+  someNotRecordedMessage,
+  unavailableMessage,
 } from "./outbox-notes";
 import { telemetry } from "./telemetry";
 
@@ -133,7 +133,9 @@ describe("sending again", () => {
     );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("a"));
-    await vi.waitFor(() => expect(reasonSaid(outbox)).toBe(say(unavailable)));
+    await vi.waitFor(() =>
+      expect(reasonSaid(outbox)).toBe(say(unavailableMessage)),
+    );
   });
 
   test("a revoked device is told to register again", async () => {
@@ -260,7 +262,7 @@ describe("refusals", () => {
       putBack: true,
       reason: { code: "recorded_elsewhere" },
     });
-    expect(reasonSaid(outbox)).toBe(say(someNotRecorded));
+    expect(reasonSaid(outbox)).toBe(say(someNotRecordedMessage));
     expect((await bodies(sent))[0]).toMatchObject({ key });
   });
 
@@ -327,12 +329,12 @@ describe("refusals", () => {
       outbox.queue(draft(), named("a"));
       await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
       const words = problemWords(kind);
-      expect(words).not.toBe(say(notAccepted));
+      expect(words).not.toBe(say(notAcceptedMessage));
       expect(reasonSaid(outbox)).toBe(`Not recorded. Line 1: ${words}`);
       // Kept as its kind, it is worded anew in another language.
       speak("pseudo", pseudo);
       expect(reasonSaid(outbox)).toBe(
-        `${say(notRecorded)} ${say(onLine, { n: 1, why: problemWords(kind) })}`,
+        `${say(notRecordedMessage)} ${say(onLineMessage, { n: 1, why: problemWords(kind) })}`,
       );
       expect(reasonSaid(outbox)).not.toContain(words);
     },
@@ -346,7 +348,7 @@ describe("refusals", () => {
     outbox.queue(draft(), named("a"));
     await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
     expect(reasonSaid(outbox)).toBe(
-      `Not recorded. Line 1: ${say(notAccepted)}`,
+      `Not recorded. Line 1: ${say(notAcceptedMessage)}`,
     );
   });
 

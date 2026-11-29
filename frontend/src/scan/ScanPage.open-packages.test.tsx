@@ -5,15 +5,15 @@ import { say } from "../shared/i18n";
 import { openSpool, testCatalogue } from "../testing/catalogue";
 import { answering, json, saved } from "../testing/fetch";
 import { find, open, pick, ready, server, tap } from "../testing/scan-page";
-import { from, to, where } from "./CartForm";
+import { fromMessage, toMessage, whereMessage } from "./CartForm";
 import { kindWords } from "./cart";
 import {
-  allOfIt,
-  nothingUsable,
-  printedLength,
-  shortEnd,
-  showsNothingLeft,
-  wrongLength,
+  allOfItMessage,
+  nothingUsableMessage,
+  printedLengthMessage,
+  shortEndMessage,
+  showsNothingLeftMessage,
+  wrongLengthMessage,
 } from "./OpenPackageCard";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
@@ -28,13 +28,13 @@ describe("open packages", () => {
     });
     open(api);
     await ready();
-    pick(say(from), "10");
+    pick(say(fromMessage), "10");
     find("cat6");
     tap(screen.getByRole("button", { name: "Cat6 cable" }));
   }
 
   const cut = "Cut or take from the Spool opened 2026-11-03 (m)";
-  const nothingLeft = say(nothingUsable);
+  const nothingLeft = say(nothingUsableMessage);
   const ticked = () =>
     (screen.getByLabelText(nothingLeft) as HTMLInputElement).checked;
   // The card's note, not the item search's live region.
@@ -82,16 +82,16 @@ describe("open packages", () => {
     fireEvent.input(field, { target: { value: "20" } });
     expect(ticked()).toBe(false);
     // Moved whole: no cut, no box.
-    tap(screen.getByLabelText(say(allOfIt)));
+    tap(screen.getByLabelText(say(allOfItMessage)));
     expect(field.value).toBe("120");
     expect(field.disabled).toBe(true);
     expect(screen.queryByLabelText(nothingLeft)).toBeNull();
-    tap(screen.getByLabelText(say(allOfIt)));
+    tap(screen.getByLabelText(say(allOfItMessage)));
     expect(field.value).toBe("");
     // Another place: what was taken from this one's packages goes.
     fireEvent.input(field, { target: { value: "20" } });
-    pick(say(from), "12");
-    pick(say(from), "10");
+    pick(say(fromMessage), "12");
+    pick(say(fromMessage), "10");
     expect((screen.getByLabelText(cut) as HTMLInputElement).value).toBe("");
   });
 
@@ -107,7 +107,7 @@ describe("open packages", () => {
     ).toBeDefined();
     fireEvent.input(screen.getByLabelText(cut), { target: { value: "" } });
     expect(screen.queryByLabelText(now)).toBeNull();
-    tap(screen.getByRole("button", { name: say(wrongLength) }));
+    tap(screen.getByRole("button", { name: say(wrongLengthMessage) }));
     const field = screen.getByLabelText(now) as HTMLInputElement;
     fireEvent.input(field, { target: { value: "90" } });
     expect(field.value).toBe("90");
@@ -115,7 +115,7 @@ describe("open packages", () => {
     const hint = document.getElementById(
       field.getAttribute("aria-describedby") ?? "",
     );
-    expect(hint?.textContent).toBe(say(printedLength));
+    expect(hint?.textContent).toBe(say(printedLengthMessage));
   });
 
   test("a cut leaving less than the package's short length ticks the box", async () => {
@@ -162,10 +162,10 @@ describe("open packages", () => {
       ["Now: -4 m", "2026-11-03"],
     ]);
     expect(
-      within(cards[3] as HTMLElement).getByText(say(showsNothingLeft)),
+      within(cards[3] as HTMLElement).getByText(say(showsNothingLeftMessage)),
     ).toBeDefined();
     expect(
-      within(cards[0] as HTMLElement).queryByText(say(showsNothingLeft)),
+      within(cards[0] as HTMLElement).queryByText(say(showsNothingLeftMessage)),
     ).toBeNull();
     // Ordered by what is on each now, not after a cut being typed, so no
     // card moves under the volunteer's thumb.
@@ -228,15 +228,15 @@ describe("open packages", () => {
     );
     const cards = screen.getAllByRole("group", { name: /^Spool open/ });
     const flagged = cards.map(
-      (card) => within(card).queryByText(say(shortEnd)) !== null,
+      (card) => within(card).queryByText(say(shortEndMessage)) !== null,
     );
     expect(flagged).toEqual([false, true, false]);
     // One showing nothing is never a short end too, whatever its package.
-    within(cards[2] as HTMLElement).getByText(say(showsNothingLeft));
+    within(cards[2] as HTMLElement).getByText(say(showsNothingLeftMessage));
     // In the legend, so read out with the card, as "Shows nothing left" is.
     expect(
       screen.getByRole("group", {
-        name: `Spool open opened 2026-11-03 ${say(shortEnd)}`,
+        name: `Spool open opened 2026-11-03 ${say(shortEndMessage)}`,
       }),
     ).toBe(cards[1]);
     // A cut typed on the usable one does not flag it: by Now, as the order.
@@ -244,7 +244,7 @@ describe("open packages", () => {
       target: { value: "110" },
     });
     expect(
-      within(cards[0] as HTMLElement).queryByText(say(shortEnd)),
+      within(cards[0] as HTMLElement).queryByText(say(shortEndMessage)),
     ).toBeNull();
   });
 
@@ -268,11 +268,11 @@ describe("open packages", () => {
     open();
     await ready();
     tap(screen.getByLabelText(say(kindWords.open)));
-    expect(screen.getByLabelText(say(where))).toBeDefined();
-    expect(screen.queryByLabelText(say(to))).toBeNull();
+    expect(screen.getByLabelText(say(whereMessage))).toBeDefined();
+    expect(screen.queryByLabelText(say(toMessage))).toBeNull();
     // Only whole packages are opened: the radio's box sealed here, not a
     // radio.
-    pick(say(where), "10");
+    pick(say(whereMessage), "10");
     find("beam");
     tap(screen.getByRole("button", { name: "LiteBeam 5AC" }));
     expect(
@@ -290,15 +290,15 @@ describe("open packages", () => {
     tap(screen.getByRole("button", { name: "LiteBeam 5AC" }));
     expect(box()).toBe("1");
     // None sealed at the van; one at the hub.
-    pick(say(where), "12");
+    pick(say(whereMessage), "12");
     expect(box()).toBe("");
-    pick(say(where), "10");
+    pick(say(whereMessage), "10");
     expect(box()).toBe("1");
     // Picked again, then through a place with none: still two.
     find("beam");
     tap(screen.getByRole("button", { name: "LiteBeam 5AC" }));
-    pick(say(where), "12");
-    pick(say(where), "10");
+    pick(say(whereMessage), "12");
+    pick(say(whereMessage), "10");
     expect(box()).toBe("2");
     // Switched to another kind and back, the place kept: as it was.
     tap(screen.getByLabelText(say(kindWords.move)));
@@ -306,7 +306,7 @@ describe("open packages", () => {
     expect(box()).toBe("2");
     // Typed into: never filled again.
     fireEvent.input(screen.getByLabelText(/^Box/), { target: { value: "3" } });
-    pick(say(where), "12");
+    pick(say(whereMessage), "12");
     expect(box()).toBe("3");
   });
 
@@ -343,12 +343,12 @@ describe("open packages", () => {
     const field = (name: RegExp) =>
       (screen.getByLabelText(name) as HTMLInputElement).value;
     // At the van only the old crate is sealed (inventory-tng-f9h).
-    pick(say(where), "12");
+    pick(say(whereMessage), "12");
     find("beam");
     tap(screen.getByRole("button", { name: "LiteBeam 5AC" }));
     expect([field(/^Box/), field(/^Old crate/)]).toEqual(["", "1"]);
     // At the hub both are: neither is picked for the volunteer.
-    pick(say(where), "10");
+    pick(say(whereMessage), "10");
     fireEvent.input(screen.getByLabelText(/^Old crate/), {
       target: { value: "" },
     });

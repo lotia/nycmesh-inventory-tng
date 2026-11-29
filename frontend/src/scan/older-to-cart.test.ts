@@ -15,12 +15,12 @@ import { addOne, freshCart, type Item } from "./cart";
 import { type Older, readOlder } from "./older-builds";
 import {
   goesBackWhole,
-  itemRetired as itemRetiredPhrase,
-  linesLost,
+  itemRetiredMessage,
+  linesLostMessage,
   lineWords,
-  noLongerInCatalogue,
-  rescanMessage as rescanPhrase,
-  resized as resizedPhrase,
+  noLongerInCatalogueMessage,
+  rescanMessage,
+  resizedMessage,
   toCart,
   unitChangedMessage,
   unreadWords,
@@ -28,9 +28,9 @@ import {
 } from "./older-to-cart";
 
 /** In Ali's words (inventory-tng-0su), without "Sorry." (inventory-tng-93z). */
-const ITEM_RETIRED = say(itemRetiredPhrase);
-const RESCAN = say(rescanPhrase);
-const RESIZED = say(resizedPhrase);
+const itemRetiredSaid = say(itemRetiredMessage);
+const rescanSaid = say(rescanMessage);
+const resizedSaid = say(resizedMessage);
 
 /** An older cart of item 100 holding `packages`, as read. */
 function cartHolding(packages: Record<string, string>): Older {
@@ -51,7 +51,7 @@ const packagesRetired = {
 };
 
 describe("as a cart", () => {
-  test("a batch's lines go back by item: whole packages as packages, the rest loose", () => {
+  test("a batch's lines go back by item: whole packages, the rest loose", () => {
     const { cart, gaps } = toCart(
       onlyOlder({
         lines: [
@@ -170,8 +170,8 @@ describe("as a cart", () => {
     // Each line left out, by its item; a report by what it says.
     expect(gaps).toEqual([
       "Could not read 1 previously added item, scan it again.",
-      `Cat6 cable: ${RESCAN}`,
-      `What is on an open package: ${RESCAN}`,
+      `Cat6 cable: ${rescanSaid}`,
+      `What is on an open package: ${rescanSaid}`,
     ]);
   });
 
@@ -190,7 +190,7 @@ describe("as a cart", () => {
     expect(cart.lines.map((line) => line.itemId)).toEqual([101]);
     expect(gaps).toEqual([
       "Could not read 2 previously added items, scan them again.",
-      `An item no longer in the catalogue: ${RESCAN}`,
+      `An item no longer in the catalogue: ${rescanSaid}`,
     ]);
   });
 
@@ -222,8 +222,8 @@ describe("as a cart", () => {
     ]);
     // In the order kept, each said once for its item.
     expect(gaps).toEqual([
-      `LiteBeam 5AC: ${ITEM_RETIRED}`,
-      `LiteBeam 5AC: ${RESIZED}`,
+      `LiteBeam 5AC: ${itemRetiredSaid}`,
+      `LiteBeam 5AC: ${resizedSaid}`,
     ]);
   });
 
@@ -244,14 +244,14 @@ describe("as a cart", () => {
       { itemId: 100, packages: { 1000: "1" }, loose: "1", typed: true },
       { itemId: 999, packages: { 9999: "1" }, loose: "", typed: true },
     ]);
-    expect(gaps).toEqual([`LiteBeam 5AC: ${ITEM_RETIRED}`]);
+    expect(gaps).toEqual([`LiteBeam 5AC: ${itemRetiredSaid}`]);
     // None of one held, nothing is told; one unreadable is, as the cart
     // reads it as some.
     const told = (packages: Record<string, string>) =>
       toCart(cartHolding(packages), testCatalogue).gaps;
     expect(told({ 1000: "1", 1004: "" })).toEqual([]);
     expect(told({ 1000: "1", 1004: "lots" })).toEqual([
-      `LiteBeam 5AC: ${ITEM_RETIRED}`,
+      `LiteBeam 5AC: ${itemRetiredSaid}`,
     ]);
   });
 
@@ -271,10 +271,10 @@ describe("as a cart", () => {
     expect(cart.lines).toEqual([
       { itemId: 100, packages: {}, loose: "1", typed: true },
     ]);
-    expect(gaps).toEqual([`LiteBeam 5AC: ${RESIZED}`]);
+    expect(gaps).toEqual([`LiteBeam 5AC: ${resizedSaid}`]);
     expect(parts.map(({ words, note }) => [words, note])).toEqual([
       ["LiteBeam 5AC: 1", null],
-      ["LiteBeam 5AC: 4", RESIZED],
+      ["LiteBeam 5AC: 4", resizedSaid],
     ]);
     expect(goesBackWhole(firstOlder(), testCatalogue)).toBe(false);
     // A count unread is said as typed; one at today's size, or with no
@@ -313,7 +313,7 @@ describe("as a cart", () => {
   test("lines that cannot be read even as a list are not counted", () => {
     const { cart, gaps } = toCart(onlyOlder({ lines: "many" }), testCatalogue);
     expect(cart.lines).toEqual([]);
-    expect(gaps).toEqual([say(linesLost)]);
+    expect(gaps).toEqual([say(linesLostMessage)]);
   });
 
   test("a package resized since is not counted again in today's size", () => {
@@ -342,7 +342,7 @@ describe("as a cart", () => {
     expect(cart.lines).toEqual([
       { itemId: 100, packages: { 1000: "2" }, loose: "", typed: true },
     ]);
-    expect(gaps).toEqual([`LiteBeam 5AC: ${RESIZED}`]);
+    expect(gaps).toEqual([`LiteBeam 5AC: ${resizedSaid}`]);
   });
 
   test("an opening's packages go back as packages to open", () => {
@@ -424,7 +424,7 @@ describe("as a cart", () => {
     });
     expect(gaps).toEqual([
       "Could not read 1 previously added item, scan it again.",
-      `Cat6 cable: ${RESCAN}`,
+      `Cat6 cable: ${rescanSaid}`,
     ]);
   });
 
@@ -441,7 +441,7 @@ describe("as a cart", () => {
         ],
       });
       const { cart, gaps } = toCart(older, testCatalogue);
-      expect(gaps).toEqual([`Cat6 cable: ${RESCAN}`]);
+      expect(gaps).toEqual([`Cat6 cable: ${rescanSaid}`]);
       // All it held left out, so not put back as an empty line.
       expect(cart.lines).toEqual([]);
     },
@@ -453,11 +453,11 @@ describe("line by line", () => {
     const { parts, lost } = toCart(mixedOlder(), testCatalogue);
     expect(lost).toBeNull();
     expect(parts.map(({ words, note }) => [words, note])).toEqual([
-      ["LiteBeam 5AC: 4", ITEM_RETIRED],
-      ["Cat6 cable: 12 m from an open package", RESCAN],
-      ["LiteBeam 5AC: 4", RESIZED],
+      ["LiteBeam 5AC: 4", itemRetiredSaid],
+      ["Cat6 cable: 12 m from an open package", rescanSaid],
+      ["LiteBeam 5AC: 4", resizedSaid],
       ["LiteBeam 5AC: 2 × Box", null],
-      ["Open package said used up", RESCAN],
+      ["Open package said used up", rescanSaid],
     ]);
   });
 
@@ -471,7 +471,7 @@ describe("line by line", () => {
       "An item no longer in the catalogue: 2 × a removed package or item, 1.5 loose",
     );
     expect(lineWords({ itemId: 999, packages: {}, loose: "" }, undefined)).toBe(
-      say(noLongerInCatalogue),
+      say(noLongerInCatalogueMessage),
     );
   });
 
@@ -512,10 +512,10 @@ describe("line by line", () => {
     const { cart, parts } = toCart(older, testCatalogue);
     expect(parts.map(({ words, note }) => [words, note ?? undefined])).toEqual([
       ["LiteBeam 5AC: 1 × Box", undefined],
-      ["LiteBeam 5AC: 2 × a removed package or item", ITEM_RETIRED],
-      ["LiteBeam 5AC: Open package said used up", RESCAN],
-      ["Cat6 cable: 3 m from an open package", RESCAN],
-      ["Cat6 cable: What is on an open package", RESCAN],
+      ["LiteBeam 5AC: 2 × a removed package or item", itemRetiredSaid],
+      ["LiteBeam 5AC: Open package said used up", rescanSaid],
+      ["Cat6 cable: 3 m from an open package", rescanSaid],
+      ["Cat6 cable: What is on an open package", rescanSaid],
     ]);
     expect(cart.lines.map((line) => line.itemId)).toEqual([100]);
   });
@@ -549,13 +549,13 @@ describe("line by line", () => {
     });
     const { cart, parts, gaps } = toCart(save, named);
     expect(parts.map(({ words, note }) => [words, note ?? undefined])).toEqual([
-      ["LiteBeam 5AC: 2 × Old box", ITEM_RETIRED],
-      ["LiteBeam 5AC: 3 × Old box", ITEM_RETIRED],
-      ["LiteBeam 5AC: 3", ITEM_RETIRED],
-      ["LiteBeam 5AC: 4", ITEM_RETIRED],
+      ["LiteBeam 5AC: 2 × Old box", itemRetiredSaid],
+      ["LiteBeam 5AC: 3 × Old box", itemRetiredSaid],
+      ["LiteBeam 5AC: 3", itemRetiredSaid],
+      ["LiteBeam 5AC: 4", itemRetiredSaid],
       ["LiteBeam 5AC: 2 × Box", undefined],
     ]);
-    expect(gaps).toEqual([`LiteBeam 5AC: ${ITEM_RETIRED}`]);
+    expect(gaps).toEqual([`LiteBeam 5AC: ${itemRetiredSaid}`]);
     // Named only: never in the cart, nor offered.
     expect(cart.lines).toEqual([
       { itemId: 100, packages: { 1000: "2" }, loose: "", typed: true },
@@ -585,13 +585,18 @@ describe("line by line", () => {
     );
     // Retired with none left, so not offered: named from retiredItems.
     expect(gaps).toEqual([
-      `NanoStation M5: ${RESCAN}`,
-      `Cat6 cable: ${RESCAN}`,
+      `NanoStation M5: ${rescanSaid}`,
+      `Cat6 cable: ${rescanSaid}`,
     ]);
   });
 
   test("notes are in Ali's words, without 'Sorry.'", () => {
-    const notes = [ITEM_RETIRED, RESCAN, RESIZED, say(linesLost)];
+    const notes = [
+      itemRetiredSaid,
+      rescanSaid,
+      resizedSaid,
+      say(linesLostMessage),
+    ];
     expect(notes.filter((note) => note.includes("Sorry"))).toEqual([]);
     // Counted as a plural, one and more.
     expect([unreadWords(1), unreadWords(2)]).toEqual([

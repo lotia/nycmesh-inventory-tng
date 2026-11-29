@@ -13,17 +13,21 @@ import {
   type Recorded,
 } from "../shared/outbox";
 import {
-  makeChanges,
+  makeChangesMessage,
   noteOf,
   recordedHeading,
   wordsOf,
 } from "../shared/outbox-notes";
-import { restInCart, restOf, restWithoutRefused } from "./add-the-rest";
+import {
+  restInCartMessage,
+  restOf,
+  restWithoutRefusedMessage,
+} from "./add-the-rest";
 import { batchWords } from "./batch";
 import type { Catalogue } from "./cart";
 import {
   AlertWords,
-  addToCart,
+  addToCartMessage,
   CAUTION_BOX,
   Counted,
   keyedByWords,
@@ -34,18 +38,18 @@ import {
 import { type NotPut, olderSaid } from "./OlderList";
 import { linesSaid } from "./older-builds";
 import {
-  addDifference,
+  addDifferenceMessage,
   changesShown,
   differenceOf,
-  inCart,
+  inCartMessage,
   recordedLines,
 } from "./recorded-elsewhere";
 import { useSettledList } from "./settling-hooks";
 
-export const cartsFromDevice = msg`Carts from this device`;
-export const registerToSendWaiting = msg`<0>Register this browser</0> to send what is waiting.`;
-export const recordedIn = msg`Recorded (transaction {transaction}).`;
-export const sending = msg`Sending…`;
+export const cartsFromDeviceMessage = msg`Carts from this device`;
+export const registerToSendWaitingMessage = msg`<0>Register this browser</0> to send what is waiting.`;
+export const recordedInMessage = msg`Recorded (transaction {transaction}).`;
+export const sendingMessage = msg`Sending…`;
 /** A save waiting while the page is too old to send it (Ali, 2026-11-16,
  * inventory-tng-n7yv): the banner says what to do. */
 export const heldMessage = msg`Held until you upgrade.`;
@@ -87,7 +91,7 @@ function useOnline(): boolean {
 }
 
 /** Puts what a save recorded elsewhere adds in the cart (CartForm,
- * addDifference): why not, if it was not. */
+ * addDifferenceMessage): why not, if it was not. */
 export type AddDifference = (entry: Entry, difference: Body) => NotPut | null;
 
 /** Puts the lines of a batch refused (422) its problems do not name in the
@@ -100,7 +104,7 @@ export type AddRest = (entry: Entry, rest: Body) => NotPut | null;
  * lists its lines, to compare with what was recorded. One sent under its
  * cart's key and refused as another tab recorded it first shows what that
  * tab recorded and what differs (RecordedElsewhere), or, from a server
- * that does not say, what is left to do (makeChanges), as the older
+ * that does not say, what is left to do (makeChangesMessage), as the older
  * list does, while the page refreshes the stock (Ali, inventory-tng-g0e,
  * d; inventory-tng-0gg). One refused (422) whose problems name lines
  * offers Add to cart, for the rest (add-the-rest.ts). A tap that takes an
@@ -173,11 +177,11 @@ export function OutboxList({
   return (
     <section ref={settled.list}>
       <h2 ref={settled.heading} tabIndex={-1}>
-        {say(cartsFromDevice)}
+        {say(cartsFromDeviceMessage)}
       </h2>
       {needsRegistering && (
         <p>
-          {sayParts(registerToSendWaiting, {}, [
+          {sayParts(registerToSendWaitingMessage, {}, [
             (inside) => <a href="/register">{inside}</a>,
           ])}
         </p>
@@ -202,7 +206,7 @@ export function OutboxList({
               </div>
               {entry.state === "saved" ? (
                 <small>
-                  {say(recordedIn, { transaction: entry.transactionId })}
+                  {say(recordedInMessage, { transaction: entry.transactionId })}
                 </small>
               ) : held && entry.state === "waiting" ? (
                 // Asked for, an upgrade is no failure: the banner's caution,
@@ -211,13 +215,13 @@ export function OutboxList({
               ) : reason === null || reason.code === "must_upgrade" ? (
                 // On its way: a newer build's tab sends one an older build
                 // held back here, under that build, as too old (Outbox).
-                <small>{say(sending)}</small>
+                <small>{say(sendingMessage)}</small>
               ) : (
                 // Not role="alert": every one is there as the page loads.
                 <NoteSaid note={noteOf(reason, online, entry.summary.boxes)} />
               )}
               {elsewhere !== undefined && elsewhere.recorded === undefined && (
-                <h3>{say(makeChanges)}</h3>
+                <h3>{say(makeChangesMessage)}</h3>
               )}
               {lines.length > 0 && (
                 <ul class="list-none p-0">
@@ -244,9 +248,9 @@ export function OutboxList({
               )}
               {rest !== null && (
                 <PutInCart
-                  label={addToCart}
-                  hint={restWithoutRefused}
-                  inCartWords={restInCart}
+                  label={addToCartMessage}
+                  hint={restWithoutRefusedMessage}
+                  inCartWords={restInCartMessage}
                   added={reason?.code === "refused" && reason.added === true}
                   inCart={cartKey === rest.key}
                   describedBy={words}
@@ -329,7 +333,7 @@ function RecordedElsewhere({
       <SaidList said={was} />
       {changes.length > 0 && (
         <>
-          <h3>{say(makeChanges)}</h3>
+          <h3>{say(makeChangesMessage)}</h3>
           <ul class="list-none p-0">
             {changes.map(({ words, note }, at) => (
               <li key={changeKeys[at]} class="flex flex-col items-start gap-1">
@@ -344,8 +348,8 @@ function RecordedElsewhere({
       )}
       {difference !== null && (
         <PutInCart
-          label={addDifference}
-          inCartWords={inCart}
+          label={addDifferenceMessage}
+          inCartWords={inCartMessage}
           added={added === true}
           inCart={cartKey === difference.key}
           describedBy={describedBy}

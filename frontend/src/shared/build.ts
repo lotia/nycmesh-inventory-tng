@@ -26,15 +26,15 @@ export const BUILD: string = __BUILD__;
  * changes, so a tab hears of a newer build whatever keys that build keeps. */
 export const BUILD_KEY = "inventory.build";
 /** What a page of a build no longer current tells the volunteer, in Ali's
- * words (inventory-tng-3c0): `updated` once nothing is left to send or save,
- * `mustUpgrade` where the server takes nothing more from it but it holds
- * something; each with the button `upgrade`, which reloads. */
-export const updated = msg`The scanner has been updated.`;
-export const mustUpgrade = msg`The scanner has been updated. You must upgrade. Your data will be kept but may need some changes before sending.`;
-/** mustUpgrade while the browser isn't keeping the cart, so upgrading
+ * words (inventory-tng-3c0): `updatedMessage` once nothing is left to send or save,
+ * `mustUpgradeMessage` where the server takes nothing more from it but it holds
+ * something; each with the button `upgradeMessage`, which reloads. */
+export const updatedMessage = msg`The scanner has been updated.`;
+export const mustUpgradeMessage = msg`The scanner has been updated. You must upgrade. Your data will be kept but may need some changes before sending.`;
+/** mustUpgradeMessage while the browser isn't keeping the cart, so upgrading
  * empties it (scan/cart.ts, CartStore.write; Ali, inventory-tng-sdfg). */
-export const mustUpgradeNotKept = msg`The scanner has been updated. You must upgrade. This browser isn't keeping the cart, so upgrading empties it. Note what is in it, then add it again after upgrading.`;
-export const upgrade = msg`Upgrade`;
+export const mustUpgradeNotKeptMessage = msg`The scanner has been updated. You must upgrade. This browser isn't keeping the cart, so upgrading empties it. Note what is in it, then add it again after upgrading.`;
+export const upgradeMessage = msg`Upgrade`;
 /** The header a batch names its build in, and the reply the server's. */
 export const HEADER = "X-Inventory-Build";
 /** As the backend checks one (frontend_bundle.BUILD_ID). */

@@ -26,7 +26,7 @@ import { OpenPackageCard } from "./scan/OpenPackageCard";
 import { heldMessage } from "./scan/OutboxList";
 import { Scanner } from "./scan/Scanner";
 import { ScanPage } from "./scan/ScanPage";
-import { upgrade } from "./shared/build";
+import { upgradeMessage } from "./shared/build";
 import { HTTP_STATUS } from "./shared/http-status";
 import { say, speak } from "./shared/i18n";
 import {
@@ -58,7 +58,7 @@ afterEach(() => {
 /** What a value may say that is data, not the page's words: a unit's key
  * as stored, which the locale-aware display of units will say
  * (inventory-tng-ist.2). */
-const DATA = new Set(["each"]);
+const data = new Set(["each"]);
 
 const OPEN_KEY = "11111111-1111-4111-8111-111111111111";
 
@@ -126,7 +126,7 @@ const retired: Item = {
   retired: true,
 };
 
-const OPEN = openSpool({
+const openPackage = openSpool({
   id: 1,
   key: OPEN_KEY,
   packageName: "Καρούλι",
@@ -145,7 +145,7 @@ const catalogue: Catalogue = {
     { id: 12, name: "Βαν", kind: "vehicle", parentId: null },
   ],
   items: [radio, cable, retired],
-  openPackages: [OPEN],
+  openPackages: [openPackage],
   retiredItems: [
     {
       id: 103,
@@ -419,7 +419,7 @@ const covered: Record<string, () => Promise<HTMLElement[]>> = {
     // A change the browser does not keep.
     fireEvent.click(screen.getAllByRole("radio")[1] as HTMLElement);
     outbox.builds.learn("too_old");
-    await screen.findByRole("button", { name: say(upgrade) });
+    await screen.findByRole("button", { name: say(upgradeMessage) });
     return [document.body];
   },
   "the outbox's list, each reason": async () => {
@@ -619,7 +619,7 @@ const covered: Record<string, () => Promise<HTMLElement[]>> = {
     return [document.body];
   },
   "an open package's card, as each cut ends it": async () => {
-    const open = { ...OPEN, left: 20_000 };
+    const open = { ...openPackage, left: 20_000 };
     for (const [item, amount] of [
       [cable, "20"],
       [cable, "10"],
@@ -683,7 +683,7 @@ test.each(Object.keys(covered))(
     const english = shown
       .flatMap(said)
       .flatMap((words) => words.match(/[A-Za-z]{2,}/g) ?? [])
-      .filter((word) => !DATA.has(word));
+      .filter((word) => !data.has(word));
     expect(english).toEqual([]);
   },
 );

@@ -9,7 +9,7 @@ import {
   store,
   stored,
 } from "../testing/outbox";
-import { Builds, HEADER, mustUpgrade } from "./build";
+import { Builds, HEADER, mustUpgradeMessage } from "./build";
 import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
 import { type Entry, Outbox } from "./outbox";
@@ -91,7 +91,7 @@ describe("builds", () => {
       outbox.queue(draft(), named("second"));
       await vi.waitFor(() => expect(outbox.builds.newer.value).toBe("too_old"));
       expect(states(outbox)).toEqual(["waiting", "waiting"]);
-      expect(reasonSaid(outbox)).toBe(say(mustUpgrade));
+      expect(reasonSaid(outbox)).toBe(say(mustUpgradeMessage));
       expect(stored().map((each: Entry) => each.state)).toEqual([
         "waiting",
         "waiting",

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { say } from "../shared/i18n";
 import { telemetry } from "../shared/telemetry";
 import { stubInView } from "../testing/in-view";
-import { BackToCamera, backToCamera, ROOM } from "./BackToCamera";
+import { BackToCamera, backToCameraMessage, ROOM } from "./BackToCamera";
 import { useWhollyOnScreen } from "./camera-in-view";
 import { useTextBoxFocused } from "./text-box-focus";
 
@@ -27,7 +27,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const back = () => screen.queryByRole("button", { name: say(backToCamera) });
+const back = () =>
+  screen.queryByRole("button", { name: say(backToCameraMessage) });
 
 /** The button, told what the camera's watch and the focus say, as
  * CartForm does. */

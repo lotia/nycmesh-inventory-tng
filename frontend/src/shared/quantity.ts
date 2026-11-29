@@ -15,7 +15,7 @@ export const THOUSANDTHS_PER_UNIT = 10 ** AMOUNT_PLACES;
 
 /** An amount as the API writes it: digits, then up to AMOUNT_PLACES
  * decimals after a point. */
-const DECIMAL = new RegExp(`^(\\d+)(?:\\.(\\d{1,${AMOUNT_PLACES}}))?$`);
+const decimalPattern = new RegExp(`^(\\d+)(?:\\.(\\d{1,${AMOUNT_PLACES}}))?$`);
 /** A whole number, digits only. */
 const WHOLE = /^\d+$/;
 
@@ -23,7 +23,7 @@ const WHOLE = /^\d+$/;
  * nothing; anything else unreadable is null. What is typed in a box is
  * read by `readBox`. */
 export function thousandths(text: string): number | null {
-  const match = DECIMAL.exec(text.trim() || "0");
+  const match = decimalPattern.exec(text.trim() || "0");
   if (match === null) {
     return null;
   }

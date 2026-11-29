@@ -5,20 +5,20 @@ import { cart } from "../testing/cart";
 import { cable, openAt, radio, testCatalogue } from "../testing/catalogue";
 import { saidAsText } from "../testing/said";
 import {
-  addSomething,
+  addSomethingMessage,
   batchWords,
-  enterAgainIn,
-  installDigits,
-  installRange,
-  itemGone,
-  items,
-  move,
-  pickFrom,
-  pickTo,
-  pickYourName,
-  samePlace,
+  enterAgainInMessage,
+  installDigitsMessage,
+  installRangeMessage,
+  itemGoneMessage,
+  itemsMessage,
+  moveMessage,
+  pickFromMessage,
+  pickToMessage,
+  pickYourNameMessage,
+  samePlaceMessage,
   toBatch,
-  tooMuchForOne,
+  tooMuchForOneMessage,
 } from "./batch";
 
 /** A batch with its summary in words, as the outbox says it now. */
@@ -75,7 +75,11 @@ describe("turning a cart into a batch", () => {
     speak("pseudo", pseudo);
     const words = batchWords(batch.draft, batch.summary);
     expect(words).toBe(
-      say(move, { items: say(items, { count: 1 }), from: "Hub", to: "Van" }),
+      say(moveMessage, {
+        items: say(itemsMessage, { count: 1 }),
+        from: "Hub",
+        to: "Van",
+      }),
     );
     expect(words).not.toContain("Move");
   });
@@ -96,7 +100,7 @@ describe("turning a cart into a batch", () => {
       name: `Cable ${number}`,
     }));
     expect(saidAsText(toBatch(many, { ...testCatalogue, items }))).toEqual({
-      problems: [say(tooMuchForOne)],
+      problems: [say(tooMuchForOneMessage)],
     });
   });
 
@@ -350,7 +354,7 @@ describe("turning a cart into a batch", () => {
     expect(
       saidAsText(toBatch(cart({ lines: line({ now: " " }) }), testCatalogue)),
     ).toEqual({
-      problems: [say(addSomething)],
+      problems: [say(addSomethingMessage)],
     });
     // Counted each: whole units only.
     const radioLine = [
@@ -619,14 +623,18 @@ describe("turning a cart into a batch", () => {
     });
     // Not the rest without it: that would record less than was moved.
     expect(saidAsText(toBatch(typed, inFeet))).toEqual({
-      problems: [say(enterAgainIn, { name: `[${cable.name}]`, unit: "ft" })],
+      problems: [
+        say(enterAgainInMessage, { name: `[${cable.name}]`, unit: "ft" }),
+      ],
     });
     const inMetres = {
       ...testCatalogue,
       items: [{ ...radio, unit: "m" }, cable],
     };
     expect(saidAsText(toBatch(typed, inMetres))).toEqual({
-      problems: [say(enterAgainIn, { name: `[${radio.name}]`, unit: "m" })],
+      problems: [
+        say(enterAgainInMessage, { name: `[${radio.name}]`, unit: "m" }),
+      ],
     });
     // Typed again, in the new unit, it is saved in it.
     const again = cart({
@@ -667,24 +675,28 @@ describe("turning a cart into a batch", () => {
     // only that it is gone.
     const gone = { ...testCatalogue, items: [radio] };
     expect(saidAsText(toBatch(said("m"), gone))).toEqual({
-      problems: [say(itemGone)],
+      problems: [say(itemGoneMessage)],
     });
   });
 
   test("says everything still to do", () => {
     const empty = cart({ volunteerId: null, fromId: null, toId: null });
     expect(saidAsText(toBatch(empty, testCatalogue))).toEqual({
-      problems: [say(pickYourName), say(pickFrom), say(pickTo)],
+      problems: [
+        say(pickYourNameMessage),
+        say(pickFromMessage),
+        say(pickToMessage),
+      ],
     });
     expect(saidAsText(toBatch(cart(), testCatalogue))).toEqual({
-      problems: [say(addSomething)],
+      problems: [say(addSomethingMessage)],
     });
     const same = cart({
       toId: 10,
       lines: [{ itemId: 100, packages: {}, loose: "1" }],
     });
     expect(saidAsText(toBatch(same, testCatalogue))).toEqual({
-      problems: [say(samePlace)],
+      problems: [say(samePlaceMessage)],
     });
     const bad = cart({
       kind: "install",
@@ -692,7 +704,7 @@ describe("turning a cart into a batch", () => {
       lines: [{ itemId: 999, packages: {}, loose: "1" }],
     });
     expect(saidAsText(toBatch(bad, testCatalogue))).toEqual({
-      problems: [say(installDigits), say(itemGone)],
+      problems: [say(installDigitsMessage), say(itemGoneMessage)],
     });
   });
 });
@@ -705,7 +717,7 @@ describe("what has changed since the cart was filled", () => {
         toBatch(cart({ volunteerId: 99, toId: 98, lines }), testCatalogue),
       ),
     ).toEqual({
-      problems: [say(pickYourName), say(pickTo)],
+      problems: [say(pickYourNameMessage), say(pickToMessage)],
     });
   });
 });
@@ -717,7 +729,7 @@ describe("the server's limits", () => {
     (number) => {
       const install = cart({ kind: "install", installNumber: number, lines });
       expect(saidAsText(toBatch(install, testCatalogue))).toEqual({
-        problems: [say(installRange)],
+        problems: [say(installRangeMessage)],
       });
     },
   );

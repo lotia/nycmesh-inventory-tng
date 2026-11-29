@@ -21,7 +21,7 @@ import { HOUR_MS } from "./durations";
 export const PATH = "/api/telemetry";
 /** How many events wait in memory before they are sent together. */
 export const FLUSH_AT = 10;
-/** How many of each kind a page sends an hour, PER_HOUR_IN_ALL in all,
+/** How many of each kind a page sends an hour, perHourInAll in all,
  * under the server's limit (RATE_LIMIT_PAGE_REPORTS). */
 export function perHour(kind: Event["kind"]): number {
   switch (kind) {
@@ -94,10 +94,7 @@ export const KINDS = [
 ] as const satisfies readonly Event["kind"][];
 /** How many a page sends an hour in all: perHour's sum, never written
  * out. */
-export const PER_HOUR_IN_ALL = KINDS.reduce(
-  (sum, kind) => sum + perHour(kind),
-  0,
-);
+export const perHourInAll = KINDS.reduce((sum, kind) => sum + perHour(kind), 0);
 /** As POST /api/telemetry takes them: its schema is the list. */
 export type Event = Schemas["Report"]["events"][number];
 type Page = Schemas["PageError"]["page"];

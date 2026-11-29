@@ -3,7 +3,7 @@ import { say } from "../shared/i18n";
 import {
   keyReusedMessage,
   noteOf,
-  someNotRecorded,
+  someNotRecordedMessage,
 } from "../shared/outbox-notes";
 import { testCatalogue } from "../testing/catalogue";
 import {
@@ -33,7 +33,7 @@ import {
 } from "./older-builds";
 import {
   goesBackWhole,
-  itemRetired,
+  itemRetiredMessage,
   toCart,
   unreadWords,
   withRetired,
@@ -459,7 +459,7 @@ describe("as a cart", () => {
     });
     expect(
       refusedFor({ reason: { code: "recorded_elsewhere" } })?.note,
-    ).toEqual({ bold: [say(someNotRecorded)] });
+    ).toEqual({ bold: [say(someNotRecordedMessage)] });
   });
 });
 
@@ -592,7 +592,7 @@ describe("line by line", () => {
     };
     const listedCart = onlyOlderCart({ lines: [line] });
     const [back, gone] = toCart(listedCart, testCatalogue).parts;
-    expect(gone?.note).toBe(say(itemRetired));
+    expect(gone?.note).toBe(say(itemRetiredMessage));
     expect(dropPart(listedCart, gone?.drop ?? [], testCatalogue)).toBe("done");
     // No field added that it never had: an older build still reads it.
     expect(stored("inventory.cart.v1").lines).toEqual([

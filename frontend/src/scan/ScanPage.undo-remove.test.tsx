@@ -15,7 +15,7 @@ import {
   storedCart,
   tap,
 } from "../testing/scan-page";
-import { cartMessage, discardCart, yourName } from "./CartForm";
+import { cartMessage, discardCartMessage, yourNameMessage } from "./CartForm";
 import { removeMessage } from "./CartLine";
 import {
   STORAGE_KEY as CART_KEY,
@@ -23,8 +23,8 @@ import {
   freshCart,
   storeCart,
 } from "./cart";
-import { discard } from "./Notes";
-import { noLongerInCatalogue } from "./older-to-cart";
+import { discardMessage } from "./Notes";
+import { noLongerInCatalogueMessage } from "./older-to-cart";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
@@ -121,7 +121,7 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
     await opened();
     removeAt(2);
     expect(status().textContent).toBe(
-      `Removed ${say(noLongerInCatalogue)}. Undo`,
+      `Removed ${say(noLongerInCatalogueMessage)}. Undo`,
     );
   });
 
@@ -173,12 +173,12 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
         }),
     ],
     ["another line removed", () => removeAt(0)],
-    ["the name changed", () => pick(say(yourName), "2")],
+    ["the name changed", () => pick(say(yourNameMessage), "2")],
     [
       "the cart discarded",
       () => {
-        tap(screen.getByRole("button", { name: say(discardCart) }));
-        tap(screen.getByRole("button", { name: say(discard) }));
+        tap(screen.getByRole("button", { name: say(discardCartMessage) }));
+        tap(screen.getByRole("button", { name: say(discardMessage) }));
       },
     ],
     ["the cart recorded", save],
@@ -190,7 +190,7 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
     removeAt(2);
     const offered = () =>
       statuses()[0]?.textContent ===
-      `Removed ${say(noLongerInCatalogue)}. Undo`;
+      `Removed ${say(noLongerInCatalogueMessage)}. Undo`;
     expect(offered()).toBe(true);
     change();
     await vi.waitFor(() => expect(offered()).toBe(false));

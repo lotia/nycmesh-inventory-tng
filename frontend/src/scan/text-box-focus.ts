@@ -8,7 +8,7 @@ import { effect, type ReadonlySignal, useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 /** Inputs that take no typing, so open no on-screen keyboard. */
-const UNTYPED = new Set([
+const untyped = new Set([
   "button",
   "checkbox",
   "color",
@@ -25,7 +25,7 @@ const UNTYPED = new Set([
 export function isTextBox(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLTextAreaElement ||
-    (target instanceof HTMLInputElement && !UNTYPED.has(target.type))
+    (target instanceof HTMLInputElement && !untyped.has(target.type))
   );
 }
 

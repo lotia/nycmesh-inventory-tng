@@ -7,9 +7,9 @@ import { msg } from "@lingui/core/macro";
 import { say } from "../shared/i18n";
 import { focusAndIgnoreTaps, ignoreTaps } from "../shared/settling";
 
-export const unsavedChanges = msg`This page has changes you haven't saved. Retiring now loses them.`;
-export const goBack = msg`Go back`;
-export const retireAnyway = msg`Retire anyway`;
+export const unsavedChangesMessage = msg`This page has changes you haven't saved. Retiring now loses them.`;
+export const goBackMessage = msg`Go back`;
+export const retireAnywayMessage = msg`Retire anyway`;
 
 /** Whether a form's fields differ from what the page was sent with. */
 export function unsaved(form: HTMLFormElement): boolean {
@@ -47,14 +47,14 @@ function question(document: Document): HTMLDialogElement {
   const words = document.createElement("p");
   words.id = "retire-question";
   words.className = "mt-0";
-  words.textContent = say(unsavedChanges);
+  words.textContent = say(unsavedChangesMessage);
   const form = document.createElement("form");
   form.method = "dialog";
   form.className = "actions";
-  const back = button(document, "back", say(goBack));
+  const back = button(document, "back", say(goBackMessage));
   back.className = "primary";
   back.autofocus = true;
-  form.append(back, button(document, "retire", say(retireAnyway)));
+  form.append(back, button(document, "retire", say(retireAnywayMessage)));
   dialog.append(words, form);
   document.body.append(dialog);
   return dialog;

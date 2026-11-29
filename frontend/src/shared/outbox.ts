@@ -73,7 +73,7 @@ export const SAVED_KEPT = 10;
 /** Saved batches kept at most, shown by a catalogue or not, so storage
  * never fills when no catalogue is read: half the keys a catalogue is
  * asked about (KEYS_ASKED_MAX), leaving room for those waiting. */
-export const SAVED_MAX = Math.floor(KEYS_ASKED_MAX / 2);
+export const savedMax = Math.floor(KEYS_ASKED_MAX / 2);
 
 /** On the list: all but the saved batches dismissed, and those too old,
  * which scan/older-builds.ts lists. */
@@ -457,7 +457,7 @@ export class Outbox {
           : entry,
       );
       const saved = next.filter((entry) => entry.state === "saved");
-      const dropped = new Set(saved.slice(0, -SAVED_MAX));
+      const dropped = new Set(saved.slice(0, -savedMax));
       return next.filter((entry) => !dropped.has(entry));
     });
   }

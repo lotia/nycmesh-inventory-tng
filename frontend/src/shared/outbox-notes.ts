@@ -8,7 +8,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { Schemas } from "../api/client";
-import { mustUpgrade } from "./build";
+import { mustUpgradeMessage } from "./build";
 import { say, sayParts } from "./i18n";
 import {
   type Problem,
@@ -29,7 +29,7 @@ export type ProblemKind =
 
 /** Each kind of problem in words: the server sends kinds, never words
  * (Ali, inventory-tng-oic, 2026-11-15); one this build has none for,
- * notAccepted. Typed by the schema, so a kind new on the server fails the
+ * notAcceptedMessage. Typed by the schema, so a kind new on the server fails the
  * type check until it has words here. A line's packageSize refused, as a
  * build from before sizes were sent kept its lines (inventory-tng-1p8), is
  * in FastAPI's own 422, whose words are for whoever writes a client: these
@@ -80,7 +80,7 @@ function problemMessage(kind: string): MessageDescriptor {
 /** A problem's kind no case names: never, to the type checker, so
  * problemMessage names every kind the schema has. */
 function unnamed(_kind: never): MessageDescriptor {
-  return notAccepted;
+  return notAcceptedMessage;
 }
 
 /** Words for an alert: a string is the page's own, its numbers counts it
@@ -106,10 +106,10 @@ export const keyReusedMessage = msg`Not recorded: its key was already used for a
 
 /** What the page says first of a recorded_elsewhere, bold, as an alert,
  * with details below it (Ali, inventory-tng-0gg, 2026-11-15, 1). */
-export const someNotRecorded = msg`Some items were not recorded. Details below.`;
+export const someNotRecordedMessage = msg`Some items were not recorded. Details below.`;
 
-export const recordedHere = msg`Already recorded from this tab in transaction {transaction}`;
-export const recordedElsewhere = msg`Recorded in another tab in transaction {transaction}`;
+export const recordedHereMessage = msg`Already recorded from this tab in transaction {transaction}`;
+export const recordedElsewhereMessage = msg`Recorded in another tab in transaction {transaction}`;
 
 /**
  * The heading over what another tab recorded, by who recorded it
@@ -118,9 +118,12 @@ export const recordedElsewhere = msg`Recorded in another tab in transaction {tra
  * 6).
  */
 export function recordedHeading(recorded: Recorded): string {
-  return say(recorded.by === "here" ? recordedHere : recordedElsewhere, {
-    transaction: recorded.transactionId,
-  });
+  return say(
+    recorded.by === "here" ? recordedHereMessage : recordedElsewhereMessage,
+    {
+      transaction: recorded.transactionId,
+    },
+  );
 }
 
 /** The heading over what a recorded_elsewhere holds otherwise than was
@@ -129,32 +132,32 @@ export function recordedHeading(recorded: Recorded): string {
  * What it held is recorded, but not the changes since, so it never goes in
  * a cart whole again, which would record it twice (Ali, inventory-tng-wyq,
  * question c, and inventory-tng-g0e, d). */
-export const makeChanges = msg`Not recorded. Make any changes and record again.`;
+export const makeChangesMessage = msg`Not recorded. Make any changes and record again.`;
 
 /** A batch waiting after no_answer, while the browser is online. */
-export const noAnswer = msg`No answer from the inventory. Trying again shortly.`;
+export const noAnswerMessage = msg`No answer from the inventory. Trying again shortly.`;
 
-/** noAnswer's words while the browser says it is offline (Ali,
+/** noAnswerMessage's words while the browser says it is offline (Ali,
  * inventory-tng-wyq, 'Offline'). */
-export const offline = msg`This device is offline. Sending when it's back.`;
+export const offlineMessage = msg`This device is offline. Sending when it's back.`;
 
 /** Before a refused batch's problems (422), in bold. */
-export const notRecorded = msg`Not recorded.`;
+export const notRecordedMessage = msg`Not recorded.`;
 
-export const unavailable = msg`The inventory can't record this just now. Trying again shortly.`;
+export const unavailableMessage = msg`The inventory can't record this just now. Trying again shortly.`;
 /** An unexpected answer to a batch, REPORT_AFTER times or more in a row. */
-export const keepsFailing = msg({
+export const keepsFailingMessage = msg({
   message:
     "{tries, plural, one {The inventory keeps failing on this batch ({status}, # try). It is kept and tried again; please report this.} other {The inventory keeps failing on this batch ({status}, # tries). It is kept and tried again; please report this.}}",
 });
-export const unexpected = msg`The inventory answered unexpectedly ({status}). Trying again shortly.`;
+export const unexpectedMessage = msg`The inventory answered unexpectedly ({status}). Trying again shortly.`;
 /** After why this browser cannot save (registration.notRegistered). */
-export const registerToSend = msg`Register it to send this batch.`;
+export const registerToSendMessage = msg`Register it to send this batch.`;
 
 /** A 422's problem the page has no words for. */
-export const notAccepted = msg`Not accepted`;
+export const notAcceptedMessage = msg`Not accepted`;
 /** A problem with the line it names, numbered as the cart's. */
-export const onLine = msg`Line {n}: {why}`;
+export const onLineMessage = msg`Line {n}: {why}`;
 /** A problem with the report it names, numbered among those of its kind. */
 const onReport: Record<ReportKind, MessageDescriptor> = {
   usedUp: msg`Open package said used up, {n}: {why}`,
@@ -164,7 +167,7 @@ const onReport: Record<ReportKind, MessageDescriptor> = {
 /** A box of pieces' amount left, said with a fraction, refused (not_whole
  * of a `lengths` report), by the box's name (Ali, 2026-11-24,
  * inventory-tng-uwi3). */
-export const countWholeLeft = msg`{box}: count whole pieces left.`;
+export const countWholeLeftMessage = msg`{box}: count whole pieces left.`;
 
 /** What the page says of `reason`; of no_answer, as the browser is
  * `online` or not; a refusal's problems naming the open packages in
@@ -176,32 +179,34 @@ export function noteOf(
 ): Note {
   switch (reason.code) {
     case "no_answer":
-      return { bold: [say(online ? noAnswer : offline)] };
+      return { bold: [say(online ? noAnswerMessage : offlineMessage)] };
     case "unavailable":
-      return { bold: [say(unavailable)] };
+      return { bold: [say(unavailableMessage)] };
     case "must_upgrade":
-      return { bold: [say(mustUpgrade)] };
+      return { bold: [say(mustUpgradeMessage)] };
     case "key_reused":
       return { bold: [say(keyReusedMessage)] };
     case "recorded_elsewhere":
-      return { bold: [say(someNotRecorded)] };
+      return { bold: [say(someNotRecordedMessage)] };
     case "unexpected": {
       const { status, tries } = reason;
       return {
         bold: [
           tries >= REPORT_AFTER
-            ? say(keepsFailing, { status, tries })
-            : say(unexpected, { status }),
+            ? say(keepsFailingMessage, { status, tries })
+            : say(unexpectedMessage, { status }),
         ],
       };
     }
     case "not_registered":
       return {
-        bold: [`${say(notRegistered[reason.why])} ${say(registerToSend)}`],
+        bold: [
+          `${say(notRegistered[reason.why])} ${say(registerToSendMessage)}`,
+        ],
       };
     case "refused":
       return {
-        bold: [say(notRecorded)],
+        bold: [say(notRecordedMessage)],
         problems: reason.problems.map((problem) => problemSaid(problem, boxes)),
       };
   }
@@ -220,14 +225,14 @@ function problemSaid(
   }
   const box = names.of === "lengths" ? boxes[names.n - 1] : undefined;
   if (kind === "not_whole" && typeof box === "string") {
-    return sayParts(countWholeLeft, { box: { quoted: box } });
+    return sayParts(countWholeLeftMessage, { box: { quoted: box } });
   }
-  const where = names.of === "line" ? onLine : onReport[names.of];
+  const where = names.of === "line" ? onLineMessage : onReport[names.of];
   return [say(where, { n: names.n, why })];
 }
 
 /** Why, for a problem of `kind`: the page's words for it, or, for one it
- * has none for, notAccepted. */
+ * has none for, notAcceptedMessage. */
 export function problemWords(kind: string): string {
   return say(problemMessage(kind));
 }

@@ -304,7 +304,7 @@ function refusedOf(reason: Reason | null, note: string | null): Refused {
 }
 
 /** A line of a batch refused, numbered as its problems name it. */
-const numbered = msg`{n}. {words}`;
+const numberedMessage = msg`{n}. {words}`;
 
 /**
  * A batch of the outbox (outbox.Entry) the inventory refused, line by
@@ -326,7 +326,9 @@ export function linesSaid(entry: unknown, catalogue: Catalogue): string[] {
     ),
   );
   return toCart(save, withRetired(catalogue)).parts.map(({ itemId, words }) =>
-    itemId === null ? words : say(numbered, { n: lineOf(itemId), words }),
+    itemId === null
+      ? words
+      : say(numberedMessage, { n: lineOf(itemId), words }),
   );
 }
 

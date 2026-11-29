@@ -27,13 +27,18 @@ import {
   storedCart,
   tap,
 } from "../testing/scan-page";
-import { cartMessage, discardCart, record, scanWithCamera } from "./CartForm";
+import {
+  cartMessage,
+  discardCartMessage,
+  recordMessage,
+  scanWithCameraMessage,
+} from "./CartForm";
 import { removeMessage, unitChangedMessage } from "./CartLine";
 import { type Cart, freshCart, kindWords, storeCart } from "./cart";
-import { discard, keepItMessage } from "./Notes";
-import { allOfIt } from "./OpenPackageCard";
-import { point } from "./Scanner";
-import { couldNotLoad, scan, tryAgain } from "./ScanPage";
+import { discardMessage, keepItMessage } from "./Notes";
+import { allOfItMessage } from "./OpenPackageCard";
+import { pointMessage } from "./Scanner";
+import { couldNotLoadMessage, scanMessage, tryAgainMessage } from "./ScanPage";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
@@ -176,7 +181,7 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
     const words = () =>
       screen.queryByText(say(unitChangedMessage, { was: "ft", unit: "m" }));
     expect(words()).not.toBeNull();
-    const whole = screen.getByLabelText(say(allOfIt));
+    const whole = screen.getByLabelText(say(allOfItMessage));
     whole.focus();
     tap(whole);
     expect(words()).toBeNull();
@@ -209,8 +214,8 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
     tap(removeButtons()[0] as HTMLElement);
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     camera.state.inView = [];
-    tap(button(say(scanWithCamera)));
-    await screen.findByText(say(point));
+    tap(button(say(scanWithCameraMessage)));
+    await screen.findByText(say(pointMessage));
     camera.state.inView = ["B3ZT9W"];
     await pass();
     await screen.findByText("Added one: LiteBeam 5AC.");
@@ -222,13 +227,13 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
 
   test("Discard cart, confirmed: the lines go, and the Cart heading has focus", async () => {
     await opened();
-    tap(button(say(discardCart)));
+    tap(button(say(discardCartMessage)));
     focus.mockClear();
-    tap(button(say(discard)));
+    tap(button(say(discardMessage)));
     // Record, moved up under the finger, saying nothing is in the cart.
     await expectSecondTapIgnored({
       focused: cartHeading,
-      second: () => button(say(record)),
+      second: () => button(say(recordMessage)),
       seen: () => screen.queryAllByRole("alert").length,
       focus,
     });
@@ -236,10 +241,10 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
 
   test("Discard cart: its question comes up under the finger, and Keep it has focus (Ali, 2026-11-27, inventory-tng-0c2z)", async () => {
     await opened();
-    tap(button(say(discardCart)));
+    tap(button(say(discardCartMessage)));
     await expectSecondTapIgnored({
       focused: () => button(say(keepItMessage)),
-      second: () => button(say(discard)),
+      second: () => button(say(discardMessage)),
       seen: lineCount,
       focus,
     });
@@ -247,12 +252,12 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
 
   test("Keep it: the question goes, and Discard cart has focus", async () => {
     await opened();
-    tap(button(say(discardCart)));
+    tap(button(say(discardCartMessage)));
     focus.mockClear();
     tap(button(say(keepItMessage)));
     await expectSecondTapIgnored({
-      focused: () => button(say(discardCart)),
-      second: () => button(say(discardCart)),
+      focused: () => button(say(discardCartMessage)),
+      second: () => button(say(discardCartMessage)),
       seen: () => screen.queryByRole("button", { name: say(keepItMessage) }),
       focus,
     });
@@ -267,7 +272,7 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
     await saveQueued(outbox, 1);
     await expectSecondTapIgnored({
       focused: cartHeading,
-      second: () => button(say(record)),
+      second: () => button(say(recordMessage)),
       seen: () => screen.queryAllByRole("alert").length,
       focus,
     });
@@ -299,10 +304,10 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
       return json(testCatalogue, HTTP_STATUS.ok);
     });
     open(api);
-    await screen.findByText(say(couldNotLoad));
+    await screen.findByText(say(couldNotLoadMessage));
     focus.mockClear();
-    tap(button(say(tryAgain)));
-    const heading = screen.getByRole("heading", { name: say(scan) });
+    tap(button(say(tryAgainMessage)));
+    const heading = screen.getByRole("heading", { name: say(scanMessage) });
     expect(document.activeElement).toBe(heading);
     expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
     // Whatever moved up under the finger: its tap is ignored (cancelled),

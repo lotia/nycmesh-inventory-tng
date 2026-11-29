@@ -17,7 +17,12 @@ import {
   selected,
   server,
 } from "../testing/scan-page";
-import { changeMessage, notMe, thatsMe, yourName } from "./CartForm";
+import {
+  changeMessage,
+  notMeMessage,
+  thatsMeMessage,
+  yourNameMessage,
+} from "./CartForm";
 import { freshCart, storeCart } from "./cart";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
@@ -35,7 +40,7 @@ describe("whose name it is", () => {
     open(api);
     await ready();
     fillMove();
-    pick(say(yourName), "2");
+    pick(say(yourNameMessage), "2");
     expect(screen.getByText(/Recording as/).textContent).toBe(
       "Recording as Grace. Change",
     );
@@ -63,9 +68,9 @@ describe("whose name it is", () => {
     usedAgo(IDLE + 1000);
     open();
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: say(thatsMe) }));
+    fireEvent.click(screen.getByRole("button", { name: say(thatsMeMessage) }));
     expect(screen.queryByText(/Are you/)).toBeNull();
-    expect(selected(say(yourName))).toBe("1");
+    expect(selected(say(yourNameMessage))).toBe("1");
     // And the cart counts as used now, so a reload does not ask again.
     document.body.innerHTML = "";
     open();
@@ -81,7 +86,9 @@ describe("whose name it is", () => {
     save();
     await screen.findByText(/A new cart is ready/);
     await vi.advanceTimersByTimeAsync(IDLE + 60_000);
-    fireEvent.click(await screen.findByRole("button", { name: say(thatsMe) }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: say(thatsMeMessage) }),
+    );
     expect(screen.getByText(/A new cart is ready/)).toBeDefined();
   });
 
@@ -89,9 +96,11 @@ describe("whose name it is", () => {
     usedAgo(IDLE + 1000);
     open();
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: say(notMe) }));
-    expect(selected(say(yourName))).toBe("");
-    expect(document.activeElement).toBe(screen.getByLabelText(say(yourName)));
+    fireEvent.click(screen.getByRole("button", { name: say(notMeMessage) }));
+    expect(selected(say(yourNameMessage))).toBe("");
+    expect(document.activeElement).toBe(
+      screen.getByLabelText(say(yourNameMessage)),
+    );
     expect(screen.queryByText(/Recording as/)).toBeNull();
   });
 
@@ -99,7 +108,7 @@ describe("whose name it is", () => {
    * before the Your name field. */
   const keptSpace = () =>
     nameList().closest("form > *")?.previousElementSibling as HTMLElement;
-  const nameList = () => screen.getByLabelText(say(yourName));
+  const nameList = () => screen.getByLabelText(say(yourNameMessage));
 
   /** That answering with `answer`, by a pointer's tap, keeps the name
    * check's 120 px blank until taps are taken again, focuses the name list
@@ -130,25 +139,25 @@ describe("whose name it is", () => {
   }
 
   test("that's me keeps the name check's space blank a moment, and focuses the name list (inventory-tng-m6dc)", async () => {
-    await expectSpaceKept(say(thatsMe));
-    expect(selected(say(yourName))).toBe("1");
+    await expectSpaceKept(say(thatsMeMessage));
+    expect(selected(say(yourNameMessage))).toBe("1");
   });
 
   test("not me keeps the name check's space blank a moment, and focuses the name list (inventory-tng-m6dc)", async () => {
-    await expectSpaceKept(say(notMe));
-    expect(selected(say(yourName))).toBe("");
+    await expectSpaceKept(say(notMeMessage));
+    expect(selected(say(yourNameMessage))).toBe("");
   });
 
   test("Change, with the name check shown, keeps its space blank a moment, and brings the name list into view (inventory-tng-m6dc)", async () => {
     // Far below the list, Change scrolls to it, as it did before.
     await expectSpaceKept(say(changeMessage), []);
-    expect(selected(say(yourName))).toBe("1");
+    expect(selected(say(yourNameMessage))).toBe("1");
   });
 
   test("Change, with no name check shown, keeps no space and brings the name list into view", async () => {
     open();
     await ready();
-    pick(say(yourName), "1");
+    pick(say(yourNameMessage), "1");
     const focus = vi.spyOn(HTMLElement.prototype, "focus");
     fireEvent.click(screen.getByRole("button", { name: say(changeMessage) }));
     expect(document.activeElement).toBe(nameList());
@@ -170,7 +179,7 @@ describe("whose name it is", () => {
     open();
     await ready();
     // A key's click has detail 0.
-    fireEvent.click(screen.getByRole("button", { name: say(thatsMe) }), {
+    fireEvent.click(screen.getByRole("button", { name: say(thatsMeMessage) }), {
       detail: 0,
     });
     expect(document.activeElement).toBe(nameList());
@@ -184,10 +193,10 @@ describe("whose name it is", () => {
   test("picking no name in the list clears it", async () => {
     open();
     await ready();
-    pick(say(yourName), "1");
+    pick(say(yourNameMessage), "1");
     expect(screen.getByText(/Recording as/)).toBeDefined();
-    pick(say(yourName), "");
-    expect(selected(say(yourName))).toBe("");
+    pick(say(yourNameMessage), "");
+    expect(selected(say(yourNameMessage))).toBe("");
     expect(screen.queryByText(/Recording as/)).toBeNull();
   });
 

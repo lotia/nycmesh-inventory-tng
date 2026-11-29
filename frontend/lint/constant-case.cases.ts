@@ -1,5 +1,5 @@
 // What constant-case.grit flags, each line marked "flagged", and what it
-// leaves alone. constant-case.test.ts lints this file with it.
+// leaves alone. plugins.test.ts lints this file with it.
 
 const name = "a"; // flagged
 const count = 3; // flagged
