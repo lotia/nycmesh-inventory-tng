@@ -9,18 +9,15 @@
  */
 // Each import written as Vite's own config loader wants it, file
 // extension and all, since vite.config.ts imports this.
+import type { Schemas } from "./client.ts";
 import openapi from "./openapi.json" with { type: "json" };
-import type { components, paths } from "./schema.d.ts";
-
-type Schemas = components["schemas"];
+import type { paths } from "./schema.d.ts";
 
 /** What bounds a number or a list in the schema. */
 type Kind = "maximum" | "maxItems";
 /** A field's schema, as far as its bounds go; one that may be left out
  * keeps them in its anyOf. */
-type Described = {
-  maximum?: number;
-  maxItems?: number;
+type Described = Partial<Record<Kind, number>> & {
   anyOf?: Described[];
   [other: string]: unknown;
 };
@@ -54,17 +51,6 @@ export function bound<S extends keyof Schemas>(
     schemas[schema]?.properties[field],
     kind,
     `${schema}.${field}`,
-  );
-}
-
-/** The bound of this kind on each of a schema's fields, a kind of label
- * added to the API included. */
-function boundsOfEvery<S extends keyof Schemas>(
-  schema: S,
-  kind: Kind,
-): number[] {
-  return Object.keys(schemas[schema]?.properties ?? {}).map((field) =>
-    bound(schema, field as keyof Schemas[S] & string, kind),
   );
 }
 
@@ -106,5 +92,12 @@ export const LIMITS = {
     bound("CameraSession", "seconds", "maximum"),
   ),
   OPEN_SECONDS_MAX: bound("CameraSession", "open_seconds", "maximum"),
-  LABELS_MAX: shared("LABELS_MAX", ...boundsOfEvery("LabelsRead", "maximum")),
+  // Every kind of label, one added to the API included.
+  LABELS_MAX: shared(
+    "LABELS_MAX",
+    ...Object.entries(schemas.LabelsRead?.properties ?? {}).map(
+      ([field, described]) =>
+        boundOf(described, "maximum", `LabelsRead.${field}`),
+    ),
+  ),
 } as const;

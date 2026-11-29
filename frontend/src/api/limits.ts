@@ -6,7 +6,7 @@
  * named constant on each side instead (scan/batch.ts AMOUNT_MAX).
  *
  * Only code Vite builds or tests can import it, as Vite supplies
- * __LIMITS__: the browser tests take LIMITS from openapi-limits.ts.
+ * __LIMITS__. A Playwright spec would read LIMITS in openapi-limits.ts.
  */
 import type { LIMITS } from "./openapi-limits";
 
