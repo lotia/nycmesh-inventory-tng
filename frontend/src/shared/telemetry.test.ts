@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import openapi from "../api/openapi.json";
+import openapi from "../api/generated/openapi.json";
 import { HOUR_MS } from "./durations";
 import { HTTP_STATUS } from "./http-status";
 

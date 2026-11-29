@@ -41,7 +41,7 @@ COMMANDS: Final[Commands] = {
     ),
     "write-api-schema": (
         "devtools.write_api_schema",
-        "write frontend/src/api/openapi.json, the API's schema",
+        "write frontend/src/api/generated/openapi.json, the API's schema",
     ),
     "write-unit-table": (
         "devtools.write_unit_table",

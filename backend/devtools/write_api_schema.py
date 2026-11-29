@@ -1,5 +1,5 @@
-"""Writes frontend/src/api/openapi.json, the API's schema, which the
-frontend's types are generated from: `uv run python -m devtools
+"""Writes frontend/src/api/generated/openapi.json, the API's schema, which
+the frontend's types are generated from: `uv run python -m devtools
 write-api-schema` (CONTRIBUTING.md, Tasks and direct commands).
 
 `npm run api` then formats it with Biome and generates the types. A test
@@ -14,7 +14,7 @@ from inventory_tng.app import create_app
 from inventory_tng.core.local_env import CLONE
 from inventory_tng.core.settings import Settings
 
-SCHEMA: Final = CLONE / "frontend" / "src" / "api" / "openapi.json"
+SCHEMA: Final = CLONE / "frontend" / "src" / "api" / "generated" / "openapi.json"
 # Never connected to: building the app makes an engine, which connects only
 # when first used, and nothing here uses it.
 UNUSED_DATABASE: Final = "postgresql://localhost/unused"

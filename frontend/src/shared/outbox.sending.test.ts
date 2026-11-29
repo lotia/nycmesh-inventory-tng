@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import openapi from "../api/openapi.json";
+import openapi from "../api/generated/openapi.json";
 import { messages as pseudo } from "../locales/pseudo.po";
 import { answering, json, saved } from "../testing/fetch";
 import {

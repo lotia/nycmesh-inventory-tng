@@ -124,13 +124,14 @@ on a field in the schema with an underscore. A request is refused if it
 spells a field in snake_case, or sends one its schema does not name.
 
 The pages call the API through types generated from its schema. After you
-change an endpoint, regenerate both, and commit `frontend/src/api/`:
+change an endpoint, regenerate both, and commit
+`frontend/src/api/generated/`:
 
 ```sh
 cd backend
-uv run python -m devtools write-api-schema  # frontend/src/api/openapi.json
+uv run python -m devtools write-api-schema  # frontend/src/api/generated/openapi.json
 cd ../frontend
-npm run api                                 # frontend/src/api/schema.d.ts
+npm run api                                 # frontend/src/api/generated/schema.d.ts
 ```
 
 A backend test fails while the schema is out of date, and CI fails while the
@@ -1445,8 +1446,9 @@ run alone is never held to the floors. Their reports
 (`backend/coverage.xml`, `frontend/coverage/`) are not committed. Code that
 only the type checker sees (`if TYPE_CHECKING:`), a backend entry point's
 `if __name__ == "__main__":` block (tests call its `main()`), the API types
-generated in `frontend/src/api/`, and the frontend's page entry files are
-left out.
+generated in `frontend/src/api/generated/`, the API's type tests
+(`frontend/src/api/types.typecheck.ts`) and the frontend's page entry files
+are left out.
 
 ## Dependency updates
 

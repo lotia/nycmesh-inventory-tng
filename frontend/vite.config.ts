@@ -119,7 +119,9 @@ export default defineConfig({
         // Test helpers, not the app.
         "src/testing/**",
         // Generated from the backend's schema (npm run api).
-        "src/api/**",
+        "src/api/generated/**",
+        // Type tests: tsc reads them, nothing runs them.
+        "src/api/types.typecheck.ts",
         // Pages' entries: wiring that runs only in a browser.
         ...pages,
         // The camera itself: browser-tests/camera.spec.ts runs it, in Chromium.

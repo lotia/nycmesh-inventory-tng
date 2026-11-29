@@ -4,7 +4,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "generate": "openapi-typescript ../../src/api/openapi.json --output ../../src/api/schema.d.ts"
+    "generate": "openapi-typescript ../../src/api/generated/openapi.json --output ../../src/api/generated/schema.d.ts"
   },
   "devDependencies": {
     "openapi-typescript": "7.13.0",

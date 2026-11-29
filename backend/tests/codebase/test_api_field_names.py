@@ -1,8 +1,9 @@
 """Every JSON field the API sends or takes is camelCase, as TypeScript's
 keys are (Ali, 2026-11-28, inventory-tng-qsp5): its schemas derive from
 core/api_schemas.py's ApiReply or ApiRequest. Read from the committed
-schema, frontend/src/api/openapi.json, which a devtools test keeps current.
-Query parameters and headers are not JSON fields, and are not checked."""
+schema, frontend/src/api/generated/openapi.json, which a devtools test
+keeps current. Query parameters and headers are not JSON fields, and are
+not checked."""
 
 import json
 from collections.abc import Iterator

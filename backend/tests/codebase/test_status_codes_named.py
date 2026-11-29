@@ -25,7 +25,7 @@ PYTHON: Final = [CLONE / "backend" / folder for folder in ("src", "tests", "devt
 TYPESCRIPT: Final = [CLONE / "frontend" / folder for folder in ("src", "browser-tests")]
 # Written by a tool, or where the names are given.
 NOT_CHECKED: Final = {
-    CLONE / "frontend/src/api/schema.d.ts",
+    CLONE / "frontend/src/api/generated/schema.d.ts",
     CLONE / "frontend/src/shared/http-status.ts",
 }
 STATUSES: Final = {int(status) for status in HTTPStatus}

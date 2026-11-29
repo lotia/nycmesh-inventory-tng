@@ -10,8 +10,8 @@
 // Each import written as Vite's own config loader wants it, file
 // extension and all, since vite.config.ts imports this.
 import type { Schemas } from "./client.ts";
-import openapi from "./openapi.json" with { type: "json" };
-import type { paths } from "./schema.d.ts";
+import openapi from "./generated/openapi.json" with { type: "json" };
+import type { paths } from "./generated/schema.d.ts";
 
 /** What bounds a number or a list in the schema. */
 type Kind = "maximum" | "maxItems";

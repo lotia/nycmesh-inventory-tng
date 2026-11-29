@@ -11,7 +11,7 @@
     "fix": "biome check --write .",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "api": "npm ci --prefix tools/openapi --no-audit --no-fund && npm run --prefix tools/openapi generate && biome format --write src/api"
+    "api": "npm ci --prefix tools/openapi --no-audit --no-fund && npm run --prefix tools/openapi generate && biome format --write src/api/generated"
   },
   "dependencies": {
     "@lingui/core": "6.12.0",

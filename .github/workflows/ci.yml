@@ -122,7 +122,7 @@ jobs:
       # The generated API types must match the committed schema.
       - run: npm run api
       # New files count too: intent-to-add puts them in the diff.
-      - run: git add --intent-to-add src/api && git diff --exit-code -- src/api
+      - run: git add --intent-to-add src/api/generated && git diff --exit-code -- src/api/generated
       - run: npm run typecheck
       - run: npm run lint
       # Held to the floors in vite.config.ts; the report for check-changed-lines.

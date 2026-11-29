@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
+import openapi from "./generated/openapi.json";
 import * as limits from "./limits";
-import openapi from "./openapi.json";
 import { bound, LIMITS, shared } from "./openapi-limits";
 
 describe("the server's limits", () => {
