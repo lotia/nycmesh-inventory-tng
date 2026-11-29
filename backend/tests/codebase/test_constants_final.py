@@ -30,14 +30,11 @@ own. That keeps one rule with no list of exceptions."""
 import ast
 import re
 from collections.abc import Iterable, Iterator
-from pathlib import Path
 from typing import Final
 
-import devtools
+from inventory_tng.core.local_env import CLONE
 
-from helpers.source import modules
-
-FOLDERS: Final = (Path(devtools.__file__).parent, Path(__file__).parents[1])
+FOLDERS: Final = [CLONE / "backend" / folder for folder in ("src", "tests", "devtools")]
 CONSTANT: Final = re.compile(r"_?[A-Z][A-Z0-9_]*")
 TYPE_MAKERS: Final = {"TypeVar", "ParamSpec", "TypeVarTuple", "NewType"}
 # What has a scope of its own, and what holds statements: an `except` or
@@ -91,27 +88,25 @@ def not_final(tree: ast.Module) -> list[int]:
     """The lines of `tree`'s module constants not annotated Final."""
     found = []
     for node in _module_level(tree.body):
-        if isinstance(node, ast.AnnAssign):
-            targets, value = [node.target], node.value
-            if _is_final(node.annotation):
-                continue
+        if isinstance(node, ast.AnnAssign) and not _is_final(node.annotation):
+            targets = [node.target]
         elif isinstance(node, ast.Assign):
-            targets, value = node.targets, node.value
+            targets = node.targets
         else:
             continue
         names = [name for target in targets for name in _names(target)]
-        if any(CONSTANT.fullmatch(name) for name in names) and not _makes_a_type(value):
+        if any(CONSTANT.fullmatch(name) for name in names) and not _makes_a_type(
+            node.value
+        ):
             found.append(node.lineno)
     return found
 
 
 def test_every_module_constant_is_final() -> None:
-    paths = modules() + sorted(
-        path for folder in FOLDERS for path in folder.rglob("*.py")
-    )
     unannotated = {
         str(path): lines
-        for path in paths
+        for folder in FOLDERS
+        for path in sorted(folder.rglob("*.py"))
         if (lines := not_final(ast.parse(path.read_text(), str(path))))
     }
     assert unannotated == {}
