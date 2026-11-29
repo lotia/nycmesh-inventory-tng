@@ -90,9 +90,8 @@ def stack_ports(project: Project) -> set[int]:
         if values.get("COMPOSE_PROJECT_NAME", SHARED) != project["Name"]:
             values = {}
         for key, default in PORTS.items():
-            value = values.get(key, str(default))
-            if value.isdigit():
-                claimed.add(int(value))
+            if (port := port_number(values.get(key, str(default)))) is not None:
+                claimed.add(port)
     return claimed
 
 
@@ -197,7 +196,7 @@ def new_ports(
     changed = {}
     for key, default in PORTS.items():
         was = current.get(key, "")
-        port = int(was) if was.isdigit() else default
+        port = port_number(was) or default
         if port not in held and (port in taken or in_use(port)):
             port = free_port(default, taken | held)
         taken.add(port)

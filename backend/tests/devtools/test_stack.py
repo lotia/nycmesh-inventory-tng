@@ -133,6 +133,7 @@ def test_ports_another_stack_claims_are_skipped(tmp_path: Path) -> None:
     (named / ".env").write_text(
         f"COMPOSE_PROJECT_NAME={SHARED}-named_1\nINVENTORY_DB_PORT=5434\n"
         "INVENTORY_APP_PORT=${X}\nINVENTORY_SMTP_PORT=smtp\n"
+        f"INVENTORY_WEBKIT_PORT=\u00b2\nINVENTORY_OTLP_PORT={PORT_MAX + 1}\n"
     )
     projects = [
         project(f"{SHARED}-named_1", named),
@@ -142,7 +143,7 @@ def test_ports_another_stack_claims_are_skipped(tmp_path: Path) -> None:
         project(SHARED, tmp_path / "gone"),
         project("someone-else", tmp_path / "theirs"),
     ]
-    # One not a number is left out, as compose would refuse it.
+    # One not a port number is left out, as compose would refuse it.
     assert stack.claimed_ports(projects) == set(PORTS.values()) | {5434}
     made = stack.new_env(EXAMPLE, tmp_path / "new", projects)
     ports = dict(re.findall(r"^(INVENTORY_\w+_PORT)=(\d+)$", made, re.MULTILINE))
@@ -409,6 +410,25 @@ def test_new_ports_change_only_the_ports_that_need_it(tmp_path: Path) -> None:
         "OTHER=kept",
         "# INVENTORY_VITE_PORT=1",
         "INVENTORY_SMTP_PORT=1026",
+    ]
+
+
+@pytest.mark.usefixtures("nothing_listens")
+def test_new_ports_give_a_port_that_is_no_port_number_its_default() -> None:
+    """A superscript digit, which int() refuses, and one out of range."""
+    current = {
+        "INVENTORY_DB_PORT": "\u00b2",
+        "INVENTORY_APP_PORT": str(PORT_MAX + 1),
+    }
+    env = "".join(f"{key}={value}\n" for key, value in current.items())
+    made, changed = stack.new_ports(env, current, [], held=[])
+    assert changed == {
+        "INVENTORY_DB_PORT": ("\u00b2", PORTS["INVENTORY_DB_PORT"]),
+        "INVENTORY_APP_PORT": (str(PORT_MAX + 1), PORTS["INVENTORY_APP_PORT"]),
+    }
+    assert made.splitlines() == [
+        f"INVENTORY_DB_PORT={PORTS['INVENTORY_DB_PORT']}",
+        f"INVENTORY_APP_PORT={PORTS['INVENTORY_APP_PORT']}",
     ]
 
 
