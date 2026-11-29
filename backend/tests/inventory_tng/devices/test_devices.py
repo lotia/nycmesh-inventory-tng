@@ -7,7 +7,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from ipaddress import ip_address
-from typing import Final
 
 import pytest
 import structlog
@@ -28,10 +27,6 @@ from inventory_tng.models.devices import Device, RegistrationCode
 from helpers.concurrency import Committed
 from helpers.devices import ADDRESS, new_device
 from helpers.rows import history
-
-# Nearly all of the EFF's large list, a word for each roll of five dice
-# (6**5): the few left out are not plain letters.
-WORDS_MIN: Final = 7700
 
 
 def whoami(device: RegisteredDevice) -> dict[str, int]:
@@ -94,7 +89,9 @@ def committed_cookie(committed: Committed) -> tuple[int, str]:
 
 def test_the_wordlist_is_plain_words() -> None:
     words = devices.words()
-    assert len(words) > WORDS_MIN
+    # A word for each roll of five dice (6**5) on the EFF's large list, but
+    # the few that are not plain letters.
+    assert len(words) > 7700  # noqa: PLR2004 - nearly all of the list
     assert all(word.isascii() and word.isalpha() and word.islower() for word in words)
 
 

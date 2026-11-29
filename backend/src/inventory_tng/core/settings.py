@@ -382,10 +382,18 @@ def _mail_security(value: str) -> MailSecurity:
     )
 
 
+def port_number(value: str) -> int | None:
+    """The port a setting names: plain digits from 1 to PORT_MAX, else
+    None. isdigit() alone lets through "²", which int() refuses."""
+    if value.isascii() and value.isdigit() and 0 < int(value) <= PORT_MAX:
+        return int(value)
+    return None
+
+
 def _port(value: str) -> int:
-    if not (value.isascii() and value.isdigit() and 0 < int(value) <= PORT_MAX):
+    if (port := port_number(value)) is None:
         raise SettingsError(f"MAIL_PORT must be a port number, not {value!r}")
-    return int(value)
+    return port
 
 
 def _site_url(value: str) -> str:

@@ -29,8 +29,6 @@ EXAMPLE: Final = "\n".join(
     + [f"{key}={default}" for key, default in PORTS.items()]
     + ["OTHER=kept", ""]
 )
-# The longest name PostgreSQL keeps whole: NAMEDATALEN less one.
-POSTGRESQL_NAME_MAX: Final = 63
 # Read and written by its owner only, as a .env holding secrets is.
 OWNER_ONLY: Final = 0o600
 
@@ -154,7 +152,7 @@ def test_ports_another_stack_claims_are_skipped(tmp_path: Path) -> None:
 
 def test_a_long_name_fits_postgresql(tmp_path: Path) -> None:
     name = stack.checkout_name(tmp_path / ("x" * 100))
-    assert len(f"inventory_{name}") <= POSTGRESQL_NAME_MAX
+    assert len(f"inventory_{name}") <= 63  # noqa: PLR2004 - NAMEDATALEN less one
 
 
 @pytest.mark.clone

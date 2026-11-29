@@ -1198,14 +1198,12 @@ value's is meant. ty then refuses assigning one again, though a table
 one holds can still change. `tests/codebase/test_constants_final.py`
 refuses a constant without it, and says what counts as one.
 
-Ruff (`backend/pyproject.toml`) checks names with its N rules
-(pep8-naming), and with PLR2004 refuses a bare number compared, as
-`if len(code) == 6:`, in the source and the tests alike. Name the value
-instead: a module's constant, or in a test a variable its setup uses
-too, so the check reads `assert len(listed()) == made`. Where a name
-would say no more than the number, the line says why it keeps it:
-`# noqa: PLR2004 - <why>`. RUF100 refuses a `noqa` that no longer
-suppresses anything.
+Ruff (`backend/pyproject.toml`) checks names with its N rules, and its
+PLR2004 refuses a bare number compared, as `if len(code) == 6:`, in the
+source and the tests. Name it: a module's constant, or in a test a
+variable its setup uses too (`assert len(listed()) == made`). Where a
+name would say no more, keep the number with `# noqa: PLR2004 - <why>`.
+RUF100 refuses a `noqa` that suppresses nothing.
 
 An exception for a fault, something an operator or a developer must fix,
 has a name ending in `Error`, as `RefusedLoginError`. One for an outcome
@@ -1252,12 +1250,11 @@ so two GritQL plugins in `frontend/lint/` check what it cannot:
 between versions, so `npm run lint-plugins` lints each plugin's file of
 cases with it and fails when it stops catching one.
 
-Biome's `noMagicNumbers` refuses a bare number in the frontend's code,
-though it lets a few common ones pass. The tests, and the plugins' files
-of cases, which are test fixtures too, are left out by path
-(`frontend/biome.json`). Name the value as the table above says. Where a
-name would say no more than the code around it, the line takes
-`// biome-ignore lint/style/noMagicNumbers: <why>` above it.
+Biome's `noMagicNumbers` refuses a bare number in the frontend's code
+but the tests and the plugins' files of cases, test fixtures too
+(`frontend/biome.json`). Name it as the table above says, or, where a
+name would say no more, put
+`// biome-ignore lint/style/noMagicNumbers: <why>` above the line.
 
 Those are unit tests: Vitest runs the frontend's in a page it simulates
 (happy-dom), with no layout. The browser tests, in

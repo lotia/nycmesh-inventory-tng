@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Final
 
 from inventory_tng.core.local_env import CLONE, ENV_FILE, local_env_values, setting
-from inventory_tng.core.settings import PORT_MAX
+from inventory_tng.core.settings import PORT_MAX, port_number
 
 # compose.yaml's name: the project of every checkout whose .env names none,
 # as each did before it had a stack of its own. Never stale: more than one
@@ -254,9 +254,9 @@ def port(key: str) -> int:
     """This checkout's port for the setting: the shell's, else .env's, else
     its default."""
     value = setting(key) or str(PORTS[key])
-    if not (value.isascii() and value.isdigit() and 0 < int(value) <= PORT_MAX):
+    if (number := port_number(value)) is None:
         raise SystemExit(f"{key} must be a port number, not {value!r}")
-    return int(value)
+    return number
 
 
 def free_port_for(key: str, address: str | None = None) -> int:
