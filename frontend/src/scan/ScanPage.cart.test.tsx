@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { SECOND_MS } from "../shared/durations";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { STORAGE_KEY as OUTBOX_KEY } from "../shared/outbox";
 import { SOME_NOT_RECORDED } from "../shared/outbox-notes";
-import { SECOND_MS, SECONDS_MAX, telemetry } from "../shared/telemetry";
+import { SECONDS_MAX, telemetry } from "../shared/telemetry";
 import { CATALOGUE, WITH_CAFE } from "../testing/catalogue";
 import { answering, json } from "../testing/fetch";
 import {

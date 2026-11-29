@@ -2,6 +2,7 @@ import { msg } from "@lingui/core/macro";
 import { signal, useSignal } from "@preact/signals";
 import { useEffect, useMemo, useRef } from "preact/hooks";
 import { type Api, makeApi } from "../api/client";
+import { MINUTE_MS } from "../shared/durations";
 import { say, sayParts } from "../shared/i18n";
 import { onStoredChange } from "../shared/local-storage";
 import {
@@ -26,7 +27,7 @@ import { unseen } from "./unseen-batches";
 const API = makeApi();
 /** A page left open fetches the catalogue again once it is this old, so a
  * hub tablet sees new items, volunteers and settings. */
-const CATALOGUE_FRESH_MS = 10 * 60_000;
+const CATALOGUE_FRESH_MS = 10 * MINUTE_MS;
 /**
  * How long Record waits for a fresh catalogue to check the cart against
  * before it queues the cart anyway (Ali, 2026-11-23, inventory-tng-h7ua).

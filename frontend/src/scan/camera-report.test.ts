@@ -1,10 +1,6 @@
 import { describe, expect, test } from "vitest";
-import {
-  type Event,
-  SECOND_MS,
-  SECONDS_MAX,
-  Telemetry,
-} from "../shared/telemetry";
+import { SECOND_MS } from "../shared/durations";
+import { type Event, SECONDS_MAX, Telemetry } from "../shared/telemetry";
 import { DecoderUnavailable } from "./camera";
 import {
   CameraReport,

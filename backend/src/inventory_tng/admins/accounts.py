@@ -116,7 +116,7 @@ def _per_address(limits: RateLimits) -> RateLimitItem:
 
 def _per_account(limits: RateLimits) -> RateLimitItem:
     """Codes per administrator once their password was right, in
-    ACCOUNT_WINDOW_MINUTES."""
+    ACCOUNT_WINDOW_MINUTES minutes."""
     return RateLimitItemPerMinute(limits.per_account, ACCOUNT_WINDOW_MINUTES)
 
 

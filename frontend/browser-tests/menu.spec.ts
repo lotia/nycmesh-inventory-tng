@@ -47,7 +47,7 @@ test("the menu opens on a phone and leads to each section", async ({
 
 test("the open menu fits a phone, however long a name", async ({ page }) => {
   await page.goto("/admin");
-  // As long a username as an administrator may have, with nowhere to break.
+  // USERNAME_MAX, with nowhere to break.
   await page.locator("#menu strong").evaluate((name, length) => {
     name.textContent = "a".repeat(length);
   }, USERNAME_MAX);

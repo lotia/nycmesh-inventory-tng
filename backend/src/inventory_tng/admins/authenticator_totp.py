@@ -18,10 +18,11 @@ from inventory_tng.core.phrases import BRAND
 # the seconds each code lasts, and a key's base32 characters. The sign-in
 # page's label names the digits (templates/admins/_totp_fields.html),
 # and test_authenticator_totp.py pins all three, so an upgrade cannot change
-# them unseen.
-TOTP_DIGITS: Final = pyotp.TOTP(pyotp.random_base32()).digits
-TOTP_INTERVAL = pyotp.TOTP(pyotp.random_base32()).interval
-TOTP_KEY_LENGTH: Final = len(pyotp.random_base32())
+# them unseen. Read from a TOTP of a throwaway key, used for nothing else.
+_DEFAULTS: Final = pyotp.TOTP(pyotp.random_base32())
+TOTP_DIGITS: Final = _DEFAULTS.digits
+TOTP_INTERVAL = _DEFAULTS.interval
+TOTP_KEY_LENGTH: Final = len(_DEFAULTS.secret)
 # A TOTP-only field takes a code of TOTP_DIGITS, with room for two spaces.
 TOTP_FIELD_MAX = TOTP_DIGITS + 2
 TOTP_CODE = re.compile(rf"\d{{{TOTP_DIGITS}}}")

@@ -102,9 +102,11 @@ export async function addItem(page: Page, shown: string): Promise<Locator> {
 export const BOX_METRES = 305;
 /** The box ownCable's cable comes in, as typed. */
 export const BOX = `Box of ${BOX_METRES} m`;
-/** A label that starts with BOX, as the scan page writes it: the unit
- * after a no-break space. */
-export const BOX_LABEL = new RegExp(`^Box of ${BOX_METRES}\\sm`);
+/** BOX as the scan page writes it in a label, the unit after a no-break
+ * space: a pattern's source, for a label with words before it. */
+export const BOX_SHOWN = String.raw`Box of ${BOX_METRES}\sm`;
+/** A label that starts with BOX, as the scan page writes it. */
+export const BOX_LABEL = new RegExp(`^${BOX_SHOWN}`);
 
 /**
  * A new cable, in metres, that comes in BOX, whose opened ones

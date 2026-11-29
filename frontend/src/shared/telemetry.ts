@@ -15,6 +15,7 @@
  */
 import { onCLS, onINP, onLCP } from "web-vitals";
 import type { Schemas } from "../api/client";
+import { HOUR_MS } from "./durations";
 
 /** Where events are sent (page_telemetry_api.PATH, under /api). */
 export const PATH = "/api/telemetry";
@@ -65,10 +66,6 @@ export const PER_HOUR_IN_ALL = Object.values(PER_HOUR).reduce(
   (sum, n) => sum + n,
   0,
 );
-/** Milliseconds in an hour: PER_HOUR's budgets start again each. */
-export const HOUR_MS = 3_600_000;
-/** Milliseconds in a second: the backend takes times in seconds. */
-export const SECOND_MS = 1000;
 /** The most seconds the backend takes in an event, as scan_to_save's
  * (page_telemetry_api.SECONDS_MAX): an event outside its bounds would have the
  * whole report refused. */

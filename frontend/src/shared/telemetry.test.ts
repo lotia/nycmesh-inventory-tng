@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { HOUR_MS } from "./durations";
 import { HTTP_STATUS } from "./http-status";
 
 // Each callback the page gives web-vitals, by the vital it reports.
@@ -12,7 +13,6 @@ vi.mock("web-vitals", () => ({
 import {
   type Event,
   FLUSH_AT,
-  HOUR_MS,
   PATH,
   PER_HOUR,
   PER_HOUR_IN_ALL,

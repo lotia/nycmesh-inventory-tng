@@ -20,6 +20,7 @@ import { wholeEnough } from "../amount-rules";
 import type { Schemas } from "../api/client";
 import { id } from "../api/replies";
 import { BUILD } from "../shared/build";
+import { MINUTE_MS } from "../shared/durations";
 import { say, sayParts } from "../shared/i18n";
 import {
   onStoredChange,
@@ -49,8 +50,6 @@ import { sealedKey } from "./unseen-batches";
  * before kept one only from a save put back), and keeps the size each
  * package was counted at (sizes). */
 export const STORAGE_KEY = "inventory.cart.v2";
-/** Milliseconds in a minute, as name_check_minutes is set in. */
-const MINUTE_MS = 60_000;
 
 export type Catalogue = Schemas["Catalogue"];
 export type Item = Schemas["ItemEntry"];

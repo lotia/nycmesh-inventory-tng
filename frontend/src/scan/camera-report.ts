@@ -10,12 +10,8 @@
  * own, `resumed`.
  */
 import type { Schemas } from "../api/client";
-import {
-  SECOND_MS,
-  SECONDS_MAX,
-  type Telemetry,
-  telemetry,
-} from "../shared/telemetry";
+import { SECOND_MS } from "../shared/durations";
+import { SECONDS_MAX, type Telemetry, telemetry } from "../shared/telemetry";
 import { DecoderUnavailable } from "./camera";
 import type { DecoderKind } from "./decoder";
 import type { Scanned } from "./label-codes";

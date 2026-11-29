@@ -8,7 +8,14 @@
 import { expect } from "@playwright/test";
 import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
-import { BOX, BOX_LABEL, BOX_METRES, ownCable, record } from "./own-rows";
+import {
+  BOX,
+  BOX_LABEL,
+  BOX_METRES,
+  BOX_SHOWN,
+  ownCable,
+  record,
+} from "./own-rows";
 import { fillMove, fillOpening, pick, SAM, SHELF } from "./scan-page";
 import { settled } from "./taps";
 
@@ -85,7 +92,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   await page.getByLabel(/^Loose/).fill("");
   // A cut of all it shows ticks the box, and says why (inventory-tng-ck0).
   const cutBox = page.getByLabel(
-    new RegExp(`^Cut or take from the Box of ${BOX_METRES}\\sm opened`),
+    new RegExp(`^Cut or take from the ${BOX_SHOWN} opened`),
   );
   const nothingLeft = page.getByLabel("Nothing usable left on it");
   await cutBox.fill(String(BOX_METRES));

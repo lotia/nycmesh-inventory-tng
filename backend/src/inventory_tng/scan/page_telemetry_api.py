@@ -50,7 +50,8 @@ VITAL_MAX: Final = 600_000
 OPEN_SECONDS_MAX: Final = 120
 # The most labels of each kind a camera session may report it read.
 LABELS_MAX: Final = 10_000
-# A web vital's milliseconds in a second: the histograms are in seconds.
+# Milliseconds in a second: LCP and INP come in ms, the histograms are in
+# seconds.
 MS_PER_SECOND: Final = 1000
 
 

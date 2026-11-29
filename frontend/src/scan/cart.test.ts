@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { BUILD } from "../shared/build";
+import { MINUTE_MS } from "../shared/durations";
 import { say } from "../shared/i18n";
 import { type Separator, takeSeparatorFrom } from "../shared/quantity";
 import { cart } from "../testing/cart";
@@ -443,9 +444,9 @@ describe("asking whose name it is", () => {
   const usedAgo = (ms: number) => cart({ volunteerId: 1, usedAt: now - ms });
 
   test("asks only once unused longer than administrators set", () => {
-    expect(askWho(usedAgo(14 * 60_000), minutes(15), now)).toBe(false);
-    expect(askWho(usedAgo(16 * 60_000), minutes(15), now)).toBe(true);
-    expect(askWho(usedAgo(16 * 60_000), minutes(60), now)).toBe(false);
+    expect(askWho(usedAgo(14 * MINUTE_MS), minutes(15), now)).toBe(false);
+    expect(askWho(usedAgo(16 * MINUTE_MS), minutes(15), now)).toBe(true);
+    expect(askWho(usedAgo(16 * MINUTE_MS), minutes(60), now)).toBe(false);
   });
 
   test("0 never asks", () => {

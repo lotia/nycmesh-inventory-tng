@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { MINUTE_MS } from "../shared/durations";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { SETTLE_MS } from "../shared/settling";
@@ -22,7 +23,7 @@ import { freshCart, storeCart } from "./cart";
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
 
-const IDLE = CATALOGUE.settings.name_check_minutes * 60_000;
+const IDLE = CATALOGUE.settings.name_check_minutes * MINUTE_MS;
 
 /** A cart that was last used this long ago, by Ada. */
 const usedAgo = (ms: number) =>

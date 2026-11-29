@@ -13,12 +13,13 @@ import {
 } from "@preact/signals";
 import type { RefObject, TargetedSubmitEvent } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "preact/hooks";
+import { SECOND_MS } from "../shared/durations";
 import { Field } from "../shared/Field";
 import { say, sayParts } from "../shared/i18n";
 import { type Body, batchId, type Entry, type Outbox } from "../shared/outbox";
 import { type Said, wordsOf } from "../shared/outbox-notes";
 import { focusInPlace, focusInView, ignoreTaps } from "../shared/settling";
-import { SECOND_MS, SECONDS_MAX, telemetry } from "../shared/telemetry";
+import { SECONDS_MAX, telemetry } from "../shared/telemetry";
 import { takenOff } from "./add-the-rest";
 import { BackToCamera } from "./BackToCamera";
 import { type Batch, batchWords, toBatch } from "./batch";
