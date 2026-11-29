@@ -1,4 +1,5 @@
 {% extends "admin_base.html" %}
+{% from "admins/_code_field.html" import code_field with context %}
 {% block main %}
 <p>{% if uses_totp %}{% trans %}This changes something that matters, so it needs a fresh
 code.{% endtrans %}{% else %}{% trans %}This changes something that matters, so it needs a fresh
@@ -8,7 +9,7 @@ password.{% endtrans %}{% endif %}{% if retype %}
   {% for name, value in carried %}
   <input type="hidden" name="{{ name }}" value="{{ value }}">
   {% endfor %}
-  {% with code_totp = uses_totp, autofocus = true %}{% include "admins/_code_field.html" %}{% endwith %}
+  {{ code_field(uses_totp, totp_only=totp_only, autofocus=true) }}
   {% for name, label in retype %}
   <label>{{ label }}
     <input name="{{ name }}" type="password" autocomplete="new-password" required>

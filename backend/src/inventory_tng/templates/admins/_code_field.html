@@ -1,4 +1,5 @@
-{# The code a sensitive action asks for: `code_totp` whether the one acting uses TOTP, `field` the field's name (admins/guards.CONFIRM_FIELD), `totp_only` where a recovery code will not do. #}
+{#- The code a sensitive action asks for: `code_totp` whether the one acting uses TOTP, `totp_only` where a recovery code will not do, `autofocus` whether the box takes the focus. Imported with context, for `field`, the field's name (admins/guards.CONFIRM_FIELD), and `limits`. #}
+{% macro code_field(code_totp, totp_only=false, autofocus=false) -%}
 {% if code_totp %}
 <label>{% trans %}Your code{% endtrans %} <span class="hint">{% if totp_only %}{% trans %}from your authenticator{% endtrans %}{% else %}{% trans %}from your authenticator, or a recovery code{% endtrans %}{% endif %}</span>
   <input name="{{ field }}" inputmode="{{ 'numeric' if totp_only else 'text' }}" autocomplete="one-time-code" maxlength="{{ limits.code_max }}" required{% if autofocus %} autofocus{% endif %}>
@@ -8,3 +9,4 @@
   <input name="{{ field }}" type="password" autocomplete="current-password" required{% if autofocus %} autofocus{% endif %}>
 </label>
 {% endif %}
+{%- endmacro %}

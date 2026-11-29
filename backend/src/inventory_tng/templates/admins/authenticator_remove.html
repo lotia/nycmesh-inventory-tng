@@ -1,4 +1,5 @@
 {% extends "admin_base.html" %}
+{% from "admins/_code_field.html" import code_field with context %}
 {% from "_confirm.html" import confirm %}
 {% block main %}
 <p>{% trans name=authenticator.name %}Once removed, {{ name }}'s codes no longer sign you in, and it stays
@@ -8,6 +9,6 @@ removed: set it up again as a new authenticator to use it.{% endtrans %}</p>
 stop working, and your password alone signs you in.{% endtrans %}</p>
 {% endif %}
 {% call confirm(here, _("Remove"), keep, _("Keep it")) %}
-  {% if code_needed %}{% include "admins/_code_field.html" %}{% endif %}
+  {% if code_needed %}{{ code_field(code_totp) }}{% endif %}
 {% endcall %}
 {% endblock %}

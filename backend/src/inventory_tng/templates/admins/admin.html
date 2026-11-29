@@ -1,4 +1,5 @@
 {% extends "admin_base.html" %}
+{% from "admins/_code_field.html" import code_field with context %}
 {% from "_retired_record.html" import retired_record with context %}
 {% block main %}
 {% with name = "admin" %}{% if problems.get(name) %}<p role="alert">{{ problems[name] }}</p>{% endif %}{% endwith %}
@@ -32,7 +33,7 @@
   password.{% endtrans %}</p>
   <form method="post" action="{{ here }}/restore">
     {{ single_use_field() }}
-    {% if code_needed %}{% include "admins/_code_field.html" %}{% endif %}
+    {% if code_needed %}{{ code_field(code_totp) }}{% endif %}
     <div class="actions"><button>{% trans %}Bring them back{% endtrans %}</button></div>
   </form>
 </section>
@@ -44,7 +45,7 @@
   later.{% endtrans %}</p>
   <form method="post" action="{{ here }}/retire">
     {{ single_use_field() }}
-    {% if code_needed %}{% include "admins/_code_field.html" %}{% endif %}
+    {% if code_needed %}{{ code_field(code_totp) }}{% endif %}
     <div class="actions"><button>{% trans %}Retire{% endtrans %}</button></div>
   </form>
 </section>

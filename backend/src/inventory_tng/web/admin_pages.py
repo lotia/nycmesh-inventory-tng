@@ -69,15 +69,14 @@ def admin_page(
     context: Mapping[str, Any],
     status_code: int | None = None,
 ) -> HTMLResponse:
-    """An administrator page: page(), signed in, without the context's
-    unset (None) values, so page()'s defaults for problems and values hold.
-    Unless given, its status says what the context does: 409 with an alert,
-    such as a row changed since its form was shown (CHANGED), 400 with
-    problems, else 200. `sent_back`, unless given, whether values were:
-    on a page with one form, that its problems are its boxes', not, as a
-    refused retire's, the page's (inventory-tng-1rmm)."""
-    given = {key: value for key, value in context.items() if value is not None}
-    given.setdefault("sent_back", "values" in given)
+    """An administrator page: page(), signed in. Unless given, its status
+    says what the context does: 409 with an alert, such as a row changed
+    since its form was shown (CHANGED), 400 with problems, else 200.
+    `sent_back`, unless given, whether values were: on a page with one
+    form, that its problems are its boxes', not, as a refused retire's,
+    the page's (inventory-tng-1rmm)."""
+    given = dict(context)
+    given.setdefault("sent_back", given.get("values") is not None)
     if status_code is None:
         status_code = (
             HTTPStatus.CONFLICT

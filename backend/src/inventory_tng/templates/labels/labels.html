@@ -66,7 +66,7 @@ the list as shown, to come back to if printing is refused. #}
     {% endfor %}
   {% endcall %}
   {{ pager(listing.view) }}
-  {% if listing.shown | selectattr("current") | first %}
+  {% if listing.shown | selectattr("current") | list %}
   <div class="actions">
     <label>{% trans %}Copies of each{% endtrans %}
       <input name="copies" form="print-labels" type="number" inputmode="numeric" min="1" max="{{ copies_max }}" value="1" required>

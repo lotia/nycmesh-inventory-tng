@@ -1,4 +1,5 @@
 {% extends "admin_base.html" %}
+{% from "admins/_code_field.html" import code_field with context %}
 {% from "_table.html" import table %}
 {% from "_described_by.html" import described_by with context %}
 {% block main %}
@@ -96,7 +97,7 @@
   and asks for a code from your authenticator, not a recovery code.{% endtrans %}{% endif %}</p>
   <form method="post" action="{{ paths.account }}/recovery-codes">
     {{ single_use_field() }}
-    {% with code_totp = true, totp_only = true %}{% include "admins/_code_field.html" %}{% endwith %}
+    {{ code_field(true, totp_only=true) }}
     <div class="actions"><button>{% trans %}Make new recovery codes{% endtrans %}</button></div>
   </form>
 </section>

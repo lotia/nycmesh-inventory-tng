@@ -14,6 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from jinja2 import StrictUndefined
 from starlette.exceptions import HTTPException
 from starlette.types import Scope
 
@@ -35,6 +36,10 @@ from inventory_tng.web.navigation import sections, sections_without_badges
 from inventory_tng.web.template_phrases import install
 
 templates = Jinja2Templates(directory=Path(__file__).parent.parent / "templates")
+# A name a template is not given is an error, not an empty string, so a
+# renamed context key fails the page's test instead of leaving a blank;
+# every route passes every name its template reads.
+templates.env.undefined = StrictUndefined
 install(templates.env)
 # The app's name, the same in every language (phrases.BRAND).
 cast(dict[str, Any], templates.env.globals)["BRAND"] = BRAND
@@ -142,6 +147,14 @@ def add_notices(notices: Mapping[str, str | LazyProxy]) -> None:
     _NOTICES.update(notices)
 
 
+# What the layout (admin_base.html, _masthead.html, _notice.html) shows
+# only when a page gives it: the way back, an alert under the title, the
+# administrator signed in, where the logo goes if not home, and the path a
+# notice's change is undone from, with the undo button's words if not its
+# own.
+LAYOUT_NAMES = ("back_link", "alert", "admin", "brand_home", "undo", "undo_words")
+
+
 def page(
     request: Request,
     template: str,
@@ -157,10 +170,12 @@ def page(
     <html data-decimal> tells its scripts. The forms' own problems it shows
     are counted (form_problems.count_shown). One that answers a form's POST,
     as a refusal does, is `settle_on_load`: its taps wait a moment as it
-    loads (admin_base.html; docs/decisions/0019, Double taps)."""
+    loads (admin_base.html; docs/decisions/0019, Double taps). The layout's
+    optional names (LAYOUT_NAMES) are None unless the context gives them,
+    and a None in the context leaves any of these defaults as it is."""
     notice = NOTICES.get(request.query_params.get("notice", ""))
     section = request.query_params.get("section", "")
-    full = {
+    defaults = dict.fromkeys(LAYOUT_NAMES) | {
         "problems": {},
         "values": {},
         "notice": notice,
@@ -168,7 +183,12 @@ def page(
         "settle_on_load": request.method == "POST",
         # Only its section's heading says it (_notice.html), if there is one.
         "notice_section": section if notice and section in NOTICE_SECTIONS else None,
-    } | dict(context)
+    }
+    full = defaults | {
+        key: value
+        for key, value in context.items()
+        if value is not None or key not in defaults
+    }
     if full.get("admin") is not None and full.get("sections") is None:
         full["sections"] = sections(full["admin"])
     count_shown(template, full)

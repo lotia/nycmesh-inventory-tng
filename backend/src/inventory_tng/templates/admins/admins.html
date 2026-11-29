@@ -1,4 +1,5 @@
 {% extends "admin_base.html" %}
+{% from "admins/_code_field.html" import code_field with context %}
 {% from "_table.html" import table %}
 {% from "_listing.html" import sizes, sort_heading, pager %}
 {% from "_described_by.html" import described_by with context %}
@@ -37,7 +38,7 @@
       <input name="email" type="email" value="{{ values.get('email', '') }}"{{ described_by("email", labelled=true) }}>
       {% with name = "email" %}{% include "_field_problem.html" %}{% endwith %}
     </label>
-    {% if code_needed %}{% include "admins/_code_field.html" %}{% endif %}
+    {% if code_needed %}{{ code_field(code_totp) }}{% endif %}
     <button class="primary">{% trans %}Invite{% endtrans %}</button>
   </form>
 </section>

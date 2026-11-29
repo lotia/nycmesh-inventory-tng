@@ -180,6 +180,8 @@ def _page(title: LazyProxy, entry: str) -> Callable[[Request], Response]:
                 "title": title,
                 "tags": page_tags,
                 "brand_home": SCAN,
+                # Nobody is signed in on it: its masthead has no sections.
+                "admin": None,
                 # The scan page reads its boxes in it (web/decimal_separator.py).
                 "decimal": decimal_separator(request),
             },

@@ -123,8 +123,13 @@ def _setup_page(
     return page(
         request,
         "admins/setup.html",
-        {"title": SET_UP_TITLE, "values": values, "problems": problems or {}}
-        | {"alert": alert}
+        {
+            "title": SET_UP_TITLE,
+            "off": False,
+            "values": values,
+            "problems": problems or {},
+            "alert": alert,
+        }
         | totp,
         status_code,
     )

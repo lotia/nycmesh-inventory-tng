@@ -28,7 +28,7 @@ its own page, "true" on a page inside it (docs/decisions/0019). -#}
 
 <header class="masthead">
   <div class="masthead-inner page-width">
-    <a class="brand" href="{{ brand_home | default(paths.home) }}">
+    <a class="brand" href="{{ brand_home or paths.home }}">
       {% include "_nycmesh_logo.svg" %}
       {#- The app's name (phrases.BRAND), its last word apart. #}
       {%- set network, product = BRAND.rsplit(" ", 1) %}

@@ -842,9 +842,15 @@ utilities. When you style a page:
 - Follow docs/decisions/0019 for links, buttons and lists. A button is
   secondary unless it is its form's main one, `class="primary"`, or the one
   a confirmation page asks for, `class="danger"`. A page's way back is
-  `back`, a path and its words, in its context, which shows a link above
-  its title. A retire form has `data-retire`, so a page with changes not
-  yet saved asks before it retires.
+  `back_link`, a path and its words, in its context, which shows a link
+  above its title. A retire form has `data-retire`, so a page with changes
+  not yet saved asks before it retires.
+- A template is given every name it reads: one it is not given is an
+  error, not a blank (`StrictUndefined`, `web/pages.py`), so a renamed key
+  fails the page's test. A route passes a name its page may leave out as
+  None. The layout's own such names, `LAYOUT_NAMES` in `web/pages.py`,
+  are None in `page()` unless a page gives them. A partial with optional
+  parts is a macro with defaults, as `admins/_code_field.html` is.
 - A list page reads a `View` from its query string (`View.read` in
   `web/listing.py`): its route takes `asked: AskedView`, the sort, order,
   page size and page as asked; a `Sorting` of the columns it sorts by, each

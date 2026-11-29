@@ -90,7 +90,7 @@ from inventory_tng.web.admin_pages import revoke_title
 from inventory_tng.web.forms import at_most_places, name_up_to, up_to
 from inventory_tng.web.listing import Lapsed
 from inventory_tng.web.navigation import retired_holding
-from inventory_tng.web.pages import templates
+from inventory_tng.web.pages import LAYOUT_NAMES, templates
 
 from helpers import markup
 from helpers.locales import GERMAN
@@ -330,12 +330,21 @@ def link(*_: object, **__: object) -> str:
     return "/here"
 
 
+def nothing(*_: object) -> None:
+    return None
+
+
 # What a page signed in shows around its own words (admin_base.html).
 SIGNED_IN = {
+    # The layout's optional names, None unless given (web/pages.page).
+    **dict.fromkeys(LAYOUT_NAMES),
     "request": SimpleNamespace(
         url=SimpleNamespace(path="/admin/stock/x"),
         scope={},
-        app=SimpleNamespace(state=SimpleNamespace(bundle=SimpleNamespace(tags=link))),
+        # Without a build: no stylesheet nor script (frontend_bundle.shared_styles).
+        app=SimpleNamespace(
+            state=SimpleNamespace(bundle=SimpleNamespace(tags=nothing))
+        ),
     ),
     "admin": SimpleNamespace(username=NOT_ENGLISH),
     "sections": [
@@ -343,14 +352,22 @@ SIGNED_IN = {
     ],
     "title": NOT_ENGLISH,
     "back_link": ("/admin", NOT_ENGLISH),
-    # The page's decimal separator, as web/pages.page gives every page.
+    # What web/pages.page gives every page besides: the forms' problems
+    # and values, any notice, and the decimal separator.
+    "problems": {},
+    "values": {},
+    "notice": None,
+    "notice_section": None,
+    "settle_on_load": False,
     "decimal": ".",
+    # Whether a form was sent back, as web/admin_pages.admin_page says.
+    "sent_back": False,
 }
 
 
 def signed_in(name: str, **context: object) -> str:
     """Template `name`, rendered signed in with `context`."""
-    return render(name, **SIGNED_IN, **context)
+    return render(name, **(SIGNED_IN | context))
 
 
 VIEW = SimpleNamespace(
@@ -368,6 +385,7 @@ VIEW = SimpleNamespace(
     unfiltered_link=link,
     fields=lambda *_: [("q", NOT_ENGLISH)],
     filtered=lambda _name: "",
+    query_string="",
     pages=3,
     page=2,
     link=link,
@@ -452,6 +470,18 @@ def unit_read(**differs: object) -> SimpleNamespace:
     )
 
 
+# A name's field's names, as catalogue/items_routes._name_field gives them.
+NAME_FIELD = {
+    "similar": [],
+    "items_path": "/items",
+    "different": "different",
+    "units_read": lambda _typed: [],
+    "shown_as": lambda _typed, _sent: "",
+    "reading_field": "unit_",
+    "not_a_unit": "",
+}
+
+
 def units_read() -> str:
     """Each way catalogue/_units_read.html says a unit was read, or asks."""
     each = [
@@ -467,6 +497,7 @@ def units_read() -> str:
         typed=NOT_ENGLISH,
         sent={},
         not_a_unit="",
+        reading_field="unit_",
     )
 
 
@@ -478,6 +509,7 @@ def recorded(**differs: object) -> SimpleNamespace:
             "row": SimpleNamespace(id=1),
             "item": NOT_ENGLISH,
             "item_id": 1,
+            "unit": NOT_ENGLISH,
             "amount": NOT_ENGLISH,
             "from_place": NOT_ENGLISH,
             "to_place": NOT_ENGLISH,
@@ -534,6 +566,10 @@ def recorded_more() -> str:
     refused = SimpleNamespace(shown=waiting[1], words=NOT_ENGLISH, place=PLACE, at=None)
     shown = signed_in(
         "stock/over_recorded.html",
+        here="/here",
+        words_max=1,
+        counts_path="/counts",
+        asking=None,
         view=VIEW,
         recorded_views=[],
         refused=refused,
@@ -555,12 +591,13 @@ def count_page() -> str:
     its forms and of one in loose units, and the fields for more."""
     item = SimpleNamespace(id=1, name_shown=NOT_ENGLISH, unit=NOT_ENGLISH)
     package = SimpleNamespace(id=1, name_shown=NOT_ENGLISH)
-    return signed_in(
-        "stock/count.html",
+    recount = {1: (Decimal(1),) * 3, 2: (Decimal(1),) * 3}
+    # The page's own place, its lines as stock/counts/groups.Group has them.
+    group = SimpleNamespace(
         place=PLACE,
-        shown=SimpleNamespace(only=item, search=NOT_ENGLISH, query=link),
-        moment=Moment(0, 0),
-        items=[1],
+        path=(),
+        label="",
+        prefix="",
         rows=[
             (item, Decimal(1)),
             (SimpleNamespace(**(vars(item) | {"id": 2})), Decimal(-1)),
@@ -568,16 +605,37 @@ def count_page() -> str:
         forms={
             1: [
                 SimpleNamespace(
-                    field="open_1", words=NOT_ENGLISH, amount=Decimal(1), open_id=1
+                    field="open_1",
+                    words=NOT_ENGLISH,
+                    amount=Decimal(1),
+                    open_id=1,
+                    sealed=False,
                 )
             ]
         },
-        recount={1: (Decimal(1),) * 3, 2: (Decimal(1),) * 3},
-        values={},
-        problems={},
+        items=[1],
+        recount=recount,
+    )
+    return signed_in(
+        "stock/count.html",
+        here="/here",
+        place=PLACE,
+        groups=[group],
+        areas=False,
+        choices=[],
+        picked={},
+        shown=SimpleNamespace(only=item, search=NOT_ENGLISH, query=link),
+        key="",
+        units="",
+        sizes="",
+        moment=Moment(0, 0),
+        recount=recount,
         others=[item],
         found_packages=[(package, NOT_ENGLISH, NOT_ENGLISH)],
+        more_alerts=[],
+        caution=None,
         gone=NONE_GONE,
+        moved=None,
     )
 
 
@@ -593,6 +651,10 @@ def counts_page() -> str:
     )
     return signed_in(
         "stock/counts.html",
+        here="/here",
+        settings_path="/settings",
+        units="",
+        key="",
         view=VIEW,
         places=[PLACE],
         values={},
@@ -605,6 +667,11 @@ def counts_page() -> str:
         counters=[],
         recent=[entry],
     )
+
+
+# A new authenticator's fields, as admins/sign_in_routes._totp_context
+# gives them.
+NEW_TOTP = {"key": "", "key_for_typing": "", "qr": "", "totp_optional": True}
 
 
 # What has moved into the catalogue, each as it is shown. Each part of
@@ -631,7 +698,7 @@ COVERED: dict[str, Callable[[], str]] = {
         tags=SimpleNamespace(styles=[], preloads=[], scripts=[]),
     ),
     "error.html, admin_base.html and _masthead.html": lambda: signed_in(
-        "error.html", words=NOT_ENGLISH
+        "error.html", words=NOT_ENGLISH, scan="/scan"
     ),
     "_listing.html, narrowed by a search": lambda: from_macros(
         LISTING_PARTS, view=VIEW, listing=listing()
@@ -659,38 +726,43 @@ COVERED: dict[str, Callable[[], str]] = {
         notice_section=None,
         section_id=None,
         undo="/",
+        undo_words=None,
     ),
     "_shown_once.html": lambda: render("_shown_once.html"),
     "admins/_code_field.html": lambda: " ".join(
-        render("admins/_code_field.html", code_totp=totp, totp_only=only, limits={})
+        from_macros(
+            '{% from "admins/_code_field.html" import code_field with context %}'
+            "{{ code_field(totp, totp_only=only) }}",
+            totp=totp,
+            only=only,
+            field="code",
+        )
         for totp, only in ((True, True), (True, False), (False, False))
     ),
     "admins/_totp_fields.html": lambda: render(
-        "admins/_totp_fields.html",
-        values={},
-        problems={},
-        limits={},
-        totp_optional=True,
+        "admins/_totp_fields.html", values={}, problems={}, **NEW_TOTP
     ),
     "catalogue/_units_read.html": units_read,
     "catalogue/_item_name.html, with similar names": lambda: render(
         "catalogue/_item_name.html",
         values={},
         problems={},
+        sent_back=False,
         default=NOT_ENGLISH,
         again=NOT_ENGLISH,
-        units_read=lambda _typed: [],
-        shown_as=lambda _typed, _sent: "",
-        similar=[
-            SimpleNamespace(
-                item=SimpleNamespace(id=1, name_shown=NOT_ENGLISH, retired_at=1),
-                alias=NOT_ENGLISH,
-            ),
-            SimpleNamespace(
-                item=SimpleNamespace(id=2, name_shown=NOT_ENGLISH, retired_at=None),
-                alias=None,
-            ),
-        ],
+        **NAME_FIELD
+        | {
+            "similar": [
+                SimpleNamespace(
+                    item=SimpleNamespace(id=1, name_shown=NOT_ENGLISH, retired_at=1),
+                    alias=NOT_ENGLISH,
+                ),
+                SimpleNamespace(
+                    item=SimpleNamespace(id=2, name_shown=NOT_ENGLISH, retired_at=None),
+                    alias=None,
+                ),
+            ]
+        },
     ),
     "stock/over_recorded.html, a row of each kind": recorded_more,
     "stock/count.html, a recount": count_page,
@@ -722,23 +794,28 @@ COVERED: dict[str, Callable[[], str]] = {
         filter={},
         keep="/",
         here="/",
+        single_use="",
     ),
     "the sign-in pages' forms": lambda: " ".join(
         signed_in(name, **context)
         for name, context in (
             (
                 "admins/recover.html",
-                {"values": SimpleNamespace(username=NOT_ENGLISH), "problems": {}},
+                {
+                    "here": "/",
+                    "values": SimpleNamespace(username=NOT_ENGLISH),
+                    "problems": {},
+                },
             ),
             ("admins/setup.html", {"off": True}),
             (
                 "admins/setup.html",
-                {"values": {}, "problems": {}, "totp_optional": True},
+                {"off": False, "values": {}, "problems": {}} | NEW_TOTP,
             ),
             ("admins/recovery_codes.html", {"codes": [1]}),
             (
                 "admins/authenticator_new.html",
-                {"required": True, "values": {}, "problems": {}},
+                {"required": True, "values": {}, "problems": {}} | NEW_TOTP,
             ),
             *(
                 (
@@ -746,6 +823,7 @@ COVERED: dict[str, Callable[[], str]] = {
                     {
                         "link": SimpleNamespace(resets_authenticators=True, kind=kind),
                         "totp_required": True,
+                        "token": "",
                         "problems": {},
                     },
                 )
@@ -754,7 +832,14 @@ COVERED: dict[str, Callable[[], str]] = {
             *(
                 (
                     "admins/confirm.html",
-                    {"uses_totp": totp, "retype": list(guards.RETYPED.items())},
+                    {
+                        "action": "/",
+                        "carried": [],
+                        "field": "code",
+                        "uses_totp": totp,
+                        "totp_only": False,
+                        "retype": list(guards.RETYPED.items()),
+                    },
                 )
                 for totp in (True, False)
             ),
@@ -765,6 +850,8 @@ COVERED: dict[str, Callable[[], str]] = {
                         "brought_back": True,
                         "kind": kind,
                         "other": SimpleNamespace(username=NOT_ENGLISH),
+                        "link": "/",
+                        "qr": "",
                     },
                 )
                 for kind in ("reset", "invite")
@@ -963,15 +1050,16 @@ def items_page(total: int) -> str:
         values={},
         problems={},
         here="/here",
-        units_read=lambda _typed: [],
-        shown_as=lambda _typed, _sent: "",
+        categories_path="/categories",
+        readings_path="/readings",
+        **NAME_FIELD,
     )
 
 
 def test_a_count_is_written_ungrouped_its_form_chosen_by_number() -> None:
     """A plural's count, in Python and in a template, whether named count
     or num (inventory-tng-31q3), as number() writes it in any locale."""
-    revoke = {"filter": {}, "keep": "/", "here": "/"}
+    revoke = {"filter": {}, "keep": "/", "here": "/", "single_use": ""}
     many = [SimpleNamespace(id=1, name=NOT_ENGLISH)] * 1000
     hint = "admins/_password_hint.html"
     assert retired_holding(1000) == "1000 retired places hold stock"
@@ -1025,7 +1113,6 @@ def test_the_home_and_seeding_pages_write_their_counts_ungrouped() -> None:
         changes=[],
         retired_places=[],
         current={"/admin/stock": 2000},
-        paths=SimpleNamespace(account="/here"),
     )
     found = SimpleNamespace(key="g", offered=[])
     proposal = SimpleNamespace(found=found, count=1, names=[], why="", proposed=None)
@@ -1039,6 +1126,8 @@ def test_the_home_and_seeding_pages_write_their_counts_ungrouped() -> None:
         at=999,
         total=2000,
         here="/here",
+        problem=None,
+        read_alike=[],
     )
     assert "(1000)" in home
     assert ": 2000" in home
