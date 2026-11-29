@@ -5,6 +5,7 @@ is refused."""
 import re
 from datetime import UTC, datetime
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,7 +25,7 @@ from helpers.markup import read, text
 from helpers.rows import add, shown, tag
 from helpers.sign_in import admin_named
 
-KINDS = [
+KINDS: Final = [
     ("/admin/items", "item"),
     ("/admin/categories", "category"),
     ("/admin/locations", "location"),

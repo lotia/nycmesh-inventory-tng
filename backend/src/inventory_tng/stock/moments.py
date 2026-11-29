@@ -9,7 +9,7 @@ lock. They import the core.
 
 from collections.abc import Collection
 from decimal import Decimal
-from typing import Any, NamedTuple
+from typing import Any, Final, NamedTuple
 
 from sqlalchemy import (
     ColumnElement,
@@ -64,7 +64,7 @@ def seen_up_to(session: Session, location_ids: Collection[int], as_of: int) -> i
 
 
 # A ledger transaction that puts right what the records show.
-_CORRECTS = LedgerTransaction.kind.in_(("count", "adjustment"))
+_CORRECTS: Final = LedgerTransaction.kind.in_(("count", "adjustment"))
 
 
 def left_at(session: Session, open_id: int, as_of: int) -> Decimal:

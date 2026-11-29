@@ -5,14 +5,15 @@ README.md saying what it holds; and nothing but conftest.py sits loose at
 the top (CONTRIBUTING.md, Where tests go)."""
 
 from pathlib import Path
+from typing import Final
 
 import devtools
 
 from helpers.source import SOURCE
 
-TESTS = Path(__file__).parents[1]
+TESTS: Final = Path(__file__).parents[1]
 # Each folder under tests/ that mirrors a package, and that package.
-MIRRORS = {
+MIRRORS: Final = {
     Path("inventory_tng"): SOURCE,
     Path("devtools"): Path(devtools.__file__).parent,
 }

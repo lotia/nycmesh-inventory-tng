@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -11,7 +12,7 @@ from inventory_tng.core.settings import (
     migration_settings,
 )
 
-URL = "postgresql://u:p@db/x"
+URL: Final = "postgresql://u:p@db/x"
 
 
 @pytest.mark.parametrize(

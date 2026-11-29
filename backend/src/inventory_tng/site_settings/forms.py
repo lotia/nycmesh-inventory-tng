@@ -5,7 +5,7 @@ site_settings/site_settings_routes.py read the request and pass the
 form's fields."""
 
 from collections.abc import Callable, Mapping
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from babel.support import LazyProxy
 
@@ -21,10 +21,10 @@ from inventory_tng.models.site_settings import (
 )
 from inventory_tng.web.form_problems import Problem, whole_problem
 
-REASON_TAKEN = lazy_gettext("There is already a reason by that name.")
-REQUIRED_OR_OPTIONAL = lazy_gettext("Required or optional?")
+REASON_TAKEN: Final = lazy_gettext("There is already a reason by that name.")
+REQUIRED_OR_OPTIONAL: Final = lazy_gettext("Required or optional?")
 # A whole number refused, by its unit, from the lowest to the highest.
-WHOLE: dict[str, Callable[[int, int], str]] = {
+WHOLE: Final[dict[str, Callable[[int, int], str]]] = {
     "days": lambda low, high: gettext(
         "Whole days, from %(low)s to %(high)s.", low=number(low), high=number(high)
     ),
@@ -58,7 +58,7 @@ class Number(NamedTuple):
 
 
 # Their ranges are the model's, which its check constraints hold.
-NUMBERS = (
+NUMBERS: Final = (
     Number(
         "session_days",
         *SESSION_DAYS,

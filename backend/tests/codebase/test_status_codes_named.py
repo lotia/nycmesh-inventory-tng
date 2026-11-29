@@ -17,20 +17,21 @@ import re
 from collections.abc import Iterable, Iterator
 from http import HTTPStatus
 from pathlib import Path
+from typing import Final
 
 from inventory_tng.core.local_env import CLONE
 
-PYTHON = [CLONE / "backend" / folder for folder in ("src", "tests", "devtools")]
-TYPESCRIPT = [CLONE / "frontend" / folder for folder in ("src", "browser-tests")]
+PYTHON: Final = [CLONE / "backend" / folder for folder in ("src", "tests", "devtools")]
+TYPESCRIPT: Final = [CLONE / "frontend" / folder for folder in ("src", "browser-tests")]
 # Written by a tool, or where the names are given.
-NOT_CHECKED = {
+NOT_CHECKED: Final = {
     CLONE / "frontend/src/api/schema.d.ts",
     CLONE / "frontend/src/shared/http-status.ts",
 }
-STATUSES = {int(status) for status in HTTPStatus}
-STATUS_PARAMETERS = {"status_code", "status"}
+STATUSES: Final = {int(status) for status in HTTPStatus}
+STATUS_PARAMETERS: Final = {"status_code", "status"}
 # Where Starlette's own calls take a status by position.
-STARLETTE = {
+STARLETTE: Final = {
     "HTTPException": {0},
     **{
         response: {1}
@@ -44,19 +45,19 @@ STARLETTE = {
     },
 }
 
-CODE = "|".join(str(status) for status in sorted(STATUSES))
-WORDS = re.compile(
+CODE: Final = "|".join(str(status) for status in sorted(STATUSES))
+WORDS: Final = re.compile(
     r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`",
     re.DOTALL,
 )
-TYPESCRIPT_STATUS = re.compile(
+TYPESCRIPT_STATUS: Final = re.compile(
     rf"\bstatus:\s*({CODE})\b"  # { status: 500 }
     rf"|(?:^|[{{,])\s*({CODE})\s*:"  # { 409: Reply }
     rf"|\bstatus\b(?:\(\))?\)?\s*(?:[!=]==?\s*|\.toBe\()({CODE})\b",
     re.MULTILINE,
 )
 # `json = (body: unknown, status: number)`, `function scanPage(status = ...)`
-TAKES_STATUS = re.compile(
+TAKES_STATUS: Final = re.compile(
     r"(?:function\s+(\w+)\s*|(\w+)\s*=\s*(?:async\s*)?)\([^()]*\bstatus\b[^,()]*\)"
 )
 

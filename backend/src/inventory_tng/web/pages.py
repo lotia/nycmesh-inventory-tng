@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, NoReturn, cast
+from typing import Any, Final, NoReturn, cast
 from urllib.parse import urlencode
 
 from babel.support import LazyProxy
@@ -54,7 +54,7 @@ templates.env.filters["joined"] = joined
 
 # Where a response's Content-Security-Policy nonce is kept, in the
 # request's state (web/security_headers.py).
-NONCE = "csp_nonce"
+NONCE: Final = "csp_nonce"
 
 
 def csp_nonce(request: Request) -> str | None:
@@ -67,7 +67,7 @@ cast(dict[str, Any], templates.env.globals)["csp_nonce"] = csp_nonce
 
 # Where the administrator a request is signed in as is kept, in its state:
 # what an error page's masthead shows, read without the database.
-_SIGNED_IN_AS = "signed_in_as"
+_SIGNED_IN_AS: Final = "signed_in_as"
 
 
 @dataclass(frozen=True)
@@ -109,13 +109,13 @@ templates.env.filters["counted_whole"] = counted_whole
 # What a page says after a change, by the ?notice= it was sent back with
 # (redirect(..., notice=)). A fixed list: a link can only show one of these.
 # Each module adds its own with add_notices(); this view can't be changed.
-_NOTICES: dict[str, str | LazyProxy] = {}
-NOTICES = MappingProxyType(_NOTICES)
+_NOTICES: Final[dict[str, str | LazyProxy]] = {}
+NOTICES: Final = MappingProxyType(_NOTICES)
 # Where on a page a notice is said: by the heading of the section with this
 # id (_notice.html), which the redirect also scrolls to; without one, under
 # the page's title. A fixed list, which a test checks against the templates'
 # sections both ways.
-NOTICE_SECTIONS = frozenset(
+NOTICE_SECTIONS: Final = frozenset(
     {
         "adjust",
         "aliases",
@@ -152,7 +152,14 @@ def add_notices(notices: Mapping[str, str | LazyProxy]) -> None:
 # administrator signed in, where the logo goes if not home, and the path a
 # notice's change is undone from, with the undo button's words if not its
 # own.
-LAYOUT_NAMES = ("back_link", "alert", "admin", "brand_home", "undo", "undo_words")
+LAYOUT_NAMES: Final = (
+    "back_link",
+    "alert",
+    "admin",
+    "brand_home",
+    "undo",
+    "undo_words",
+)
 
 
 def page(
@@ -238,20 +245,22 @@ def redirect(
 
 # What a page answering an error says, by status code: 400 for any other
 # client error, 500 for any server error.
-DID_NOT_WORK = lazy_gettext("That didn't work")
-NOT_TAKEN = lazy_gettext(
+DID_NOT_WORK: Final = lazy_gettext("That didn't work")
+NOT_TAKEN: Final = lazy_gettext(
     "The inventory could not take that as it was sent. Go back and try again."
 )
-NOT_FOUND = lazy_gettext("Not found")
-NOTHING_HERE = lazy_gettext("There is nothing here. The link may be old, or mistyped.")
-NOT_HERE = lazy_gettext("Not here")
-NOT_AT_THIS_ADDRESS = lazy_gettext("That can't be done at this address.")
-WENT_WRONG = lazy_gettext("Something went wrong")
-COULD_NOT_DO = lazy_gettext(
+NOT_FOUND: Final = lazy_gettext("Not found")
+NOTHING_HERE: Final = lazy_gettext(
+    "There is nothing here. The link may be old, or mistyped."
+)
+NOT_HERE: Final = lazy_gettext("Not here")
+NOT_AT_THIS_ADDRESS: Final = lazy_gettext("That can't be done at this address.")
+WENT_WRONG: Final = lazy_gettext("Something went wrong")
+COULD_NOT_DO: Final = lazy_gettext(
     "The inventory could not do that. Try again; if it happens again, "
     "tell whoever looks after it."
 )
-ERRORS = {
+ERRORS: Final = {
     HTTPStatus.BAD_REQUEST: (DID_NOT_WORK, NOT_TAKEN),
     HTTPStatus.NOT_FOUND: (NOT_FOUND, NOTHING_HERE),
     HTTPStatus.METHOD_NOT_ALLOWED: (NOT_HERE, NOT_AT_THIS_ADDRESS),

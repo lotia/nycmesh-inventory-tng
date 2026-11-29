@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Callable
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -717,7 +718,7 @@ def test_a_count_of_a_box_of_ten_saved_once_it_holds_twelve_is_asked_again(
 
 
 # What a spool box says once the spool holds 305 m.
-HOLDS_305 = "This package now holds 305 m. Check the count and save again."
+HOLDS_305: Final = "This package now holds 305 m. Check the count and save again."
 
 
 @pytest.mark.parametrize(

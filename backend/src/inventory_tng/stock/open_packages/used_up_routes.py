@@ -5,7 +5,7 @@ and closing one directly, from its item's page. Closing writes off what
 it still showed, with the reason Used up (open_packages.close)."""
 
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, Form, Request
@@ -40,10 +40,14 @@ log = structlog.get_logger(__name__)
 
 router = APIRouter(include_in_schema=False)
 
-USED_UP_CONFIRMED = lazy_gettext("Closed: what they showed is written off as used up.")
-USED_UP_CLEARED = lazy_gettext("Offered again: not used up.")
-OPEN_PACKAGE_CLOSED = lazy_gettext("Closed: what it showed is written off as used up.")
-USED_UP_UNCHANGED = lazy_gettext(
+USED_UP_CONFIRMED: Final = lazy_gettext(
+    "Closed: what they showed is written off as used up."
+)
+USED_UP_CLEARED: Final = lazy_gettext("Offered again: not used up.")
+OPEN_PACKAGE_CLOSED: Final = lazy_gettext(
+    "Closed: what it showed is written off as used up."
+)
+USED_UP_UNCHANGED: Final = lazy_gettext(
     "Nothing changed: it was answered meanwhile, moved, or its place can't be "
     "adjusted until counted."
 )
@@ -63,17 +67,20 @@ def close_title(package: str) -> str:
 
 
 # Reported used up, and waiting.
-REPORTED = (OpenPackage.reported_at.is_not(None), OpenPackage.closed_at.is_(None))
+REPORTED: Final = (
+    OpenPackage.reported_at.is_not(None),
+    OpenPackage.closed_at.is_(None),
+)
 
 
-TITLE = lazy_gettext("Reported used up")
+TITLE: Final = lazy_gettext("Reported used up")
 # As "Needs your action" lists it (stock/needs_action.py).
-KIND = Kind(TITLE, USED_UP, REPORTED)
+KIND: Final = Kind(TITLE, USED_UP, REPORTED)
 
 
 # How those reported sort: the first reported first, as they always have,
 # or by a heading (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "reported",
     {
         "package": BY_PACKAGE,
@@ -123,7 +130,10 @@ def used_up_page(
 
 
 Doing = Literal["confirm", "clear"]
-DONE: dict[Doing, str] = {"confirm": "used_up_confirmed", "clear": "used_up_cleared"}
+DONE: Final[dict[Doing, str]] = {
+    "confirm": "used_up_confirmed",
+    "clear": "used_up_cleared",
+}
 
 
 def _answer(

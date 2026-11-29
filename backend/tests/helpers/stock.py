@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
-from typing import Any, Protocol
+from typing import Any, Final, Protocol
 
 from fastapi.testclient import TestClient
 from httpx2 import Response
@@ -42,7 +42,7 @@ from helpers.rows import add, item_fields, tag
 from helpers.sign_in import admin_named, new_admin_id
 
 # Where the scan page sends its batches.
-URL = "/api/transactions"
+URL: Final = "/api/transactions"
 
 
 def item_unit(session: Session, item_id: int) -> str:

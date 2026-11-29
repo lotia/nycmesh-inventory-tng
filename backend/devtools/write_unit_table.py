@@ -5,12 +5,13 @@ committed copy says something the code does not.
 """
 
 from collections.abc import Sequence
+from typing import Final
 
 from devtools import json_file
 from inventory_tng.catalogue.units import units
 from inventory_tng.core.local_env import CLONE
 
-TABLE = CLONE / "frontend" / "src" / "units.json"
+TABLE: Final = CLONE / "frontend" / "src" / "units.json"
 
 
 def main(argv: Sequence[str], prog: str) -> int:

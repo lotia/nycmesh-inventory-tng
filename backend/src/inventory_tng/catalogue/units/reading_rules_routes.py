@@ -9,7 +9,7 @@ once, change any first, or review one by one (Ali, 2026-11-15)."""
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Final
 
 import structlog
 from fastapi import APIRouter, Form, Request
@@ -53,11 +53,13 @@ log = structlog.get_logger(__name__)
 
 router = APIRouter(include_in_schema=False)
 
-READING_SAVED = lazy_gettext("Saved. Every name with it is read so now.")
-READING_DELETED = lazy_gettext(
+READING_SAVED: Final = lazy_gettext("Saved. Every name with it is read so now.")
+READING_DELETED: Final = lazy_gettext(
     "Deleted. Names with it are read by the unit table again."
 )
-READINGS_ACCEPTED = lazy_gettext("Accepted. Every name with them is read so now.")
+READINGS_ACCEPTED: Final = lazy_gettext(
+    "Accepted. Every name with them is read so now."
+)
 add_notices(
     {
         "reading_saved": READING_SAVED,
@@ -65,12 +67,12 @@ add_notices(
         "readings_accepted": READINGS_ACCEPTED,
     }
 )
-NOT_A_UNIT_WORDS = lazy_gettext("Not a unit")
-RESPELT = lazy_gettext("Respelt")
-AS_TYPED = lazy_gettext("As typed")
-THE_IMPORT = lazy_gettext("The import")
-UNIT_READINGS = lazy_gettext("Unit readings")
-PROPOSE_TITLE = lazy_gettext("Propose unit readings")
+NOT_A_UNIT_WORDS: Final = lazy_gettext("Not a unit")
+RESPELT: Final = lazy_gettext("Respelt")
+AS_TYPED: Final = lazy_gettext("As typed")
+THE_IMPORT: Final = lazy_gettext("The import")
+UNIT_READINGS: Final = lazy_gettext("Unit readings")
+PROPOSE_TITLE: Final = lazy_gettext("Propose unit readings")
 
 
 def reading_title(token: str) -> str:
@@ -100,7 +102,7 @@ def _row(rule: ReadingRule, username: str | None) -> _Row:
 # How the list sorts: by the unit, as it always has, whatever its case, or
 # by a heading, each by its words as shown; the newest first by When (Ali,
 # 2026-11-15, inventory-tng-qwb).
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "unit",
     {
         "unit": Sort.keyed(lambda row: (row.rule.token.lower(), row.rule.token)),
@@ -111,7 +113,7 @@ SORTING = Sorting(
     },
 )
 # What the settled-by filter offers: by the import, or by an administrator.
-SETTLED_BY = {
+SETTLED_BY: Final = {
     "import": ReadingRule.decided_by_admin_id.is_(None),
     "admin": ReadingRule.decided_by_admin_id.is_not(None),
 }

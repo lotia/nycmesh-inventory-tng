@@ -24,7 +24,7 @@ from collections.abc import Iterable, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TextIO
+from typing import Final, TextIO
 
 import structlog
 from sqlalchemy import select
@@ -40,7 +40,7 @@ from inventory_tng.models.names import canonical
 
 log = structlog.get_logger(__name__)
 
-COLUMNS = (
+COLUMNS: Final = (
     "unit",
     "proposed",
     "correction",
@@ -52,12 +52,14 @@ COLUMNS = (
     "examples",
 )
 # Between a row's examples and words near it.
-JOIN = " | "
+JOIN: Final = " | "
 # What the respell column says for yes; empty is no.
-YES = "yes"
+YES: Final = "yes"
 # Why, for a row a later dry run no longer proposes: still loaded.
-NOT_PROPOSED = "not proposed for these names; loaded all the same, or delete the row"
-HEADER = f"""\
+NOT_PROPOSED: Final = (
+    "not proposed for these names; loaded all the same, or delete the row"
+)
+HEADER: Final = f"""\
 # How each unit typed after a number in the import's names is read.
 # To read one otherwise, write a reading in "correction"; left empty,
 # "proposed" is taken. A unit with neither stops the load until given one.

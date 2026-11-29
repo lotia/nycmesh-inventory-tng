@@ -33,15 +33,16 @@ import zlib
 from collections.abc import Callable, Iterable, Sequence
 from functools import cache
 from pathlib import Path
+from typing import Final
 
 from inventory_tng.core.local_env import CLONE, ENV_FILE, local_env_values, setting
 
 # compose.yaml's name: the project of every checkout whose .env names none,
 # as each did before it had a stack of its own. Never stale: more than one
 # checkout may use it.
-SHARED = "inventory-tng"
+SHARED: Final = "inventory-tng"
 # Each port compose.yaml publishes, and its default there.
-PUBLISHED = {
+PUBLISHED: Final = {
     "INVENTORY_DB_PORT": 5433,
     "INVENTORY_APP_PORT": 8000,
     "INVENTORY_WEBKIT_PORT": 3000,
@@ -54,12 +55,12 @@ PUBLISHED = {
 }
 # Each port a checkout's .env gives: those, and Vite's dev server's, which
 # `mise run dev` runs here (the backend there takes INVENTORY_APP_PORT).
-PORTS = {**PUBLISHED, "INVENTORY_VITE_PORT": 5173}
+PORTS: Final = {**PUBLISHED, "INVENTORY_VITE_PORT": 5173}
 # The ports `mise run phone` and `mise run phone-lan` move when taken, each
 # with the service that publishes it.
-MOVABLE = {"INVENTORY_APP_PORT": "app", "INVENTORY_LAN_PORT": "caddy"}
-COMPOSE = CLONE / "mise-tasks" / "compose"
-NEW_PORTS = "mise run setup -- --new-ports"
+MOVABLE: Final = {"INVENTORY_APP_PORT": "app", "INVENTORY_LAN_PORT": "caddy"}
+COMPOSE: Final = CLONE / "mise-tasks" / "compose"
+NEW_PORTS: Final = "mise run setup -- --new-ports"
 
 # One project in `compose ls --format json`.
 Project = dict[str, str]

@@ -35,7 +35,7 @@ from collections.abc import Collection, Iterable
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 import structlog
 from opentelemetry import metrics
@@ -179,9 +179,9 @@ class Fields:
 
 
 # Refused: an item's name that is an alias, its own or another item's.
-NAME_IS_ALIAS: RuleName = "item_name_is_alias"
+NAME_IS_ALIAS: Final[RuleName] = "item_name_is_alias"
 # Refused: an alias that is an item's name, its own or another's.
-ALIAS_IS_NAME = "item_alias_is_name"
+ALIAS_IS_NAME: Final = "item_alias_is_name"
 
 
 @dataclass(frozen=True)
@@ -236,7 +236,7 @@ def _held_by(
 
 # The field of another item each of Item's unique indexes, or the alias
 # rule, refuses a change for (taken_by).
-_FIELD_REFUSED_BY = {
+_FIELD_REFUSED_BY: Final = {
     "uq_item_name": "name",
     "uq_item_unit_key": "name",
     "uq_item_manufacturer_part_number": "part_number",
@@ -278,7 +278,7 @@ def taken_by(
 
 
 # How many close names an administrator is shown at most.
-SIMILAR = 5
+SIMILAR: Final = 5
 
 
 @dataclass(frozen=True)
@@ -348,18 +348,18 @@ def _not_an_alias(session: Session, keys: Keys, but: ItemAlias | None = None) ->
 # is too short to use below, a fraction (Ali, 2026-11-23,
 # inventory-tng-fa5i); and a package's size or too-short length with a
 # fraction, its item counted each.
-PACKAGES_WHOLE: RuleName = "item_packages_whole"
-PACKAGE_WHOLE: RuleName = "package_whole_units"
+PACKAGES_WHOLE: Final[RuleName] = "item_packages_whole"
+PACKAGE_WHOLE: Final[RuleName] = "package_whole_units"
 # The database's check (models.catalogue.Item) on a fractional Reorder at
 # for an item counted each, which the form refuses first (Ali, 2026-11-23,
 # inventory-tng-gfes).
-MINIMUM_WHOLE = "ck_item_minimum_whole"
+MINIMUM_WHOLE: Final = "ck_item_minimum_whole"
 
 # A package holding 1 whose too-short length, less than 1, is set: no
 # whole number fits it, and it only catches an empty package, so for an
 # item counted each it is cleared by itself, history keeping it (Ali,
 # 2026-11-23, inventory-tng-fa5i).
-_HOLDS_ONE = (ItemPackage.size == 1, ItemPackage.short_below.is_not(None))
+_HOLDS_ONE: Final = (ItemPackage.size == 1, ItemPackage.short_below.is_not(None))
 
 
 def fractional_package(session: Session, item_id: int) -> ItemPackage | None:
@@ -634,7 +634,7 @@ def save_package(
 # Why a package's size is fixed: some has moved or been opened in it, for
 # good, or only a label not revoked says it.
 SizeFixed = Literal["used", "labelled"]
-SIZE_FIXED_RULES: dict[SizeFixed, RuleName] = {
+SIZE_FIXED_RULES: Final[dict[SizeFixed, RuleName]] = {
     "used": "package_size_fixed",
     "labelled": "package_size_labelled",
 }
@@ -761,7 +761,7 @@ def track_items(session: Session, item_ids: Collection[int], track: bool) -> lis
 
 
 # Refused: a reading rule changed that would make names read alike.
-READ_ALIKE: RuleName = "names_read_alike"
+READ_ALIKE: Final[RuleName] = "names_read_alike"
 
 
 @dataclass(frozen=True)
@@ -784,7 +784,7 @@ def _keyed(rows: Rows, rules: units.Rules) -> Keyed:
 
 
 # Any space, as units._after_a_number reads each one plain (inventory-tng-vw0f).
-_SPACE = f"[ {SPACES}]"
+_SPACE: Final = f"[ {SPACES}]"
 
 
 def _after_a_number(token: str) -> str:

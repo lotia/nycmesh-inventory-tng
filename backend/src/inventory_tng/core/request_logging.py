@@ -24,8 +24,8 @@ _fields: ContextVar[dict[str, object] | None] = ContextVar(
     "inventory_request_fields", default=None
 )
 
-REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
-TRACEPARENT = re.compile(r"[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}")
+REQUEST_ID: Final = re.compile(r"[A-Za-z0-9._-]{1,64}")
+TRACEPARENT: Final = re.compile(r"[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}")
 # Random bytes in a request id made here: a trace id's, so one made looks
 # like one taken from a traceparent.
 ID_BYTES: Final = 16

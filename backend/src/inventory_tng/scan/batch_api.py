@@ -3,6 +3,7 @@ a volunteer's batch, for its rules (batch.record) to write
 (docs/decisions/0003), and the replies to one refused."""
 
 from http import HTTPStatus
+from typing import Final
 
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -25,7 +26,7 @@ from inventory_tng.stock.open_packages import over_recorded
 router = APIRouter()
 
 
-PATH = "/transactions"
+PATH: Final = "/transactions"
 
 
 @router.post(

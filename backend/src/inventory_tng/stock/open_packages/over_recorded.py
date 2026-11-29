@@ -16,7 +16,7 @@ import uuid
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal, NamedTuple
+from typing import Final, Literal, NamedTuple
 
 import structlog
 from opentelemetry import metrics
@@ -45,7 +45,7 @@ log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
 # The reason the adjustments correcting one give.
-REASON = "Recorded more than moved"
+REASON: Final = "Recorded more than moved"
 
 Settled = Literal["corrected", "checked", "counted"]
 
@@ -53,7 +53,7 @@ Settled = Literal["corrected", "checked", "counted"]
 # (models.stock.OVER_RECORDED_REASONS; Ali, 2026-11-15, inventory-tng-zgy).
 # Mark checked is the only way of settling one that writes nothing, so a bare
 # one could mean fixed elsewhere, nothing fixed, or one end fixed.
-CHECKED_REASONS = {
+CHECKED_REASONS: Final = {
     "left": lazy_gettext("Counted where it left"),
     "arrived": lazy_gettext("Counted where it arrived"),
     "both": lazy_gettext("Counted both ends"),
@@ -91,7 +91,7 @@ brought_back_counter = WriteMetric(
     ),
 )
 
-WAITING = OverRecorded.settled_at.is_(None)
+WAITING: Final = OverRecorded.settled_at.is_(None)
 
 
 def raise_checks(session: Session, over: Mapping[int, Decimal]) -> None:
@@ -189,7 +189,7 @@ def seen(row: OverRecorded) -> str:
 # The open package a check's open end is in, outer-joined to say if it
 # closed since: an opening's, or one moved whole, where it arrived. A cut's
 # into or out of one is never joined.
-OPEN_END = and_(
+OPEN_END: Final = and_(
     OpenPackage.id == Movement.to_open_package_id,
     or_(
         LedgerTransaction.kind == "open",
@@ -203,8 +203,9 @@ OPEN_END = and_(
 # where it was made loose, after it, does (Ali, 2026-11-24,
 # inventory-tng-n7dj, inventory-tng-04z7). One made loose with nothing left
 # on it has none, so reads as closed: nothing became loose.
-_LOOSENING, _LOOSENED = aliased(LedgerTransaction), aliased(Movement)
-_LOOSENED_IN = case(
+_LOOSENING: Final = aliased(LedgerTransaction)
+_LOOSENED: Final = aliased(Movement)
+_LOOSENED_IN: Final = case(
     (
         # Only a closed one has one: its movements are read for no other.
         OpenPackage.closed_at.is_not(None),
@@ -224,7 +225,7 @@ _LOOSENED_IN = case(
 # When an opening's open package (OPEN_END) was closed by a write-off
 # (used up, lost: open_packages.close), else NULL. One moved whole and
 # written off puts no end right: only its own count does.
-WRITTEN_OFF_ON = case(
+WRITTEN_OFF_ON: Final = case(
     (
         and_(LedgerTransaction.kind == "open", _LOOSENED_IN.is_(None)),
         OpenPackage.closed_at,
@@ -234,9 +235,9 @@ WRITTEN_OFF_ON = case(
 # NULL: then its open end is the loose units where it was made loose,
 # OpenPackage.location_id, whatever place that is, and its closed_at says
 # when (Ali, 2026-11-24, inventory-tng-04z7).
-MADE_LOOSE_IN = _LOOSENED_IN.label("made_loose_in")
+MADE_LOOSE_IN: Final = _LOOSENED_IN.label("made_loose_in")
 # Where a check's open package (OPEN_END) was made loose, else NULL.
-LOOSE_AT = case((_LOOSENED_IN.is_not(None), OpenPackage.location_id))
+LOOSE_AT: Final = case((_LOOSENED_IN.is_not(None), OpenPackage.location_id))
 
 
 def moved_whole(from_open: int | None, to_open: int | None) -> bool:

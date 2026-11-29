@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Final
 
 from sqlalchemy.orm import Session
 
@@ -11,7 +12,7 @@ from inventory_tng.models.catalogue import Category, Item, ItemPackage
 from helpers.markup import Element, row_links
 from helpers.rows import add, shown
 
-NOW = datetime(2026, 11, 1, tzinfo=UTC)
+NOW: Final = datetime(2026, 11, 1, tzinfo=UTC)
 
 
 def new_item(

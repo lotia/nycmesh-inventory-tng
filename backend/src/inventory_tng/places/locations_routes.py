@@ -5,7 +5,7 @@ rules are places/locations.py's; this page says them in words."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Annotated
+from typing import Annotated, Final
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
@@ -45,7 +45,7 @@ from inventory_tng.web.pages import not_found, redirect
 
 router = APIRouter(include_in_schema=False)
 
-CUSTODY = lazy_gettext("Volunteer's custody")
+CUSTODY: Final = lazy_gettext("Volunteer's custody")
 
 
 @dataclass

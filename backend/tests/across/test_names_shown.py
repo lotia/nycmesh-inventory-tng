@@ -7,6 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,7 +26,8 @@ from helpers.markup import addresses, box_values, read, text
 from helpers.rows import add, named, tag
 from helpers.rows import shown as version
 
-NB, THIN = "\u00a0", "\u202f"
+NB: Final = "\u00a0"
+THIN: Final = "\u202f"
 
 
 @pytest.mark.helper

@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from email.errors import MessageError
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
-from typing import Annotated, Literal, Protocol
+from typing import Annotated, Final, Literal, Protocol
 
 import structlog
 from fastapi import BackgroundTasks, Depends, Request
@@ -57,7 +57,7 @@ Kind = Literal[
 ]
 # Per network step. Mail goes out from the same threads as requests, so a
 # provider that has gone quiet holds one only briefly.
-TIMEOUT_SECONDS = 10
+TIMEOUT_SECONDS: Final = 10
 
 sent = at_once(
     "nothing written",

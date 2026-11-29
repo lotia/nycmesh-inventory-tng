@@ -12,7 +12,7 @@ forms, compared by catalogue/units/changes.py, are measured here too.
 
 from collections.abc import Collection, Mapping
 from decimal import Decimal
-from typing import Literal, NamedTuple, Unpack
+from typing import Final, Literal, NamedTuple, Unpack
 
 import structlog
 from opentelemetry import metrics
@@ -51,7 +51,7 @@ def refused(
 ) -> None: ...
 
 
-SHOWN_OTHERWISE = "shown_otherwise"
+SHOWN_OTHERWISE: Final = "shown_otherwise"
 
 
 class Shown(NamedTuple):

@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from functools import partial
 from http import HTTPStatus
-from typing import cast
+from typing import Final, cast
 
 import pyotp
 import pytest
@@ -96,7 +96,7 @@ from helpers.stock import (
     write,
 )
 
-ENDPOINT = {"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318"}
+ENDPOINT: Final = {"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318"}
 
 
 @pytest.mark.parametrize(
@@ -331,9 +331,9 @@ def added(
 
 
 # Changes a rule refused, by its name (core/db/errors.py).
-RULES_REFUSED = "inventory.changes.refused"
+RULES_REFUSED: Final = "inventory.changes.refused"
 # A form's own problems a page showed, by form and kind (web/form_problems.py).
-FORM_PROBLEMS = "inventory.forms.problems"
+FORM_PROBLEMS: Final = "inventory.forms.problems"
 
 
 def since(
@@ -1179,7 +1179,7 @@ def test_counts_a_length_reported_in_a_unit_changed_since(
 
 
 # Numbers refused as typed with the other decimal separator.
-OTHER_SEPARATOR = "inventory.numbers.other_separator"
+OTHER_SEPARATOR: Final = "inventory.numbers.other_separator"
 
 
 def test_counts_numbers_typed_with_the_other_decimal_separator(
@@ -1740,14 +1740,14 @@ def histogram_counts(
     }
 
 
-LCP = {
+LCP: Final = {
     "kind": "web_vital",
     "page": "scan",
     "name": "LCP",
     "value": 1200,
     "rating": "good",
 }
-CLS = {
+CLS: Final = {
     "kind": "web_vital",
     "page": "scan",
     "name": "CLS",
@@ -1757,7 +1757,7 @@ CLS = {
 
 # Each event a page reports, and the metric and attributes it is recorded
 # under, read as a counter's total or a histogram's number of values.
-PAGE_EVENTS = [
+PAGE_EVENTS: Final = [
     (
         LCP,
         histogram_counts,
@@ -1882,7 +1882,7 @@ def test_records_each_event_a_page_reports(
     assert reading(reader, metric)[attributes] == before + 1
 
 
-CAMERA_SESSION = {
+CAMERA_SESSION: Final = {
     "kind": "camera_session",
     "outcome": "opened",
     "decoder": "ponyfill",

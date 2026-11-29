@@ -16,7 +16,7 @@ refuses (location_countable).
 import uuid
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Final
 
 import structlog
 from fastapi import APIRouter, Depends, Request
@@ -49,12 +49,12 @@ from inventory_tng.web.pages import add_notices, redirect
 
 log = structlog.get_logger(__name__)
 # The rules that may refuse an adjustment as it is saved.
-ADJUSTMENT_RULES = (WHOLE, COUNTABLE, SHOWN_OTHERWISE)
+ADJUSTMENT_RULES: Final = (WHOLE, COUNTABLE, SHOWN_OTHERWISE)
 
 router = APIRouter(include_in_schema=False)
 
-COUNTS_TITLE = lazy_gettext("Counts and adjustments")
-ADJUSTED = lazy_gettext("Recorded.")
+COUNTS_TITLE: Final = lazy_gettext("Counts and adjustments")
+ADJUSTED: Final = lazy_gettext("Recorded.")
 add_notices({"adjusted": ADJUSTED})
 
 
@@ -64,11 +64,11 @@ def _places(session: Session) -> list[Location]:
 
 
 # Translators: a count, as a kind of save, before what it saved.
-COUNT_KIND = lazy_gettext("Count")
+COUNT_KIND: Final = lazy_gettext("Count")
 # How it sorts: newest first, as it always has, or by a heading; What by
 # its words, Count or the reason (Ali, 2026-11-15, inventory-tng-qwb), in
 # the language spoken.
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "when",
     {
         "when": Sort.of(LedgerTransaction.id, first="desc"),

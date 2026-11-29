@@ -6,6 +6,7 @@ keep the corrections, and loading it writes the first reading rules."""
 import io
 import sys
 from pathlib import Path
+from typing import Final
 
 import pytest
 from sqlalchemy import select
@@ -29,7 +30,7 @@ from inventory_tng.models.names import unit_key
 from helpers.rows import add, history, rule_of
 from helpers.sign_in import new_admin
 
-NAMES = [
+NAMES: Final = [
     "Cable, Cat6, 305M spool",
     "Tape 3M",
     "Box 10g",

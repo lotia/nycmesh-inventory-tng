@@ -6,6 +6,7 @@ files here: the rule covers them."""
 
 import re
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -15,7 +16,7 @@ pytestmark = pytest.mark.clone
 
 # An artifact's link, as claude.ai gives it, or as Claude Code does (under
 # /code). The escaped dot keeps this file from holding what it looks for.
-LINK = re.compile(r"claude\.ai/(?:code/)?artifact/")
+LINK: Final = re.compile(r"claude\.ai/(?:code/)?artifact/")
 
 # A decision cited by a choice's letter, or by a question's code. After
 # "choice", "option" or "answer", even wrapped onto the next line, a capital
@@ -24,7 +25,7 @@ LINK = re.compile(r"claude\.ai/(?:code/)?artifact/")
 # sign or a list item is left. A question's code ends in its choice's
 # letter or a closing bracket, and starts no word, path or hash, so a test
 # id, base64 or a quarter's year is left, but not a quarter in brackets.
-CITATION = re.compile(
+CITATION: Final = re.compile(
     r"\b(?:[Cc]hoice|[Oo]ption|[Aa]nswer)s?\s+"
     r"(?:[A-H]\b|[a-h](?=[),.;:'?!])|\([a-hA-H]\))"
     r"|(?<![\w/+=])Q\d{1,2}(?:[- ][A-H]\b|\))"

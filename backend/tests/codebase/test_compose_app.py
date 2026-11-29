@@ -4,6 +4,7 @@ its database's settings name no checkout's path, its init scripts coming
 from configs (inventory-tng-0c2)."""
 
 import re
+from typing import Final
 
 import pytest
 
@@ -15,9 +16,9 @@ from helpers.compose import services
 pytestmark = pytest.mark.clone
 
 # A setting, set or commented out: `NAME=` or `# NAME=`.
-SETTING = re.compile(r"^#? ?([A-Z][A-Z0-9_]*)=", re.MULTILINE)
+SETTING: Final = re.compile(r"^#? ?([A-Z][A-Z0-9_]*)=", re.MULTILINE)
 # The app's own environment: its keys, six spaces in.
-LISTED = re.compile(r"^ {6}([A-Z][A-Z0-9_]*):", re.MULTILINE)
+LISTED: Final = re.compile(r"^ {6}([A-Z][A-Z0-9_]*):", re.MULTILINE)
 
 
 def test_the_app_takes_the_settings_env_example_names() -> None:

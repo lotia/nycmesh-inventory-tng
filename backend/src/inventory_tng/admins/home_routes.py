@@ -3,7 +3,7 @@ others changed of who may sign in since one last signed in (activity.py),
 and what to put right: so nobody is locked out (docs/decisions/0012), and
 stock at a retired place."""
 
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
@@ -28,16 +28,16 @@ from inventory_tng.web.admin_pages import admin_page
 
 router = APIRouter(include_in_schema=False)
 
-ALONE = lazy_gettext(
+ALONE: Final = lazy_gettext(
     "You're the only administrator: if you were locked out, nobody could let "
     "you back in."
 )
-INVITE_ANOTHER = lazy_gettext("Invite another")
-NO_EMAIL = lazy_gettext(
+INVITE_ANOTHER: Final = lazy_gettext("Invite another")
+NO_EMAIL: Final = lazy_gettext(
     "Your account has no email address, so you can't reset your own password."
 )
-ADD_ONE = lazy_gettext("Add one")
-HOME_TITLE = lazy_gettext("Inventory")
+ADD_ONE: Final = lazy_gettext("Add one")
+HOME_TITLE: Final = lazy_gettext("Inventory")
 
 
 class Advice(NamedTuple):
@@ -49,7 +49,7 @@ class Advice(NamedTuple):
 
 
 # How many current rows of each, on the home page, by its section's path.
-COUNTED = {
+COUNTED: Final = {
     ITEMS: Item,
     CATEGORIES: Category,
     LOCATIONS: Location,

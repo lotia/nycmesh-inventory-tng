@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -56,7 +57,7 @@ def test_a_cut_reports_its_open_package_used_up_and_it_is_offered_no_more(
 # made, and (cutting) whether the batch is a cut from the first, else a report.
 
 
-REPORTS_CHANGED = {
+REPORTS_CHANGED: Final = {
     "added": ("12", "12x", False),
     "removed": ("12", "1", False),
     "swapped": ("12", "1x", False),
@@ -220,7 +221,7 @@ def test_a_report_names_what_is_where_it_is_said_and_not_moving(
 # Administrators confirm or clear reports, or close directly (8i4.133.6).
 
 
-USED_UP = "/admin/stock/used-up"
+USED_UP: Final = "/admin/stock/used-up"
 
 
 def reported(session: Session, spools: Spools) -> OpenPackage:

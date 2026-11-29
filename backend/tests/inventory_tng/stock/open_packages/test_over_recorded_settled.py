@@ -7,6 +7,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from babel.messages.catalog import Catalog
@@ -56,13 +57,19 @@ from helpers.stock import (
 )
 
 # As the list says each, in English.
-HOW = {how: str(words) for how, words in over_recorded_queries.SETTLED_HOW.items()}
-REASONS = {why: str(words) for why, words in over_recorded.CHECKED_REASONS.items()}
-TWO = str(over_recorded_queries.TWO_ADJUSTMENTS)
-SEALED_ONLY = over_recorded_queries.end_only(over_recorded_queries.sealed("Spool"))
-OPEN_SPOOL = over_recorded_queries.opened("Spool")
+HOW: Final = {
+    how: str(words) for how, words in over_recorded_queries.SETTLED_HOW.items()
+}
+REASONS: Final = {
+    why: str(words) for why, words in over_recorded.CHECKED_REASONS.items()
+}
+TWO: Final = str(over_recorded_queries.TWO_ADJUSTMENTS)
+SEALED_ONLY: Final = over_recorded_queries.end_only(
+    over_recorded_queries.sealed("Spool")
+)
+OPEN_SPOOL: Final = over_recorded_queries.opened("Spool")
 
-SETTLED = f"{PAGE}/settled"
+SETTLED: Final = f"{PAGE}/settled"
 
 
 def moved(session: Session, place: Place) -> OverRecorded:

@@ -5,7 +5,7 @@ back what the form showed (inventory-tng-8i4.123, models.base.Versioned)."""
 from collections.abc import Callable
 from decimal import Decimal
 from http import HTTPStatus
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 import pytest
 from fastapi.testclient import TestClient
@@ -108,7 +108,7 @@ def _device(session: Session) -> Form:
 
 
 # Each form, and a change another administrator saves meanwhile.
-FORMS: dict[str, tuple[Callable[[Session], Form], str, object]] = {
+FORMS: Final[dict[str, tuple[Callable[[Session], Form], str, object]]] = {
     "item": (_item, "notes", "Outdoor only"),
     "category": (_category, "name", "Wireless"),
     "location": (_location, "name", "Depot"),
@@ -142,7 +142,7 @@ def test_a_save_after_another_since_the_form_was_shown_is_refused(
 
 
 # A field of each form, sent wrong: every form in FORMS has one.
-WRONG: dict[str, dict[str, str]] = {
+WRONG: Final[dict[str, dict[str, str]]] = {
     "item": {"minimum": "-1"},
     "category": {"name": ""},
     "location": {"name": ""},

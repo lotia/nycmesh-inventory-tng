@@ -6,10 +6,11 @@ file written for it, with the right calls first and each wrong one on a
 line of its own."""
 
 from pathlib import Path
+from typing import Final
 
 from helpers.ty_checked import refused_lines
 
-CHECKED = """\
+CHECKED: Final = """\
 from typing import Any, cast
 
 from sqlalchemy.orm import Session

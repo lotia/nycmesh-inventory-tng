@@ -1,11 +1,12 @@
 """The labels' pages' paths, which other features' pages link to."""
 
+from typing import Final
 from urllib.parse import urlencode
 
 from inventory_tng.web.paths import ADMIN
 
-LABELS = f"{ADMIN}/labels"
-PRINT = f"{LABELS}/print"
+LABELS: Final = f"{ADMIN}/labels"
+PRINT: Final = f"{LABELS}/print"
 
 
 def item_labels(item_id: int) -> str:

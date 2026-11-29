@@ -2,6 +2,7 @@
 (`mise run measure-catalogue`, `mise run measure-labels`)."""
 
 import os
+from typing import Final
 
 from sqlalchemy import Connection, Engine, text
 
@@ -10,10 +11,10 @@ from inventory_tng.core.db.sessions import make_engine
 from helpers.databases import OWNER, as_role
 
 # The scale, from the shell: years of saves, and saves a day.
-YEARS = int(os.environ.get("MEASURE_YEARS", "5"))
-PER_DAY = int(os.environ.get("MEASURE_PER_DAY", "40"))
+YEARS: Final = int(os.environ.get("MEASURE_YEARS", "5"))
+PER_DAY: Final = int(os.environ.get("MEASURE_PER_DAY", "40"))
 # Of the open packages made, those still open.
-STILL_OPEN = 150
+STILL_OPEN: Final = 150
 
 # Saves in blocks of 20, each block of one package at one store and one van,
 # by its place in the block: receipts of sealed packages into the store, one
@@ -22,7 +23,7 @@ STILL_OPEN = 150
 # line of another item, as a batch often has two. So sealed stock at the
 # stores stays level and the vans fill. Each block's open package is closed
 # as the block ends, but the newest STILL_OPEN blocks'.
-LEDGER = """
+LEDGER: Final = """
 CREATE TEMPORARY TABLE pack AS
   SELECT row_number() OVER (ORDER BY id) - 1 AS n, id, item_id, size
   FROM item_package;
@@ -101,7 +102,7 @@ INSERT INTO movement (transaction_id, item_id, quantity, from_package_id,
 """
 # Retired, with stock left: what volunteers may still take, which the
 # catalogue and the labels list read from the ledger too.
-RETIRE = """
+RETIRE: Final = """
 UPDATE item SET retired_at = now() WHERE id IN (
   SELECT item_id FROM item_package ORDER BY id LIMIT 10);
 UPDATE item_package SET retired_at = now() WHERE id IN (

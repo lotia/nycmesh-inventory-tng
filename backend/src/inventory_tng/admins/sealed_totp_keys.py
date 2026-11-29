@@ -23,6 +23,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Final
 
 import structlog
 from cryptography.exceptions import InvalidTag
@@ -39,15 +40,15 @@ from inventory_tng.models.admins import CURRENT_TOTP, Authenticator
 
 log = structlog.get_logger(__name__)
 
-DEVELOPMENT_DIR = CLONE / ".local" / "totp-keys"
-KEY_BITS = 256
+DEVELOPMENT_DIR: Final = CLONE / ".local" / "totp-keys"
+KEY_BITS: Final = 256
 # AES-GCM's standard nonce, random for each seal: at a few hundred seals
 # per key, far below where random nonces could repeat.
-NONCE_BYTES = 12
+NONCE_BYTES: Final = 12
 # A version's file name: no sign or leading zero, so each has one name.
-VERSION = re.compile(r"[1-9][0-9]*")
+VERSION: Final = re.compile(r"[1-9][0-9]*")
 # The newest version authenticator.key_version (a smallint) holds.
-VERSION_MAX = 32767
+VERSION_MAX: Final = 32767
 
 
 class TotpKeysError(SettingsError):

@@ -3,6 +3,8 @@ notices of changes to their account (docs/decisions/0012). Sending them
 is core/mail.py's.
 """
 
+from typing import Final
+
 from inventory_tng.core.mail import Message, Told
 from inventory_tng.core.phrases import BRAND, Words, gettext, lazy_gettext, ngettext
 from inventory_tng.models.admins import running_low
@@ -13,20 +15,20 @@ from inventory_tng.models.site_settings import SignInSettings
 # as it is. Nothing to render, nothing to track. Each mail's own words are
 # one message; a paragraph several mails end with is a phrase of its own.
 
-IF_NOT_YOU = lazy_gettext(
+IF_NOT_YOU: Final = lazy_gettext(
     "If it wasn't you, ask another administrator to reset your account at once."
 )
-NOT_EXPECTING = lazy_gettext("If you weren't expecting this, ignore this mail.")
-NOT_AGREED = lazy_gettext(
+NOT_EXPECTING: Final = lazy_gettext("If you weren't expecting this, ignore this mail.")
+NOT_AGREED: Final = lazy_gettext(
     "If this was not agreed, check with the other administrators."
 )
-LAST_CODE = lazy_gettext(
+LAST_CODE: Final = lazy_gettext(
     "That was your last one: make new ones from your account page now, with a "
     "code from your authenticator."
 )
 # The sign-in settings' TOTP policies (models.site_settings.TOTP_POLICIES), as
 # the mail says them.
-TOTP_POLICY_WORDS = {
+TOTP_POLICY_WORDS: Final = {
     # Translators: as in "TOTP is now required".
     "required": lazy_gettext("required"),
     # Translators: as in "TOTP is now optional".

@@ -2,7 +2,7 @@
 write holds the lock its table's protection names."""
 
 from collections.abc import Collection
-from typing import TYPE_CHECKING, Any, Unpack
+from typing import TYPE_CHECKING, Any, Final, Unpack
 
 import structlog
 from opentelemetry import metrics
@@ -158,14 +158,14 @@ def unchanged(row: Base, seen: Seen) -> None:
 # together break them, such as two moves that make a cycle. Writes are few
 # (administrators), so one lock is enough. Held until the transaction ends,
 # or a savepoint it was taken in is rolled back.
-CATALOGUE_LOCK = 0x696E76656E746F72  # Any fixed key; "inventor" in ASCII.
+CATALOGUE_LOCK: Final = 0x696E76656E746F72  # Any fixed key; "inventor" in ASCII.
 
 
 # What a session keeps in session.info of the catalogue, read as it was
 # then (models.catalogue.reading_rules_held): forgotten as the catalogue
 # lock is taken, so what is read under it is what any write before it
 # committed.
-READ_AGAIN_ONCE_LOCKED: set[str] = set()
+READ_AGAIN_ONCE_LOCKED: Final[set[str]] = set()
 
 
 def lock_catalogue(session: Session) -> None:
@@ -183,12 +183,12 @@ def lock_catalogue(session: Session) -> None:
 # CATALOGUE, a row by its identity key, each with the transaction or
 # savepoint it was taken in. A savepoint rolled back lets go of the locks
 # taken in it, as PostgreSQL does; the transaction's end lets go of all.
-LOCKS_INFO = "inventory.locks"
-CATALOGUE = "catalogue"
+LOCKS_INFO: Final = "inventory.locks"
+CATALOGUE: Final = "catalogue"
 # The execution option locked marks a locking read with: the class whose
 # rows it locks.
-LOCKING = "inventory_locking"
-UNGUARDED_INFO = "inventory.unguarded"
+LOCKING: Final = "inventory_locking"
+UNGUARDED_INFO: Final = "inventory.unguarded"
 
 
 def _hold(session: Session, key: object) -> None:
@@ -259,7 +259,7 @@ def missing_lock(
     return None
 
 
-GUARD_FIXES: dict[Lock, str] = {
+GUARD_FIXES: Final[dict[Lock, str]] = {
     "catalogue": "write it through its owner's functions, which take the"
     " catalogue lock (db/locking.lock_catalogue, locked_row, relock)",
     "row": "lock it in this transaction before changing it"

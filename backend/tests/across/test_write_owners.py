@@ -15,6 +15,7 @@ from dataclasses import replace
 from decimal import Decimal
 from http import HTTPStatus
 from pathlib import Path
+from typing import Final
 
 import argon2
 import pytest
@@ -45,19 +46,21 @@ from inventory_tng.models.site_settings import SiteSettings
 from helpers.rows import setting_up, tag
 from helpers.source import SOURCE, offending, writes
 
-FOREIGN_KEY_VIOLATION = "23503"  # PostgreSQL's code for a missing parent.
-LOCK_NOT_AVAILABLE = "55P03"  # PostgreSQL's, for NOWAIT on a locked row.
+FOREIGN_KEY_VIOLATION: Final = "23503"  # PostgreSQL's code for a missing parent.
+LOCK_NOT_AVAILABLE: Final = "55P03"  # PostgreSQL's, for NOWAIT on a locked row.
 
-TABLES = Base.metadata.tables
+TABLES: Final = Base.metadata.tables
 # Each table's owner, as its model declares it. None: no module, only
 # ALLOWED's functions (or its migration).
-OWNERS: dict[str, str | None] = {t.name: t.info["owner"] for t in TABLES.values()}
+OWNERS: Final[dict[str, str | None]] = {
+    t.name: t.info["owner"] for t in TABLES.values()
+}
 # The functions that may write any table: one deletes an administrator's
 # password, as it is reset or retired; one is the ledger's one writer, which also
 # says where an open package moved whole is now. And a reading rule is
 # deleted, as an administrator undoes it, the unit table reading
 # its token again (docs/decisions/0021, 2026-11-15).
-ALLOWED = {
+ALLOWED: Final = {
     SOURCE / "admins" / "accounts.py": ("_remove_sign_in",),
     SOURCE / "stock" / "ledger.py": ("insert_transaction",),
     SOURCE / "catalogue" / "units" / "reading_rules.py": ("delete",),
@@ -65,7 +68,7 @@ ALLOWED = {
 # The tables a write needs no lock for, written out, so none loses its
 # lock by a slip in its declaration: only added to, or changed on every
 # request by its own browser.
-UNLOCKED = {
+UNLOCKED: Final = {
     "catalogue_history",
     "ledger_transaction",
     "movement",

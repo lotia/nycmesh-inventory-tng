@@ -4,6 +4,7 @@ lines recorded with more than was moved, and adjustment reasons."""
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Final
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Text, Uuid, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
@@ -33,7 +34,7 @@ from inventory_tng.models.names import NAME_MAX, CanonicalName
 # (open_packages/open_packages.report). Loosening turns what is left on an open
 # package into loose units at its place, as an administrator stops following
 # its package's opened ones (open_packages/open_packages.close_unfollowed).
-TRANSACTION_KINDS = (
+TRANSACTION_KINDS: Final = (
     "move",
     "receipt",
     "install",
@@ -45,9 +46,9 @@ TRANSACTION_KINDS = (
 )
 # The kinds that change the form stock is in at one place, not how much
 # is there: their from and to are that place.
-AT_ONE_PLACE = ("open", "loosen")
+AT_ONE_PLACE: Final = ("open", "loosen")
 # The kinds an administrator records, under their name.
-BY_AN_ADMINISTRATOR = ("count", "adjustment", "loosen")
+BY_AN_ADMINISTRATOR: Final = ("count", "adjustment", "loosen")
 
 
 class OpenPackage(Base):
@@ -240,13 +241,13 @@ class Movement(Base):
 # Corrected with adjustments, marked checked, or counted at each of its
 # ends (open_packages/over_recorded.counted; Ali, 2026-11-15,
 # inventory-tng-qs8).
-OVER_RECORDED_SETTLED = ("corrected", "checked", "counted")
+OVER_RECORDED_SETTLED: Final = ("corrected", "checked", "counted")
 # Why one marked checked is right as it is (Ali, 2026-11-15,
 # inventory-tng-zgy): counted where it left, where it arrived, at both ends,
 # or put right another way, said in words of the administrator's.
-OVER_RECORDED_REASONS = ("left", "arrived", "both", "other")
+OVER_RECORDED_REASONS: Final = ("left", "arrived", "both", "other")
 # Those words, at most as long as a name.
-OVER_RECORDED_WORDS_MAX = NAME_MAX
+OVER_RECORDED_WORDS_MAX: Final = NAME_MAX
 
 
 class OverRecorded(Base):

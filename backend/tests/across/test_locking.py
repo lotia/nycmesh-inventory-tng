@@ -17,6 +17,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from http import HTTPStatus
 from pathlib import Path
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -43,11 +44,11 @@ from helpers.sign_in import new_admin, sign_in_with
 from helpers.source import SOURCE, offending, outside
 
 # The only code that may lock with with_for_update: the wrappers' bodies.
-WRAPPERS = ("locked", "get_locked")
-DB_LOCKING = SOURCE / "core" / "db" / "locking.py"
+WRAPPERS: Final = ("locked", "get_locked")
+DB_LOCKING: Final = SOURCE / "core" / "db" / "locking.py"
 # A row lock written in SQL: FOR UPDATE, FOR NO KEY UPDATE, FOR SHARE,
 # FOR KEY SHARE.
-SQL_LOCK = re.compile(
+SQL_LOCK: Final = re.compile(
     r"\bFOR\s+(NO\s+KEY\s+UPDATE|UPDATE|KEY\s+SHARE|SHARE)\b", re.IGNORECASE
 )
 

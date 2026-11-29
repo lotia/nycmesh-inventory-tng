@@ -25,14 +25,14 @@ from inventory_tng.core import history  # noqa: F401
 # them after the point, so an amount is whole thousandths of its unit.
 QUANTITY_PRECISION: Final = 12
 QUANTITY_SCALE: Final = 3
-QUANTITY = Numeric(QUANTITY_PRECISION, QUANTITY_SCALE)
+QUANTITY: Final = Numeric(QUANTITY_PRECISION, QUANTITY_SCALE)
 # The largest amount QUANTITY holds: every digit a 9.
 QUANTITY_MAX: Final = Decimal(10**QUANTITY_PRECISION - 1).scaleb(-QUANTITY_SCALE)
 # The smallest amount above none QUANTITY holds: one in its last place.
 QUANTITY_STEP: Final = Decimal(1).scaleb(-QUANTITY_SCALE)
 # The largest PostgreSQL integer: what an id or other integer column holds.
-INTEGER_MAX = 2**31 - 1
-MONEY = Numeric(10, 2)
+INTEGER_MAX: Final = 2**31 - 1
+MONEY: Final = Numeric(10, 2)
 
 IntId = Annotated[int, mapped_column(Identity(always=True), primary_key=True)]
 CreatedAt = Annotated[

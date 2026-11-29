@@ -33,10 +33,10 @@ meter = metrics.get_meter(__name__)
 
 router = APIRouter()
 
-PATH = "/telemetry"
+PATH: Final = "/telemetry"
 # The most events one report may carry: a page sends FLUSH_AT at a time
 # (frontend/src/shared/telemetry.ts), and a hidden page what is left.
-EVENTS_MAX = 50
+EVENTS_MAX: Final = 50
 
 Page = Literal["scan", "register"]
 # The most seconds a page may report it measured: a day.
@@ -257,8 +257,25 @@ page_errors = at_once(
 # Buckets around each vital's thresholds (web.dev: good up to 0.2 s for
 # INP and 2.5 s for LCP, poor past 0.5 s and 4 s; good up to 0.1 for CLS,
 # poor past 0.25): the SDK's own, from 5 up, would put nearly all in one.
-VITAL_SECONDS = (0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 6, 10, 20, 60)
-LAYOUT_SHIFTS = (0.01, 0.025, 0.05, 0.1, 0.15, 0.25, 0.5, 1, 2.5)
+VITAL_SECONDS: Final = (
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    0.75,
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    4,
+    6,
+    10,
+    20,
+    60,
+)
+LAYOUT_SHIFTS: Final = (0.01, 0.025, 0.05, 0.1, 0.15, 0.25, 0.5, 1, 2.5)
 vital_durations = at_once(
     "browser report",
     meter.create_histogram(
@@ -376,7 +393,7 @@ camera_sessions = at_once(
 )
 # Most cameras open in a second or two; a first one waits on the
 # browser's question to allow it.
-OPEN_SECONDS = (0.25, 0.5, 1, 1.5, 2, 3, 5, 10, 20, 30, 60, 120)
+OPEN_SECONDS: Final = (0.25, 0.5, 1, 1.5, 2, 3, 5, 10, 20, 30, 60, 120)
 camera_open = at_once(
     "browser report",
     meter.create_histogram(
@@ -388,7 +405,21 @@ camera_open = at_once(
 )
 # From a refusal in a second to a hub tablet's camera open all day: the
 # SDK's own buckets stop short of a working day.
-SESSION_SECONDS = (1, 5, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 14400, 28800)
+SESSION_SECONDS: Final = (
+    1,
+    5,
+    15,
+    30,
+    60,
+    120,
+    300,
+    600,
+    1800,
+    3600,
+    7200,
+    14400,
+    28800,
+)
 camera_session_durations = at_once(
     "browser report",
     meter.create_histogram(

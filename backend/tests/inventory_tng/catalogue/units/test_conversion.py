@@ -2,6 +2,7 @@
 (conversion.py; Ali, 2026-11-24, inventory-tng-y50b)."""
 
 from decimal import Decimal
+from typing import Final
 
 import pytest
 from sqlalchemy import Numeric, Text, literal, select
@@ -18,7 +19,7 @@ from inventory_tng.catalogue.units.conversion import (
 from inventory_tng.models.catalogue import UNITS
 
 # Amounts and units, with what each is in the other length, as kept.
-CONVERTED = [
+CONVERTED: Final = [
     (Decimal(305), "m", "ft", Decimal("1000.656")),
     (Decimal(1000), "ft", "m", Decimal("304.800")),
     (Decimal("0.001"), "m", "ft", Decimal("0.003")),

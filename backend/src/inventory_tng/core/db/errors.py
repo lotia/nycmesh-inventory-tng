@@ -5,7 +5,7 @@ logged and counted here, once, whichever page made it (_attempted)."""
 from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, Literal, Unpack, cast
+from typing import TYPE_CHECKING, Any, Final, Literal, Unpack, cast
 
 import structlog
 from fastapi import FastAPI, Request
@@ -183,8 +183,8 @@ def unique(session: Session, change: Callable[[], object], **ids: int) -> bool:
     return refusal(session, change, UNIQUE, **ids)[1] is None
 
 
-UNIQUE_VIOLATION = "23505"
-CHECK_VIOLATION = "23514"
+UNIQUE_VIOLATION: Final = "23505"
+CHECK_VIOLATION: Final = "23514"
 
 
 def describe_error(error: exc.SQLAlchemyError) -> dict[str, str]:
@@ -200,11 +200,11 @@ def describe_error(error: exc.SQLAlchemyError) -> dict[str, str]:
     return fields
 
 
-LOCK_NOT_AVAILABLE = "55P03"  # A lock waited for longer than LOCK_TIMEOUT.
+LOCK_NOT_AVAILABLE: Final = "55P03"  # A lock waited for longer than LOCK_TIMEOUT.
 
 # OperationalErrors that trying again can cure. Any other is a bug, and
 # stays a 500: retrying it forever would hide it.
-RETRYABLE_SQLSTATES = (
+RETRYABLE_SQLSTATES: Final = (
     "08",  # The connection failed or was lost.
     "40001",  # Serialization failure.
     "40P01",  # Deadlock.
@@ -222,7 +222,7 @@ class UnavailableReply(BaseModel):
 
 
 # Declared for every route, since any of them can meet it (app.py).
-UNAVAILABLE: dict[int | str, dict[str, Any]] = {
+UNAVAILABLE: Final[dict[int | str, dict[str, Any]]] = {
     HTTPStatus.SERVICE_UNAVAILABLE: {
         "model": UnavailableReply,
         "description": "The database cannot answer; try again",

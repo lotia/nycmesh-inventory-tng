@@ -3,10 +3,11 @@ pytest loads as a plugin, nor one another (inventory-tng-8i4.56)."""
 
 import ast
 from pathlib import Path
+from typing import Final
 
 import pytest
 
-TESTS = Path(__file__).parents[1]
+TESTS: Final = Path(__file__).parents[1]
 
 
 def shared_from(source: str) -> set[str]:

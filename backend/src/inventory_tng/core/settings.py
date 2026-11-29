@@ -13,12 +13,12 @@ from sqlalchemy.exc import ArgumentError
 
 from inventory_tng.core.local_env import CLONE
 
-LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
-ENVIRONMENTS = ("development", "production")
-DEFAULT_PORTS = {"http": 80, "https": 443}
+LEVELS: Final = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+ENVIRONMENTS: Final = ("development", "production")
+DEFAULT_PORTS: Final = {"http": 80, "https": 443}
 # A setup token shorter than this could be guessed; secrets.token_urlsafe()
 # gives 43 characters.
-OPERATOR_TOKEN_LENGTH = 32
+OPERATOR_TOKEN_LENGTH: Final = 32
 
 
 class SettingsError(Exception):
@@ -27,11 +27,11 @@ class SettingsError(Exception):
 
 # How far away LOG_ or TRACE_REDACTION_OFF_UNTIL may be, unless
 # REDACTION_OFF_MAX_HOURS says otherwise (docs/decisions/0008).
-REDACTION_OFF_MAX_HOURS = 6
+REDACTION_OFF_MAX_HOURS: Final = 6
 # What REDACTION_OFF_MAX_HOURS may be set to, lowest and highest.
 REDACTION_OFF_HOURS: Final = (1, 7 * 24)
 # How often a process says redaction is off, while it is.
-REDACTION_WARN_EVERY = timedelta(hours=1)
+REDACTION_WARN_EVERY: Final = timedelta(hours=1)
 
 
 class HourlyWarning:
@@ -135,7 +135,7 @@ class LogConfig:
 
 
 # frontend/dist in a clone; the container sets FRONTEND_DIST.
-CLONE_DIST = CLONE / "frontend" / "dist"
+CLONE_DIST: Final = CLONE / "frontend" / "dist"
 
 
 @dataclass(frozen=True)
@@ -201,7 +201,11 @@ class RateLimits:
 
 
 MailSecurity = Literal["starttls", "tls", "none"]
-DEFAULT_MAIL_PORTS: dict[MailSecurity, int] = {"starttls": 587, "tls": 465, "none": 25}
+DEFAULT_MAIL_PORTS: Final[dict[MailSecurity, int]] = {
+    "starttls": 587,
+    "tls": 465,
+    "none": 25,
+}
 
 
 @dataclass(frozen=True)

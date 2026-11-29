@@ -4,7 +4,7 @@ an item's or a place's page. Labels print twelve to a page, cut apart or on
 sticker paper. Printing is a page to open, not a change, so a sheet can be
 printed again from its address."""
 
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Final, cast
 
 import structlog
 from fastapi import APIRouter, Depends, Form, Query, Request
@@ -38,13 +38,13 @@ _globals["copies_max"] = labels.COPIES_MAX
 
 router = APIRouter(include_in_schema=False)
 
-PER_PAGE = 12  # Three across, four down: styles.css.
+PER_PAGE: Final = 12  # Three across, four down: styles.css.
 
-LABEL_REVOKED = lazy_gettext(
+LABEL_REVOKED: Final = lazy_gettext(
     "Revoked: its copies now scan as a label the inventory doesn't have. "
     "Making labels for it again makes a new code."
 )
-PICK_LABELS = lazy_gettext("Pick a current label to print.")
+PICK_LABELS: Final = lazy_gettext("Pick a current label to print.")
 
 
 def _too_many() -> str:
@@ -61,9 +61,9 @@ def _copies() -> str:
     )
 
 
-TOO_MANY = lazy(_too_many)
-COPIES = lazy(_copies)
-PRINT_TITLE = lazy_gettext("Print labels")
+TOO_MANY: Final = lazy(_too_many)
+COPIES: Final = lazy(_copies)
+PRINT_TITLE: Final = lazy_gettext("Print labels")
 add_notices(
     {
         "label_revoked": LABEL_REVOKED,
@@ -75,11 +75,11 @@ add_notices(
 
 
 # What a label is called in a list: its place's name, or its item's.
-_NAME = func.coalesce(Location.name, Item.name)
+_NAME: Final = func.coalesce(Location.name, Item.name)
 
 # How the labels list sorts: by what it names, as it always has, or by a
 # heading, made newest first (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "names",
     {
         "code": Sort.of(Label.code),
@@ -89,14 +89,17 @@ SORTING = Sorting(
 )
 
 # What the kind filter offers: labels of items, or of places.
-KINDS = {"item": Label.item_id.is_not(None), "place": Label.location_id.is_not(None)}
+KINDS: Final = {
+    "item": Label.item_id.is_not(None),
+    "place": Label.location_id.is_not(None),
+}
 # What the revoked filter offers: labels not revoked, current or inactive,
 # as an item page's link to revoke its labels asks (labels.paths.item_labels).
-REVOKED = {"no": Label.revoked_at.is_(None)}
+REVOKED: Final = {"no": Label.revoked_at.is_(None)}
 
 # How the labels list finds one: by its whole code, or the words naming it,
 # reading each label with what it names.
-SEARCHED = Searched(
+SEARCHED: Final = Searched(
     LABELS,
     Label,
     func.concat_ws(

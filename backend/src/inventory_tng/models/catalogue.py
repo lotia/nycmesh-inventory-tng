@@ -3,7 +3,7 @@ reading rules, and vendors."""
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Final
 
 from sqlalchemy import (
     CheckConstraint,
@@ -56,7 +56,7 @@ from inventory_tng.models.names import (
 )
 from inventory_tng.models.search_text import Searchable, fold, held
 
-UNITS = ("each", "m", "ft")
+UNITS: Final = ("each", "m", "ft")
 # A unit of UNITS: an item's, and the one each amount stored apart from its
 # item is in, beside it, so a stored amount says its own unit and is never
 # read in its item's unit unawares (Ali, 2026-11-24, inventory-tng-2rlr).
@@ -284,7 +284,7 @@ class ItemPackage(KeyedName, Searchable, Versioned, Base):
 # (inventory-tng-7mby). The stock and reorder pages list sealed packages
 # largest first instead (stock/open_packages/forms.py, largest_first). In its
 # item's unit, as an item's packages may be in two.
-SMALLEST_PACKAGE_FIRST = (ItemPackage.size_in_items_unit, ItemPackage.id)
+SMALLEST_PACKAGE_FIRST: Final = (ItemPackage.size_in_items_unit, ItemPackage.id)
 
 
 class ItemAlias(KeyedName, Base):
@@ -330,7 +330,7 @@ class ItemAlias(KeyedName, Base):
 
 
 # Whether an alias is current: not removed.
-CURRENT_ALIAS = ItemAlias.retired_at.is_(None)
+CURRENT_ALIAS: Final = ItemAlias.retired_at.is_(None)
 
 
 def current_aliases(item_id: int) -> Select[ItemAlias]:
@@ -377,7 +377,7 @@ class ReadingRule(Versioned, Base):
 # The reading rules a transaction has read (reading_rules_held), kept
 # until one is written or a savepoint rolled back, so a request reads them
 # once.
-RULES_INFO = "inventory.reading_rules"
+RULES_INFO: Final = "inventory.reading_rules"
 # Read before the catalogue lock, as a form's answers are, they are read
 # again under it: a rule changed meanwhile reads names otherwise.
 READ_AGAIN_ONCE_LOCKED.add(RULES_INFO)

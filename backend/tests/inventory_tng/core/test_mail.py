@@ -5,7 +5,7 @@ import dataclasses
 import smtplib
 from decimal import Decimal
 from email.message import EmailMessage
-from typing import Self
+from typing import Final, Self
 
 import pytest
 from fastapi import BackgroundTasks
@@ -18,7 +18,7 @@ from inventory_tng.core.settings import MailConfig, Settings, SettingsError
 from helpers.mail import SITE_MAIL, FailingMail, SentMail
 
 # Mail set up as a site would, for the settings tests.
-MAIL_ENV = {
+MAIL_ENV: Final = {
     "DATABASE_URL": "postgresql://u:p@db/x",
     "MAIL_HOST": "smtp.example.org",
     "MAIL_FROM": "inventory@example.org",
@@ -144,7 +144,9 @@ def fake_smtp(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(mail.smtplib, "SMTP_SSL", FakeSMTP_SSL)
 
 
-MESSAGE = mail.Message("ada@example.org", "A subject", "A body.", "password_changed", 1)
+MESSAGE: Final = mail.Message(
+    "ada@example.org", "A subject", "A body.", "password_changed", 1
+)
 
 
 @pytest.mark.usefixtures("fake_smtp")

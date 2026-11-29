@@ -16,19 +16,20 @@ import argparse
 import sys
 import unicodedata
 from pathlib import Path
+from typing import Final
 
 from inventory_tng.models.search_text import FOLDED_WITH, fold
 
 from . import committed
 
-REFERENCE = Path(__file__).parents[1] / "references" / "fold_reference.tsv"
-COMMANDS = (
+REFERENCE: Final = Path(__file__).parents[1] / "references" / "fold_reference.tsv"
+COMMANDS: Final = (
     "mise run regenerate-fold-reference, or from backend/: "
     "uv run python -m tests.helpers.fold_reference"
 )
 
 # Unicode's blocks a name may well hold a character of, first to last.
-BLOCKS = {
+BLOCKS: Final = {
     "Latin-1 Supplement": (0x00A0, 0x00FF),
     "Latin Extended-A": (0x0100, 0x017F),
     "Latin Extended-B": (0x0180, 0x024F),
@@ -39,7 +40,7 @@ BLOCKS = {
     "Letterlike Symbols": (0x2100, 0x214F),
 }
 # Whole strings, as names are typed or pasted.
-STRINGS = (
+STRINGS: Final = (
     "Café Łódź patch",
     "Câble Ærø Straße",
     "Ubiquiti LiteBeam 5AC Gen2",

@@ -7,12 +7,13 @@ the code does not.
 """
 
 from collections.abc import Sequence
+from typing import Final
 
 from devtools import json_file
 from inventory_tng.catalogue.units import amount_rules
 from inventory_tng.core.local_env import CLONE
 
-TABLE = CLONE / "frontend" / "src" / "amount-rules.json"
+TABLE: Final = CLONE / "frontend" / "src" / "amount-rules.json"
 
 
 def main(argv: Sequence[str], prog: str) -> int:

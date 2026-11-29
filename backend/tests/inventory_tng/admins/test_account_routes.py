@@ -4,6 +4,7 @@ import re
 from collections.abc import Callable
 from datetime import UTC, datetime
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -61,8 +62,8 @@ from helpers.sign_in import (
     single_use,
 )
 
-ACCOUNT = paths.ACCOUNT
-NEW_PASSWORD = "a different long passphrase"
+ACCOUNT: Final = paths.ACCOUNT
+NEW_PASSWORD: Final = "a different long passphrase"
 
 
 @pytest.fixture
@@ -595,7 +596,7 @@ def test_a_late_password_form_never_writes_the_password_into_the_page(
         assert read(asked.text).one("input", name=name, type="password")
 
 
-SECRET_FIELDS = ["current_password", "api_token", "totp_secret"]
+SECRET_FIELDS: Final = ["current_password", "api_token", "totp_secret"]
 
 
 @pytest.mark.parametrize("name", SECRET_FIELDS)

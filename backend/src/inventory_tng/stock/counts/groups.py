@@ -5,7 +5,7 @@ the records ask it for is asked_for.py's."""
 
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.models.catalogue import Item, ItemPackage
@@ -35,7 +35,7 @@ class FormRow(NamedTuple):
 
 
 # How the count form asks for each form of an item.
-LOOSE_WORDS = lazy_gettext("Loose")
+LOOSE_WORDS: Final = lazy_gettext("Loose")
 
 
 def sealed_how_many(package: str) -> str:

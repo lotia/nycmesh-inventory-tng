@@ -3,13 +3,14 @@
 floor says only what the code needs. uv add writes a patch too; trim it."""
 
 import tomllib
+from typing import Final
 
 from packaging.requirements import Requirement
 from packaging.version import Version
 
 from inventory_tng.core.local_env import CLONE
 
-PYPROJECT = CLONE / "backend" / "pyproject.toml"
+PYPROJECT: Final = CLONE / "backend" / "pyproject.toml"
 
 
 def minor_floor(requirement: str) -> bool:

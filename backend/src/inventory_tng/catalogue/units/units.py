@@ -45,11 +45,11 @@ from inventory_tng.core.phrases import gettext, lazy_gettext
 # and a test fails until it is raised. Reset to 1 when the migrations became
 # one initial migration (Ali, 2026-11-17); the versions before are in
 # docs/decisions/0021.
-VERSION = 1
+VERSION: Final = 1
 
 # The most groups (groups) a search is matched by, each alone; one with more
 # is matched whole only (Ali, 2026-11-15, inventory-tng-ist.1).
-GROUPS_MAX = 8
+GROUPS_MAX: Final = 8
 
 
 @dataclass(frozen=True)
@@ -113,7 +113,7 @@ class Unit:
 
 # Ali, 2026-11-12: this inventory's kinds, each with one plausible size
 # and its words, as the pages say it.
-KINDS: dict[str, Kind] = {
+KINDS: Final[dict[str, Kind]] = {
     "length": Kind("m", (1e-4, 1e5), lazy_gettext("length")),
     "frequency": Kind("Hz", (1.0, 1e12), lazy_gettext("frequency")),
     "data rate": Kind("bit/s", (1e3, 1e12), lazy_gettext("data rate")),
@@ -133,7 +133,7 @@ KINDS: dict[str, Kind] = {
 
 # The SI's, largest first, as UCUM lists them; ronna, quetta, ronto and
 # quecto (2022) are newer than UCUM 2.2. Micro is spelt "u", as in UCUM.
-PREFIXES: tuple[Prefix, ...] = (
+PREFIXES: Final[tuple[Prefix, ...]] = (
     Prefix("Q", 30, "quetta"),
     Prefix("R", 27, "ronna"),
     Prefix("Y", 24, "yotta"),
@@ -160,7 +160,7 @@ PREFIXES: tuple[Prefix, ...] = (
     Prefix("q", -30, "quecto"),
 )
 
-UNITS: tuple[Unit, ...] = (
+UNITS: Final[tuple[Unit, ...]] = (
     Unit("m", "length", True, ("m",), (), ("meter", "meters", "metre", "metres")),
     # Not "in", a word more often than an inch (Ali, 2026-11-15).
     Unit("[in_i]", "length", False, ("[in_i]",), (), ("inch", "inches"), 0.0254),
@@ -203,7 +203,7 @@ UNITS: tuple[Unit, ...] = (
 # symbol in a name where that is not its symbol here: as the SI Brochure
 # writes it, in the spelling models.names.canonical keeps (docs/decisions/0021,
 # 2026-11-14).
-NAMES: dict[str, Callable[[str], str]] = {
+NAMES: Final[dict[str, Callable[[str], str]]] = {
     # Translators: prefix is an SI prefix in English, such as kilo, or none.
     "m": lambda prefix: gettext("%(prefix)smeters", prefix=prefix),
     "[in_i]": lambda _: gettext("inches"),
@@ -243,7 +243,7 @@ NAMES: dict[str, Callable[[str], str]] = {
 }
 # Data rates as printed: bps, Mbps, Gbps (Ali, 2026-11-15,
 # inventory-tng-c0c.3).
-SHOWN: dict[str, str] = {
+SHOWN: Final[dict[str, str]] = {
     "degC": "°C",
     "degF": "°F",
     "Ohm": "\u03a9",
@@ -346,15 +346,15 @@ def _lowered(pairs: list[tuple[str, Unit]]) -> dict[str, Unit]:
     return {spelling.lower(): unit for spelling, unit in pairs}
 
 
-_PREFIXED = [(s, unit) for unit in UNITS for s in unit.takes_prefix()]
-_ALONE = [(s, unit) for unit in UNITS for s in unit.alone()]
+_PREFIXED: Final = [(s, unit) for unit in UNITS for s in unit.takes_prefix()]
+_ALONE: Final = [(s, unit) for unit in UNITS for s in unit.alone()]
 # Every unspaced spelling, unprefixed, as typed and in lower case.
-_WHOLE = dict([*_PREFIXED, *_ALONE])
-_WHOLE_LOOSE = _lowered([*_PREFIXED, *_ALONE])
-_TAKES_PREFIX_LOOSE = _lowered(_PREFIXED)
+_WHOLE: Final = dict([*_PREFIXED, *_ALONE])
+_WHOLE_LOOSE: Final = _lowered([*_PREFIXED, *_ALONE])
+_TAKES_PREFIX_LOOSE: Final = _lowered(_PREFIXED)
 # Every symbol and spelling, not words, in lower case (readings).
-_SPELT_LOOSE = _lowered([(s, unit) for unit in UNITS for s in unit.prefixed()])
-_PREFIX_SPELLINGS = [
+_SPELT_LOOSE: Final = _lowered([(s, unit) for unit in UNITS for s in unit.prefixed()])
+_PREFIX_SPELLINGS: Final = [
     (spelling, prefix)
     for prefix in PREFIXES
     for spelling in (prefix.symbol, *prefix.spellings)
@@ -415,17 +415,17 @@ def _number(text: str, end: int) -> str:
 
 # What may be a unit, and that it ends where a letter or digit does not
 # follow: frontend/src/units.ts's, character for character.
-_TOKEN = (
+_TOKEN: Final = (
     r"(?:[A-Za-z\u00b0\u00b5\u03bc\u039c\u03a9\u03c9]|\[[A-Za-z_]+\])+[0-9]?"
     r"(?:/[A-Za-z]+)?"
 )
-_ENDS = r"(?![^\W_])"
+_ENDS: Final = r"(?![^\W_])"
 # A digit, perhaps a space, then what may be a unit.
-AFTER_A_NUMBER = re.compile(rf"([0-9]) ?([Dd][Ee][Gg] [CFcf]|{_TOKEN}){_ENDS}")
+AFTER_A_NUMBER: Final = re.compile(rf"([0-9]) ?([Dd][Ee][Gg] [CFcf]|{_TOKEN}){_ENDS}")
 # What may be a unit with no number before it: read only if spelt with a
 # sign no word is (°, μ, Ω), so "μF" finds "10μF", as "Cel" or "m" alone
 # do not, which may be words (Ali, 2026-11-12).
-ALONE = re.compile(rf"(?<![^\W_])({_TOKEN}){_ENDS}")
+ALONE: Final = re.compile(rf"(?<![^\W_])({_TOKEN}){_ENDS}")
 
 
 def _marked(text: str, *at: int) -> bool:
@@ -444,7 +444,7 @@ def _marked(text: str, *at: int) -> bool:
 # (`6 1,000`), nor by commas after a lone nought (_NOUGHT). Search keeps
 # it, before a unit it reads, without them (Ali, 2026-11-15,
 # inventory-tng-ist.1): frontend/src/units.ts's, character for character.
-_GROUPED = re.compile(
+_GROUPED: Final = re.compile(
     r"(?:(?<![^\W_])[-\u2212])?(?<![^\W_])"
     r"(?P<digits>(?<![0-9][.,])(?!0,)[0-9]{1,3}(?:,[0-9]{3})+"
     r"|(?<![0-9][., ])[0-9]{1,3}(?: [0-9]{3})+)(?:[.][0-9]+)?\Z"
@@ -453,12 +453,14 @@ _GROUPED = re.compile(
 # its minus as _NUMBER's: the comma is a decimal point, so search keeps
 # `0,500` as `0.500` and a form judges it so (Ali, 2026-11-15,
 # inventory-tng-4i1): frontend/src/units.ts's, character for character.
-_NOUGHT = re.compile(r"(?:(?<![^\W_])[-\u2212])?(?<![^\W_])(?<![0-9][.,])0,[0-9]+\Z")
+_NOUGHT: Final = re.compile(
+    r"(?:(?<![^\W_])[-\u2212])?(?<![^\W_])(?<![0-9][.,])0,[0-9]+\Z"
+)
 
 
 # Every space (Zs) but the space itself as the space, one character for
 # one, as decomposing (NFKD) reads most of them (name_keys.SPACES).
-_PLAIN_SPACES = str.maketrans(dict.fromkeys(name_keys.SPACES, " "))
+_PLAIN_SPACES: Final = str.maketrans(dict.fromkeys(name_keys.SPACES, " "))
 
 # What _searched finds: the number as matched, and as search reads it.
 type Searched = tuple[re.Match[str], str]
@@ -550,7 +552,7 @@ def respell(text: str, rules: Rules | None = None) -> str:
 # A word of a search, between spaces, control characters and U+FEFF,
 # which Python's and JavaScript's \s each take for a space or not
 # differently: frontend/src/units.ts's SEARCH_WORD.
-_SEARCH_WORD = re.compile(r"[^\s\x00-\x1f\x7f-\x9f\ufeff]+")
+_SEARCH_WORD: Final = re.compile(r"[^\s\x00-\x1f\x7f-\x9f\ufeff]+")
 
 
 def groups(text: str, rules: Rules | None = None) -> list[tuple[str, str]]:
@@ -582,12 +584,12 @@ def groups(text: str, rules: Rules | None = None) -> list[tuple[str, str]]:
 # The number a unit follows, ending at its last digit: a comma groups
 # thousands, a point is decimal, and a minus counts only where no letter
 # or digit is before it ("-40 dBm", not "Gen2-5 m").
-_NUMBER = re.compile(r"(?:(?<![^\W_])[-\u2212])?[0-9][0-9,]*(?:[.][0-9]+)?\Z")
+_NUMBER: Final = re.compile(r"(?:(?<![^\W_])[-\u2212])?[0-9][0-9,]*(?:[.][0-9]+)?\Z")
 
 # A network inventory's profile (Ali, 2026-11-15): where a unit may be of
 # several kinds, the readings are offered in this order of kinds, data
 # rates first and mass last.
-PROFILE = (
+PROFILE: Final = (
     "data rate",
     "length",
     "power level",
@@ -604,21 +606,21 @@ PROFILE = (
 )
 # A bare G, M or K after a number may be a data rate: 10G is 10 Gbps; and
 # so may a bare g (Ali, 2026-11-15).
-BARE_RATES = {"G": "G", "M": "M", "K": "k", "g": "G"}
+BARE_RATES: Final = {"G": "G", "M": "M", "K": "k", "g": "G"}
 # Units the profile never settles alone where several readings are
 # plausible: a g after a number is grams as spelt and a data rate as often
 # in this inventory's names, so never silently grams (Ali, 2026-11-15).
 # Its rule decides, else the words near it, else the form asks.
-ASKED = frozenset(("g",))
+ASKED: Final = frozenset(("g",))
 # The kinds a network inventory names most (Ali, 2026-11-15): one of them
 # among a unit's plausible readings is taken, as 10G is 10 Gbps, not 10
 # grams, and 4 K 4 kbps; two, as 3M may be 3 Mbps or 3 m, are left to its
 # rule, the words near it or the administrator.
-LIKELY = frozenset(PROFILE[:2])
+LIKELY: Final = frozenset(PROFILE[:2])
 # Words that, in a name, say what kind a unit after a number is, where it
 # may be several and no rule says (Ali, 2026-11-15): "3M" near "cable" or "Cat6" is a
 # length, near "switch" or "SFP" a data rate. Compared in lower case.
-CLUES: dict[str, frozenset[str]] = {
+CLUES: Final[dict[str, frozenset[str]]] = {
     "data rate": frozenset(
         (
             "sfp",
@@ -679,10 +681,10 @@ CLUES: dict[str, frozenset[str]] = {
     ),
 }
 # A word, as CLUES has them; a part of one between hyphens, as PRODUCTS.
-_PART = re.compile(r"[A-Za-z0-9+]+")
+_PART: Final = re.compile(r"[A-Za-z0-9+]+")
 # Words in names that are products, never a number and its unit (Ali,
 # 2026-11-15), compared in lower case: Cat6a is no 6 amperes.
-PRODUCTS = frozenset(
+PRODUCTS: Final = frozenset(
     (
         "cat5",
         "cat5e",
@@ -709,8 +711,8 @@ PRODUCTS = frozenset(
 )
 # A word, as PRODUCTS has them: letters, digits, + and - within (a part
 # of one between hyphens is a _PART); and the word or part right before one.
-_WORD = re.compile(r"[A-Za-z0-9+]+(?:-[A-Za-z0-9+]+)*")
-_BEFORE = re.compile(r"([A-Za-z0-9+]+)[ -]?\Z")
+_WORD: Final = re.compile(r"[A-Za-z0-9+]+(?:-[A-Za-z0-9+]+)*")
+_BEFORE: Final = re.compile(r"([A-Za-z0-9+]+)[ -]?\Z")
 
 
 def reading_of(symbol: str) -> Reading | None:
@@ -915,7 +917,7 @@ def _spelt(name: str, spelt: Mapping[Found, str]) -> str:
 # A number as a name may type it before a unit: a sign, its whole part, plain
 # or grouped by commas in thousands as US conventions write them, and any
 # decimal part. Another use of commas (`1,2,3`, `0,500`) is left as typed.
-_SHOWN_NUMBER = re.compile(
+_SHOWN_NUMBER: Final = re.compile(
     r"([-\u2212]?)([1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)([.][0-9]+)?"
 )
 # The digits in a group of thousands, however a number is grouped: not the
@@ -949,8 +951,8 @@ def _shown_number(number: str) -> str:
 # a part number (`UF-SM-10G`, `ES-8-150W`): left as typed. And what, right
 # after its unit, runs it on into one (`10G-SFP+`, `48V-to-12V`,
 # `10GHz/20 MHz`).
-_IN_A_CODE = re.compile(r"[\w/.+-]")
-_INTO_A_CODE = re.compile(r"[/-]")
+_IN_A_CODE: Final = re.compile(r"[\w/.+-]")
+_INTO_A_CODE: Final = re.compile(r"[/-]")
 
 
 def shown_name(name: str, rules: Rules | None = None) -> str:

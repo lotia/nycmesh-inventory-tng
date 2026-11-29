@@ -7,6 +7,7 @@ catalogue makes and how long GET /api/catalogue takes."""
 
 import uuid
 from functools import partial
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,7 +28,12 @@ from helpers.rows import setting_up
 from helpers.sign_in import TOTP_KEYS, new_admin
 from helpers.years_of_saves import add_years_of_saves
 
-ITEMS, PACKAGED, STORES, AREAS, VANS, VOLUNTEERS = 250, 150, 3, 20, 25, 60
+ITEMS: Final = 250
+PACKAGED: Final = 150
+STORES: Final = 3
+AREAS: Final = 20
+VANS: Final = 25
+VOLUNTEERS: Final = 60
 
 
 @pytest.fixture

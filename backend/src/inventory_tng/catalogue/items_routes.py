@@ -14,7 +14,7 @@ from collections.abc import Callable, Mapping, Sequence
 from enum import StrEnum
 from functools import partial
 from http import HTTPStatus
-from typing import Annotated, NamedTuple
+from typing import Annotated, Final, NamedTuple
 
 import structlog
 from fastapi import APIRouter, Depends, Form, Request
@@ -101,10 +101,10 @@ log = structlog.get_logger(__name__)
 router = APIRouter(include_in_schema=False)
 
 # Refused by _change_or_note, as a rule would be, to ask about close names.
-CLOSE = "close_names"
+CLOSE: Final = "close_names"
 # The rules a change to an item may break, besides "unique", and the field
 # each is shown by.
-REFUSED_FIELDS: dict[RuleName, str] = {
+REFUSED_FIELDS: Final[dict[RuleName, str]] = {
     "item_category_current": "category_id",
     items.MINIMUM_WHOLE: "minimum",
     **dict.fromkeys(changes.UNIT_FIXED_RULES.values(), "unit"),
@@ -114,22 +114,22 @@ REFUSED_FIELDS: dict[RuleName, str] = {
 # The item form's answer to "Were the recorded amounts really in m?"
 # (changes.UNIT_UNCONFIRMED): its button, Yes or No, and the unit it asked
 # about, so an answer about another is asked again.
-RECORDED = "unit_recorded"
-RECORDED_IN = "unit_asked"
+RECORDED: Final = "unit_recorded"
+RECORDED_IN: Final = "unit_asked"
 # Whether the item form showed its unit free, Reorder at read in the unit
 # chosen, or fixed, read in the item's own: "yes" or "no", the save
 # refused as changed since if it is no longer so
 # (changes.require_fixed_as_shown).
-UNIT_FREE = "unit_free"
-SHOWN_FREE = {"yes": True, "no": False}
+UNIT_FREE: Final = "unit_free"
+SHOWN_FREE: Final = {"yes": True, "no": False}
 # The refusals of a save of the item that say, as an alert above its page
 # as it is now: ALERTS, and a unit fixed or freed since it was shown, by
 # its cause.
-ITEM_ALERTS = ALERTS | changes.SINCE_SHOWN_RULES
+ITEM_ALERTS: Final = ALERTS | changes.SINCE_SHOWN_RULES
 # Those of them said above the form sent back, what was typed kept, as
 # their words ask to check the unit and Reorder at and save again: all
 # but a save changed since, whose form is shown afresh.
-UNIT_SINCE_ALERTS = changes.SINCE_SHOWN_RULES - {CHANGED}
+UNIT_SINCE_ALERTS: Final = changes.SINCE_SHOWN_RULES - {CHANGED}
 
 
 class _AskFirst(Exception):
@@ -200,31 +200,31 @@ def _change_or_note[T](
     return done, broken
 
 
-PACKAGE_ADDED = lazy_gettext("Package added.")
-PACKAGE_RETIRED = lazy_gettext("Package retired.")
-PACKAGE_SAVED = lazy_gettext("Package saved.")
-PACKAGE_RESTORED = lazy_gettext("Package brought back.")
-PACKAGE_TRACKING = lazy_gettext("Saved: how its opened packages are followed.")
-PACKAGE_SETTINGS = lazy_gettext(
+PACKAGE_ADDED: Final = lazy_gettext("Package added.")
+PACKAGE_RETIRED: Final = lazy_gettext("Package retired.")
+PACKAGE_SAVED: Final = lazy_gettext("Package saved.")
+PACKAGE_RESTORED: Final = lazy_gettext("Package brought back.")
+PACKAGE_TRACKING: Final = lazy_gettext("Saved: how its opened packages are followed.")
+PACKAGE_SETTINGS: Final = lazy_gettext(
     "Saved: when an open one is a short end, and how many sealed to keep."
 )
-TRACKING_ON = lazy_gettext(
+TRACKING_ON: Final = lazy_gettext(
     "Their opened packages are followed now, where a package does not say otherwise."
 )
-TRACKING_OFF = lazy_gettext(
+TRACKING_OFF: Final = lazy_gettext(
     "Their opened packages become loose units now, where a package does not "
     "say otherwise."
 )
-TRACKING_NONE = lazy_gettext("Tick the items to change first.")
-TRACKING_SAME = lazy_gettext(
+TRACKING_NONE: Final = lazy_gettext("Tick the items to change first.")
+TRACKING_SAME: Final = lazy_gettext(
     "Nothing changed: those ticked were set so already, or are retired."
 )
-ALIAS_ADDED = lazy_gettext("Alias added.")
-RENAMED = lazy_gettext(
+ALIAS_ADDED: Final = lazy_gettext("Alias added.")
+RENAMED: Final = lazy_gettext(
     "Renamed. The old name is kept as an alias so searches still find it; "
     "remove it below if it shouldn't be."
 )
-ALIAS_REMOVED = lazy_gettext("Alias removed.")
+ALIAS_REMOVED: Final = lazy_gettext("Alias removed.")
 add_notices(
     {
         "package_added": PACKAGE_ADDED,
@@ -245,7 +245,7 @@ add_notices(
 )
 
 # What "Same as the item", "Track" and "Don't track" send for a package.
-TRACKING = {"": None, "on": True, "off": False}
+TRACKING: Final = {"": None, "on": True, "off": False}
 
 
 def made_loose(count: int) -> str:
@@ -275,7 +275,7 @@ def followed_now(count: int) -> str:
 
 
 # The notices of the changes that may make open packages loose (_loose_said).
-MAY_MAKE_LOOSE = ("saved", "item_renamed", "package_tracking", "tracking_off")
+MAY_MAKE_LOOSE: Final = ("saved", "item_renamed", "package_tracking", "tracking_off")
 
 
 def _loose_said(request: Request) -> dict[str, str]:
@@ -388,12 +388,12 @@ def _list_page(
 
 # The item page's section of open packages, which its headings' links go
 # back to.
-OPEN_PACKAGES = "open-packages"
+OPEN_PACKAGES: Final = "open-packages"
 # How an item's open packages sort: oldest first, the first reported used
 # up before the rest, as they always have; or by a heading (Ali,
 # 2026-11-18, inventory-tng-t150). The only list on the page that sorts,
 # so its query string's sort and order are its own.
-OPEN_SORTING = Sorting(
+OPEN_SORTING: Final = Sorting(
     "oldest",
     {
         "oldest": OLDEST_FIRST,
@@ -1045,12 +1045,12 @@ def _package(session: Session, item_id: int, package_id: int) -> ItemPackage | N
 
 
 # A size at or below its too-short length (models.catalogue.ItemPackage).
-SHORT_UNDER_SIZE: RuleName = "ck_item_package_short_below_under_size"
+SHORT_UNDER_SIZE: Final[RuleName] = "ck_item_package_short_below_under_size"
 # The unit a package form showed its amount in, the item's to add one or
 # the package's for its too-short length, compared as it is saved
 # (changes.require_unit_shown); the package's for its size, to say a
 # form refused as changed since was so as its unit changed.
-UNIT_SHOWN = "unit_shown"
+UNIT_SHOWN: Final = "unit_shown"
 
 
 def _asked_in_unit_now(

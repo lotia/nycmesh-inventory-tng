@@ -12,6 +12,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import reduce
+from typing import Final
 
 import structlog
 from sqlalchemy import select, union_all
@@ -34,11 +35,11 @@ from inventory_tng.models.catalogue import (
 log = structlog.get_logger(__name__)
 
 # Refused: a reading no unit has, or a rule respelling no unit.
-NOT_A_READING = "reading_rule_reading"
+NOT_A_READING: Final = "reading_rule_reading"
 # What a form, or the import's readings file, says for "not a unit".
-NOT_A_UNIT = "none"
+NOT_A_UNIT: Final = "none"
 # What each table's names are called, naming names that would read alike.
-NAMED: dict[str, Callable[[int, str], str]] = {
+NAMED: Final[dict[str, Callable[[int, str], str]]] = {
     "item": lambda ident, name: gettext("item %(id)d (%(name)s)", id=ident, name=name),
     "item_package": lambda ident, name: gettext(
         "package %(id)d (%(name)s)", id=ident, name=name
@@ -59,7 +60,7 @@ def near(words: str) -> str:
     return gettext("elsewhere near %(words)s", words=words)
 
 
-LIKELY = lazy_gettext("the one likely reading")
+LIKELY: Final = lazy_gettext("the one likely reading")
 
 
 def _check(rule: units.Rule) -> None:
@@ -151,7 +152,7 @@ class Proposal:
 
 
 # Names shown with each proposal, at most.
-EXAMPLES = 3
+EXAMPLES: Final = 3
 
 
 def propose(names: Iterable[str], rules: units.Rules) -> list[Proposal]:

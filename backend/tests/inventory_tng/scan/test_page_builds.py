@@ -2,7 +2,7 @@
 not refused (scan/page_builds.py)."""
 
 from http import HTTPStatus
-from typing import cast
+from typing import Final, cast
 
 import pytest
 from fastapi import FastAPI
@@ -15,8 +15,8 @@ from inventory_tng.web.frontend_bundle import BUILD_ID
 
 from helpers.stock import URL, Place
 
-OLDEST = "2026-11-12T10:00:00.000Z"
-SERVERS = "2026-11-12T12:00:00.000Z"
+OLDEST: Final = "2026-11-12T10:00:00.000Z"
+SERVERS: Final = "2026-11-12T12:00:00.000Z"
 
 
 @pytest.fixture

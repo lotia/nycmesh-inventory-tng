@@ -4,7 +4,7 @@ and the rules that may refuse it as it is saved, which core/db/errors.py
 logs and counts (inventory-tng-v8sq). The routes that refuse are
 place_routes.py's."""
 
-from typing import Literal, Unpack
+from typing import Final, Literal, Unpack
 
 import structlog
 from opentelemetry import metrics
@@ -21,12 +21,12 @@ meter = metrics.get_meter(__name__)
 
 # An open package found that its item does not follow once opened, and a
 # form counted twice: said as rules are.
-UNTRACKED = "open_package_untracked"
-ONCE: RuleName = "movement_item_once"
+UNTRACKED: Final = "open_package_untracked"
+ONCE: Final[RuleName] = "movement_item_once"
 # A form saved, sent again saying otherwise (store_counts.py):
 # nothing is written, and Counts says so (Ali, 2026-11-22,
 # inventory-tng-53im, inventory-tng-kro9).
-SENT_AGAIN: RuleName = "count_sent_otherwise"
+SENT_AGAIN: Final[RuleName] = "count_sent_otherwise"
 
 # Why a count form was refused as it was read, before its save. A form
 # that is not as the page sends it is not found, and not counted.
@@ -39,11 +39,11 @@ CountRefusal = Literal[
 ]
 # A package the form counts closed meanwhile. A box's own problem, such
 # as no number, is counted as the page shows it (web/form_problems.py).
-CLOSED: CountRefusal = "closed_meanwhile"
+CLOSED: Final[CountRefusal] = "closed_meanwhile"
 
 # The rules that may refuse a count as it is saved, a place retired since
 # included, though answered as not found.
-RULE_REFUSALS = (
+RULE_REFUSALS: Final = (
     WHOLE,
     COUNTABLE,
     UNTRACKED,

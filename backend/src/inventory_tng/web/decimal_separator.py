@@ -9,6 +9,7 @@ and the words stay English. Each page says it in its <html data-decimal>
 (web/numbers_in_words.py)."""
 
 from functools import cache, lru_cache
+from typing import Final
 
 import structlog
 from babel.core import UnknownLocaleError, negotiate_locale
@@ -21,10 +22,10 @@ from inventory_tng.core.phrases import Separator
 log = structlog.get_logger(__name__)
 
 # Where a request's separator is kept, in its state, once chosen.
-_CHOSEN = "decimal_separator"
+_CHOSEN: Final = "decimal_separator"
 # The most language tags of a header matched: a browser sends a few, and
 # matching each costs a look through every locale Babel knows.
-LANGUAGES_MAX = 10
+LANGUAGES_MAX: Final = 10
 
 
 def languages(header: str) -> list[str]:

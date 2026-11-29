@@ -5,7 +5,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,8 +25,8 @@ from helpers.items import new_item, same_size_twins
 from helpers.rows import add, tag
 from helpers.stock import Place, Spools, retire, write
 
-URL = "/api/catalogue"
-NOW = datetime.now(UTC)
+URL: Final = "/api/catalogue"
+NOW: Final = datetime.now(UTC)
 
 
 class Rows:

@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Final, Literal
 
 import anyio
 import structlog
@@ -45,21 +45,24 @@ log = structlog.get_logger(__name__)
 # connections). The request pool's, fewer than the threads that run sync
 # routes and dependencies (AnyIO's 40). The small pools keep no overflow,
 # which would be opened and closed again for each burst.
-POOL, OVERFLOW = 10, 5
-SIDE_POOL, SIDE_OVERFLOW = 3, 0
-LIMITS_POOL, LIMITS_OVERFLOW = 2, 0
+POOL: Final = 10
+OVERFLOW: Final = 5
+SIDE_POOL: Final = 3
+SIDE_OVERFLOW: Final = 0
+LIMITS_POOL: Final = 2
+LIMITS_OVERFLOW: Final = 0
 # Seconds to wait for a connection, or a place for a session, before
 # answering that the database is unavailable.
-POOL_TIMEOUT = 10
+POOL_TIMEOUT: Final = 10
 # Longer than any lock the rules wait for in the normal run of things (the
 # catalogue lock, a row a save holds): a wait this long is something stuck,
 # and the request answers 503 rather than holding its connection forever.
-LOCK_TIMEOUT = "10s"
+LOCK_TIMEOUT: Final = "10s"
 # The app's pools, in the order one may wait on the next (Database).
 type PoolName = Literal["requests", "side", "limits"]
-POOLS: tuple[PoolName, ...] = ("requests", "side", "limits")
+POOLS: Final[tuple[PoolName, ...]] = ("requests", "side", "limits")
 # Where a session keeps the Database it came from (database_of).
-DATABASE_INFO = "inventory.database"
+DATABASE_INFO: Final = "inventory.database"
 
 
 @dataclass(frozen=True)
@@ -141,7 +144,7 @@ def make_engine(url: str) -> Engine:
 
 # Printed in place of PostgreSQL's message, which a log must not hold
 # (CONTRIBUTING.md, Logging).
-CANNOT_CONNECT_TO_MIGRATE = (
+CANNOT_CONNECT_TO_MIGRATE: Final = (
     "Cannot connect to this checkout's database as its owner. If the server "
     "is down, or the role or the database is missing, run "
     "`mise run dev-database`."
@@ -190,8 +193,8 @@ def _engine(
 
 # The side and limits pools' connections taken and not yet given back, by
 # their record: the thread that took each, and its pool's place in POOLS.
-_TAKEN: dict[int, tuple[int, int]] = {}
-_TAKING = threading.Lock()
+_TAKEN: Final[dict[int, tuple[int, int]]] = {}
+_TAKING: Final = threading.Lock()
 
 
 def pool_order_broken(pool: PoolName, held: list[PoolName]) -> None:
@@ -320,11 +323,11 @@ Sessions = Annotated[SessionFactory, Depends(get_session_factory)]
 # names, so history holds no personal data through it. Also
 # catalogue_history's check constraint (models/core.py).
 # system:<name> is anything that is not a person, such as the command line.
-CLI_ACTOR = "system:cli"
-ACTOR_PATTERN = "(admin|volunteer):[0-9]+|system:[a-z_]+"
-ACTOR = re.compile(ACTOR_PATTERN)
+CLI_ACTOR: Final = "system:cli"
+ACTOR_PATTERN: Final = "(admin|volunteer):[0-9]+|system:[a-z_]+"
+ACTOR: Final = re.compile(ACTOR_PATTERN)
 # Where set_actor keeps it.
-ACTOR_INFO = "inventory.actor"
+ACTOR_INFO: Final = "inventory.actor"
 
 
 def set_actor(session: Session, actor: str) -> None:
@@ -366,7 +369,7 @@ def by_name[M: Base](
 
 # Where a gated request (guards.confirmed) keeps the transaction its lock
 # lives in, until release_hold.
-GATE_INFO = "gate"
+GATE_INFO: Final = "gate"
 
 
 def hold_until_commit(session: Session) -> None:

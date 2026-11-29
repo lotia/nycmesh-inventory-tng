@@ -6,6 +6,7 @@ import uuid
 from collections.abc import Collection
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -99,7 +100,7 @@ def test_an_opening_while_counting_by_form_asks_again(
     assert done.written == [] or all(each.lines == 0 for each in done.written)
 
 
-COUNTS = "/admin/counts"
+COUNTS: Final = "/admin/counts"
 
 
 def test_the_count_page_counts_forms_finds_and_closes(

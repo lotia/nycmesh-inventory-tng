@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from html import unescape
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup, NavigableString, Tag
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 # Elements that start a line, so their words never run into their
 # neighbours': lxml's block elements but del and ins, which a browser shows
 # in the line, HTML5's sections, and a line break.
-_BREAKS = defs.block_tags - {"del", "ins"} | {
+_BREAKS: Final = defs.block_tags - {"del", "ins"} | {
     "article",
     "aside",
     "br",
@@ -37,7 +37,7 @@ _BREAKS = defs.block_tags - {"del", "ins"} | {
     "summary",
 }
 # Spaces and line breaks HTML runs together; a no-break space is not one.
-_SPACES = re.compile(r"[ \t\n\r\f]+")
+_SPACES: Final = re.compile(r"[ \t\n\r\f]+")
 
 
 class Unescaped(str):

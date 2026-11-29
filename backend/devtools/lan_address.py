@@ -15,13 +15,14 @@ import argparse
 import ipaddress
 import socket
 from collections.abc import Sequence
+from typing import Final
 
 from inventory_tng.core.local_env import setting
 
-KEY = "INVENTORY_LAN_ADDRESS"
+KEY: Final = "INVENTORY_LAN_ADDRESS"
 # A documentation address (TEST-NET-1), reached by the default route, as
 # the internet is: nothing is sent to it.
-OUTSIDE = ("192.0.2.1", 9)
+OUTSIDE: Final = ("192.0.2.1", 9)
 
 
 def routed_address() -> str:

@@ -22,6 +22,7 @@ from collections import defaultdict
 from collections.abc import Callable, Mapping
 from importlib.util import resolve_name
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -38,7 +39,7 @@ type Check = Callable[[str, App], set[str]]
 # Rules: each table's owner (db/protection.protection), any queries.py,
 # <thing>_queries.py, forms.py or a feature's <thing>_forms.py, and these,
 # which hold rules but own no table.
-RULES = {
+RULES: Final = {
     "admins/authenticator_totp.py",
     "catalogue/name_keys.py",
     "catalogue/units/readings.py",
@@ -58,13 +59,21 @@ RULES = {
 }
 # What of web/ rules may import. They are rules themselves, so they import
 # neither FastAPI nor the rest of web/.
-RULES_MAY_IMPORT = {"web/formatting.py", "web/forms.py", "web/form_problems.py"}
-FASTAPI = {"fastapi", "starlette"}
+RULES_MAY_IMPORT: Final = {"web/formatting.py", "web/forms.py", "web/form_problems.py"}
+FASTAPI: Final = {"fastapi", "starlette"}
 # Decorators that add a route to a router: @router.get(...) and the like.
-ROUTE_DECORATORS = {"get", "post", "put", "patch", "delete", "api_route", "websocket"}
+ROUTE_DECORATORS: Final = {
+    "get",
+    "post",
+    "put",
+    "patch",
+    "delete",
+    "api_route",
+    "websocket",
+}
 # Calls that make or run a query: select(...), or session.execute and the
 # like. A session.get may stay.
-QUERY_CALLS = {"select", "execute", "scalar", "scalars"}
+QUERY_CALLS: Final = {"select", "execute", "scalar", "scalars"}
 
 
 def imports(path: str, app: App) -> set[str]:
@@ -192,7 +201,7 @@ def app_imports_devtools(path: str, app: App) -> set[str]:
     return {"devtools"} & imports(path, app)
 
 
-CHECKS: dict[str, Check] = {
+CHECKS: Final[dict[str, Check]] = {
     check.__name__: check
     for check in (
         rules_import_fastapi_or_web,
@@ -217,8 +226,8 @@ def test_the_app_breaks_no_import_rule() -> None:
 
 
 # Each rule, shown a break, finds it. The modules a case's imports may name.
-ROUTER = "router = APIRouter()\n"
-APP = {
+ROUTER: Final = "router = APIRouter()\n"
+APP: Final = {
     "models/__init__.py": "",
     "models/places.py": "",
     "core/settings.py": "",
@@ -321,10 +330,12 @@ def test_each_rule_finds_a_break(
 
 # A template named in Python, or in a template's include, extends or import,
 # in either quote Jinja takes.
-TEMPLATE_NAME = re.compile(r"""["']((?:[a-z0-9_]+/)*[a-z0-9_]+\.(?:html|svg))["']""")
+TEMPLATE_NAME: Final = re.compile(
+    r"""["']((?:[a-z0-9_]+/)*[a-z0-9_]+\.(?:html|svg))["']"""
+)
 # Packages that are not features, so have no folder under templates/: the
 # pages web/ renders sit at the top.
-NOT_FEATURES = {"core", "models", "web"}
+NOT_FEATURES: Final = {"core", "models", "web"}
 
 
 def feature_of(path: Path) -> str:

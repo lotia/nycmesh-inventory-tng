@@ -8,6 +8,7 @@ once, an item stays fixed (Ali, 2026-11-25, inventory-tng-l26i)."""
 
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -50,7 +51,7 @@ from helpers.stock import (
     write,
 )
 
-QUESTION = "Were the recorded amounts really in m?"
+QUESTION: Final = "Were the recorded amounts really in m?"
 
 
 def _shelf_a(session: Session) -> Place:

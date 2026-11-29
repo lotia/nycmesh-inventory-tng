@@ -14,7 +14,7 @@ counted (Ali, 2026-11-15, inventory-tng-dro)."""
 from collections.abc import Callable
 from decimal import Decimal
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated, Any, Final
 
 import structlog
 from fastapi import APIRouter, Depends, Form, Request
@@ -66,23 +66,23 @@ from inventory_tng.web.pages import add_notices, not_found, redirect
 log = structlog.get_logger(__name__)
 router = APIRouter(include_in_schema=False)
 
-TITLE = lazy_gettext("Recorded more than moved")
-SETTLED_TITLE = lazy_gettext("Recorded more than moved, settled")
+TITLE: Final = lazy_gettext("Recorded more than moved")
+SETTLED_TITLE: Final = lazy_gettext("Recorded more than moved, settled")
 # A view of those settled, beside those waiting (stock/_views.html).
-SETTLED_VIEW = lazy_gettext("Settled")
+SETTLED_VIEW: Final = lazy_gettext("Settled")
 # As "Needs your action" lists it (stock/needs_action.py): its own rows, not
 # open packages, so no open packages' where.
-KIND = Kind(TITLE, OVER_RECORDED, ())
+KIND: Final = Kind(TITLE, OVER_RECORDED, ())
 
-CORRECTED = lazy_gettext("Corrected.")
-MARKED_CHECKED = lazy_gettext("Marked checked.")
-CLOSED = lazy_gettext("Closed.")
-CONFIRMED = lazy_gettext("Confirmed.")
-COUNT_CORRECTED = lazy_gettext("Count corrected.")
-UNCHANGED = lazy_gettext(
+CORRECTED: Final = lazy_gettext("Corrected.")
+MARKED_CHECKED: Final = lazy_gettext("Marked checked.")
+CLOSED: Final = lazy_gettext("Closed.")
+CONFIRMED: Final = lazy_gettext("Confirmed.")
+COUNT_CORRECTED: Final = lazy_gettext("Count corrected.")
+UNCHANGED: Final = lazy_gettext(
     "Not changed: someone answered or changed it meanwhile. Reload to see it as it is."
 )
-BROUGHT_BACK = lazy_gettext("Brought back. Correct it now.")
+BROUGHT_BACK: Final = lazy_gettext("Brought back. Correct it now.")
 add_notices(
     {
         "over_recorded_corrected": CORRECTED,
@@ -110,7 +110,7 @@ def not_changed(why: Words) -> str:
 
 # A change refused at a place retired and empty, by what it would do
 # there, which (Correct's) needs the amount.
-RETIRED_EMPTY: dict[str, Callable[[str, str], str]] = {
+RETIRED_EMPTY: Final[dict[str, Callable[[str, str], str]]] = {
     # Translators: %(place)s is a place of any kind, such as a store, a shelf,
     # a bin or a volunteer's home.
     "count": lambda place, _amount: gettext(
@@ -138,7 +138,9 @@ RETIRED_EMPTY: dict[str, Callable[[str, str], str]] = {
 # Refusals said as one answered or changed meanwhile: settled or said again
 # (_settle), not an open package moved whole any more, or its adjustment's
 # key written by another (unique).
-MEANWHILE = frozenset({"over_recorded_unchanged", "over_recorded_not_whole", "unique"})
+MEANWHILE: Final = frozenset(
+    {"over_recorded_unchanged", "over_recorded_not_whole", "unique"}
+)
 
 
 def by_item(session: Session) -> list[ItemWaiting]:
@@ -163,7 +165,7 @@ def by_item(session: Session) -> list[ItemWaiting]:
 # How those waiting sort: by item, oldest first, as they always have, or
 # by a heading; the newest transaction first by Transaction (Ali,
 # 2026-11-15, inventory-tng-qwb).
-WAITING_SORTING = Sorting(
+WAITING_SORTING: Final = Sorting(
     "item",
     {
         "item": Sort.keyed(lambda each: each.item.lower()),
@@ -228,7 +230,7 @@ def _why(each: over_recorded_queries.WasSettled) -> str:
 # Every column sorts, either way; newest first unless asked (Ali,
 # 2026-11-15, inventory-tng-73p). Why by its words as shown, which
 # settled() words in Python, so sorted there (settled_page).
-SETTLED_SORTING = Sorting(
+SETTLED_SORTING: Final = Sorting(
     "settled",
     {
         **{

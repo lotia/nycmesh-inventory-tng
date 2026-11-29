@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -129,7 +130,7 @@ def test_the_page_says_beforehand_all_it_will_do(
     shown.one("a", "Keep it in m", data_settle="")
 
 
-OTHER_LENGTH = {"m": "ft", "ft": "m"}
+OTHER_LENGTH: Final = {"m": "ft", "ft": "m"}
 
 
 def _stock_moved(session: Session, unit: str) -> Item:

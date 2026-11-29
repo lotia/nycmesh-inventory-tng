@@ -6,6 +6,7 @@ that gave it keep it. Each change but an add is to a row locked first
 (locked)."""
 
 from datetime import datetime
+from typing import Final
 
 import structlog
 from sqlalchemy import exc, func, select
@@ -24,15 +25,15 @@ log = structlog.get_logger(__name__)
 
 # The reason closing an open package gives (docs/decisions/0020): kept
 # apart from Lost or stolen, so cable used is told from cable lost.
-USED_UP = "Used up"
+USED_UP: Final = "Used up"
 
 # The reason a count gives for an open package not there (docs/decisions/0020).
-LOST = "Lost or stolen"
+LOST: Final = "Lost or stolen"
 
 # The reason a guided recount gives for what it writes off, or finds, to
 # bring each place to zero before an item's unit is corrected
 # (catalogue/units/recounts.py).
-RECORDS_WRONG = "Records were wrong"
+RECORDS_WRONG: Final = "Records were wrong"
 
 
 def seeded(session: Session, name: str) -> AdjustmentReason:

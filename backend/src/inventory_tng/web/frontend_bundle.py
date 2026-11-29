@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Final, cast
 
 import structlog
 from babel.support import LazyProxy
@@ -30,26 +30,26 @@ log = structlog.get_logger(__name__)
 
 router = APIRouter()
 
-STATIC = "/static/"
-ASSETS = STATIC + "assets/"
+STATIC: Final = "/static/"
+ASSETS: Final = STATIC + "assets/"
 # Where Vite's manifest is, inside dist.
-MANIFEST = Path(".vite") / "manifest.json"
+MANIFEST: Final = Path(".vite") / "manifest.json"
 # Beside it, which build this is (frontend/vite.config.ts, BUILD): when it
 # was made, in UTC, to the millisecond, so a later build sorts after an
 # earlier one as text (scan/page_builds.py).
-BUILD_FILE = Path(".vite") / "build.json"
-BUILD_ID = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z")
+BUILD_FILE: Final = Path(".vite") / "build.json"
+BUILD_ID: Final = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z")
 # Each page and the entry in frontend/vite.config.ts that it loads.
-SCAN = "/scan"
-PAGES = {
+SCAN: Final = "/scan"
+PAGES: Final = {
     SCAN: (lazy_gettext("Scan"), "src/scan.tsx"),
     "/register": (lazy_gettext("Register this device"), "src/register.tsx"),
 }
-NOT_BUILT = lazy_gettext("The scan page is not built yet.")
+NOT_BUILT: Final = lazy_gettext("The scan page is not built yet.")
 # The stylesheet the server-rendered pages load: an entry of its own.
-STYLES = "src/styles.css"
+STYLES: Final = "src/styles.css"
 # Their script: what they do beyond plain HTML (docs/decisions/0019).
-SCRIPT = "src/admin.ts"
+SCRIPT: Final = "src/admin.ts"
 
 
 @dataclass(frozen=True)

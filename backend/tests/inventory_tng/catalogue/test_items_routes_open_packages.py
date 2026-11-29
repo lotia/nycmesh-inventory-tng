@@ -6,6 +6,7 @@ package and place, what is left, or when opened, either way (Ali,
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,7 +20,7 @@ from inventory_tng.stock.open_packages import open_packages
 from helpers.markup import forms, read, sorted_columns
 from helpers.stock import Spools, cut, write
 
-FIRST = datetime(2026, 11, 1, 9, tzinfo=UTC)
+FIRST: Final = datetime(2026, 11, 1, 9, tzinfo=UTC)
 
 
 def three_open(session: Session, spools: Spools) -> list[OpenPackage]:
@@ -89,7 +90,7 @@ def test_a_heading_sorts_the_open_packages_either_way(
     assert found == [made[each].id for each in shown]
 
 
-HEADINGS = {
+HEADINGS: Final = {
     "package": "Package and place",
     "left": "What is left",
     "opened": "When opened",

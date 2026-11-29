@@ -13,7 +13,7 @@ import math
 import uuid
 from collections.abc import Sequence
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Final
 
 import structlog
 from fastapi import APIRouter, Query
@@ -47,10 +47,10 @@ log = structlog.get_logger(__name__)
 
 router = APIRouter()
 
-PATH = "/catalogue"
+PATH: Final = "/catalogue"
 # Batch keys a page may ask about at once (Catalogue.saved): its outbox's
 # saved batches no catalogue has shown, and those still waiting.
-KEYS_MAX = 100
+KEYS_MAX: Final = 100
 
 
 def catalogue(session: Session) -> Catalogue:

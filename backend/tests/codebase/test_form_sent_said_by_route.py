@@ -5,6 +5,7 @@ breaks when another form sends that key too, and marks or fills the
 wrong form's boxes (inventory-tng-1rmm)."""
 
 import re
+from typing import Final
 
 from helpers.source import TEMPLATES
 
@@ -12,7 +13,7 @@ from helpers.source import TEMPLATES
 # finds a quoted key tested for in `values`, the guess templates made;
 # other guesses, such as values.get('version') as a condition, are left
 # to review.
-GUESS = re.compile(r"""['"][\w-]+['"]\s+(?:not\s+)?in\s+values\b""")
+GUESS: Final = re.compile(r"""['"][\w-]+['"]\s+(?:not\s+)?in\s+values\b""")
 
 
 def test_no_template_guesses_the_form_sent_from_its_values() -> None:

@@ -5,13 +5,14 @@ setting KEY`.
 
 import os
 from pathlib import Path
+from typing import Final
 
 from dotenv import load_dotenv
 from dotenv.main import DotEnv
 
 # backend/src/inventory_tng/core/ -> the repository root, in a clone.
-CLONE = Path(__file__).resolve().parents[4]
-ENV_FILE = CLONE / ".env"
+CLONE: Final = Path(__file__).resolve().parents[4]
+ENV_FILE: Final = CLONE / ".env"
 
 
 def load_local_env() -> None:

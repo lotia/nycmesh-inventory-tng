@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable
 from datetime import UTC, datetime
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -35,8 +36,8 @@ from helpers.sign_in import (
     with_code,
 )
 
-AGAIN = "That form was already sent"
-CANT_SHOW = "Back and Forward can't show this page again"
+AGAIN: Final = "That form was already sent"
+CANT_SHOW: Final = "Back and Forward can't show this page again"
 
 
 def key_on(page: Response, action: str) -> str:

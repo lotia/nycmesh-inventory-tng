@@ -12,7 +12,7 @@ would show only the second answer, and the first's secret never.
 
 import uuid
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Annotated, Any, Literal, Unpack, cast
+from typing import TYPE_CHECKING, Annotated, Any, Final, Literal, Unpack, cast
 
 import structlog
 from babel.support import LazyProxy
@@ -35,7 +35,7 @@ if TYPE_CHECKING:  # admins.guards imports this module.
 
 log = structlog.get_logger(__name__)
 
-FIELD = "single_use"
+FIELD: Final = "single_use"
 # A route's parameter for the key: name it `single_use`.
 SingleUseKey = Annotated[str, Form(alias=FIELD)]
 
@@ -66,7 +66,7 @@ def refused(
 
 
 # What the page says of each but "change", which sent_again.html words.
-SENT_AGAIN: dict[Made, LazyProxy] = {
+SENT_AGAIN: Final[dict[Made, LazyProxy]] = {
     "registration_code": lazy_gettext(
         "That form was already sent, and made a registration code, shown then. "
         "Nothing new was made. It can't be shown again: Back and Forward don't "
@@ -88,12 +88,12 @@ SENT_AGAIN: dict[Made, LazyProxy] = {
         "keep it."
     ),
 }
-ALREADY_SENT = lazy_gettext("Already sent")
+ALREADY_SENT: Final = lazy_gettext("Already sent")
 
 
 # The page a form was on, which a page saying it was sent before links back
 # to: carried in the form, as a browser's settings may leave out Referer.
-BACK = "back"
+BACK: Final = "back"
 
 
 @pass_context

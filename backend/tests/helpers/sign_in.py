@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
+from typing import Final
 
 import pyotp
 import pytest
@@ -37,10 +38,10 @@ from helpers.markup import read
 from helpers.rows import tag
 
 # A recovery code as the page shows it, in groups.
-_GROUP = f"[A-Z0-9]{{{accounts.RECOVERY_CODE_GROUP}}}"
-_MORE = accounts.RECOVERY_CODE_LENGTH // accounts.RECOVERY_CODE_GROUP - 1
-_RECOVERY_CODE = re.compile(rf"{_GROUP}(?:-{_GROUP}){{{_MORE}}}")
-PASSWORD = "correct horse battery staple"
+_GROUP: Final = f"[A-Z0-9]{{{accounts.RECOVERY_CODE_GROUP}}}"
+_MORE: Final = accounts.RECOVERY_CODE_LENGTH // accounts.RECOVERY_CODE_GROUP - 1
+_RECOVERY_CODE: Final = re.compile(rf"{_GROUP}(?:-{_GROUP}){{{_MORE}}}")
+PASSWORD: Final = "correct horse battery staple"
 
 
 def recovery_codes(page: str) -> list[str]:
@@ -60,8 +61,8 @@ def raw_key() -> bytes:
 # What the tests seal authenticators' keys with: version 1, given to their
 # apps (conftest's make_app), and as text in TOTP_KEYS_DIR for the rest
 # (conftest's no_settings_from_the_shell), as new_key() writes it.
-TOTP_KEY = sealed_totp_keys.new_key()
-TOTP_KEYS = TotpKeys({1: base64.b64decode(TOTP_KEY)})
+TOTP_KEY: Final = sealed_totp_keys.new_key()
+TOTP_KEYS: Final = TotpKeys({1: base64.b64decode(TOTP_KEY)})
 
 
 def single_use(**form: str) -> dict[str, str]:
@@ -156,7 +157,7 @@ def policy(session: Session, value: str) -> None:
 
 
 # How long an authenticator shows each code.
-TIME_STEP = timedelta(seconds=authenticator_totp.TOTP_INTERVAL)
+TIME_STEP: Final = timedelta(seconds=authenticator_totp.TOTP_INTERVAL)
 
 
 @contextlib.contextmanager
@@ -175,7 +176,7 @@ def app_clock() -> Generator[datetime]:
 
 
 # sign_in_with's key when no code is typed: None is a missing key.
-_NO_KEY = ""
+_NO_KEY: Final = ""
 
 
 def sign_in_with(

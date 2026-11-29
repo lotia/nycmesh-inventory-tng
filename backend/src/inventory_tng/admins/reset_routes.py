@@ -11,7 +11,7 @@ the words nor the time taken tell anyone which accounts there are.
 """
 
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Final
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
@@ -30,15 +30,15 @@ from inventory_tng.web.pages import add_notices, not_found, page, redirect
 
 router = APIRouter(include_in_schema=False)
 
-ASKED = lazy_gettext(
+ASKED: Final = lazy_gettext(
     "If that account has an email address, a link to reset its password is on "
     "its way. It works once, within the hour. If none comes, ask another "
     "administrator to reset your sign-in."
 )
-RESET_NOTICE = lazy_gettext("Your account is reset: sign in.")
+RESET_NOTICE: Final = lazy_gettext("Your account is reset: sign in.")
 add_notices({"reset": RESET_NOTICE})
 
-REFUSED = {
+REFUSED: Final = {
     "bad_token": ("token", lazy_gettext("That isn't the recovery token.")),
     "used": ("token", lazy_gettext("That token was used already: ask for a new one.")),
     "no_admin": (
@@ -46,9 +46,9 @@ REFUSED = {
         lazy_gettext("No current administrator has that username."),
     ),
 }
-FORGOT_TITLE = lazy_gettext("Forgot your password?")
-RESET_TITLE = lazy_gettext("Reset your account")
-RECOVER_TITLE = lazy_gettext("Recover an account")
+FORGOT_TITLE: Final = lazy_gettext("Forgot your password?")
+RESET_TITLE: Final = lazy_gettext("Reset your account")
+RECOVER_TITLE: Final = lazy_gettext("Recover an account")
 
 
 def _forgot_page(

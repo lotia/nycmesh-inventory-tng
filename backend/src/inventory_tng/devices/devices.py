@@ -45,17 +45,17 @@ from inventory_tng.models.site_settings import COOKIE_DAYS_MAX
 log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
-COOKIE = "inventory_device"
+COOKIE: Final = "inventory_device"
 # As long as a browser keeps one.
-COOKIE_MAX_AGE = int(timedelta(days=COOKIE_DAYS_MAX).total_seconds())
-PHRASE_WORDS = 5  # About 64 bits from this list.
-LAST_SEEN_EVERY = timedelta(hours=1)
+COOKIE_MAX_AGE: Final = int(timedelta(days=COOKIE_DAYS_MAX).total_seconds())
+PHRASE_WORDS: Final = 5  # About 64 bits from this list.
+LAST_SEEN_EVERY: Final = timedelta(hours=1)
 # Random bytes in a device's cookie (128 bits): only its SHA-256 is kept,
 # and no one can guess a cookie that finds a row.
 COOKIE_BYTES: Final = 16
 # Guessing a phrase has to go through here, one address at a time, shared
 # by every instance: with 64-bit phrases that is far more than enough.
-ATTEMPTS = RateLimitItemPerMinute(10)
+ATTEMPTS: Final = RateLimitItemPerMinute(10)
 
 # Why a code does not register: the phrase, or the address trying too often.
 BadCode = Literal["unknown", "expired", "used_up", "revoked"]

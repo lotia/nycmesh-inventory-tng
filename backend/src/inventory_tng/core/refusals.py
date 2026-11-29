@@ -29,6 +29,7 @@ import inspect
 from collections.abc import Callable, Collection, Mapping
 from types import UnionType
 from typing import (
+    Final,
     Literal,
     NotRequired,
     TypeAliasType,
@@ -47,7 +48,7 @@ from inventory_tng.core.metrics.writes import WriteMetric
 Level = Literal["debug", "info", "warning"]
 # What an attribute whose value is not on its list, or left out, is
 # counted as, so the count is never lost.
-UNLISTED = "unlisted"
+UNLISTED: Final = "unlisted"
 
 
 class Fields(TypedDict, extra_items=object):

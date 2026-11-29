@@ -4,6 +4,7 @@
 import json
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import Final
 
 import pytest
 import structlog
@@ -19,8 +20,8 @@ from inventory_tng.server import create_server
 
 from helpers.settings import settings
 
-NOW = datetime(2026, 11, 9, 12, tzinfo=UTC)
-LINE = {"event": "x", "email": "jane@example.org", "password": "hunter2"}
+NOW: Final = datetime(2026, 11, 9, 12, tzinfo=UTC)
+LINE: Final = {"event": "x", "email": "jane@example.org", "password": "hunter2"}
 
 
 def masker_at(

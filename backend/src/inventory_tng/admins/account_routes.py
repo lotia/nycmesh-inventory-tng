@@ -6,7 +6,7 @@ theirs (db/sessions.set_actor). The rules are in accounts.py.
 
 from collections.abc import Mapping
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Final
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
@@ -40,15 +40,15 @@ from inventory_tng.web.single_use_forms import SingleUseKey, sent_before
 
 router = APIRouter(include_in_schema=False)
 
-EMAIL_CHANGED = lazy_gettext("Your email is changed.")
-PASSWORD_CHANGED = lazy_gettext(
+EMAIL_CHANGED: Final = lazy_gettext("Your email is changed.")
+PASSWORD_CHANGED: Final = lazy_gettext(
     "Your password is changed. Your other sessions have ended."
 )
-AUTHENTICATOR_RENAMED = lazy_gettext("Renamed.")
-AUTHENTICATOR_REMOVED = lazy_gettext("Removed.")
-TOTP_OFF = lazy_gettext("TOTP is off: your password alone signs you in.")
-SESSION_ENDED = lazy_gettext("That session has ended.")
-OTHERS_ENDED = lazy_gettext("Your other sessions have ended.")
+AUTHENTICATOR_RENAMED: Final = lazy_gettext("Renamed.")
+AUTHENTICATOR_REMOVED: Final = lazy_gettext("Removed.")
+TOTP_OFF: Final = lazy_gettext("TOTP is off: your password alone signs you in.")
+SESSION_ENDED: Final = lazy_gettext("That session has ended.")
+OTHERS_ENDED: Final = lazy_gettext("Your other sessions have ended.")
 add_notices(
     {
         "email": EMAIL_CHANGED,
@@ -60,12 +60,12 @@ add_notices(
         "others": OTHERS_ENDED,
     }
 )
-EMAIL_TAKEN = lazy_gettext("Another administrator uses that address.")
-LAST_REQUIRED = lazy_gettext(
+EMAIL_TAKEN: Final = lazy_gettext("Another administrator uses that address.")
+LAST_REQUIRED: Final = lazy_gettext(
     "TOTP is required here, so your last authenticator stays. Add another "
     "first to replace it."
 )
-CODES_NEED_TOTP = lazy_gettext("Recovery codes come with an authenticator.")
+CODES_NEED_TOTP: Final = lazy_gettext("Recovery codes come with an authenticator.")
 
 
 def _account_page(

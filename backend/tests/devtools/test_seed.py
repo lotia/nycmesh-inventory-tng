@@ -3,6 +3,7 @@ database of its own (own_database), as the seed refuses a database that
 holds rows already."""
 
 from collections.abc import Iterator
+from typing import Final
 
 import pytest
 from sqlalchemy import Engine, delete, func, select
@@ -20,8 +21,8 @@ from inventory_tng.stock.moments import expected
 from helpers.databases import NO_DATABASE
 from helpers.rows import setting_up
 
-SIGN_IN = "Sign in at /admin as dev, password "
-PASSWORD = "a password for the tests"
+SIGN_IN: Final = "Sign in at /admin as dev, password "
+PASSWORD: Final = "a password for the tests"
 
 
 @pytest.fixture

@@ -5,6 +5,7 @@ recount_routes.py read the request and pass the form's fields."""
 
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
+from typing import Final
 
 from markupsafe import Markup, escape
 
@@ -207,8 +208,10 @@ def _example(example: UnitChangeExample, units: Mapping[str, str]) -> str:
 # A recount's boxes besides Reorder at: what is on order, each current
 # vendor offer's units per order, and each package's size and too-short
 # length asked again, these then its id.
-ON_ORDER, PER_ORDER = "on_order", "per_order_"
-SIZE_OF, SHORT_BELOW_OF = "size_", "short_below_"
+ON_ORDER: Final = "on_order"
+PER_ORDER: Final = "per_order_"
+SIZE_OF: Final = "size_"
+SHORT_BELOW_OF: Final = "short_below_"
 
 
 def recount_amounts(

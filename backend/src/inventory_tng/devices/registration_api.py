@@ -3,6 +3,7 @@ registers with a code (devices.register), and its replies to a refused
 code."""
 
 from http import HTTPStatus
+from typing import Final
 
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -24,7 +25,7 @@ from inventory_tng.web.browser import client_address, set_private_cookie
 
 router = APIRouter()
 
-PATH = "/devices"
+PATH: Final = "/devices"
 
 
 @router.post(

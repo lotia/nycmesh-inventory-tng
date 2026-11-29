@@ -4,6 +4,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping
 from types import ModuleType
+from typing import Final
 
 import pytest
 from psycopg.errors import LockNotAvailable
@@ -18,7 +19,7 @@ from helpers.rows import setting_up
 # The longest a test's connection waits for a lock, so a deadlock, a
 # missing wait or a lock a worker left held fails the test rather than
 # hanging the run.
-LOCK_TIMEOUT = "5s"
+LOCK_TIMEOUT: Final = "5s"
 
 
 class Worker(threading.Thread):

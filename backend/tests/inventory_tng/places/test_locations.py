@@ -4,12 +4,16 @@ That each domain function calls its rules, under the catalogue lock, is
 models/test_models.py's and across/test_requests_at_once.py's to show, on
 PostgreSQL."""
 
+from typing import Final
+
 import pytest
 
 from inventory_tng.places import locations
 from inventory_tng.places.locations import Parent
 
-STORE, AREA, VAN = Parent("store", True), Parent("area", True), Parent("vehicle", True)
+STORE: Final = Parent("store", True)
+AREA: Final = Parent("area", True)
+VAN: Final = Parent("vehicle", True)
 
 
 @pytest.mark.parametrize(
@@ -35,7 +39,7 @@ def test_an_area_goes_in_a_current_store_or_area(
 
 
 # A store (1) with a shelf (2) holding a bin (3), and another store (4).
-TREE = {1: None, 2: 1, 3: 2, 4: None}
+TREE: Final = {1: None, 2: 1, 3: 2, 4: None}
 
 
 @pytest.mark.parametrize(

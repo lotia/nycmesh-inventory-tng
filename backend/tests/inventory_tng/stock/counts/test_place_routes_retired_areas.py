@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Callable
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -94,9 +95,9 @@ def cells_by(page: Response, name: str) -> list[str]:
 
 # What a count's requests read, each once a request at most: the store's
 # tree, what left the areas gone from it and the packages of what it shows.
-TREE = "WITH RECURSIVE tree"
-MOVES = "GROUP BY ledger_transaction.from_location_id"
-PACKAGES = "WHERE item_package.item_id IN"
+TREE: Final = "WITH RECURSIVE tree"
+MOVES: Final = "GROUP BY ledger_transaction.from_location_id"
+PACKAGES: Final = "WHERE item_package.item_id IN"
 
 
 def reads(sent: list[str], words: str) -> int:

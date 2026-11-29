@@ -19,7 +19,7 @@ lacks is a 422 that names it.
 """
 
 from http import HTTPStatus
-from typing import Annotated, Literal, Unpack, cast
+from typing import Annotated, Final, Literal, Unpack, cast
 
 import structlog
 from fastapi import FastAPI, Header, Request, Response
@@ -33,10 +33,10 @@ from inventory_tng.web.frontend_bundle import BUILD_ID
 log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
-HEADER = "X-Inventory-Build"
+HEADER: Final = "X-Inventory-Build"
 # The oldest build whose batches this server takes, as its id; None takes
 # every build's. Set only in a change that makes a batch accept less.
-OLDEST_BUILD: str | None = None
+OLDEST_BUILD: Final[str | None] = None
 
 
 @refusals(
@@ -52,7 +52,7 @@ def too_old(event: str, **fields: Unpack[Fields]) -> None: ...
 
 
 # What a client told its build is too old does, in the reply's own words.
-WHAT_TO_DO = (
+WHAT_TO_DO: Final = (
     "The scan page that sent this is older than this server takes: load the "
     "page again. A client other than the scan page sends no "
     f"{HEADER} header, and sends the fields the batch now requires, as the "

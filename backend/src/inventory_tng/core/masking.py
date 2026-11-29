@@ -15,7 +15,7 @@ import traceback
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Self, TextIO
+from typing import Final, Self, TextIO
 from urllib.parse import parse_qsl, urlencode
 
 import psycopg
@@ -28,13 +28,13 @@ from inventory_tng.core.settings import HourlyWarning, Redaction, Settings
 
 log = structlog.get_logger(__name__)
 
-MASK = "[masked]"
+MASK: Final = "[masked]"
 # On each log line that leaves unredacted outside development.
-REDACTION_FIELD = "redaction"
+REDACTION_FIELD: Final = "redaction"
 
 # A field is a secret if its name, lowercased and without separators,
 # contains one of these, so PGPASSWORD, DBPassword and api_key all match.
-SECRET_PARTS = (
+SECRET_PARTS: Final = (
     "apikey",
     "authorization",
     "connectionstring",
@@ -55,13 +55,13 @@ SECRET_PARTS = (
 )
 # Or if a whole word of its name is one of these, too short to look for inside
 # other words ("otp" is in "footprint").
-SECRET_WORDS = frozenset({"otp", "pass"})
+SECRET_WORDS: Final = frozenset({"otp", "pass"})
 # Whole names kept though they contain a secret part: sign-in settings.
-NOT_SECRETS = frozenset({"session_days", "totp_policy"})
+NOT_SECRETS: Final = frozenset({"session_days", "totp_policy"})
 # Personal data, masked only when redacting: whole words, from snake_case and
 # camelCase alike, so `volunteer_email` matches but `username`
 # (administrators' usernames may be logged) and `hostname` do not.
-PERSONAL_WORDS = frozenset(
+PERSONAL_WORDS: Final = frozenset(
     {
         "address",
         "addresses",
@@ -80,8 +80,8 @@ PERSONAL_WORDS = frozenset(
 )
 # "name" is a person's only alone or after one of these (`volunteer_name`,
 # `fullName`), so `database_name` and `table_name` are kept.
-NAME_WORDS = frozenset({"name", "names"})
-PERSON_WORDS = frozenset(
+NAME_WORDS: Final = frozenset({"name", "names"})
+PERSON_WORDS: Final = frozenset(
     {
         "contact",
         "display",
@@ -101,9 +101,9 @@ PERSON_WORDS = frozenset(
 )
 # For a field useful while debugging that may hold personal data, such as a
 # request body (sensitive_body, sensitiveBody): kept only while not redacting.
-SENSITIVE = "sensitive"
+SENSITIVE: Final = "sensitive"
 # structlog's own: the exception to render, never data to mask.
-EXC_INFO = "exc_info"
+EXC_INFO: Final = "exc_info"
 
 
 def _now() -> datetime:
@@ -244,7 +244,7 @@ def _mask_quoted(line: str, quote: str) -> str:
 # Query parameters that carry a secret without saying so by name: the
 # registration phrase and a sign-in code are both sent as `code`. Not a
 # secret word in general, which would mask `status_code`.
-SECRET_QUERY_NAMES = frozenset({"code"})
+SECRET_QUERY_NAMES: Final = frozenset({"code"})
 
 
 def mask_query(query: str) -> str:

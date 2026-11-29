@@ -4,7 +4,7 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import NoReturn
+from typing import Final, NoReturn
 
 import pytest
 from fastapi.testclient import TestClient
@@ -48,7 +48,7 @@ from helpers.sign_in import (
     with_code,
 )
 
-NEW_PASSWORD = "a long passphrase of their own"
+NEW_PASSWORD: Final = "a long passphrase of their own"
 
 
 def code_boxes(page: str) -> int:

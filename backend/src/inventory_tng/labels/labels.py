@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
+from typing import Final, Literal
 
 import structlog
 from babel.support import LazyProxy
@@ -31,8 +31,8 @@ log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
 Names = Literal["item", "package", "location"]
-COPIES_MAX = 120  # Ten pages of one label.
-LABELS_MAX = 600  # Fifty pages, of any labels.
+COPIES_MAX: Final = 120  # Ten pages of one label.
+LABELS_MAX: Final = 600  # Fifty pages, of any labels.
 
 made = WriteMetric(
     log,
@@ -63,7 +63,7 @@ revoked = WriteMetric(
 # Why the scan page doesn't read a label.
 Inactive = Literal["revoked", "item retired", "package retired", "place retired"]
 # Each, as the labels page says it.
-INACTIVE_WORDS: dict[Inactive, LazyProxy] = {
+INACTIVE_WORDS: Final[dict[Inactive, LazyProxy]] = {
     "revoked": lazy_gettext("Revoked"),
     "item retired": lazy_gettext("Item retired"),
     "package retired": lazy_gettext("Package retired"),

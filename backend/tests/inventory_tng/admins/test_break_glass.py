@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi import BackgroundTasks
@@ -40,8 +41,8 @@ from helpers.sign_in import (
     sign_in_with,
 )
 
-NOW = datetime.now(UTC)
-NEW_PASSWORD = "a long passphrase of their own"
+NOW: Final = datetime.now(UTC)
+NEW_PASSWORD: Final = "a long passphrase of their own"
 
 
 def told(sent_mail: SentMail) -> tuple[Notifier, Callable[[], None]]:
@@ -320,7 +321,9 @@ def test_one_with_a_readable_authenticator_left_is_not_asked(session: Session) -
     assert not ada.must_set_up_totp
 
 
-ADA, BEN, GRACE = "ada@example.org", "ben@example.org", "g@example.org"
+ADA: Final = "ada@example.org"
+BEN: Final = "ben@example.org"
+GRACE: Final = "g@example.org"
 
 
 @pytest.mark.parametrize(

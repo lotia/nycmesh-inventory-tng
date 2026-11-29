@@ -2,6 +2,7 @@ import json
 from collections.abc import Callable, Iterator
 from http import HTTPStatus
 from pathlib import Path
+from typing import Final
 
 import pytest
 import structlog
@@ -26,7 +27,7 @@ from helpers.markup import read
 # The shape `vite build` writes: two entries sharing a chunk that carries the
 # stylesheets, a chunk only the scan page imports, and the shared stylesheet,
 # an entry of its own that the shared chunk also names.
-BUILD = {
+BUILD: Final = {
     "src/scan.tsx": {
         "file": "assets/scan-Bk6ZGfA8.js",
         "isEntry": True,
@@ -58,9 +59,9 @@ BUILD = {
     },
 }
 # Its id, as vite.config.ts writes it beside the manifest.
-BUILD_ID = "2026-11-12T10:00:00.000Z"
-SCRIPT = b"export const answer = 42;\n" * 40
-WASM = b"\0asm\1\0\0\0" + b"\0" * 2000
+BUILD_ID: Final = "2026-11-12T10:00:00.000Z"
+SCRIPT: Final = b"export const answer = 42;\n" * 40
+WASM: Final = b"\0asm\1\0\0\0" + b"\0" * 2000
 
 
 def build(dist: Path) -> None:

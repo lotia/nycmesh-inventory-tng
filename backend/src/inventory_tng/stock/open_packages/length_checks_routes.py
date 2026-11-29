@@ -12,7 +12,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal, NamedTuple, Unpack
+from typing import Annotated, Final, Literal, NamedTuple, Unpack
 
 import structlog
 from babel.support import LazyProxy
@@ -81,21 +81,21 @@ def set_refused(
 
 router = APIRouter(include_in_schema=False)
 
-LENGTH_SET = lazy_gettext(
+LENGTH_SET: Final = lazy_gettext(
     "Set: a count of each writes the difference from what it showed then; "
     "cuts since stay."
 )
-LENGTH_LEFT = lazy_gettext("Left as it shows.")
-LENGTH_UNCHANGED = lazy_gettext(
+LENGTH_LEFT: Final = lazy_gettext("Left as it shows.")
+LENGTH_UNCHANGED: Final = lazy_gettext(
     "Nothing changed: it was checked meanwhile, or its place can't be counted. "
     "Look again."
 )
-LENGTH_BAD = lazy_gettext("Type what is on it: a number, 0 or more.")
-LENGTH_RELOAD = lazy_gettext(
+LENGTH_BAD: Final = lazy_gettext("Type what is on it: a number, 0 or more.")
+LENGTH_RELOAD: Final = lazy_gettext(
     "This page is from before the last change to how lengths are set: load it "
     "again, then set it."
 )
-LENGTH_NONE_SAID = lazy_gettext(
+LENGTH_NONE_SAID: Final = lazy_gettext(
     "Nobody said what is on those: type what is on each, and set it on its own."
 )
 add_notices(
@@ -118,7 +118,7 @@ add_notices(
 
 # The notice for each other decimal separator than the page's a length
 # was refused for (web/forms.other_separator).
-_OTHER_SEPARATOR_NOTICES: dict[OtherSeparator, str] = {
+_OTHER_SEPARATOR_NOTICES: Final[dict[OtherSeparator, str]] = {
     "thousands": "length_thousands",
     "comma": "length_use_point",
     "point": "length_use_comma",
@@ -138,23 +138,23 @@ def length_refused(typed: str, separator: Separator) -> str:
 
 # Worded for lengths and pieces alike: an open box of connectors is
 # followed as a spool is (Ali, 2026-11-23, inventory-tng-uwi3).
-LENGTHS_TITLE = lazy_gettext("Amounts to check")
+LENGTHS_TITLE: Final = lazy_gettext("Amounts to check")
 
 # Waiting for a check, not closed: reported by a volunteer, or gone below
 # zero.
-OPEN = OpenPackage.closed_at.is_(None)
-REPORTED = OpenPackage.length_reported_at.is_not(None)
-BELOW = OpenPackage.below_zero_at.is_not(None)
+OPEN: Final = OpenPackage.closed_at.is_(None)
+REPORTED: Final = OpenPackage.length_reported_at.is_not(None)
+BELOW: Final = OpenPackage.below_zero_at.is_not(None)
 # Gone below zero and reported used up: the confirm page shows its
 # shortfall already (used_up_routes.py).
-BELOW_ONLY = (BELOW, ~REPORTED, OpenPackage.reported_at.is_(None))
-CHECKED = (or_(REPORTED, and_(*BELOW_ONLY)), OPEN)
+BELOW_ONLY: Final = (BELOW, ~REPORTED, OpenPackage.reported_at.is_(None))
+CHECKED: Final = (or_(REPORTED, and_(*BELOW_ONLY)), OPEN)
 
 
 # The kinds "Needs your action" shows, each with its own page: a package a
 # volunteer reported is under the first, whether or not it went below zero
 # too.
-KINDS = (
+KINDS: Final = (
     Kind(
         lazy_gettext("Shows the wrong amount"),
         f"{LENGTHS}/reported",
@@ -168,14 +168,14 @@ KINDS = (
 )
 
 # Cuts shown beside each, newest first.
-RECENT = 5
+RECENT: Final = 5
 
 
 # A cut's transaction kind (models.stock.TRANSACTION_KINDS), in words, where no
 # volunteer made it: the kind of save that took some of an open package. Not
 # "loosen", which has no words to show (Ali, 2026-11-24, inventory-tng-j89e):
 # queries.recent_cuts leaves it out.
-CUT_KINDS = {
+CUT_KINDS: Final = {
     # Translators: a kind of save, a noun.
     "move": lazy_gettext("move"),
     # Translators: a kind of save, a noun.
@@ -233,7 +233,7 @@ def recent_cuts(session: Session, open_ids: Collection[int]) -> dict[int, list[C
 # How those to check (open_packages.Shown) sort: as they always have, as
 # open_packages.shown() lists them, the first reported used up, then the
 # first opened; or by a heading (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "waiting",
     {
         "waiting": OLDEST_FIRST,

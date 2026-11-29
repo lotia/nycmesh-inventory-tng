@@ -5,6 +5,7 @@ asked about first, and retiring and bringing one back."""
 import uuid
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -618,7 +619,7 @@ def test_an_item_comes_back_only_into_a_current_category(
 
 
 # The item form's boxes, by their tag.
-ITEM_BOXES = {
+ITEM_BOXES: Final = {
     "name": "input",
     "category_id": "select",
     "unit": "select",

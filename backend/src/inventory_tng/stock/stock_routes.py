@@ -7,7 +7,7 @@ warned of, with a link to count it."""
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any, Literal, cast
+from typing import Any, Final, Literal, cast
 
 import structlog
 from fastapi import APIRouter, Request
@@ -57,10 +57,10 @@ _globals = cast(dict[str, Any], templates.env.globals)
 _globals["needs_counting_path"] = NEEDS_COUNTING
 
 
-BY_PLACE = lazy_gettext("By place")
-BY_ITEM = lazy_gettext("By item")
-REORDER_TITLE = lazy_gettext("Reorder")
-NEEDS_COUNTING_TITLE = lazy_gettext("Needs counting")
+BY_PLACE: Final = lazy_gettext("By place")
+BY_ITEM: Final = lazy_gettext("By item")
+REORDER_TITLE: Final = lazy_gettext("Reorder")
+NEEDS_COUNTING_TITLE: Final = lazy_gettext("Needs counting")
 
 
 def recorded_more_view(waiting: int) -> str:
@@ -126,8 +126,8 @@ def _grouped(holdings: list[Holding], by: Literal["place", "item"]) -> list[Grou
 # How the rows within each group sort: by the item's or the place's name,
 # as they always have, or by how much; the groups stay in name order (Ali,
 # 2026-11-15, inventory-tng-qwb).
-_QUANTITY = Sort.keyed(lambda row: row.quantity)
-STOCK_SORTING = {
+_QUANTITY: Final = Sort.keyed(lambda row: row.quantity)
+STOCK_SORTING: Final = {
     "place": Sorting(
         "item",
         {"item": Sort.keyed(lambda row: row.item.name.lower()), "quantity": _QUANTITY},
@@ -278,7 +278,7 @@ def reorder_rows(
 # those with no level to reorder at after the rest, or before them the
 # other way, as the database sorts a blank (Ali, 2026-11-15,
 # inventory-tng-qwb).
-REORDER_SORTING = Sorting(
+REORDER_SORTING: Final = Sorting(
     "item",
     {
         "item": Sort.keyed(lambda row: row.item.name.lower()),
@@ -333,7 +333,7 @@ def reorder(
 # How the rows within each place needing a count sort: by item, as they
 # always have, or by how much; the places stay in name order, and page size
 # counts places (Ali, 2026-11-15, inventory-tng-qwb).
-SHORT_SORTING = STOCK_SORTING["place"]
+SHORT_SORTING: Final = STOCK_SORTING["place"]
 
 
 @router.get(NEEDS_COUNTING)

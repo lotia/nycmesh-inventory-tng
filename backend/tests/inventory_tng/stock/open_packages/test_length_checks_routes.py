@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from functools import partial
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -34,7 +35,7 @@ from helpers.rows import add, tag
 from helpers.sign_in import new_admin_id
 from helpers.stock import URL, Spools, count_form_at, cut, length, report
 
-LENGTHS = "/admin/stock/length-checks"
+LENGTHS: Final = "/admin/stock/length-checks"
 
 
 def left_on(session: Session, made: OpenPackage) -> Decimal:

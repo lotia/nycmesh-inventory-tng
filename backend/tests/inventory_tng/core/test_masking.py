@@ -1,6 +1,7 @@
 import json
 import logging
 from dataclasses import dataclass
+from typing import Final
 
 import pytest
 import structlog
@@ -15,7 +16,7 @@ from inventory_tng.server import create_server
 from helpers.settings import settings
 
 # Written out, not read from masking.py, so shrinking a list fails a test.
-SECRETS = {
+SECRETS: Final = {
     "password": "hunter2-password",
     "admin_password": "hunter2-admin",
     "api_key": "key-123",
@@ -41,7 +42,7 @@ SECRETS = {
     "user_pass": "pass-1",
     "registration_phrase": "abacus-abdomen-tulip",
 }
-PERSONAL = {
+PERSONAL: Final = {
     "email": "jane@example.org",
     "volunteer_email": "jane2@example.org",
     "phone": "+1 555 0100",
@@ -54,8 +55,8 @@ PERSONAL = {
     "sensitive_body": '{"note": "free text"}',
     "sensitiveQuery": "free text 2",
 }
-EMAIL = PERSONAL["email"]
-KEPT = {
+EMAIL: Final = PERSONAL["email"]
+KEPT: Final = {
     "volunteer_id": 7,
     "username": "admin1",
     "hostname": "db",

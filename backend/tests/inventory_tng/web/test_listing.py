@@ -4,6 +4,7 @@ links, and its order and page applied to a select or to rows built in
 Python."""
 
 from operator import itemgetter
+from typing import Final
 
 import pytest
 from sqlalchemy import func, select
@@ -20,7 +21,7 @@ from inventory_tng.web.listing import (
     ordered,
 )
 
-SQL = Sorting(
+SQL: Final = Sorting(
     "name",
     {
         "name": Sort.of(func.lower(Item.name)),
@@ -28,7 +29,7 @@ SQL = Sorting(
         "made": Sort.of(Item.created_at, first="desc"),
     },
 )
-ROWS = Sorting(
+ROWS: Final = Sorting(
     "name",
     {"name": Sort.keyed(itemgetter(0)), "size": Sort.keyed(itemgetter(1), "desc")},
 )

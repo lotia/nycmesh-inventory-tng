@@ -10,7 +10,7 @@ it there holds it for these pages too.
 from collections.abc import Mapping
 from datetime import UTC
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
@@ -63,10 +63,10 @@ from inventory_tng.web.qr_codes import qr_svg
 
 router = APIRouter(include_in_schema=False)
 
-DID_NOT_MATCH = lazy_gettext("That username, password or code didn't match.")
-SET_UP_TITLE = lazy_gettext("Set up")
-SIGN_IN_TITLE = lazy_gettext("Sign in")
-AUTHENTICATOR_TITLE = lazy_gettext("Set up an authenticator")
+DID_NOT_MATCH: Final = lazy_gettext("That username, password or code didn't match.")
+SET_UP_TITLE: Final = lazy_gettext("Set up")
+SIGN_IN_TITLE: Final = lazy_gettext("Sign in")
+AUTHENTICATOR_TITLE: Final = lazy_gettext("Set up an authenticator")
 
 
 def _set_cookie(
@@ -78,12 +78,12 @@ def _set_cookie(
     )
 
 
-CODES_LOW = lazy_gettext(
+CODES_LOW: Final = lazy_gettext(
     "You signed in with a recovery code, and few are left: make new ones now, "
     "with a code from your authenticator. Lost your phone? Set up a new "
     "authenticator first."
 )
-CODES_NONE = lazy_gettext(
+CODES_NONE: Final = lazy_gettext(
     "That was your last recovery code. Make new ones now, with a code from "
     "your authenticator (lost your phone? set up a new one first): without "
     "them, a lost phone locks you out until another administrator resets your "

@@ -1,5 +1,6 @@
 import re
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,8 +13,8 @@ from inventory_tng.core.settings import LogConfig, Settings
 
 from helpers.apps import out_of_reach
 
-TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736"
-TRACEPARENT = f"00-{TRACE_ID}-00f067aa0ba902b7-01"
+TRACE_ID: Final = "4bf92f3577b34da6a3ce929d0e0e4736"
+TRACEPARENT: Final = f"00-{TRACE_ID}-00f067aa0ba902b7-01"
 
 
 @pytest.mark.parametrize(

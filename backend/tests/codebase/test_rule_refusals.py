@@ -23,16 +23,16 @@ import importlib
 from collections.abc import Callable
 from functools import cache
 from types import ModuleType
-from typing import get_args
+from typing import Final, get_args
 
 from inventory_tng.core.db.rule_names import UNIQUE, RuleName
 from inventory_tng.web.forms import RULES
 
 from helpers.source import parsed
 
-DB_ERRORS = "core/db/errors.py"
-LEDGER = "stock/ledger.py"
-RULE_ERRORS = {
+DB_ERRORS: Final = "core/db/errors.py"
+LEDGER: Final = "stock/ledger.py"
+RULE_ERRORS: Final = {
     "RuleBroken",
     "Stale",
     "NotCountable",
@@ -41,9 +41,9 @@ RULE_ERRORS = {
 }
 # Rule refusals caught outside _attempted, by module and the function
 # catching them.
-STALE = "a stale form, counted by db/locking.unchanged (inventory.edits.stale)"
-SAME_TIME = "made by a request at the same time, and answered with it"
-CAUGHT_ELSEWHERE = {
+STALE: Final = "a stale form, counted by db/locking.unchanged (inventory.edits.stale)"
+SAME_TIME: Final = "made by a request at the same time, and answered with it"
+CAUGHT_ELSEWHERE: Final = {
     ("scan/batch.py", "record"): "a batch refused, counted as one "
     "(inventory.transactions.refused)",
     ("site_settings/site_settings_routes.py", "save_scan_settings"): STALE,
@@ -55,8 +55,8 @@ CAUGHT_ELSEWHERE = {
 }
 # The changes whose refusal is logged with no row's id, by module and
 # function, each with why: _attempted logs the ids a page gives it.
-NO_ROW_YET = "a row made, so none to name yet"
-NAMES_NO_ROW = {
+NO_ROW_YET: Final = "a row made, so none to name yet"
+NAMES_NO_ROW: Final = {
     ("volunteers/volunteers_routes.py", "add_volunteer"): NO_ROW_YET,
     ("places/locations_routes.py", "add_location"): NO_ROW_YET,
     ("catalogue/categories_routes.py", "add_category"): NO_ROW_YET,
@@ -72,11 +72,11 @@ NAMES_NO_ROW = {
     ("core/db/locking.py", "stale_since"): "Stale, which unchanged() logs "
     "with its row's id, not _attempted",
 }
-RULE_NAMES = frozenset(get_args(RuleName))
-ATTEMPTS = {"attempt", "refusal", "refusal_naming_index", "unique"}
+RULE_NAMES: Final = frozenset(get_args(RuleName))
+ATTEMPTS: Final = {"attempt", "refusal", "refusal_naming_index", "unique"}
 # Where a rule is passed on in a variable, named by whoever calls it: by
 # module and function.
-PASSED_ON = {
+PASSED_ON: Final = {
     ("core/db/errors.py", "enforce"),
     ("core/db/locking.py", "require_current"),
     ("stock/ledger.py", "insert_transaction"),

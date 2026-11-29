@@ -4,13 +4,14 @@
 import os
 from functools import cache
 from pathlib import Path
+from typing import Final
 
 from pathspec import GitIgnoreSpec
 
 from inventory_tng.core.local_env import CLONE
 
 # Version control's own stores, which no .gitignore can name.
-NOT_OURS = {".git", ".jj"}
+NOT_OURS: Final = {".git", ".jj"}
 
 
 @cache

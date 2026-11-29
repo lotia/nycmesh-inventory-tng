@@ -13,16 +13,17 @@ is left out: its callback reads state as it is exported, and writes
 nothing."""
 
 import ast
+from typing import Final
 
 from helpers.source import parsed
 
-MADE_BY = {
+MADE_BY: Final = {
     "create_counter",
     "create_histogram",
     "create_up_down_counter",
     "create_gauge",
 }
-DECLARED_BY = {"WriteMetric", "refusals", "at_once"}
+DECLARED_BY: Final = {"WriteMetric", "refusals", "at_once"}
 
 
 def _bare(tree: ast.Module) -> list[int]:

@@ -28,6 +28,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Final
 
 import segno
 from sqlalchemy import select
@@ -52,11 +53,11 @@ from helpers.stock import Place, raise_check, received, retire, write
 # What a run writes in its folder: these, and the signed-in session
 # sign-in.setup.ts keeps (frontend/browser-tests/prepared.ts, adminState).
 # The other administrator's username.
-OTHER_ADMIN = "browser-other"
-RUN_FILES = ("prepared.json", "camera.y4m", "admin.json", "totp-keys/1")
+OTHER_ADMIN: Final = "browser-other"
+RUN_FILES: Final = ("prepared.json", "camera.y4m", "admin.json", "totp-keys/1")
 # The run's own TOTP key (admins/sealed_totp_keys.py), as a clone may have
 # none in .local/totp-keys: CI runs no `mise run setup`.
-TOTP_KEYS = "totp-keys"
+TOTP_KEYS: Final = "totp-keys"
 
 
 def main(argv: list[str]) -> int:

@@ -11,6 +11,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
+from typing import Final
 
 import structlog
 from alembic import command
@@ -24,12 +25,12 @@ from inventory_tng.core.local_env import setting
 
 log = structlog.get_logger(__name__)
 
-PYPROJECT = Path(__file__).parents[2] / "pyproject.toml"
+PYPROJECT: Final = Path(__file__).parents[2] / "pyproject.toml"
 
 # Compose's superuser, which makes the roles and the databases, on the port
 # from the shell, else the repository's .env (CONTRIBUTING.md, Local
 # settings), else compose's default.
-PORT = setting("INVENTORY_DB_PORT") or "5433"
+PORT: Final = setting("INVENTORY_DB_PORT") or "5433"
 
 
 def superuser_url(database: str) -> str:
@@ -38,24 +39,24 @@ def superuser_url(database: str) -> str:
 
 
 # The server's own database, which no checkout's reset can drop.
-SERVER_URL = superuser_url("postgres")
+SERVER_URL: Final = superuser_url("postgres")
 # The roles ROLES_SQL makes, each with its own name as its password.
-APP = "inventory_app"
+APP: Final = "inventory_app"
 
-TEST_DATABASE = re.compile(r"test_(\d+)_[0-9a-f]{8}")
+TEST_DATABASE: Final = re.compile(r"test_(\d+)_[0-9a-f]{8}")
 # Connections each test database takes at most as the roles log in (the
 # superuser's not counted): twice the most measured on one, about 21. It
 # bounds each database, not a run: a process that leaks connections is
 # refused at its own database's limit (refused_connection), long before it
 # fills the server (CONTRIBUTING.md, Connections).
-TEST_CONNECTION_LIMIT = 42
+TEST_CONNECTION_LIMIT: Final = 42
 # The server's max_connections, as a role or the superuser finds it full.
-FULL = (
+FULL: Final = (
     "the server's max_connections (compose.yaml). Are too many runs, or apps,"
     " using the server at once?"
 )
 # What PostgreSQL says, by the limit it hit, and the likely cause.
-REFUSALS = {
+REFUSALS: Final = {
     "too many connections for database": (
         f"its database's CONNECTION LIMIT, {TEST_CONNECTION_LIMIT}"
         " (tests/helpers/databases.py). Is a test in this process, perhaps an"
@@ -64,13 +65,13 @@ REFUSALS = {
     "remaining connection slots are reserved": FULL,
     "too many clients already": FULL,
 }
-LEFT_BEHIND = timedelta(hours=1)
+LEFT_BEHIND: Final = timedelta(hours=1)
 # The advisory lock one sweep holds at a time, on the server's own database,
 # so two workers or runs never drop the same database at once (the second
 # would wait on the first's DROP past lock_timeout); and how long a sweep
 # waits for it.
-SWEEP_LOCK = 0x7E57_5EEB
-SWEEP_WAIT = timedelta(minutes=1)
+SWEEP_LOCK: Final = 0x7E57_5EEB
+SWEEP_WAIT: Final = timedelta(minutes=1)
 
 
 class Unreachable(Exception):
@@ -191,7 +192,9 @@ def alembic_config_for(connection: Connection) -> Config:
 # What DATABASE_URL and MIGRATION_DATABASE_URL are during the tests, and a
 # database out of reach wherever a test wants one: nothing listens on port
 # 1, so connecting fails at once.
-NO_DATABASE = "postgresql+psycopg://nobody@127.0.0.1:1/use_the_database_url_fixture"
+NO_DATABASE: Final = (
+    "postgresql+psycopg://nobody@127.0.0.1:1/use_the_database_url_fixture"
+)
 
 
 def refused_connection(error: str) -> str | None:

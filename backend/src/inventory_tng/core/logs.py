@@ -9,6 +9,7 @@ pytest's `caplog` (docs/decisions/0007).
 import logging.config
 import os
 import sys
+from typing import Final
 
 import structlog
 from structlog.typing import EventDict, Processor
@@ -20,7 +21,7 @@ from inventory_tng.core.settings import Settings
 log = structlog.get_logger(__name__)
 
 # Loggers that are too chatty at the overall level. LOG_LEVELS overrides them.
-QUIET = {"sqlalchemy.engine": "WARNING"}
+QUIET: Final = {"sqlalchemy.engine": "WARNING"}
 
 
 def add_process(_logger: object, _method: str, event: EventDict) -> EventDict:
@@ -31,7 +32,7 @@ def add_process(_logger: object, _method: str, event: EventDict) -> EventDict:
 
 # Applied to our lines and to the standard library's alike, followed by the
 # masker; ADDED_FIELDS are the fields they add.
-SHARED: list[Processor] = [
+SHARED: Final[list[Processor]] = [
     structlog.contextvars.merge_contextvars,
     request_logging.merge_request_fields,
     structlog.stdlib.add_log_level,
@@ -39,7 +40,7 @@ SHARED: list[Processor] = [
     structlog.processors.TimeStamper(fmt="iso", utc=True),
     add_process,
 ]
-ADDED_FIELDS = frozenset({"level", "logger", "timestamp", "process"})
+ADDED_FIELDS: Final = frozenset({"level", "logger", "timestamp", "process"})
 
 
 def configure_structlog(masker: Masker | None = None) -> None:

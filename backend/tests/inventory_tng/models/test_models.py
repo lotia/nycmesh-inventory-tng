@@ -11,6 +11,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 from itertools import product
+from typing import Final
 
 import pytest
 from sqlalchemy import delete, exc, literal_column, select, text, update
@@ -42,7 +43,7 @@ from inventory_tng.volunteers import volunteers
 
 from helpers.rows import add, breaks, item_fields, violates
 
-NOW = datetime(2026, 11, 1, tzinfo=UTC)
+NOW: Final = datetime(2026, 11, 1, tzinfo=UTC)
 
 
 def change(session: Session, row: Base, **values: object) -> None:
@@ -195,7 +196,7 @@ def test_a_decimal_point_between_digits_tells_names_apart(
 
 
 # Each compared as items' names are, and what tells them apart.
-TRICKY_NAMES = {
+TRICKY_NAMES: Final = {
     "30.5": "30.5",
     "30,5": "305",
     "1,000": "1000",
@@ -612,8 +613,8 @@ def test_current_items_sit_in_current_categories(session: Session) -> None:
 # (PostgreSQL's own, for foreign keys, aside), functions (an extension's,
 # such as pg_trgm's, aside), views, rules (pg_rules leaves out a view's own
 # _RETURN rule), and row-level security, its policies or a table with it on.
-PUBLIC = "relnamespace = 'public'::regnamespace"
-LOGIC = {
+PUBLIC: Final = "relnamespace = 'public'::regnamespace"
+LOGIC: Final = {
     "trigger": "SELECT tgrelid::regclass || ' ' || tgname FROM pg_trigger"
     f" WHERE NOT tgisinternal AND tgrelid IN (SELECT oid FROM pg_class WHERE {PUBLIC})",
     "function": "SELECT proname FROM pg_proc p"

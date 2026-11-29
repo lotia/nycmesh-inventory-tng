@@ -37,6 +37,7 @@ from contextlib import closing
 from dataclasses import dataclass, field
 from operator import itemgetter
 from pathlib import Path
+from typing import Final
 from xml.etree import ElementTree
 
 import structlog
@@ -45,17 +46,17 @@ from inventory_tng.core.local_env import CLONE
 
 log = structlog.get_logger(__name__)
 
-OUT = CLONE / ".local" / "test-report"
-BACKEND = CLONE / "backend"
-FRONTEND = CLONE / "frontend"
+OUT: Final = CLONE / ".local" / "test-report"
+BACKEND: Final = CLONE / "backend"
+FRONTEND: Final = CLONE / "frontend"
 # As mise run check-backend runs them, but the floor: this measures, and
 # reports whatever it finds.
-PYTEST = [
+PYTEST: Final = [
     *("uv", "run", "pytest", "-n", "auto", "--maxprocesses=8"),
     *("--cov", "--cov-fail-under=0", "-q"),
 ]
 # Vitest's coverage, with no floors and none raised (vite.config.ts).
-VITEST = [
+VITEST: Final = [
     *("npx", "vitest", "run", "--coverage", "--reporter=json"),
     "--coverage.thresholds.autoUpdate=false",
     *(
@@ -64,9 +65,9 @@ VITEST = [
     ),
 ]
 # How many rows each list in report.md shows; the tables have them all.
-SHOWN = 15
+SHOWN: Final = 15
 # A character that means something in a JavaScript regular expression.
-REGEX_SPECIAL = re.compile(r"[.*+?^${}()|[\]\\/]")
+REGEX_SPECIAL: Final = re.compile(r"[.*+?^${}()|[\]\\/]")
 
 
 @dataclass

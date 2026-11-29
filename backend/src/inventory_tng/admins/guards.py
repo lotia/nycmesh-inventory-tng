@@ -36,7 +36,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import Annotated, Any, Literal, Unpack, cast
+from typing import Annotated, Any, Final, Literal, Unpack, cast
 from urllib.parse import quote
 
 import structlog
@@ -104,9 +104,9 @@ def form_refused(
 ) -> None: ...
 
 
-COOKIE = "inventory_admin"
+COOKIE: Final = "inventory_admin"
 # The field a confirmation's code comes in, which no form uses for itself.
-CONFIRM_FIELD = "confirm_code"
+CONFIRM_FIELD: Final = "confirm_code"
 
 # What the templates link to and limit, and the code's field
 # (admins/_code_field.html), from here, so none drifts.
@@ -133,15 +133,15 @@ cast(dict[str, Any], templates.env.globals).update(
     confirm_field=CONFIRM_FIELD,
 )
 
-TOO_MANY = lazy_gettext("Too many tries. Wait a few minutes, then try again.")
-NAME_TAKEN = lazy_gettext("You already have one by that name.")
-CODE_USED = lazy_gettext(
+TOO_MANY: Final = lazy_gettext("Too many tries. Wait a few minutes, then try again.")
+NAME_TAKEN: Final = lazy_gettext("You already have one by that name.")
+CODE_USED: Final = lazy_gettext(
     "That didn't match. Each code works once: if you just used it, wait for the next."
 )
-NOT_YOUR_PASSWORD = lazy_gettext("That isn't your password.")
-CONFIRM_TITLE = lazy_gettext("Confirm it's you")
-RECOVERY_CODES_TITLE = lazy_gettext("Your recovery codes")
-ACCOUNT_TITLE = lazy_gettext("Your account")
+NOT_YOUR_PASSWORD: Final = lazy_gettext("That isn't your password.")
+CONFIRM_TITLE: Final = lazy_gettext("Confirm it's you")
+RECOVERY_CODES_TITLE: Final = lazy_gettext("Your recovery codes")
+ACCOUNT_TITLE: Final = lazy_gettext("Your account")
 
 
 def _now() -> datetime:
@@ -252,7 +252,7 @@ AdminSignedIn = Annotated[SignedIn, Depends(admin_signed_in)]
 # the confirm page, but asked for again, empty. Every other field is carried
 # as sent, in plain HTML, so a confirmed form that sends any other field the
 # log masker calls secret (masking.is_secret_name) is refused (_confirmed).
-RETYPED: dict[str, LazyProxy] = {
+RETYPED: Final[dict[str, LazyProxy]] = {
     "password": lazy_gettext("Password"),
     "password_again": lazy_gettext("Password again"),
 }
@@ -308,12 +308,12 @@ class Need:
 
 
 # Sensitive actions.
-SENSITIVE = Need(accounts.confirmation_open, True, False, "change")
+SENSITIVE: Final = Need(accounts.confirmation_open, True, False, "change")
 # Changes to other administrators (accounts.account_change_open).
-ACCOUNT_CHANGE = Need(accounts.account_change_open, True, True, "change")
+ACCOUNT_CHANGE: Final = Need(accounts.account_change_open, True, True, "change")
 # Making new recovery codes, which void the old: one who signed in with a
 # stolen code must not lock its owner's printed ones out.
-BY_AUTHENTICATOR = Need(_never, False, False, "recovery_codes")
+BY_AUTHENTICATOR: Final = Need(_never, False, False, "recovery_codes")
 
 
 def code_field(signed: SignedIn, need: Need) -> dict[str, object]:

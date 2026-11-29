@@ -2,7 +2,7 @@
 (tests/inventory_tng/stock/open_packages/test_over_recorded_*.py)."""
 
 from http import HTTPStatus
-from typing import Any
+from typing import Any, Final
 
 from fastapi.testclient import TestClient
 from httpx2 import Response
@@ -37,7 +37,7 @@ from helpers.stock import (
     unit_of,
 )
 
-PAGE = "/admin/stock/recorded-more"
+PAGE: Final = "/admin/stock/recorded-more"
 
 
 def bagged(bags: ItemPackage, n: int) -> dict[str, object]:

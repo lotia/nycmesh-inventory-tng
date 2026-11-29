@@ -3,6 +3,7 @@ which the stock and counts pages find items by too."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Final
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -27,7 +28,7 @@ def _as_shown(_session: Session, rows: Sequence[Item]) -> list[_Shown]:
 
 # How the items list sorts: by name first, as it always has, or by a
 # heading (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "name",
     {
         "name": Sort.of(func.lower(Item.name)),
@@ -37,6 +38,6 @@ SORTING = Sorting(
     },
 )
 # How the items list finds an item: by anything a volunteer might type.
-SEARCHED = Searched(
+SEARCHED: Final = Searched(
     ITEMS, Item, Item.search_text, Item.name, shown=_as_shown, sorting=SORTING
 )

@@ -3,6 +3,7 @@ route and a sync one run in a thread, and never outlast the request
 (web/numbers_in_words.py; Ali, 2026-11-23, inventory-tng-4mc3)."""
 
 from decimal import Decimal
+from typing import Final
 
 import pytest
 from fastapi import FastAPI
@@ -12,7 +13,7 @@ from fastapi.testclient import TestClient
 from inventory_tng.core.phrases import number
 from inventory_tng.web.numbers_in_words import NumbersInWords
 
-VALUE = Decimal("1500.5")
+VALUE: Final = Decimal("1500.5")
 
 
 def app() -> FastAPI:

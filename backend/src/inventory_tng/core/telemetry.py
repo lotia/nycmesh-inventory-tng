@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from types import TracebackType
-from typing import Self, cast
+from typing import Final, Self, cast
 
 import structlog
 from fastapi import FastAPI
@@ -48,7 +48,7 @@ from inventory_tng.core.logs import ADDED_FIELDS
 from inventory_tng.core.masking import Masker, mask_query
 from inventory_tng.core.settings import HourlyWarning, Redaction
 
-SERVICE_NAME = "inventory-tng"
+SERVICE_NAME: Final = "inventory-tng"
 
 log = structlog.get_logger(__name__)
 
@@ -56,15 +56,15 @@ log = structlog.get_logger(__name__)
 # Fields OpenTelemetry records in fields of its own: the body, the exception,
 # and what logs.SHARED adds (level, logger, timestamp, process; the resource
 # tells processes apart).
-NOT_ATTRIBUTES = {"event", "exc_info", *ADDED_FIELDS}
+NOT_ATTRIBUTES: Final = {"event", "exc_info", *ADDED_FIELDS}
 # The exporter's own loggers. Exporting their lines would make each export
 # produce more to export.
-EXPORTER_LOGGERS = ("opentelemetry", "urllib3", "requests")
+EXPORTER_LOGGERS: Final = ("opentelemetry", "urllib3", "requests")
 
 ExcInfo = tuple[type[BaseException], BaseException, TracebackType | None]
 
 
-SIGNALS = {"METRICS": "otlp", "LOGS": "otlp", "TRACES": "none"}
+SIGNALS: Final = {"METRICS": "otlp", "LOGS": "otlp", "TRACES": "none"}
 
 # The span attributes a redacted span keeps (docs/decisions/0008; the
 # evidence is on inventory-tng-8i4.39): an allow-list, so whatever a new
@@ -72,7 +72,7 @@ SIGNALS = {"METRICS": "otlp", "LOGS": "otlp", "TRACES": "none"}
 # with the reason. Not kept, notably: client.address and client.port,
 # url.path (http.route carries the template) and url.query,
 # user_agent.original, and the query text.
-KEPT_ATTRIBUTES = frozenset(
+KEPT_ATTRIBUTES: Final = frozenset(
     {
         "http.request.method",
         "http.request.method_original",
@@ -92,9 +92,9 @@ KEPT_ATTRIBUTES = frozenset(
     }
 )
 # Of an exception event, its type: the message and trace may quote values.
-KEPT_EVENT_ATTRIBUTES = frozenset({"exception.type", "exception.escaped"})
+KEPT_EVENT_ATTRIBUTES: Final = frozenset({"exception.type", "exception.escaped"})
 # On a span that left unredacted outside development.
-REDACTION_MARK = "inventory.redaction"
+REDACTION_MARK: Final = "inventory.redaction"
 
 
 def enabled(environ: Mapping[str, str] = os.environ) -> bool:

@@ -1,7 +1,7 @@
 """Each table's protection, and what a flush writes."""
 
 import functools
-from typing import Literal, NamedTuple
+from typing import Final, Literal, NamedTuple
 
 from sqlalchemy import Column, Table, inspect
 from sqlalchemy.orm import DeclarativeBase, Session, UOWTransaction
@@ -91,7 +91,7 @@ def table_of(row: Base) -> Table:
     return table
 
 
-_WRITES = "inventory.writes"
+_WRITES: Final = "inventory.writes"
 
 
 def flush_writes(session: Session, context: UOWTransaction) -> list[Write]:

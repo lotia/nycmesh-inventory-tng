@@ -4,7 +4,7 @@ import dataclasses
 import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from sqlalchemy import Engine, exc, select
@@ -42,7 +42,7 @@ def breaks(session: Session, rule: str) -> Generator[None]:
 
 
 # PostgreSQL's insufficient_privilege.
-PERMISSION_DENIED = "42501"
+PERMISSION_DENIED: Final = "42501"
 
 
 @contextmanager
@@ -76,7 +76,7 @@ def history(
     return list(session.scalars(query.order_by(CatalogueHistory.id)))
 
 
-DIGITS_AS_LETTERS = str.maketrans("0123456789", "ghijklmnop")
+DIGITS_AS_LETTERS: Final = str.maketrans("0123456789", "ghijklmnop")
 
 
 def tag() -> str:

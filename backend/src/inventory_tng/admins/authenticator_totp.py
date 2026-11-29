@@ -21,17 +21,17 @@ from inventory_tng.core.phrases import BRAND
 # them unseen. Read from a TOTP of a throwaway key, used for nothing else.
 _DEFAULTS: Final = pyotp.TOTP(pyotp.random_base32())
 TOTP_DIGITS: Final = _DEFAULTS.digits
-TOTP_INTERVAL = _DEFAULTS.interval
+TOTP_INTERVAL: Final = _DEFAULTS.interval
 TOTP_KEY_LENGTH: Final = len(_DEFAULTS.secret)
 # A TOTP-only field takes a code of TOTP_DIGITS, with room for two spaces.
-TOTP_FIELD_MAX = TOTP_DIGITS + 2
-TOTP_CODE = re.compile(rf"\d{{{TOTP_DIGITS}}}")
-TOTP_KEY = re.compile(rf"[A-Z2-7]{{{TOTP_KEY_LENGTH}}}")
+TOTP_FIELD_MAX: Final = TOTP_DIGITS + 2
+TOTP_CODE: Final = re.compile(rf"\d{{{TOTP_DIGITS}}}")
+TOTP_KEY: Final = re.compile(rf"[A-Z2-7]{{{TOTP_KEY_LENGTH}}}")
 # A key for typing by hand is shown in groups of this many characters, to
 # read out and type more easily.
 KEY_GROUP: Final = 4
 # What authenticator apps show beside the account.
-ISSUER = BRAND
+ISSUER: Final = BRAND
 
 
 def new_totp_key() -> str:

@@ -6,6 +6,7 @@ developer's, python -m devtools (devtools/__main__.py; docs/decisions/
 import subprocess
 import sys
 from types import ModuleType
+from typing import Final
 
 import pytest
 
@@ -13,17 +14,17 @@ from devtools import __main__ as devtools
 from inventory_tng import manage
 from inventory_tng.core.local_env import CLONE
 
-ENTRY_POINTS = {"manage": manage, "devtools": devtools}
+ENTRY_POINTS: Final = {"manage": manage, "devtools": devtools}
 each_entry_point = pytest.mark.parametrize(
     "entry", ENTRY_POINTS.values(), ids=ENTRY_POINTS.keys()
 )
-EVERY_COMMAND = [
+EVERY_COMMAND: Final = [
     pytest.param(entry, name, id=f"{key}-{name}")
     for key, entry in ENTRY_POINTS.items()
     for name in entry.COMMANDS
 ]
 # The tasks run the developer's from backend/; the operator's runs anywhere.
-BACKEND = CLONE / "backend"
+BACKEND: Final = CLONE / "backend"
 
 
 @pytest.mark.parametrize(("entry", "name"), EVERY_COMMAND)
@@ -97,7 +98,7 @@ def test_arguments_without_a_command_are_refused(
 # In a fresh interpreter: the entry point's package's modules once it is
 # imported, then which of its commands' modules, and of the others named,
 # one command's help imported.
-IMPORTED = """
+IMPORTED: Final = """
 import contextlib, importlib, io, sys
 module, name, *others = sys.argv[1:]
 package = module.split(".")[0] + "."

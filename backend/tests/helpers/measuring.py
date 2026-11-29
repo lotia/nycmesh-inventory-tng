@@ -6,14 +6,14 @@ import statistics
 import time
 from collections.abc import Callable
 from http import HTTPStatus
-from typing import Any
+from typing import Any, Final
 
 from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy import Engine, event
 
 # Requests timed, after one to warm up.
-TIMES = 20
+TIMES: Final = 20
 
 
 def plans(

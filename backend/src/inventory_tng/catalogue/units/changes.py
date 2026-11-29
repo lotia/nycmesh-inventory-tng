@@ -15,7 +15,7 @@ The arithmetic of converting is conversion's; the ledger's lines keep
 their unit and convert as they are read (stock/line_amounts.py)."""
 
 from decimal import Decimal
-from typing import Literal
+from typing import Final, Literal
 
 import structlog
 from opentelemetry import metrics
@@ -51,7 +51,7 @@ unit_changes_converted = WriteMetric(
 
 # Why an item's unit is fixed, and the rule each refuses a change by.
 UnitFixed = Literal["moved", "converted", "labelled"]
-UNIT_FIXED_RULES: dict[UnitFixed, RuleName] = {
+UNIT_FIXED_RULES: Final[dict[UnitFixed, RuleName]] = {
     "moved": "item_unit_fixed",
     "converted": "item_unit_converted",
     "labelled": "item_unit_labelled",
@@ -59,15 +59,15 @@ UNIT_FIXED_RULES: dict[UnitFixed, RuleName] = {
 # Asked: a change between lengths, the item's unit fixed, that converts
 # what is recorded, not yet confirmed as recorded in its unit (Ali,
 # 2026-11-24, inventory-tng-y50b).
-UNIT_UNCONFIRMED: RuleName = "item_unit_unconfirmed"
+UNIT_UNCONFIRMED: Final[RuleName] = "item_unit_unconfirmed"
 # Refused: that change while a line of the item recorded with more than
 # was moved waits, its amounts shown in the line's unit
 # (stock/open_packages/over_recorded.py).
-UNIT_CHECKS_WAITING: RuleName = "item_unit_checks_waiting"
+UNIT_CHECKS_WAITING: Final[RuleName] = "item_unit_checks_waiting"
 # Refused: that change, an amount it converts too large to keep in the new
 # unit, or a package's size or too-short length too small or no longer
 # below its size there (QUANTITY_MAX, QUANTITY_STEP).
-UNIT_OUT_OF_RANGE = "item_unit_out_of_range"
+UNIT_OUT_OF_RANGE: Final = "item_unit_out_of_range"
 
 # Refused: a change of the item's unit that finds it fixed or free
 # otherwise than its form showed (require_fixed_as_shown), by what fixed or
@@ -76,17 +76,17 @@ UNIT_OUT_OF_RANGE = "item_unit_out_of_range"
 # Free since: only its labels revoked can free it. Converted by another's
 # save, it is said as any save changed since; from the item page that save
 # also changed the item's version, so the stale check refuses it first.
-SINCE_SHOWN: dict[UnitFixed | None, tuple[str, RuleName]] = {
+SINCE_SHOWN: Final[dict[UnitFixed | None, tuple[str, RuleName]]] = {
     "moved": ("moved_since_shown", "item_unit_moved_since_shown"),
     "labelled": ("labelled_since_shown", "item_unit_labelled_since_shown"),
     "converted": ("converted_since_shown", "changed_since_shown"),
     None: ("revoked_since_shown", "item_unit_revoked_since_shown"),
 }
-SINCE_SHOWN_RULES = frozenset(rule for _, rule in SINCE_SHOWN.values())
+SINCE_SHOWN_RULES: Final = frozenset(rule for _, rule in SINCE_SHOWN.values())
 
 # Refused: a package's amount typed in the unit its form showed, which its
 # item or package has left since (require_unit_shown).
-UNIT_CHANGED = "package_unit_changed"
+UNIT_CHANGED: Final = "package_unit_changed"
 # The package forms that say the unit they showed, each a save of
 # units_shown's counter.
 PackageForm = Literal["add_package", "package_settings"]
@@ -113,7 +113,7 @@ def require_unit_shown(
 
 # What a package's form shows besides its unit, which no switch of its
 # item's unit changes (follow).
-SHOWN_ON_FORM = ("name", "size", "short_below")
+SHOWN_ON_FORM: Final = ("name", "size", "short_below")
 
 
 def only_unit_changed(session: Session, package: ItemPackage, seen: int) -> bool:

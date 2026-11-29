@@ -9,7 +9,7 @@ hash is kept. Whoever it is for is told by mail, if they gave an address.
 """
 
 from collections.abc import Mapping
-from typing import Annotated
+from typing import Annotated, Final
 
 import structlog
 from fastapi import APIRouter, Form, Request
@@ -45,7 +45,7 @@ log = structlog.get_logger(__name__)
 
 router = APIRouter(include_in_schema=False)
 
-ADMIN_RETIRED = lazy_gettext(
+ADMIN_RETIRED: Final = lazy_gettext(
     "Retired: they can no longer sign in, and their password, authenticators "
     "and recovery codes are removed."
 )
@@ -63,7 +63,7 @@ def reset_title(username: str) -> str:
 # How the list of administrators sorts, each row an Admin and whether it
 # uses an authenticator: by name, as it always has, or by a heading, those
 # with one first (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "name",
     {
         "name": Sort.keyed(lambda row: row[0].username.lower()),

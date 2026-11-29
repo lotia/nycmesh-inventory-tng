@@ -4,6 +4,7 @@ locked-out administrator gets back in with a settings change and a browser."""
 from collections.abc import Callable
 from datetime import UTC, datetime
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,8 +22,8 @@ from helpers.markup import text
 from helpers.rows import history
 from helpers.sign_in import new_admin, sign_in_with
 
-TOKEN = "the operator's recovery token, long enough"
-NEW_PASSWORD = "a long passphrase of their own"
+TOKEN: Final = "the operator's recovery token, long enough"
+NEW_PASSWORD: Final = "a long passphrase of their own"
 
 
 @pytest.fixture

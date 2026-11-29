@@ -14,7 +14,7 @@ import uuid
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
-from typing import Literal, NamedTuple, Unpack, cast
+from typing import Final, Literal, NamedTuple, Unpack, cast
 
 import structlog
 from opentelemetry import metrics
@@ -69,7 +69,7 @@ replayed = at_once(
     ),
 )
 # A batch refused only for these is of a page behind the catalogue.
-SHOWN_BEHIND = frozenset({"unit_changed", "package_resized"})
+SHOWN_BEHIND: Final = frozenset({"unit_changed", "package_resized"})
 
 
 @refusals(
@@ -517,11 +517,11 @@ def _line_form_breaks(
 
 
 # Read again in the unit a line was counted in, if its item's changed since.
-WHOLE_UNITS: RuleName = "movement_whole_units"
+WHOLE_UNITS: Final[RuleName] = "movement_whole_units"
 # Each of the rules a batch's line can break, as its problem: which field,
 # and what. A batch's forms are sealed or loose alike on both sides
 # (entry_of), or an opening's, so no other form rule can be broken by one.
-LINE_PROBLEMS: dict[RuleName, tuple[str, batch_schemas.ProblemKind]] = {
+LINE_PROBLEMS: Final[dict[RuleName, tuple[str, batch_schemas.ProblemKind]]] = {
     "movement_whole_units": ("quantity", "not_whole"),
     "receipt_retired_item": ("item_id", "retired"),
     "movement_package_of_item": ("package_id", "not_found"),

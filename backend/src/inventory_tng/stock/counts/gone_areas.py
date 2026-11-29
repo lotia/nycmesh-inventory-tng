@@ -11,7 +11,7 @@ out. The routes are place_routes.py's."""
 
 from collections.abc import Collection, Mapping, Sequence
 from decimal import Decimal
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from sqlalchemy.orm import Session
 
@@ -109,7 +109,7 @@ def opened_then_taken_out(place: str) -> str:
 # Translators: under an item moved to a place on a count form: a sealed
 # package of it was opened there since, and the last of it was used or
 # written off.
-OPENED_THEN_USED_UP = lazy_gettext("Opened here since, then used up.")
+OPENED_THEN_USED_UP: Final = lazy_gettext("Opened here since, then used up.")
 
 
 def taken_out(place: str) -> str:

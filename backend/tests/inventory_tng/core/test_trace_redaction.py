@@ -5,6 +5,7 @@ and secrets in the query string masked always."""
 
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -28,9 +29,9 @@ from inventory_tng.core.telemetry import (
     Telemetry,
 )
 
-NOW = datetime(2026, 11, 7, 12, tzinfo=UTC)
+NOW: Final = datetime(2026, 11, 7, 12, tzinfo=UTC)
 # What an instrumentation records that may name someone, as 8i4.39 found.
-PERSONAL = {
+PERSONAL: Final = {
     "client.address": "192.0.2.7",
     "client.port": 50000,
     "url.path": "/admin/volunteers/jane",
@@ -39,7 +40,10 @@ PERSONAL = {
     "db.query.text": "SELECT 'Jane Doe' AS literal_name",
     "http.request.header.cookie": "inventory_session=abc",
 }
-KEPT = {"http.route": "/admin/volunteers/{volunteer_id}", "http.request.method": "GET"}
+KEPT: Final = {
+    "http.route": "/admin/volunteers/{volunteer_id}",
+    "http.request.method": "GET",
+}
 
 
 def exported(

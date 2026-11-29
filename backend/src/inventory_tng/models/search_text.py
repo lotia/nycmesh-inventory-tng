@@ -5,7 +5,7 @@ docs/decisions/0016, 0021)."""
 
 import importlib.metadata
 import unicodedata
-from typing import ClassVar
+from typing import ClassVar, Final
 
 from anyascii import anyascii
 from sqlalchemy import ColumnElement, SQLColumnExpression, Text, literal, or_
@@ -67,7 +67,7 @@ def held(text: str, rules: units.Rules | None = None) -> str:
 # What folds (fold), as each folded row records it (Searchable.folded_with),
 # so rows a release of anyascii, a Python with a newer Unicode, or another
 # unit table would spell otherwise can be found.
-FOLDED_WITH = (
+FOLDED_WITH: Final = (
     f"anyascii {importlib.metadata.version('anyascii')}, "
     f"Unicode {unicodedata.unidata_version}, units {units.VERSION}"
 )

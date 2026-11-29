@@ -3,7 +3,7 @@
 
 import json
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 
 import pytest
 
@@ -20,7 +20,7 @@ from inventory_tng.catalogue.units.amount_rules import (
 )
 from inventory_tng.models.catalogue import UNITS
 
-VECTORS = TABLE.with_name("amount-rules-vectors.json")
+VECTORS: Final = TABLE.with_name("amount-rules-vectors.json")
 
 
 def _vectors(group: str) -> list[dict[str, Any]]:

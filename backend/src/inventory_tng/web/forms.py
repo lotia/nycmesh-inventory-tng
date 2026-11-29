@@ -8,7 +8,7 @@ import re
 import unicodedata
 from decimal import Decimal
 from enum import StrEnum
-from typing import Literal, Unpack
+from typing import Final, Literal, Unpack
 
 import structlog
 from opentelemetry import metrics
@@ -34,12 +34,12 @@ log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
 
-WHOLE_UNITS = lazy_gettext("This item is counted in whole units.")
-PICK_A_ZONE = lazy_gettext("Pick a zone from the list.")
+WHOLE_UNITS: Final = lazy_gettext("This item is counted in whole units.")
+PICK_A_ZONE: Final = lazy_gettext("Pick a zone from the list.")
 # The rules domain functions check, by the name db/errors.attempt gives one
 # that a change broke (db/errors.RuleBroken's), in words. A page passes its own
 # words for "unique", which depend on what it is naming.
-RULES: dict[RuleName, Words] = {
+RULES: Final[dict[RuleName, Words]] = {
     "location_area_parent": lazy_gettext("An area is part of a store or another area."),
     "location_no_cycle": lazy_gettext("That would make it part of itself."),
     "location_parent_current": lazy_gettext(
@@ -127,16 +127,16 @@ RULES: dict[RuleName, Words] = {
         "Not saved: it's retired. Bring it back first to change it."
     ),
 }
-BREAKS_A_RULE = lazy_gettext("That breaks one of the inventory's rules.")
+BREAKS_A_RULE: Final = lazy_gettext("That breaks one of the inventory's rules.")
 # A save refused as its row changed since its form was shown
 # (db/locking.unchanged): the page shows it again as it is now, with RULES'
 # words as an alert.
-CHANGED: RuleName = "changed_since_shown"
+CHANGED: Final[RuleName] = "changed_since_shown"
 # A change to a retired row, which is read only until brought back
 # (docs/decisions/0019): said the same way.
-RETIRED: RuleName = "retired_read_only"
+RETIRED: Final[RuleName] = "retired_read_only"
 # The refusals said as an alert above the page, not beside a field.
-ALERTS = frozenset({CHANGED, RETIRED})
+ALERTS: Final = frozenset({CHANGED, RETIRED})
 
 
 def rule_words(broken: str, unique: Words | None = None) -> Words:
@@ -194,9 +194,9 @@ def name_problem(name: str) -> Problem | None:
     return None
 
 
-TOO_BIG = lazy_gettext("That number is too big.")
-ABOVE_ZERO = lazy_gettext("Use a number above 0.")
-ZERO_OR_MORE = lazy_gettext("Use 0 or more.")
+TOO_BIG: Final = lazy_gettext("That number is too big.")
+ABOVE_ZERO: Final = lazy_gettext("Use a number above 0.")
+ZERO_OR_MORE: Final = lazy_gettext("Use 0 or more.")
 
 
 class Unreadable(StrEnum):
@@ -216,8 +216,8 @@ class Unreadable(StrEnum):
 
 # The Arabic decimal sign, read as the box's own separator, as digits of any
 # script are read as 0-9 (Ali, 2026-11-23, inventory-tng-qnwz).
-ARABIC_DECIMAL = "\N{ARABIC DECIMAL SEPARATOR}"
-_DIGITS = re.compile("[0-9]*")
+ARABIC_DECIMAL: Final = "\N{ARABIC DECIMAL SEPARATOR}"
+_DIGITS: Final = re.compile("[0-9]*")
 
 
 def _split(plain: str, separator: str) -> tuple[bool, str, str] | None:
@@ -284,7 +284,7 @@ def type_a_number(separator: Separator = ".") -> str:
 # inventory-tng-qnwz); and the other followed by three digits after a
 # whole part above 0, as thousands are grouped, which naming the decimal
 # one would turn into a thousandth of what was meant.
-THOUSANDS = lazy_gettext("Type thousands without a separator: 1000.")
+THOUSANDS: Final = lazy_gettext("Type thousands without a separator: 1000.")
 
 
 def use_separator(separator: Separator) -> str:
@@ -334,7 +334,7 @@ def other_separator(refused: Unreadable, separator: Separator) -> OtherSeparator
 
 
 # Each Unreadable as the kind of problem a form counts it as.
-UNREADABLE: dict[Unreadable, Kind] = {
+UNREADABLE: Final[dict[Unreadable, Kind]] = {
     Unreadable.NUMBER: "number",
     Unreadable.SEPARATOR: "separator",
     Unreadable.THOUSANDS: "thousands",

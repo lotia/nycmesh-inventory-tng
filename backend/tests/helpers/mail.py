@@ -1,6 +1,6 @@
 """Stand-in mailers, and mail as a site sets it up."""
 
-from typing import override
+from typing import Final, override
 
 from fastapi import BackgroundTasks
 
@@ -8,7 +8,7 @@ from inventory_tng.core.mail import Mailer, Message, Notifier
 from inventory_tng.core.settings import MailConfig
 
 # Mail as a site sets it up, for apps given a mailer. Links start here.
-SITE_MAIL = MailConfig(
+SITE_MAIL: Final = MailConfig(
     host="smtp.example.org",
     site_url="https://inventory.example.org",
     sender="inventory@example.org",
@@ -35,4 +35,4 @@ class FailingMail(Mailer):
 
 # A notifier with no mail set up: what an account change is told with
 # where its test does not read the mail.
-NO_MAIL = Notifier(None, BackgroundTasks())
+NO_MAIL: Final = Notifier(None, BackgroundTasks())

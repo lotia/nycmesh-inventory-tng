@@ -7,6 +7,7 @@ which the ledger's rules (stock/ledger.py) do.
 
 from collections.abc import Sequence
 from decimal import Decimal
+from typing import Final
 
 from sqlalchemy import (
     ColumnElement,
@@ -91,7 +92,7 @@ balance = (
 
 # Less than nothing at a place: the records are wrong there until it is
 # counted (docs/decisions/0003).
-SHORT = balance.c.quantity < 0
+SHORT: Final = balance.c.quantity < 0
 
 
 def _retired(model: type[Item | ItemPackage | Location]) -> ColumnElement[list[int]]:

@@ -7,7 +7,7 @@ itself. Names only, so any module may import it. `ty check` refuses a
 rule raised by a name not here (enforce(), RuleBroken take a RuleName),
 and tests/codebase/test_rule_refusals.py one here that nothing raises."""
 
-from typing import Literal
+from typing import Final, Literal
 
 RuleName = Literal[
     "unique",
@@ -81,4 +81,4 @@ RuleName = Literal[
     "changed_since_shown",
     "retired_read_only",
 ]
-UNIQUE: RuleName = "unique"
+UNIQUE: Final[RuleName] = "unique"

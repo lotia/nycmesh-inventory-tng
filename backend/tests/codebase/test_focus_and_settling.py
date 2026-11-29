@@ -13,6 +13,7 @@ left to review; its pointer-or-key test is what this catches."""
 
 import re
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -20,14 +21,14 @@ from inventory_tng.core.local_env import CLONE
 
 pytestmark = pytest.mark.clone
 
-SOURCE = CLONE / "frontend/src"
-SETTLING = SOURCE / "shared/settling.ts"
-HOOKS = SOURCE / "scan/settling-hooks.tsx"
+SOURCE: Final = CLONE / "frontend/src"
+SETTLING: Final = SOURCE / "shared/settling.ts"
+HOOKS: Final = SOURCE / "scan/settling-hooks.tsx"
 # focus(), called or optionally called, or its scroll option named.
-FOCUSES = re.compile(r"\.focus\s*(?:\?\.)?\(|\bpreventScroll\b")
+FOCUSES: Final = re.compile(r"\.focus\s*(?:\?\.)?\(|\bpreventScroll\b")
 # An event's detail read, which tells a pointer's tap from a key's press:
 # compared, or tested as true or false.
-TELLS_TAPS = re.compile(r"\b(?:event|ev|e)\.detail\b")
+TELLS_TAPS: Final = re.compile(r"\b(?:event|ev|e)\.detail\b")
 
 
 def _sources() -> list[Path]:

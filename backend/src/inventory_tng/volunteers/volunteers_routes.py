@@ -5,7 +5,7 @@ ledger keeps its rows, which readers follow forward. The rules are
 volunteers/volunteers.py's; this page says them in words."""
 
 from collections.abc import Mapping
-from typing import Annotated
+from typing import Annotated, Final
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -37,11 +37,11 @@ from inventory_tng.web.pages import add_notices, not_found, redirect
 
 router = APIRouter(include_in_schema=False)
 
-BRING_THEM_BACK = lazy_gettext("Bring them back")
+BRING_THEM_BACK: Final = lazy_gettext("Bring them back")
 
-MERGED = lazy_gettext("Merged. Their past records now count as the other's.")
-CUSTODY_ON = lazy_gettext("They can hold stock now.")
-CUSTODY_OFF = lazy_gettext("They no longer hold stock.")
+MERGED: Final = lazy_gettext("Merged. Their past records now count as the other's.")
+CUSTODY_ON: Final = lazy_gettext("They can hold stock now.")
+CUSTODY_OFF: Final = lazy_gettext("They no longer hold stock.")
 add_notices(
     {
         "volunteer_merged": MERGED,
@@ -56,14 +56,14 @@ def merge_title(name: str, into: str) -> str:
 
 
 # Whether a volunteer holds stock: has a current custody location.
-HOLDS = exists().where(
+HOLDS: Final = exists().where(
     Location.kind == "custody",
     Location.retired_at.is_(None),
     Location.volunteer_id == Volunteer.id,
 )
 # How the volunteers list sorts: by name, as it always has, or by whether
 # they hold stock, those who do first (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "name",
     {
         "name": Sort.of(func.lower(Volunteer.name)),
@@ -71,10 +71,10 @@ SORTING = Sorting(
     },
 )
 # What the holds-stock filter offers.
-HOLDING = {"yes": HOLDS, "no": not_(HOLDS)}
+HOLDING: Final = {"yes": HOLDS, "no": not_(HOLDS)}
 
 # How the volunteers list finds one: by name.
-SEARCHED = Searched(
+SEARCHED: Final = Searched(
     VOLUNTEERS, Volunteer, Volunteer.search_text, Volunteer.name, sorting=SORTING
 )
 

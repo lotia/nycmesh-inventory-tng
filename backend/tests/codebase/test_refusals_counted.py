@@ -15,18 +15,19 @@ code."""
 
 import ast
 import re
+from typing import Final
 
 from helpers.source import parsed
 
-LEVELS = {"debug", "info", "warning", "error", "exception", "critical"}
-REFUSED = re.compile(
+LEVELS: Final = {"debug", "info", "warning", "error", "exception", "critical"}
+REFUSED: Final = re.compile(
     r"\b(?:refused|rejected|held back|not (?:made|set|settled|brought back))\b"
 )
-HELPER = "core/refusals.py"
+HELPER: Final = "core/refusals.py"
 # Operator commands export no metrics: telemetry starts only in the
 # server (server.py), so a counter there would always read nothing.
-COMMAND = "an operator command, which exports no metrics"
-NOT_COUNTED = {
+COMMAND: Final = "an operator command, which exports no metrics"
+NOT_COUNTED: Final = {
     ("admins/accounts.py", "lockdown refused"): COMMAND,
     ("core/operator_commands.py", "command refused outside development"): COMMAND,
     ("catalogue/units/readings_command.py", "unit readings refused"): COMMAND,

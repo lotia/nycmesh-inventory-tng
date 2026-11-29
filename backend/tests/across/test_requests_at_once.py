@@ -20,7 +20,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from http import HTTPStatus
-from typing import cast
+from typing import Final, cast
 
 import pytest
 from fastapi import BackgroundTasks, FastAPI
@@ -121,7 +121,7 @@ from helpers.stock import (
     sealed_line,
 )
 
-NEW_PASSWORD = "a long passphrase of their own"
+NEW_PASSWORD: Final = "a long passphrase of their own"
 
 # Ada's id, Ben's id and his authenticator's key.
 Admins = tuple[int, int, str | None]
@@ -716,7 +716,7 @@ def posting(committed: Committed, client: TestClient, form: dict[str, str]) -> W
     )
 
 
-PASSWORD_FORM = {"password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
+PASSWORD_FORM: Final = {"password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
 
 
 @pytest.mark.end_to_end
@@ -873,7 +873,7 @@ def test_a_form_that_waited_is_asked_for_a_code_if_the_window_shrank(
 # second write waits for the catalogue lock, or the row, then is refused,
 # rather than the two deadlocking or both passing.
 
-NOW = datetime.now(UTC)
+NOW: Final = datetime.now(UTC)
 
 # A request's write: a domain function, on the request's session.
 Write = Callable[[Session], object]

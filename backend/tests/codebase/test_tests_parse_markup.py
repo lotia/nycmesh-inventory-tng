@@ -9,17 +9,18 @@ import re
 import tokenize
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Final
 
 import pytest
 
 from inventory_tng.core.local_env import CLONE
 
-TESTS = Path(__file__).parents[1]
+TESTS: Final = Path(__file__).parents[1]
 # The readers themselves, and their tests, hold markup on purpose.
-EXEMPT = {Path("helpers/markup.py"), Path("harness/test_markup.py")}
+EXEMPT: Final = {Path("helpers/markup.py"), Path("harness/test_markup.py")}
 # The comment that lets a check read markup as text, and its reason.
-MARKER = re.compile(r"Exact markup on purpose:\s*\S")
-FIX = (
+MARKER: Final = re.compile(r"Exact markup on purpose:\s*\S")
+FIX: Final = (
     "read it parsed (CONTRIBUTING.md, Testing), or, if the exact markup is"
     " the point, say why in a comment on or just above it:"
     " Exact markup on purpose: <the reason>"
@@ -27,10 +28,12 @@ FIX = (
 
 # A tag, such as <td, </td or <!doctype, but not a pattern's (?P<name> or
 # (?<!x), or an attribute's text, such as class=" or data-copy='.
-MARKUP = re.compile(r"(?<!\(\?P)(?<!\(\?)</?!?[A-Za-z][\w-]*|[A-Za-z][\w:-]*=[\"']")
-COMPARISONS = (ast.In, ast.NotIn, ast.Eq, ast.NotEq)
+MARKUP: Final = re.compile(
+    r"(?<!\(\?P)(?<!\(\?)</?!?[A-Za-z][\w-]*|[A-Za-z][\w:-]*=[\"']"
+)
+COMPARISONS: Final = (ast.In, ast.NotIn, ast.Eq, ast.NotEq)
 # Methods whose arguments are looked for in the text they are called on.
-SEARCHES = {
+SEARCHES: Final = {
     "count",
     "endswith",
     "find",
@@ -42,13 +45,21 @@ SEARCHES = {
     "startswith",
 }
 # Functions of the re module, whose first argument is a pattern.
-PATTERNS = {"compile", "findall", "finditer", "fullmatch", "match", "search", "sub"}
+PATTERNS: Final = {
+    "compile",
+    "findall",
+    "finditer",
+    "fullmatch",
+    "match",
+    "search",
+    "sub",
+}
 
 # A read of the page's markup as text in a frontend test: innerHTML or
 # outerHTML not being assigned, getHTML(), Playwright's content(), Testing
 # Library's prettyDOM(), or a snapshot. Assigning innerHTML is setup, so
 # allowed.
-READS = re.compile(
+READS: Final = re.compile(
     r"\.(?:inner|outer)HTML\b(?!\s*\+?=(?!=))"
     r"|\.get(?:Inner)?HTML\("
     r"|\.content\(\)"
@@ -56,9 +67,9 @@ READS = re.compile(
     r"|\.toMatch(?:Inline|File)?Snapshot\("
 )
 # A line that is only a comment, which may name a read in prose.
-COMMENT = re.compile(r"\s*(?://|/\*|\*)")
-FRONTEND = CLONE / "frontend"
-FRONTEND_TESTS = (
+COMMENT: Final = re.compile(r"\s*(?://|/\*|\*)")
+FRONTEND: Final = CLONE / "frontend"
+FRONTEND_TESTS: Final = (
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
     "src/testing/*",

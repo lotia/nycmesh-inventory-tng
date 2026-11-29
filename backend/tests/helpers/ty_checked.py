@@ -3,10 +3,11 @@ own code is, for tests that prove ty refuses a call."""
 
 import subprocess
 from pathlib import Path
+from typing import Final
 
 from ty import find_ty_bin
 
-BACKEND = Path(__file__).parents[2]
+BACKEND: Final = Path(__file__).parents[2]
 
 
 def refused_lines(source: str, folder: Path) -> list[int]:

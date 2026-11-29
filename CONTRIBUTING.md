@@ -1038,7 +1038,7 @@ On the server (`backend/src/inventory_tng/core/phrases.py`, which
   Words a template passes as a value, such as a macro's argument, are
   `_("Find items")`.
 - In Python, name a phrase as a constant, said when it is shown:
-  `RESET_NOTICE = lazy_gettext("Your account is reset: sign in.")`. A
+  `RESET_NOTICE: Final = lazy_gettext("Your account is reset: sign in.")`. A
   phrase with values, or a plural, is a function that says it with
   `gettext("To %(place)s", place=name)` or `ngettext("%(num)s place",
   "%(num)s places", n)`, which fills `%(num)s` with `n`. A table that
@@ -1176,6 +1176,13 @@ when a large feature holds a package per subject, as `stock/counts/`.
 `tests/codebase/test_import_directions.py` and Biome (`frontend/biome.json`)
 refuse an import the wrong way, such as `core/` importing a feature or
 `shared/` importing a page's folder.
+
+A Python module's constants, its names in CONSTANT_CASE such as
+`NAME_MAX`, are annotated bare `Final` (`NAME_MAX: Final = 200`), which
+keeps the value's literal type, or `Final[...]` where a wider type is
+meant, each on a line of its own rather than unpacked. ty then refuses
+the module assigning one again. `tests/codebase/test_constants_final.py`
+refuses a constant without it, and says what counts as one.
 
 For the frontend:
 

@@ -5,6 +5,7 @@ Nothing process-wide is set up here, logging included (docs/decisions/0007).
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Final
 
 import structlog
 from fastapi import Depends, FastAPI
@@ -53,7 +54,7 @@ from inventory_tng.web.numbers_in_words import NumbersInWords
 
 log = structlog.get_logger(__name__)
 
-API = "/api"
+API: Final = "/api"
 
 
 def create_app(

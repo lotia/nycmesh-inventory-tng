@@ -7,7 +7,7 @@ import re
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
-from typing import NoReturn
+from typing import Final, NoReturn
 
 import pytest
 from argon2 import PasswordHasher
@@ -64,8 +64,8 @@ from helpers.sign_in import (
 )
 from helpers.stock import at_retired_van
 
-TOKEN = "t" * 40
-NOW = datetime(2026, 11, 2, 12, tzinfo=UTC)
+TOKEN: Final = "t" * 40
+NOW: Final = datetime(2026, 11, 2, 12, tzinfo=UTC)
 
 
 @pytest.fixture

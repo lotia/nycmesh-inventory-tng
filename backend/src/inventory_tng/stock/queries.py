@@ -4,7 +4,7 @@ nothing; the balance itself is stock/balance.py's."""
 
 from collections.abc import Collection, Sequence
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy import ColumnElement, Row, Select, any_, func, or_, select, true
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -110,7 +110,7 @@ count_place = func.coalesce(
     LedgerTransaction.to_location_id, LedgerTransaction.from_location_id
 )
 # What the list of counts and adjustments may be filtered to, by kind.
-KINDS = ("count", "adjustment")
+KINDS: Final = ("count", "adjustment")
 
 
 def _done(*where: ColumnElement[bool]) -> Select:

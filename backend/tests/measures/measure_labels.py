@@ -8,6 +8,7 @@ takes on GET /admin/labels and its /suggest."""
 
 import os
 from functools import partial
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -30,16 +31,19 @@ from helpers.years_of_saves import add_years_of_saves
 # The scale, from the shell: items, of which packaged ones have two
 # packages each, and places; each has a label, and REVOKED_EVERY'th one an
 # older, revoked label too.
-ITEMS = int(os.environ.get("MEASURE_ITEMS", "1500"))
-PACKAGED = ITEMS * 2 // 3
-STORES, AREAS, VANS, VOLUNTEERS = 5, 300, 60, 60
-REVOKED_EVERY = 4
+ITEMS: Final = int(os.environ.get("MEASURE_ITEMS", "1500"))
+PACKAGED: Final = ITEMS * 2 // 3
+STORES: Final = 5
+AREAS: Final = 300
+VANS: Final = 60
+VOLUNTEERS: Final = 60
+REVOKED_EVERY: Final = 4
 # What volunteers' administrators type: nothing, a word, a word mistyped, a
 # part number, words and a size, and a fragment of a code.
-SEARCHES = ("", "litebeam", "litebeem", "LBE-5AC", "cable 305", "7K3")
+SEARCHES: Final = ("", "litebeam", "litebeem", "LBE-5AC", "cable 305", "7K3")
 
-MAKERS = ("Ubiquiti", "MikroTik", "TP-Link", "Netgear", "Belden", "Panduit")
-THINGS = (
+MAKERS: Final = ("Ubiquiti", "MikroTik", "TP-Link", "Netgear", "Belden", "Panduit")
+THINGS: Final = (
     "LiteBeam 5AC",
     "NanoStation",
     "PowerBeam",

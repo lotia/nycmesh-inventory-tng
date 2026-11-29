@@ -10,17 +10,17 @@ roundings.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy import Numeric, SQLColumnExpression, case, func, literal
 
 from inventory_tng.models.base import QUANTITY_SCALE, QUANTITY_STEP
 
 # A foot in metres, exactly, by international agreement (1959).
-METRES_PER_FOOT = Decimal("0.3048")
+METRES_PER_FOOT: Final = Decimal("0.3048")
 # Each length unit in metres: every unit of amount_rules.LENGTHS, which a
 # test holds.
-IN_METRES = {"m": Decimal(1), "ft": METRES_PER_FOOT}
+IN_METRES: Final = {"m": Decimal(1), "ft": METRES_PER_FOOT}
 
 
 def convertible(old: str, new: str) -> bool:

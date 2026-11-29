@@ -6,7 +6,7 @@ beside the field it is about. The handlers pass the form's fields."""
 from collections.abc import Callable, Collection, Mapping, Sequence
 from decimal import Decimal
 from functools import partial
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from sqlalchemy.orm import Session
 
@@ -39,28 +39,29 @@ from inventory_tng.web.forms import (
 
 # The count form's fields of items: counted, by item, and one chosen at
 # the foot.
-COUNTED = "counted_"
-EXTRA, EXTRA_ITEM = "extra_quantity", "extra_item_id"
+COUNTED: Final = "counted_"
+EXTRA: Final = "extra_quantity"
+EXTRA_ITEM: Final = "extra_item_id"
 # An open package closed while it was counted: a ledger rule a race can
 # break past the page's checks, said above the form as rules are.
-CLOSED_MEANWHILE: RuleName = "movement_open_package_closed"
-ON_THE_FORM_TWICE = lazy_gettext("This item is on the form more than once.")
+CLOSED_MEANWHILE: Final[RuleName] = "movement_open_package_closed"
+ON_THE_FORM_TWICE: Final = lazy_gettext("This item is on the form more than once.")
 # Something else here naming an item the place picked for it lists: said on
 # that item's line there (Ali, 2026-11-21, inventory-tng-fh0e).
-TYPE_IT_HERE = lazy_gettext("Type everything you found here.")
-NO_SUCH_PACKAGE = lazy_gettext("No such package.")
-NO_SUCH_ITEM = lazy_gettext("No such item.")
-NO_SUCH_OPEN_PACKAGE = lazy_gettext("No such open package here.")
-WHOLE_PACKAGES = lazy_gettext("A whole number of packages.")
-TOO_MANY = lazy_gettext("That is more than the inventory can count.")
-HOW_MUCH_LEFT = lazy_gettext("How much is left on it.")
+TYPE_IT_HERE: Final = lazy_gettext("Type everything you found here.")
+NO_SUCH_PACKAGE: Final = lazy_gettext("No such package.")
+NO_SUCH_ITEM: Final = lazy_gettext("No such item.")
+NO_SUCH_OPEN_PACKAGE: Final = lazy_gettext("No such open package here.")
+WHOLE_PACKAGES: Final = lazy_gettext("A whole number of packages.")
+TOO_MANY: Final = lazy_gettext("That is more than the inventory can count.")
+HOW_MUCH_LEFT: Final = lazy_gettext("How much is left on it.")
 # What read_count says of a box that is not about its number, so said
 # after its item's new unit or its package's new size too, in place of
 # the number's problem (_besides; Ali, 2026-11-25, inventory-tng-jnwh,
 # inventory-tng-ehfu). Not NO_SUCH_ITEM: an item that does not exist has
 # no new unit to say it after. Nor is NO_SUCH_PACKAGE said after a size, as
 # such a box names no package (_counts_of).
-NOT_THE_NUMBER = (
+NOT_THE_NUMBER: Final = (
     ON_THE_FORM_TWICE,
     TYPE_IT_HERE,
     NO_SUCH_PACKAGE,
@@ -70,11 +71,15 @@ NOT_THE_NUMBER = (
 # The count form's fields of forms: sealed packages, by item and package;
 # an open package, by its id, and what became of it; loose units, by item;
 # and an open package nobody recorded.
-SEALED, OPENED, STATE, LOOSE_FIELD = "sealed_", "opened_", "state_", "loose_"
-FOUND_PACKAGE, FOUND_LEFT = "found_package_id", "found_left"
+SEALED: Final = "sealed_"
+OPENED: Final = "opened_"
+STATE: Final = "state_"
+LOOSE_FIELD: Final = "loose_"
+FOUND_PACKAGE: Final = "found_package_id"
+FOUND_LEFT: Final = "found_left"
 # What became of an open package counted: here, with what is left on it,
 # or closed, as used up or not there.
-STATES = {"here": None, "used_up": USED_UP, "missing": LOST}
+STATES: Final = {"here": None, "used_up": USED_UP, "missing": LOST}
 
 
 # A field of the count form: its name, the item it names (None for no
@@ -233,17 +238,20 @@ def by_form(
 # an area's fields are named at_<its id>_<field>; the page's own place's
 # have no prefix, as on a count of one place. The form lists every place
 # it shows, so one with nothing on it is counted too.
-AT, PLACES, ITEMS = "at_", "places", "items"
+AT: Final = "at_"
+PLACES: Final = "places"
+ITEMS: Final = "items"
 # Something else here and an open package nobody recorded are asked once
 # for the whole form, each with the place it was found in beside it.
-EXTRA_PLACE, FOUND_PLACE = "extra_location_id", "found_location_id"
-PICKED = {
+EXTRA_PLACE: Final = "extra_location_id"
+FOUND_PLACE: Final = "found_location_id"
+PICKED: Final = {
     EXTRA_PLACE: (EXTRA_ITEM, EXTRA),
     FOUND_PLACE: (FOUND_PACKAGE, FOUND_LEFT),
 }
 # Fields said once, wherever their place: never prefixed. The units and
 # sizes shown are the whole form's (stock/forms.UNITS, stock/forms.SIZES).
-SHARED = {
+SHARED: Final = {
     *PICKED,
     *(name for names in PICKED.values() for name in names),
     UNITS,
@@ -280,7 +288,8 @@ def places_listed(form: Mapping[str, str], root_id: int) -> list[int] | None:
 # The areas gone from a count form since it was first shown, retired and
 # holding nothing, and that first form's moment: what left them since is
 # shown on the form until it is saved (Ali, 2026-11-22, inventory-tng-ygk5).
-GONE, GONE_SINCE = "gone", "gone_since"
+GONE: Final = "gone"
+GONE_SINCE: Final = "gone_since"
 
 
 class Gone(NamedTuple):
@@ -292,7 +301,7 @@ class Gone(NamedTuple):
 
 
 # A count form with no area gone from it.
-NONE_GONE = Gone()
+NONE_GONE: Final = Gone()
 
 # How many arrived of an item moved from an area gone from a count form to
 # a place on it, fixing the amount moved, in each form it arrived in:
@@ -300,7 +309,7 @@ NONE_GONE = Gone()
 # LOOSE_FIELD, OPENED), as the place's field (arrivals.py). A
 # sealed form is fixed in whole packages, so no fix leaves a loose balance
 # below nothing (coordinator, 2026-11-22, inventory-tng-ygk5).
-ARRIVED = "arrived_"
+ARRIVED: Final = "arrived_"
 
 
 def arrivals(
@@ -380,7 +389,7 @@ Figures = tuple[Decimal, Decimal, Decimal]
 # A recount's figures of each item it asks for again, carried so a recount
 # refused for a problem shows them again (inventory-tng-up4h): while_<item
 # id>, "typed came went". Only ever shown, never written.
-WHILE = "while_"
+WHILE: Final = "while_"
 
 
 def recount_figures(

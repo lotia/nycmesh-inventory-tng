@@ -70,36 +70,38 @@ meter = metrics.get_meter(__name__)
 
 # NIST SP 800-63B-4's least for a password used alone, which it may be while
 # TOTP is optional. No other rules about what is in it.
-PASSWORD_MIN = 15
+PASSWORD_MIN: Final = 15
 # The longest password taken: room for any passphrase or password
 # manager's, and a bound on what a form may post.
-PASSWORD_MAX = 256
+PASSWORD_MAX: Final = 256
 # A username as models/admins.py allows one.
-USERNAME = re.compile(USERNAME_PATTERN)
+USERNAME: Final = re.compile(USERNAME_PATTERN)
 # An address with something either side of one @: whether it works is for
 # the mail to find out.
-EMAIL = re.compile(r"[^@\s]+@[^@\s]+")
+EMAIL: Final = re.compile(r"[^@\s]+@[^@\s]+")
 # How many recovery codes an administrator is given at once
 # (docs/decisions/0012).
-RECOVERY_CODES = 10
+RECOVERY_CODES: Final = 10
 # From LABEL_ALPHABET's 30 hard-to-misread characters: about 98 bits, so,
 # like a session cookie, a stolen database's SHA-256 of one cannot be
 # guessed back (docs/decisions/0012).
-RECOVERY_CODE_LENGTH = 20
+RECOVERY_CODE_LENGTH: Final = 20
 # A recovery code is shown in groups of this many characters, joined by
 # hyphens, to read and type more easily.
-RECOVERY_CODE_GROUP = 5
+RECOVERY_CODE_GROUP: Final = 5
 # What a code field takes, and the most a code typed may be: a recovery code
 # shown with its separators, and a few stray spaces. TOTP-only fields take
 # TOTP_FIELD_MAX (authenticator_totp).
-CODE_FIELD_MAX = RECOVERY_CODE_LENGTH + RECOVERY_CODE_LENGTH // RECOVERY_CODE_GROUP + 4
+CODE_FIELD_MAX: Final = (
+    RECOVERY_CODE_LENGTH + RECOVERY_CODE_LENGTH // RECOVERY_CODE_GROUP + 4
+)
 # How often a session's last use is written: often enough for the account
 # page's list, not on every request.
-SEEN_EVERY = timedelta(minutes=5)
+SEEN_EVERY: Final = timedelta(minutes=5)
 # The most of a browser's User-Agent kept for the account page's list of
 # sessions: enough to tell browsers apart, and no more from a header a
 # client writes.
-USER_AGENT_MAX = 300
+USER_AGENT_MAX: Final = 300
 # The window RATE_LIMIT_PER_ACCOUNT counts one administrator's codes over,
 # in minutes: it bounds how fast a known password's TOTP code can be guessed
 # (docs/decisions/0012).
@@ -163,7 +165,7 @@ confirmed = confirmation_refused.written()
 _hasher = PasswordHasher()
 # Checked against when there is no account, so an unknown username takes as
 # long as a wrong password. Made at import, so no request pays for it.
-_DUMMY_HASH = _hasher.hash(secrets.token_urlsafe())
+_DUMMY_HASH: Final = _hasher.hash(secrets.token_urlsafe())
 
 
 # Passwords
@@ -214,8 +216,8 @@ def check_password(session: Session, admin_id: int | None, password: str) -> boo
     return True
 
 
-NOT_AN_EMAIL = lazy_gettext("That doesn't look like an email address.")
-PASSWORDS_DIFFER = lazy_gettext("The two passwords are different.")
+NOT_AN_EMAIL: Final = lazy_gettext("That doesn't look like an email address.")
+PASSWORDS_DIFFER: Final = lazy_gettext("The two passwords are different.")
 
 
 def username_problem(username: str) -> Problem | None:
@@ -1034,10 +1036,10 @@ def end_sessions(
 # Reset links (docs/decisions/0012)
 
 # An emailed link, which only the mailbox's owner should have, lasts an hour.
-EMAILED_LINK_LIFETIME = timedelta(hours=1)
+EMAILED_LINK_LIFETIME: Final = timedelta(hours=1)
 # Emailed links asked for, per account, whoever asks: enough for someone who
 # lost the first mail, too few to fill a mailbox.
-EMAILED_PER_ACCOUNT = RateLimitItemPerHour(3)
+EMAILED_PER_ACCOUNT: Final = RateLimitItemPerHour(3)
 
 
 def make_reset_link(
@@ -1296,7 +1298,7 @@ def recover(
 
 # A link one administrator makes for another, which they pass on themselves.
 # Mail and the administrator pages say "within a day": change them with it.
-MADE_LINK_LIFETIME = timedelta(hours=24)
+MADE_LINK_LIFETIME: Final = timedelta(hours=24)
 
 
 # What a link made for another administrator does: lets them choose a first
@@ -1619,7 +1621,7 @@ def restore_admin(
 
 
 # In the history and the logs as the one who did it.
-OPERATOR_ACTOR = "system:operator"
+OPERATOR_ACTOR: Final = "system:operator"
 
 
 class OperatorRefused(Exception):

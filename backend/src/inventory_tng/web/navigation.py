@@ -3,7 +3,7 @@ badges, each listed by name. A page drawn for an administrator shows it
 (web/pages.py's page)."""
 
 from collections.abc import Callable
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from babel.support import LazyProxy
 from sqlalchemy.orm import Session, object_session
@@ -21,16 +21,16 @@ from inventory_tng.volunteers.paths import VOLUNTEERS
 
 # The sections' names: in the navigation, in links back to them, and as
 # their pages' titles.
-SECTION_ITEMS = lazy_gettext("Items")
-SECTION_CATEGORIES = lazy_gettext("Categories")
-SECTION_LOCATIONS = lazy_gettext("Locations")
-SECTION_LABELS = lazy_gettext("Labels")
-SECTION_VOLUNTEERS = lazy_gettext("Volunteers")
-SECTION_STOCK = lazy_gettext("Stock")
-SECTION_COUNTS = lazy_gettext("Counts")
-SECTION_DEVICES = lazy_gettext("Devices")
-SECTION_ADMINS = lazy_gettext("Administrators")
-SECTION_SETTINGS = lazy_gettext("Site settings")
+SECTION_ITEMS: Final = lazy_gettext("Items")
+SECTION_CATEGORIES: Final = lazy_gettext("Categories")
+SECTION_LOCATIONS: Final = lazy_gettext("Locations")
+SECTION_LABELS: Final = lazy_gettext("Labels")
+SECTION_VOLUNTEERS: Final = lazy_gettext("Volunteers")
+SECTION_STOCK: Final = lazy_gettext("Stock")
+SECTION_COUNTS: Final = lazy_gettext("Counts")
+SECTION_DEVICES: Final = lazy_gettext("Devices")
+SECTION_ADMINS: Final = lazy_gettext("Administrators")
+SECTION_SETTINGS: Final = lazy_gettext("Site settings")
 
 
 def retired_holding(places: int) -> str:
@@ -59,7 +59,7 @@ def counts_badge(session: Session) -> Badge | None:
 
 # The administrator pages' sections, in the navigation's order, by path and
 # name, and the badge of any that has one, by path.
-SECTIONS: tuple[tuple[str, str | LazyProxy], ...] = (
+SECTIONS: Final[tuple[tuple[str, str | LazyProxy], ...]] = (
     (ITEMS, SECTION_ITEMS),
     (CATEGORIES, SECTION_CATEGORIES),
     (LOCATIONS, SECTION_LOCATIONS),
@@ -71,7 +71,7 @@ SECTIONS: tuple[tuple[str, str | LazyProxy], ...] = (
     (ADMINS, SECTION_ADMINS),
     (SETTINGS, SECTION_SETTINGS),
 )
-BADGES: dict[str, Callable[[Session], Badge | None]] = {COUNTS: counts_badge}
+BADGES: Final[dict[str, Callable[[Session], Badge | None]]] = {COUNTS: counts_badge}
 
 
 def sections(admin: object) -> list[tuple[str, str | LazyProxy, Badge | None]]:

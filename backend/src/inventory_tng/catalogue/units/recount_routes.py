@@ -7,6 +7,7 @@ docs/decisions/0003). The answer to No on the item page links here
 
 import uuid
 from collections.abc import Mapping
+from typing import Final
 
 import structlog
 from fastapi import APIRouter, Request
@@ -37,7 +38,7 @@ router = APIRouter(include_in_schema=False)
 
 # In the page after's address: the recount retired the item's packages
 # in the old unit, any it had, so the page offers to add them in the new.
-RETIRED_PACKAGES = "retired"
+RETIRED_PACKAGES: Final = "retired"
 
 
 def recount_title(item: str, unit: str) -> str:

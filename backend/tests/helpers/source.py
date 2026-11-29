@@ -7,7 +7,7 @@ import re
 from collections.abc import Callable, Collection, Mapping
 from functools import cache
 from pathlib import Path
-from typing import Literal, NamedTuple
+from typing import Final, Literal, NamedTuple
 
 import inventory_tng
 
@@ -15,10 +15,10 @@ import inventory_tng
 from inventory_tng import models  # noqa: F401
 from inventory_tng.core.db.base import Base
 
-SOURCE = Path(inventory_tng.__file__).parent
-TEMPLATES = SOURCE / "templates"
+SOURCE: Final = Path(inventory_tng.__file__).parent
+TEMPLATES: Final = SOURCE / "templates"
 # Each model's class name, and its table's name.
-MODELS = {
+MODELS: Final = {
     mapper.class_.__name__: mapper.class_.__tablename__
     for mapper in Base.registry.mappers
 }
@@ -91,11 +91,11 @@ class Write(NamedTuple):
     how: How
 
 
-DML = {"insert", "update", "delete"}
-BULK = {"bulk_save_objects", "bulk_insert_mappings", "bulk_update_mappings"}
+DML: Final = {"insert", "update", "delete"}
+BULK: Final = {"bulk_save_objects", "bulk_insert_mappings", "bulk_update_mappings"}
 # Either case: SQL is as often written lower. Prose such as "update the
 # item" names no table, as "the" is none.
-SQL_WRITE = re.compile(
+SQL_WRITE: Final = re.compile(
     r"\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE|COPY)\s+\"?(\w+)",
     re.IGNORECASE,
 )

@@ -7,17 +7,18 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Final
 
 import pytest
 
 from inventory_tng.core.local_env import CLONE
 
-SCRIPT = CLONE / "mise-tasks" / "phone-lan"
+SCRIPT: Final = CLONE / "mise-tasks" / "phone-lan"
 
 pytestmark = pytest.mark.clone
 
 # devtools' answers: the address, then each port asked for.
-UV = """#!/bin/sh
+UV: Final = """#!/bin/sh
 case "$*" in
   *lan-address*) echo 192.168.1.20 ;;
   *INVENTORY_APP_PORT*) echo 8002 ;;
@@ -26,7 +27,7 @@ esac
 """
 # Each call, with the settings compose would publish by; FAIL makes one
 # such call fail, and RUNNING is what ps answers.
-COMPOSE = """#!/bin/sh
+COMPOSE: Final = """#!/bin/sh
 echo "$INVENTORY_LAN_ADDRESS:$INVENTORY_LAN_PORT $INVENTORY_APP_PORT" \\
   "$FORWARDED_ALLOW_IPS $*" >> "$LOG"
 case "$*" in *"$FAIL"*) [ -n "$FAIL" ] && exit 1 ;; esac
@@ -35,7 +36,7 @@ exit 0
 """
 # Ctrl-C, as the terminal sends it to the task, or SIGNAL, then a sleep
 # longer than the run's timeout, which the task must end too.
-SLEEP = '#!/bin/sh\nkill -"$SIGNAL" "$PPID"\nexec "$SLEEP" 60\n'
+SLEEP: Final = '#!/bin/sh\nkill -"$SIGNAL" "$PPID"\nexec "$SLEEP" 60\n'
 
 
 def run(

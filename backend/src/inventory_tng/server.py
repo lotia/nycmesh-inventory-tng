@@ -7,6 +7,7 @@ telemetry. Under `--workers` or `--reload` each process runs it for itself.
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from typing import Final
 
 import anyio
 import structlog
@@ -21,7 +22,7 @@ from inventory_tng.core.telemetry import Telemetry, enabled
 
 log = structlog.get_logger(__name__)
 
-SHUTDOWN_SECONDS = 10
+SHUTDOWN_SECONDS: Final = 10
 
 
 def create_server() -> FastAPI:

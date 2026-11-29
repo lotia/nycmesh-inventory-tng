@@ -8,6 +8,7 @@ current package of it holds, or is too short to use below, a fraction
 from collections.abc import Callable
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -122,7 +123,7 @@ def _packaged(
 
 # What a refused switch to each says of the Reel package as each case
 # leaves it (Ali, 2026-11-23).
-FRACTIONS = [
+FRACTIONS: Final = [
     pytest.param(
         {"size": Decimal("30.5"), "short_below": Decimal("1.5")},
         "The Reel package holds 30.5: change that to a whole number, or retire "

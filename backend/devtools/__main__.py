@@ -9,11 +9,12 @@ Dispatched as the operator's commands are (inventory_tng.core.entry_point).
 
 import sys
 from collections.abc import Sequence
+from typing import Final
 
 from inventory_tng.core.entry_point import Commands, dispatch
 
-PROG = "python -m devtools"
-COMMANDS: Commands = {
+PROG: Final = "python -m devtools"
+COMMANDS: Final[Commands] = {
     "database": (
         "devtools.database",
         "make, seed or drop this checkout's development database",

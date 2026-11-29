@@ -5,7 +5,7 @@ every administrator router but the sign-in and reset ones under the guard
 
 import re
 from collections.abc import Callable
-from typing import cast
+from typing import Final, cast
 
 from fastapi import FastAPI
 from fastapi.routing import iter_route_contexts
@@ -18,7 +18,7 @@ from inventory_tng.web.paths import ADMIN
 from helpers.swept_pages import PAGES
 
 # Open to anyone, as they are how one signs in.
-OPEN = {path for path, page in PAGES.items() if page.signed_out}
+OPEN: Final = {path for path, page in PAGES.items() if page.signed_out}
 
 
 def test_every_admin_route_sends_one_signed_out_to_sign_in(

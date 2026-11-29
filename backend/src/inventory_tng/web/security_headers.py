@@ -29,7 +29,7 @@ import json
 import secrets
 from collections.abc import Iterable
 from http import HTTPStatus
-from typing import Literal, Unpack
+from typing import Final, Literal, Unpack
 
 import structlog
 from fastapi import APIRouter, Request, Response
@@ -53,24 +53,24 @@ router = APIRouter()
 
 # Where browsers send violation reports: report-uri's address, and the
 # Reporting API's endpoint, named by report-to.
-REPORTS = "/api/csp-reports"
-REPORT_GROUP = "csp"
+REPORTS: Final = "/api/csp-reports"
+REPORT_GROUP: Final = "csp"
 # The API's docs page (app.py), FastAPI's Swagger UI, and where its script
 # and stylesheet come from (fastapi.openapi.docs): that package only, not
 # the rest of the CDN.
-DOCS = "/api/docs"
-SWAGGER_CDN = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/"
-SWAGGER_FAVICON = "https://fastapi.tiangolo.com"
+DOCS: Final = "/api/docs"
+SWAGGER_CDN: Final = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/"
+SWAGGER_FAVICON: Final = "https://fastapi.tiangolo.com"
 
-NONCE_BYTES = 16
+NONCE_BYTES: Final = 16
 
 # The style WebKit gives each <select>'s own inner element (WebKit bug
 # 327212, Safari 27.2), which its policy check wrongly takes for the
 # page's. Allowed by its hash, so Safari reports nothing and the select's
 # text-overflow works; remove once supported Safari ships the fix
 # (docs/decisions/0010).
-WEBKIT_SELECT_STYLE = "text-overflow:inherit"
-WEBKIT_SELECT_HASH = (
+WEBKIT_SELECT_STYLE: Final = "text-overflow:inherit"
+WEBKIT_SELECT_HASH: Final = (
     "'sha256-"
     + base64.b64encode(hashlib.sha256(WEBKIT_SELECT_STYLE.encode()).digest()).decode()
     + "'"
@@ -79,14 +79,14 @@ WEBKIT_SELECT_HASH = (
 # What browsers send reports as: report-uri's (WebKit's in the Reporting
 # API's shape), the Reporting API's, and plain JSON, which older browsers
 # used.
-REPORT_TYPES = frozenset(
+REPORT_TYPES: Final = frozenset(
     {"application/csp-report", "application/reports+json", "application/json"}
 )
 # A report is a few hundred bytes, the Reporting API's a list of them.
-BYTES_MAX = 32 * 1024
-REPORTS_MAX = 20
+BYTES_MAX: Final = 32 * 1024
+REPORTS_MAX: Final = 20
 # The directives counted by name; any other is "other".
-DIRECTIVES = frozenset(
+DIRECTIVES: Final = frozenset(
     {
         "default-src",
         "script-src",
@@ -109,11 +109,11 @@ DIRECTIVES = frozenset(
         "base-uri",
     }
 )
-OTHER = "other"
+OTHER: Final = "other"
 
 # What the pages may use: the camera, on this origin, for the scan page.
 # Every other feature a page could ask for, denied.
-PERMISSIONS = ", ".join(
+PERMISSIONS: Final = ", ".join(
     ["camera=(self)"]
     + [
         f"{feature}=()"
@@ -135,7 +135,7 @@ PERMISSIONS = ", ".join(
 # The address is sent to the app's own pages only: reset and sign-in links
 # carry their token in it. A browser without Sec-Fetch-Site then sends a
 # same-origin post its real Origin, not null (core/cross_site.py).
-REFERRER_POLICY = "same-origin"
+REFERRER_POLICY: Final = "same-origin"
 
 violations = at_once(
     "browser report",

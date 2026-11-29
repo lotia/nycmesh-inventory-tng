@@ -4,6 +4,7 @@ refused with words naming the one to use (inventory-tng-qnwz)."""
 
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -16,8 +17,8 @@ from helpers.items import new_item, shown_item_form
 from helpers.markup import box_values, problem, read
 from helpers.rows import add
 
-GERMAN = {"Accept-Language": "de-DE,de;q=0.9"}
-ENGLISH = {"Accept-Language": "en-US,en;q=0.9"}
+GERMAN: Final = {"Accept-Language": "de-DE,de;q=0.9"}
+ENGLISH: Final = {"Accept-Language": "en-US,en;q=0.9"}
 
 
 @pytest.mark.parametrize(

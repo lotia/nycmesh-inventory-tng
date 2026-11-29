@@ -13,7 +13,7 @@ inventory-tng-4fjq).
 """
 
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from sqlalchemy import (
     ColumnElement,
@@ -41,7 +41,7 @@ from inventory_tng.models.stock import Movement
 # A line's side: where it arrives ("to") or where it leaves ("from"), as
 # Movement's to_ and from_ columns name them.
 type Side = Literal["to", "from"]
-_SEALED = {"to": Movement.to_package_id, "from": Movement.from_package_id}
+_SEALED: Final = {"to": Movement.to_package_id, "from": Movement.from_package_id}
 
 
 def _by_packages_sql(

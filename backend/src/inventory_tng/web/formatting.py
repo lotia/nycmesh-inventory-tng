@@ -3,6 +3,7 @@ neither FastAPI nor the templates, so rules may import it
 (docs/decisions/0023)."""
 
 from decimal import Decimal
+from typing import Final
 
 from inventory_tng.catalogue.units.amount_rules import counted_whole, is_length
 from inventory_tng.core.phrases import Separator, gettext, lazy_gettext, number
@@ -35,7 +36,7 @@ def box_amount(value: Decimal | None, separator: Separator) -> str:
 # page, the length checks and the scan page
 # (frontend/src/scan/OpenPackageCard.tsx), which a test keeps the same
 # (docs/decisions/0020, 2026-11-12; inventory-tng-pg7).
-PRINTED_LENGTH = lazy_gettext(
+PRINTED_LENGTH: Final = lazy_gettext(
     "Read the length printed on the cable where it leaves the spool. If it "
     "counts up from the start, what's left is the package size minus the mark."
 )

@@ -8,7 +8,7 @@ works the same way.
 """
 
 from http import HTTPStatus
-from typing import Unpack
+from typing import Final, Unpack
 from urllib.parse import urlsplit
 
 import structlog
@@ -35,11 +35,11 @@ log = structlog.get_logger(__name__)
 def refused(event: str, **fields: Unpack[Fields]) -> None: ...
 
 
-REFUSED = lazy_gettext("Refused: this came from another site's page.")
+REFUSED: Final = lazy_gettext("Refused: this came from another site's page.")
 
-SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS"})
 # "none" is the person typing the address or using a bookmark.
-SAME_SITE = frozenset({"same-origin", "none"})
+SAME_SITE: Final = frozenset({"same-origin", "none"})
 
 
 def cross_site(method: str, headers: Headers) -> bool:

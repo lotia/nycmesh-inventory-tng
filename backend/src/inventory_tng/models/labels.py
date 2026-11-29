@@ -2,6 +2,7 @@
 
 import secrets
 from datetime import datetime
+from typing import Final
 
 from sqlalchemy import CheckConstraint, DateTime, Index, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -12,8 +13,8 @@ from inventory_tng.models.base import CreatedAt, IntId, reference
 
 # Label codes: no 0/O, 1/I/L or U, so a code read aloud or off a smudged label
 # is not misread. 30^10 codes, about 5.9e14.
-LABEL_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
-LABEL_LENGTH = 10
+LABEL_ALPHABET: Final = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
+LABEL_LENGTH: Final = 10
 
 
 def mint_code(length: int) -> str:

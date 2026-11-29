@@ -1,13 +1,14 @@
 """Registered devices."""
 
 from datetime import timedelta
+from typing import Final
 
 from sqlalchemy.orm import Session
 
 from inventory_tng.devices import devices
 from inventory_tng.models.devices import Device
 
-ADDRESS = "192.0.2.10"
+ADDRESS: Final = "192.0.2.10"
 
 
 def new_device(session: Session) -> tuple[Device, str]:

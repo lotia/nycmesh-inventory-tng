@@ -8,6 +8,7 @@ test_items_routes_unit_conversion.py's."""
 import uuid
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -72,11 +73,15 @@ def _stored(item: Item, stored: str, amount: str) -> None:
 
 
 # Each stored amount's field, its name bold in the note.
-FIELD = {"minimum": "Reorder at", "on_order": "On order", "offer": "Units per order"}
+FIELD: Final = {
+    "minimum": "Reorder at",
+    "on_order": "On order",
+    "offer": "Units per order",
+}
 
 # Each stored amount the note gives as its example, from m to ft and from
 # ft to m: the units, what is stored, its amount and the example's words.
-STORED_EXAMPLES = [
+STORED_EXAMPLES: Final = [
     (
         "m",
         "ft",

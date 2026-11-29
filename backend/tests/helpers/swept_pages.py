@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Final
 from unittest.mock import patch
 
 from fastapi import FastAPI
@@ -51,10 +52,10 @@ from helpers.stock import (
     write,
 )
 
-CATALOGUE = "/api/catalogue"
+CATALOGUE: Final = "/api/catalogue"
 # A name not in English, so what a page shows in English is its own words
 # (test_phrases).
-NOT_ENGLISH = "Ωμέγα"
+NOT_ENGLISH: Final = "Ωμέγα"
 
 
 @dataclass
@@ -333,11 +334,11 @@ class Page:
     unworded: str = ""
 
 
-A_FORM_OF_ONE_ROW = "a confirmation of one row"
-DATA = "data the search box offers, which says no words"
+A_FORM_OF_ONE_ROW: Final = "a confirmation of one row"
+DATA: Final = "data the search box offers, which says no words"
 
 # Every GET route under /admin, and the scan page's catalogue.
-PAGES: dict[str, Page] = {
+PAGES: Final[dict[str, Page]] = {
     CATALOGUE: Page(everything, unworded="the scan page's, which says its own words"),
     "/admin": Page(everything, worded={"home": "/admin"}),
     "/admin/account": Page(authenticator, worded={"your account": "/admin/account"}),
@@ -676,7 +677,7 @@ def build(session: Session, times: int) -> World:
 
 
 # Longer than any run, and still a time once taken from now.
-UNSEEN = timedelta(days=36500)
+UNSEEN: Final = timedelta(days=36500)
 
 
 @dataclass

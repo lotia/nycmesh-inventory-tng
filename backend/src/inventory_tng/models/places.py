@@ -1,5 +1,7 @@
 """Where stock is: locations."""
 
+from typing import Final
+
 from sqlalchemy import CheckConstraint, Index, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
@@ -19,10 +21,10 @@ from inventory_tng.models.base import (
 from inventory_tng.models.names import CanonicalName
 from inventory_tng.models.search_text import Searchable
 
-LOCATION_KINDS = ("store", "area", "vehicle", "custody")
+LOCATION_KINDS: Final = ("store", "area", "vehicle", "custody")
 # The stores and the areas in them (an area sits only in a store or another
 # area): where stock counts towards reordering (docs/decisions/0003).
-STORE_KINDS = ("store", "area")
+STORE_KINDS: Final = ("store", "area")
 
 
 class Location(CanonicalName, Searchable, Versioned, Base):

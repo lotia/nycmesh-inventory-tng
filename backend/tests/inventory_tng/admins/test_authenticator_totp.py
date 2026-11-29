@@ -1,12 +1,13 @@
 """An authenticator's TOTP codes (admins/authenticator_totp.py)."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Final
 
 from inventory_tng.admins import authenticator_totp
 
 from helpers.sign_in import code
 
-NOW = datetime(2026, 11, 2, 12, tzinfo=UTC)
+NOW: Final = datetime(2026, 11, 2, 12, tzinfo=UTC)
 
 
 def test_a_code_a_step_either_side_is_accepted() -> None:

@@ -6,6 +6,7 @@ whole, nothing is written, and Counts says it was saved already (Ali,
 
 import uuid
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,7 +23,7 @@ from helpers.rows import add
 from helpers.stock import Spools, count_form
 from helpers.store_areas import Store, area, counts_at, found_on
 
-SAVED_ALREADY = (
+SAVED_ALREADY: Final = (
     "This count was saved already, so what you changed wasn't saved. To "
     "record it, start a new count."
 )

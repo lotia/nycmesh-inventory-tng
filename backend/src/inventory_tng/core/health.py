@@ -1,5 +1,7 @@
 """Whether the app can do its job, and which build of the pages it serves."""
 
+from typing import Final
+
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
@@ -7,7 +9,7 @@ from inventory_tng.core.db.sessions import DbSession, ping
 
 router = APIRouter()
 
-PATH = "/healthz"
+PATH: Final = "/healthz"
 
 
 class Health(BaseModel):

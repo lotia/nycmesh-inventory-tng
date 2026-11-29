@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Callable, MutableMapping
 from decimal import Decimal
 from http import HTTPStatus
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -760,7 +760,7 @@ def _into_van(place: Place) -> dict[str, object]:
 # before a later save there that commits first: its fields (Place.batch's
 # default is a move out of the store), whether it commits, and whether the
 # count is refused.
-UNDER_WAY: dict[str, tuple[Callable[[Place], dict[str, object]], bool, bool]] = {
+UNDER_WAY: Final[dict[str, tuple[Callable[[Place], dict[str, object]], bool, bool]]] = {
     "into the place": (_into_store, True, True),
     "out of the place": (lambda _: {}, True, True),
     "at another place": (_into_van, True, False),

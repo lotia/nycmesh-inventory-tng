@@ -18,6 +18,7 @@ from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from ipaddress import IPv4Address, IPv4Interface, IPv6Address
 from pathlib import Path
+from typing import Final
 
 import pytest
 from sqlalchemy import Executable, delete, exc, text, update
@@ -42,7 +43,7 @@ from helpers.source import SOURCE, How, Write, offending, outside, writes
 
 # The pure functions.
 
-MOMENT = datetime(2026, 11, 8, 12, 30, 5, tzinfo=UTC)
+MOMENT: Final = datetime(2026, 11, 8, 12, 30, 5, tzinfo=UTC)
 
 
 @pytest.mark.parametrize(
@@ -79,8 +80,8 @@ def test_a_value_history_cannot_write_is_refused() -> None:
         json_value(1j)
 
 
-TABLES = Base.metadata.tables
-ROW: dict[str, object] = {"id": 1, "name": "Radios", "retired_at": None}
+TABLES: Final = Base.metadata.tables
+ROW: Final[dict[str, object]] = {"id": 1, "name": "Radios", "retired_at": None}
 
 
 def test_insert_update_and_delete_are_recorded() -> None:
@@ -122,7 +123,7 @@ def test_a_secret_changing_is_history_without_the_secret() -> None:
 
 # The tables with history, written out: no table loses its history by a
 # slip in its declaration (db/protection.protection).
-HISTORY_TABLES = {
+HISTORY_TABLES: Final = {
     "category",
     "item",
     "item_package",
@@ -153,7 +154,7 @@ def test_every_table_has_history_but_those_named() -> None:
     assert {t.name for t in TABLES.values() if has_history(t)} == HISTORY_TABLES
 
 
-VERSIONED = (
+VERSIONED: Final = (
     "adjustment_reason",
     "category",
     "item",
@@ -228,7 +229,7 @@ def test_the_flagged_columns_are_on_tables_with_history(
 
 # Statements that may write to a table with history, by module and
 # function, each because history would record nothing of it anyway.
-ALLOWED = {
+ALLOWED: Final = {
     # Sets last_seen_at alone, which is not history ("not_a_change").
     SOURCE / "core" / "db" / "sessions.py": ("record_last_seen",),
     # Writes catalogue_history itself.
@@ -260,7 +261,7 @@ def test_every_write_to_a_table_with_history_goes_through_the_flush() -> None:
     )
 
 
-IMPORTS = (
+IMPORTS: Final = (
     "from sqlalchemy import update, delete as remove\n"
     "from sqlalchemy.dialects.postgresql import insert as pg_insert\n"
     "import sqlalchemy as sa\n"
@@ -349,14 +350,14 @@ def test_the_allowed_writes_are_only_in_their_own_functions(tmp_path: Path) -> N
 # module named has been imported. SQLAlchemy's public event API can say
 # whether a listener is registered (event.contains) but not in what order,
 # so this walks a session's dispatch, the listeners a flush calls.
-FLUSH_LISTENERS = """
+FLUSH_LISTENERS: Final = """
 import importlib, sys
 from sqlalchemy.orm import Session
 importlib.import_module(sys.argv[1])
 for listener in Session().dispatch.before_flush:
     print(f"{listener.__module__}.{listener.__name__}")
 """
-CHECKED = ("inventory_tng.core.db.locking.", "inventory_tng.core.history.")
+CHECKED: Final = ("inventory_tng.core.db.locking.", "inventory_tng.core.history.")
 
 
 @pytest.mark.parametrize(

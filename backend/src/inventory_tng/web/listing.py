@@ -20,7 +20,7 @@ narrows the list to it; each filter by its own name; `sort` and `order`;
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from math import ceil
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Final, Literal
 from unicodedata import normalize
 from urllib.parse import urlencode
 
@@ -53,12 +53,12 @@ type Order = Literal["asc", "desc"]
 type Lapsed = Literal["retired", "inactive"]
 # How many rows a page shows unless asked otherwise, and what it may be
 # asked to show: None is All (Ali, 2026-11-15, inventory-tng-qwb).
-PER_PAGE = 50
-PER_PAGES: tuple[int | None, ...] = (25, 50, 100, None)
+PER_PAGE: Final = 50
+PER_PAGES: Final[tuple[int | None, ...]] = (25, 50, 100, None)
 # How many suggestions the search box offers.
-SUGGESTED = 8
+SUGGESTED: Final = 8
 # The longest search read: enough for any name, and no more work than that.
-SEARCH_MAX = NAME_MAX
+SEARCH_MAX: Final = NAME_MAX
 
 
 def last_page(found: int, per_page: int | None) -> int:
@@ -108,7 +108,7 @@ class Asked:
 # A list route's view, as its query string asks.
 AskedView = Annotated[Asked, Depends()]
 # Nothing asked: the list's own view.
-UNASKED = Asked()
+UNASKED: Final = Asked()
 
 
 @dataclass(frozen=True)

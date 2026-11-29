@@ -12,12 +12,12 @@ locked service code and call these.
 """
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 
 # Each unit of models.catalogue.UNITS is in exactly one, which a test holds,
 # so a new unit is placed on purpose, never taken for a length unnoticed.
-COUNTED_WHOLE = ("each",)
-LENGTHS = ("m", "ft")
+COUNTED_WHOLE: Final = ("each",)
+LENGTHS: Final = ("m", "ft")
 
 
 def counted_whole(unit: str) -> bool:

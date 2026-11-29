@@ -9,6 +9,7 @@ proxy's address, so the logged client address is the real one.
 import argparse
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Final
 
 import uvicorn
 
@@ -16,7 +17,7 @@ from inventory_tng.core.local_env import load_local_env
 from inventory_tng.core.logs import configure_logging
 from inventory_tng.core.settings import Settings
 
-PACKAGE = Path(__file__).parent
+PACKAGE: Final = Path(__file__).parent
 
 
 def main(argv: Sequence[str] | None = None) -> None:

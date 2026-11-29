@@ -5,6 +5,7 @@ import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi import FastAPI
@@ -26,7 +27,7 @@ from helpers.sign_in import (
     token_of,
 )
 
-NEW_PASSWORD = "a brand new long passphrase"
+NEW_PASSWORD: Final = "a brand new long passphrase"
 
 
 @pytest.fixture

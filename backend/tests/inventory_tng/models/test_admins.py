@@ -2,6 +2,7 @@
 migration, docs/decisions/0012)."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Final
 
 import pytest
 from sqlalchemy import select
@@ -19,7 +20,7 @@ from inventory_tng.models.site_settings import SignInSettings
 
 from helpers.rows import add, flagged_columns, history, violates
 
-LATER = datetime.now(UTC) + timedelta(days=1)
+LATER: Final = datetime.now(UTC) + timedelta(days=1)
 
 
 @pytest.fixture

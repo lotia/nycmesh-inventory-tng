@@ -4,6 +4,7 @@ themselves (scan/page_telemetry_api.py, frontend/src/shared/telemetry.ts)."""
 import re
 from collections.abc import Callable
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,9 +14,9 @@ from inventory_tng.core.local_env import CLONE
 from inventory_tng.core.settings import RateLimits
 from inventory_tng.scan import page_telemetry_api
 
-PATH = "/api/telemetry"
-RETRY = {"kind": "outbox_retry", "reason": "unavailable"}
-CAMERA = {
+PATH: Final = "/api/telemetry"
+RETRY: Final = {"kind": "outbox_retry", "reason": "unavailable"}
+CAMERA: Final = {
     "kind": "camera_session",
     "outcome": "opened",
     "decoder": "native",

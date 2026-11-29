@@ -4,6 +4,7 @@ docs/decisions/0017): a copy of the database alone cannot make codes."""
 import base64
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Final
 
 import pytest
 from sqlalchemy import select, text
@@ -26,8 +27,8 @@ from helpers.mail import NO_MAIL
 from helpers.rows import setting_up
 from helpers.sign_in import TOTP_KEYS, code, new_admin, raw_key
 
-KEY = "JBSWY3DPEHPK3PXP"
-URL = "postgresql://u:p@db/x"
+KEY: Final = "JBSWY3DPEHPK3PXP"
+URL: Final = "postgresql://u:p@db/x"
 
 
 def keys_in(directory: Path, **files: str) -> Path:

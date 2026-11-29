@@ -28,7 +28,7 @@ import uuid
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from decimal import Decimal
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 import structlog
 from sqlalchemy import func, insert, select
@@ -59,7 +59,7 @@ class Form(NamedTuple):
     open_package_id: int | None = None
 
 
-LOOSE = Form()
+LOOSE: Final = Form()
 
 
 class Entry(NamedTuple):
@@ -147,7 +147,7 @@ def tracks_opened(item: bool, package: bool | None) -> bool:
 
 
 # tracks_opened in SQL, over a package joined to its item.
-TRACKS_OPENED = func.coalesce(ItemPackage.track_opened, Item.track_opened)
+TRACKS_OPENED: Final = func.coalesce(ItemPackage.track_opened, Item.track_opened)
 
 
 class PackageFacts(NamedTuple):
@@ -164,7 +164,7 @@ class PackageFacts(NamedTuple):
 
 
 # The kinds a volunteer takes stock from a place in.
-TAKES = ("move", "install", "open")
+TAKES: Final = ("move", "install", "open")
 
 
 class OpenFacts(NamedTuple):

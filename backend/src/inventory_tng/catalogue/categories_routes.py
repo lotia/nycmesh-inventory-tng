@@ -3,7 +3,7 @@ follow. A category with current items cannot be retired: they would be
 left in a category nobody can pick."""
 
 from collections.abc import Mapping
-from typing import Annotated
+from typing import Annotated, Final
 
 import structlog
 from fastapi import APIRouter, Form, Request
@@ -33,7 +33,7 @@ router = APIRouter(include_in_schema=False)
 # How the categories list sorts, each row a category and how many current
 # items it has: by name, as it always has, or by a heading (Ali,
 # 2026-11-15, inventory-tng-qwb).
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "name",
     {
         "name": Sort.keyed(lambda row: row[0].name.lower()),

@@ -11,10 +11,11 @@ Problem already. A phrase that is not a problem of the form's own is
 named in NOT_A_PROBLEM, with why, and one no longer found fails too."""
 
 import ast
+from typing import Final
 
 from helpers.source import parsed
 
-NOT_A_PROBLEM = {
+NOT_A_PROBLEM: Final = {
     # Points at the line to type something else here on: the count's
     # refusal is listed elsewhere (inventory.counts.refused).
     ("stock/counts/forms.py", "TYPE_IT_HERE"),

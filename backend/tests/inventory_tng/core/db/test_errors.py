@@ -1,6 +1,6 @@
 """What attempt() says a refused change broke, and how it logs it."""
 
-from typing import cast
+from typing import Final, cast
 
 from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
@@ -19,7 +19,7 @@ from helpers.rows import add
 
 # A check constraint only the database names, no RuleName: a form checks
 # Reorder at first (errors._broken).
-MINIMUM = cast(RuleName, "ck_item_minimum")
+MINIMUM: Final = cast(RuleName, "ck_item_minimum")
 
 
 def test_a_unique_refusal_names_its_index(session: Session, radios: Category) -> None:

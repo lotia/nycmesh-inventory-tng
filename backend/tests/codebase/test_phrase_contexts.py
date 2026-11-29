@@ -3,6 +3,7 @@
 
 import re
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -11,7 +12,7 @@ from inventory_tng.core.phrases import ENGLISH_PO, read
 
 pytestmark = pytest.mark.clone
 
-CATALOGUES = [
+CATALOGUES: Final = [
     ENGLISH_PO,
     CLONE / "frontend/src/locales/en.po",
 ]

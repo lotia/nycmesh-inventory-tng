@@ -22,7 +22,7 @@ these or one kept in a process's memory, as the pages' reports are.
 
 from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Literal, override
+from typing import Final, Literal, override
 
 import structlog
 from limits import RateLimitItem
@@ -40,11 +40,11 @@ log = structlog.get_logger(__name__)
 
 # A key's attempts still inside a window of :expiry seconds, as of the
 # statement's now().
-_INSIDE = (
+_INSIDE: Final = (
     "array(SELECT hit FROM unnest(rate_limit.hits) hit"
     " WHERE hit > now() - make_interval(secs => :expiry) ORDER BY hit)"
 )
-_ACQUIRE = text(
+_ACQUIRE: Final = text(
     "INSERT INTO rate_limit (key, hits, expires_at)"
     " VALUES (:key, array_fill(now(), ARRAY[:amount]),"
     " now() + make_interval(secs => :expiry))"
@@ -53,11 +53,11 @@ _ACQUIRE = text(
     f" WHERE cardinality({_INSIDE}) + :amount <= :limit"
     " RETURNING true"
 )
-_REFUND = text(
+_REFUND: Final = text(
     "UPDATE rate_limit SET hits = hits[1:cardinality(hits) - 1]"
     " WHERE key = :key AND cardinality(hits) > 0"
 )
-_WINDOW = text(
+_WINDOW: Final = text(
     "SELECT extract(epoch FROM coalesce(min(hit), now())), count(hit)"
     " FROM rate_limit, unnest(hits) hit"
     " WHERE key = :key AND hit > now() - make_interval(secs => :expiry)"

@@ -2,9 +2,10 @@
 its content type and the directives the backend finds in it."""
 
 from http import HTTPStatus
+from typing import Final
 
 # report-uri's one report, as most browsers send it.
-REPORT_URI = {
+REPORT_URI: Final = {
     "csp-report": {
         "document-uri": "https://inventory.example/scan",
         "blocked-uri": "https://elsewhere.example/x.js",
@@ -14,7 +15,7 @@ REPORT_URI = {
     }
 }
 # report-uri's one report as WebKit sends it, in the Reporting API's shape.
-WEBKIT_REPORT_URI = {
+WEBKIT_REPORT_URI: Final = {
     "type": "csp-violation",
     "url": "https://inventory.example/scan",
     "body": {
@@ -26,7 +27,7 @@ WEBKIT_REPORT_URI = {
     },
 }
 # The Reporting API's list, which carries reports of other types too.
-REPORTING_API = [
+REPORTING_API: Final = [
     {
         "type": "csp-violation",
         "url": "https://inventory.example/admin",
@@ -43,7 +44,7 @@ REPORTING_API = [
 ]
 
 # (report, content type, directives found), one for each shape above.
-SHAPES: list[tuple[object, str, list[str]]] = [
+SHAPES: Final[list[tuple[object, str, list[str]]]] = [
     (REPORT_URI, "application/csp-report", ["script-src-elem"]),
     (WEBKIT_REPORT_URI, "application/csp-report", ["style-src-attr"]),
     (REPORTING_API, "application/reports+json", ["style-src-attr", "other"]),

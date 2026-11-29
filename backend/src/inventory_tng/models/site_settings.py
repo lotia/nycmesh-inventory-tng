@@ -12,20 +12,20 @@ from inventory_tng.core.db.protection import protection
 from inventory_tng.core.time_zones import is_time_zone
 from inventory_tng.models.base import CreatedAt, Versioned, between, one_of
 
-TOTP_POLICIES = ("required", "optional")
+TOTP_POLICIES: Final = ("required", "optional")
 # The settings' ranges, lowest and highest, which their check constraints
 # hold and the pages and commands that set them offer. Unused a day, the
 # scan page would hardly ever ask whose name it is (0 never asks). A
 # session lasts no longer than a browser keeps its cookie. A code for a
 # sensitive change lasts a week at most.
-NAME_CHECK_MINUTES = (0, 24 * 60)
+NAME_CHECK_MINUTES: Final = (0, 24 * 60)
 # The longest a browser keeps a cookie: Chrome's, to which others cap theirs.
 COOKIE_DAYS_MAX: Final = 400
-SESSION_DAYS = (1, COOKIE_DAYS_MAX)
-CONFIRM_HOURS = (1, 7 * 24)
-CONFIRM_IDLE_MINUTES = (1, 7 * 24 * 60)
+SESSION_DAYS: Final = (1, COOKIE_DAYS_MAX)
+CONFIRM_HOURS: Final = (1, 7 * 24)
+CONFIRM_IDLE_MINUTES: Final = (1, 7 * 24 * 60)
 # 0: a code each time. At most an hour: longer is what confirm_hours is for.
-ACCOUNT_CHANGE_MINUTES = (0, 60)
+ACCOUNT_CHANGE_MINUTES: Final = (0, 60)
 
 
 class ScanSettings(Versioned, Base):

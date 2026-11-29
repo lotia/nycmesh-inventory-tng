@@ -12,23 +12,24 @@ looks the same. Such a box is the route test's to catch."""
 
 import re
 from pathlib import Path
+from typing import Final
 
 from helpers.source import TEMPLATES
 
 # Exact markup on purpose: the rule is about how the templates write
 # their boxes, which a rendered page cannot show for every branch.
-LABEL = re.compile(r"<label\b.*?</label>", re.DOTALL)
+LABEL: Final = re.compile(r"<label\b.*?</label>", re.DOTALL)
 # Exact markup on purpose: as above.
-BOX = re.compile(r"<(?:input|select|textarea)\b")
+BOX: Final = re.compile(r"<(?:input|select|textarea)\b")
 # Exact markup on purpose: as above.
-HIDDEN = re.compile(r'\btype="hidden"')
+HIDDEN: Final = re.compile(r'\btype="hidden"')
 # Exact markup on purpose: as above.
-PROBLEM_SHOWN = re.compile(r'_field_problem\.html|class="problem"')
+PROBLEM_SHOWN: Final = re.compile(r'_field_problem\.html|class="problem"')
 # Exact markup on purpose: as above.
-DESCRIBES_PROBLEM = re.compile(r'aria-describedby="[^"]*-problem\b')
+DESCRIBES_PROBLEM: Final = re.compile(r'aria-describedby="[^"]*-problem\b')
 # A variable set from described_by, as {% set refused = described_by(...) %}.
-SET_FROM = re.compile(r"{%-?\s*set\s+(\w+)\s*=\s*described_by\(")
-COMMENT = re.compile(r"{#.*?#}", re.DOTALL)
+SET_FROM: Final = re.compile(r"{%-?\s*set\s+(\w+)\s*=\s*described_by\(")
+COMMENT: Final = re.compile(r"{#.*?#}", re.DOTALL)
 
 
 def tag_at(source: str, start: int) -> str:

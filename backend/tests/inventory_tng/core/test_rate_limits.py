@@ -6,6 +6,7 @@ after, and forgotten once their window passes (inventory-tng-8i4.124)."""
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from typing import Final
 
 import pytest
 from limits import RateLimitItemPerMinute
@@ -16,7 +17,7 @@ from inventory_tng.core.db.sessions import Database, make_database, make_engine
 from inventory_tng.core.rate_limits import PostgresStorage, limiter, refund
 from inventory_tng.models.core import RateLimit
 
-TEN = RateLimitItemPerMinute(10)
+TEN: Final = RateLimitItemPerMinute(10)
 
 
 @pytest.fixture

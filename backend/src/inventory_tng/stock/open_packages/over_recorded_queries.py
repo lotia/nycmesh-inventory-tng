@@ -6,7 +6,7 @@ many (how_many()), those settled (settled()) and how that list sorts
 from collections.abc import Collection, Sequence
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal, NamedTuple
+from typing import Any, Final, Literal, NamedTuple
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import (
@@ -47,11 +47,14 @@ from inventory_tng.web.formatting import amount, times, unit_after
 
 # Where stock left, and where it arrived, and the counts that put each
 # right.
-FROM, TO = aliased(Location), aliased(Location)
-LEFT_COUNT, ARRIVED_COUNT = aliased(LedgerTransaction), aliased(LedgerTransaction)
+FROM: Final = aliased(Location)
+TO: Final = aliased(Location)
+LEFT_COUNT: Final = aliased(LedgerTransaction)
+ARRIVED_COUNT: Final = aliased(LedgerTransaction)
 # Where a check's open package (OPEN_END) is, or was made loose, and its
 # package, as a made-loose row names it.
-OPEN_AT, OPEN_FORM = aliased(Location), aliased(ItemPackage)
+OPEN_AT: Final = aliased(Location)
+OPEN_FORM: Final = aliased(ItemPackage)
 
 
 def within(name: str) -> str:
@@ -514,23 +517,23 @@ def counted_on(end: str, day: str) -> str:
 # with no reason, or as corrected, an open package moved whole, which
 # Correct cannot be (its open package is no longer where it left) until it
 # is made loose.
-SETTLED_HOW = {
+SETTLED_HOW: Final = {
     "corrected": lazy_gettext("Corrected"),
     "confirmed": lazy_gettext("Count confirmed"),
     "count corrected": lazy_gettext("Count corrected"),
     "checked": lazy_gettext("Checked"),
     "counted": lazy_gettext("Counted"),
 }
-TWO_ADJUSTMENTS = lazy_gettext("Two adjustments")
-NO_ADJUSTMENT = lazy_gettext("No adjustment")
+TWO_ADJUSTMENTS: Final = lazy_gettext("Two adjustments")
+NO_ADJUSTMENT: Final = lazy_gettext("No adjustment")
 
-SETTLED = OverRecorded.settled_at.is_not(None)
+SETTLED: Final = OverRecorded.settled_at.is_not(None)
 
 # What the list of those settled sorts by, a column each, as settled()
 # reads them (Ali, 2026-11-15, inventory-tng-73p): How by its words, as
 # settled() words it, in the language spoken when the list is asked for;
 # Where by where it left, then where it arrived.
-SETTLED_ORDER: dict[str, tuple[Any, ...]] = {
+SETTLED_ORDER: Final[dict[str, tuple[Any, ...]]] = {
     "settled": (OverRecorded.settled_at,),
     "item": (func.lower(Item.name_shown),),
     "amount": (OverRecorded.quantity,),

@@ -3,6 +3,8 @@ it is, and where it is, and what is wrong, in words, beside the field it
 is about. The handlers in places/locations_routes.py read the request and pass
 the form's fields."""
 
+from typing import Final
+
 from sqlalchemy.orm import Session
 
 from inventory_tng.core.db.rule_names import RuleName
@@ -12,19 +14,19 @@ from inventory_tng.web.form_problems import Problem
 from inventory_tng.web.forms import chosen, name_problem
 
 # What an administrator makes here; custody comes with a volunteer.
-KINDS = {
+KINDS: Final = {
     "store": lazy_gettext("Store"),
     "area": lazy_gettext("Area"),
     "vehicle": lazy_gettext("Vehicle"),
 }
-TAKEN = lazy_gettext(
+TAKEN: Final = lazy_gettext(
     "Another place beside it, perhaps a retired one, already has that name."
 )
-PICK_WHAT = lazy_gettext("Pick what it is.")
-PICK_WHERE = lazy_gettext("Pick where it is.")
+PICK_WHAT: Final = lazy_gettext("Pick what it is.")
+PICK_WHERE: Final = lazy_gettext("Pick where it is.")
 # The rules places/locations.py refuses a place by, besides its name's,
 # and the field each is shown by; any other is shown by the name.
-REFUSED_FIELDS: dict[RuleName, str] = {
+REFUSED_FIELDS: Final[dict[RuleName, str]] = {
     "location_area_parent": "parent_id",
     "location_parent_current": "parent_id",
     "location_no_cycle": "parent_id",

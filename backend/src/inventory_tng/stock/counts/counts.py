@@ -11,7 +11,7 @@ right for what was found at a place, as of when its form was shown
 import uuid
 from collections.abc import Collection, Mapping, Sequence
 from decimal import Decimal
-from typing import Literal, NamedTuple
+from typing import Final, Literal, NamedTuple
 
 import structlog
 from opentelemetry import metrics
@@ -45,8 +45,8 @@ meter = metrics.get_meter(__name__)
 
 # The ledger rules a race can break past a count's or an adjustment's
 # page checks: an item's unit changed to each, a place retired meanwhile.
-WHOLE = "movement_whole_units"
-COUNTABLE = "location_countable"
+WHOLE: Final = "movement_whole_units"
+COUNTABLE: Final = "location_countable"
 
 
 class NotCountable(RuleBroken):

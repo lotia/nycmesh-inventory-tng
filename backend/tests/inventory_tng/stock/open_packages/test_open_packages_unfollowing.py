@@ -6,6 +6,7 @@ deleted (Ali, 2026-11-23, inventory-tng-j89e)."""
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Final
 
 import pytest
 from sqlalchemy import select
@@ -21,7 +22,7 @@ from helpers.rows import add, breaks, history, violates
 from helpers.sign_in import new_admin
 from helpers.stock import Spools, held_by_form
 
-NOW = datetime(2026, 11, 24, 9, tzinfo=UTC)
+NOW: Final = datetime(2026, 11, 24, 9, tzinfo=UTC)
 
 
 def loosenings(session: Session) -> list[LedgerTransaction]:

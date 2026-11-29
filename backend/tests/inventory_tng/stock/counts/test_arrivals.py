@@ -2,6 +2,7 @@
 (arrivals.py, inventory-tng-ygk5)."""
 
 from decimal import Decimal
+from typing import Final
 
 from inventory_tng.stock.counts.arrivals import (
     Fix,
@@ -17,7 +18,7 @@ from inventory_tng.stock.counts.arrivals import (
 from inventory_tng.stock.ledger import LOOSE, Form
 from inventory_tng.stock.moved_out import MovedOut
 
-SEALED = Form(package_id=7)
+SEALED: Final = Form(package_id=7)
 
 
 def test_what_is_set_aside_is_by_place_item_and_form() -> None:

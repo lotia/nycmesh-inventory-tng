@@ -76,7 +76,7 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from decimal import Decimal
 from functools import cache, partial
 from http import HTTPStatus
-from typing import Annotated, NamedTuple
+from typing import Annotated, Final, NamedTuple
 from urllib.parse import urlencode
 
 import structlog
@@ -177,20 +177,20 @@ meter = metrics.get_meter(__name__)
 
 router = APIRouter(include_in_schema=False)
 
-TWICE = lazy_gettext(
+TWICE: Final = lazy_gettext(
     "An item is on this form more than once. Each item is counted once, so "
     "it isn't clear which number is right: nothing was saved."
 )
 # A count refused as a save under way when its form was shown committed
 # after (counts.record_count): what was typed is kept.
-SAVED_AS_SHOWN = lazy_gettext(
+SAVED_AS_SHOWN: Final = lazy_gettext(
     "Not saved: something here was saved just as you opened this count, so "
     "the records may say otherwise now. What you typed is kept: check it "
     "and save again."
 )
 # A filtered count of a store and its areas sent with nothing typed at
 # any place.
-NOTHING_TYPED = lazy_gettext("Nothing was typed, so nothing was counted.")
+NOTHING_TYPED: Final = lazy_gettext("Nothing was typed, so nothing was counted.")
 # A count of a store and its areas, saved (inventory-tng-8i4.51.4).
 places_counted = WriteMetric(
     log,
@@ -215,7 +215,7 @@ areas_brought_back = WriteMetric(
 # The rules places/locations.restore may refuse an area by; any other is a
 # bug, and raised. Not its custodian's: an area has none (location's
 # custody_has_volunteer).
-BRING_BACK_REFUSALS = ("location_area_parent", "location_parent_current")
+BRING_BACK_REFUSALS: Final = ("location_area_parent", "location_parent_current")
 
 # A move from an area gone from a count form fixed on it: more or less
 # arrived than was moved, in any of the forms it arrived in
@@ -281,9 +281,9 @@ def moved_meanwhile(saved: int) -> str:
     )
 
 
-COUNTED_NOTICE = lazy_gettext("Counted. The records now match what you found.")
-COUNTED_SAME = lazy_gettext("Counted: everything was as the records say.")
-SAVED_ALREADY = lazy_gettext(
+COUNTED_NOTICE: Final = lazy_gettext("Counted. The records now match what you found.")
+COUNTED_SAME: Final = lazy_gettext("Counted: everything was as the records say.")
+SAVED_ALREADY: Final = lazy_gettext(
     "This count was saved already, so what you changed wasn't saved. To "
     "record it, start a new count."
 )

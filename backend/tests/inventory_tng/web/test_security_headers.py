@@ -12,7 +12,7 @@ import sys
 from collections.abc import Callable, MutableMapping
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -28,15 +28,15 @@ from helpers.markup import read
 from helpers.source import TEMPLATES
 
 # A build with every entry the pages load, and one file to serve.
-MANIFEST_ENTRIES = {
+MANIFEST_ENTRIES: Final = {
     "src/scan.tsx": {"file": "assets/scan-a.js", "isEntry": True},
     "src/register.tsx": {"file": "assets/register-a.js", "isEntry": True},
     "src/admin.ts": {"file": "assets/admin-a.js", "isEntry": True},
     "src/styles.css": {"file": "assets/styles-a.css", "isEntry": True},
 }
-DEV_SERVER = "http://localhost:5173"
+DEV_SERVER: Final = "http://localhost:5173"
 # The policy outside development, directive by directive.
-ENFORCED = {
+ENFORCED: Final = {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'wasm-unsafe-eval'"],
     "style-src": ["'self'"],

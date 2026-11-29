@@ -7,7 +7,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from http import HTTPStatus
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -518,7 +518,7 @@ def written(session: Session, place: Place) -> LedgerTransaction:
     return write(session, place)
 
 
-CHANGES = pytest.mark.parametrize(
+CHANGES: Final = pytest.mark.parametrize(
     "change",
     [
         lambda t: (

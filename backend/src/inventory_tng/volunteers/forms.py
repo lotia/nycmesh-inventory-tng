@@ -3,6 +3,8 @@ name and email, and who a duplicate is merged into, and what is wrong, in
 words. The handlers in volunteers/volunteers_routes.py read the request
 and pass the form's fields."""
 
+from typing import Final
+
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins.accounts import email_problem
@@ -10,9 +12,11 @@ from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.web.forms import chosen, name_problem
 
-TAKEN = lazy_gettext("Another current volunteer already has that name or email.")
-PICK_INTO = lazy_gettext("Pick who they duplicate.")
-STILL_HOLD = lazy_gettext("They still hold stock: move it back to a store first.")
+TAKEN: Final = lazy_gettext("Another current volunteer already has that name or email.")
+PICK_INTO: Final = lazy_gettext("Pick who they duplicate.")
+STILL_HOLD: Final = lazy_gettext(
+    "They still hold stock: move it back to a store first."
+)
 
 
 def volunteer_problems(name: str, email: str) -> dict[str, Words]:

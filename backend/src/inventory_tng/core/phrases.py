@@ -21,7 +21,7 @@ from decimal import Decimal
 from functools import cache
 from io import BytesIO
 from pathlib import Path
-from typing import Literal
+from typing import Final, Literal
 
 from babel import Locale, localedata
 from babel.lists import format_list
@@ -35,11 +35,11 @@ from sqlalchemy import BindParameter, String, bindparam
 # The app's name: a name, not a phrase, so the same in every language, and
 # never in the catalogue. Messages take it as %(brand)s. Authenticator apps
 # show it too (authenticator_totp.ISSUER), so it must not change with the locale.
-BRAND = "NYC Mesh Inventory"
+BRAND: Final = "NYC Mesh Inventory"
 # Between the names of a place's path, as a count form and a printed label
 # name a place that is part of another (the scan page's search.ts too).
-PATH_BETWEEN = " \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} "
-ENGLISH_PO = (
+PATH_BETWEEN: Final = " \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} "
+ENGLISH_PO: Final = (
     Path(__file__).parents[1] / "locales" / "en" / "LC_MESSAGES" / "messages.po"
 )
 
@@ -65,7 +65,7 @@ Separator = Literal[".", ","]
 # `writing_numbers` gives ",".
 _separator: ContextVar[Separator] = ContextVar("separator", default=".")
 
-ENGLISH = compiled(read(ENGLISH_PO))
+ENGLISH: Final = compiled(read(ENGLISH_PO))
 _active = ENGLISH
 
 

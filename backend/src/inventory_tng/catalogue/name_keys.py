@@ -28,6 +28,7 @@ drops.
 import re
 import string
 import unicodedata
+from typing import Final
 
 from sqlalchemy import ColumnElement, SQLColumnExpression, collate, func
 
@@ -35,13 +36,13 @@ from sqlalchemy import ColumnElement, SQLColumnExpression, collate, func
 # space (tab to carriage return, and the space) or a punctuation mark of
 # ASCII's (C's isspace and ispunct), but not a point between two digits.
 # Ranges of code points, not [[:space:][:punct:]], which Python lacks.
-IGNORED = r"(?!(?<=[0-9])[.][0-9])[\t-\r -/:-@[-`{-~]"
+IGNORED: Final = r"(?!(?<=[0-9])[.][0-9])[\t-\r -/:-@[-`{-~]"
 
 # The characters that look like an ASCII space, quote or dash, by the one
 # each is read as before IGNORED. Listed by code point, not by Unicode
 # category, so PostgreSQL's translate() reads the same list whatever its
 # version.
-_LOOK_ALIKE = {
+_LOOK_ALIKE: Final = {
     # Unicode's spaces (Zs) but the space itself: no-break, Ogham, en quad
     # to hair, narrow no-break, medium mathematical, ideographic.
     " ": (0x00A0, 0x1680, *range(0x2000, 0x200B), 0x202F, 0x205F, 0x3000),
@@ -55,36 +56,36 @@ _LOOK_ALIKE = {
     # small hyphen-minus, fullwidth hyphen-minus.
     "-": (0x00AD, *range(0x2010, 0x2016), 0x2212, 0xFE58, 0xFE63, 0xFF0D),
 }
-LOOK_ALIKES = {
+LOOK_ALIKES: Final = {
     chr(code): plain for plain, codes in _LOOK_ALIKE.items() for code in codes
 }
 # Every space (Zs) but the space itself, each read as the space: units
 # and items read any of them as one (inventory-tng-vw0f).
-SPACES = "".join(map(chr, _LOOK_ALIKE[" "]))
+SPACES: Final = "".join(map(chr, _LOOK_ALIKE[" "]))
 # Between a number and its unit in a name as shown, and between thousands
 # in a number of five digits or more, as the SI Brochure writes them (Ali,
 # 2026-11-15, inventory-tng-ist.3): neither breaks a line.
-NO_BREAK_SPACE = "\u00a0"
-THIN_NO_BREAK_SPACE = "\u202f"
+NO_BREAK_SPACE: Final = "\u00a0"
+THIN_NO_BREAK_SPACE: Final = "\u202f"
 # Each breaking space as the shown name makes it inside a number grouped
 # by spaces, so the number never breaks across a line (Ali, 2026-11-16,
 # inventory-tng-mz31): thin, hair, punctuation, six-per-em and medium
 # mathematical spaces narrow no-break, the others no-break. The no-break
 # ones (no-break, figure, narrow no-break) are kept.
-_NARROW = "\u2009\u200a\u2008\u2006\u205f"
-NO_BREAK = str.maketrans(
+_NARROW: Final = "\u2009\u200a\u2008\u2006\u205f"
+NO_BREAK: Final = str.maketrans(
     {
         space: THIN_NO_BREAK_SPACE if space in _NARROW else NO_BREAK_SPACE
         for space in " " + SPACES
         if space not in (NO_BREAK_SPACE, "\u2007", THIN_NO_BREAK_SPACE)
     }
 )
-_FROM = "".join(LOOK_ALIKES)
-_TO = "".join(LOOK_ALIKES.values())
+_FROM: Final = "".join(LOOK_ALIKES)
+_TO: Final = "".join(LOOK_ALIKES.values())
 
-_IGNORED = re.compile(IGNORED)
-_PLAIN = str.maketrans(LOOK_ALIKES)
-_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+_IGNORED: Final = re.compile(IGNORED)
+_PLAIN: Final = str.maketrans(LOOK_ALIKES)
+_LOWER: Final = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 
 
 def name_key(name: str) -> str:

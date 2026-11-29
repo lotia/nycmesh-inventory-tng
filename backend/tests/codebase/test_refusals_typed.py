@@ -5,10 +5,11 @@ core/db/rule_names.py's RuleName, web/form_problems.py's Kind). Run on a
 small file written for it, with one call of each right and one wrong."""
 
 from pathlib import Path
+from typing import Final
 
 from helpers.ty_checked import refused_lines
 
-CHECKED = """\
+CHECKED: Final = """\
 from typing import Any, Literal, Unpack, cast
 
 from inventory_tng.core.db.errors import enforce

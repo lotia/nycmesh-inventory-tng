@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from babel.messages.catalog import Catalog
@@ -166,7 +167,7 @@ def test_an_adjustment_says_what_is_missing(
     assert str(problem) in text(refused)
 
 
-ADJUSTMENT_BOXES = ("location_id", "item_id", "amount", "direction", "reason_id")
+ADJUSTMENT_BOXES: Final = ("location_id", "item_id", "amount", "direction", "reason_id")
 
 
 @pytest.mark.parametrize(

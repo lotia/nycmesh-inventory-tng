@@ -11,6 +11,7 @@ WORDS and its migration's check: nothing else here changes."""
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Final
 
 import structlog
 from opentelemetry import metrics
@@ -29,7 +30,7 @@ meter = metrics.get_meter(__name__)
 
 # How each kind reads, from who did it and the administrator it was done to
 # ("" for a kind done to none).
-WORDS: Mapping[ActivityKind, Callable[[str, str], str]] = {
+WORDS: Final[Mapping[ActivityKind, Callable[[str, str], str]]] = {
     "invited": lambda by, admin: gettext(
         "%(by)s invited %(admin)s", by=by, admin=admin
     ),
@@ -63,9 +64,9 @@ WORDS: Mapping[ActivityKind, Callable[[str, str], str]] = {
 }
 # Who did it, when no administrator did: a command run by the operator.
 # Translators: who did something, at the start of a sentence.
-OPERATOR = lazy_gettext("The operator")
+OPERATOR: Final = lazy_gettext("The operator")
 # How many a page lists, newest first.
-SHOWN = 20
+SHOWN: Final = 20
 
 recorded = WriteMetric(
     log,

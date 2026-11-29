@@ -12,7 +12,7 @@ fields. A place's count form is stock/counts/forms.py's."""
 import uuid
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from sqlalchemy.orm import Session
 
@@ -36,21 +36,22 @@ from inventory_tng.web.forms import (
     up_to,
 )
 
-PICK_A_PLACE = lazy_gettext("Pick a place.")
-PICK_AN_ITEM = lazy_gettext("Pick an item.")
-HOW_MUCH = lazy_gettext("How much.")
-FOUND_OR_OFF = lazy_gettext("Found or written off?")
-PICK_A_REASON = lazy_gettext("Pick a reason.")
-OUT_OF_DATE = lazy_gettext("This form is out of date: try again.")
+PICK_A_PLACE: Final = lazy_gettext("Pick a place.")
+PICK_AN_ITEM: Final = lazy_gettext("Pick an item.")
+HOW_MUCH: Final = lazy_gettext("How much.")
+FOUND_OR_OFF: Final = lazy_gettext("Found or written off?")
+PICK_A_REASON: Final = lazy_gettext("Pick a reason.")
+OUT_OF_DATE: Final = lazy_gettext("This form is out of date: try again.")
 # A form for open packages sent with none ticked.
-TICK_OPEN_PACKAGES = lazy_gettext("Tick the open packages first.")
+TICK_OPEN_PACKAGES: Final = lazy_gettext("Tick the open packages first.")
 
 
 # The units and package sizes a form showed its amounts in
 # (stock/units_shown.py): "<item id>:<unit> ..." and "<package id>:<size>
 # ...", hidden on the form, so a save of one changed since is refused and
 # asked again (Ali, 2026-11-23, inventory-tng-57u8).
-UNITS, SIZES = "units", "sizes"
+UNITS: Final = "units"
+SIZES: Final = "sizes"
 
 
 def shown_field(shown: Mapping[int, object]) -> str:
@@ -195,10 +196,10 @@ def adjustment(
 
 
 # Mark checked with no reason, or put right another way with no words.
-SAY_WHY = lazy_gettext("Say why it is right as it is.")
+SAY_WHY: Final = lazy_gettext("Say why it is right as it is.")
 # Words typed with a reason other than another way: asked, never dropped
 # (Ali, 2026-11-15, inventory-tng-zgy).
-WORDS_FOR_ANOTHER = lazy_gettext(
+WORDS_FOR_ANOTHER: Final = lazy_gettext(
     "You wrote why, but picked another reason. Pick Put right another way "
     "to keep your words, or clear them."
 )

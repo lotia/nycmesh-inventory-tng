@@ -6,7 +6,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
-from typing import IO
+from typing import IO, Final
 
 import pytest
 from coverage import CoverageData
@@ -15,7 +15,7 @@ from devtools import suite_report
 from devtools.__main__ import main as run_devtools
 from inventory_tng.core import local_env
 
-JUNIT = """<testsuites><testsuite>
+JUNIT: Final = """<testsuites><testsuite>
 <testcase classname="tests.test_a" name="test_one" time="1.5"/>
 <testcase classname="tests.test_a" name="test_two[x]" time="0.25"/>
 <testcase classname="tests.sub.test_b" name="test_three" time="3"/>
@@ -26,7 +26,7 @@ JUNIT = """<testsuites><testsuite>
 # Each backend test's arcs, by its context; the first test's split between
 # its setup and its call, a test skipped after its setup, and an arc no test
 # ran but the import.
-CONTEXTS = {
+CONTEXTS: Final = {
     "tests/test_a.py::test_one|setup": {(1, 2)},
     "tests/test_a.py::test_one|run": {(2, 3)},
     "tests/test_a.py::test_two[x]|run": {(1, 2), (2, 3)},
@@ -36,15 +36,15 @@ CONTEXTS = {
 }
 # The frontend's tests: each one's seconds, and the statements and ways of
 # the one branch it covers alone. Two tests share the second name.
-VITEST = {
+VITEST: Final = {
     "sums > adds (1+1)": (0.012, {"0"}, {0}),
     "sums > adds again": (0.003, {"0"}, {0}),
     "subtracts": (0.002, {"0", "1"}, set()),
 }
-TWICE = "sums > adds again"
+TWICE: Final = "sums > adds again"
 # A file's suite, and one of its describes; two tests share a title in two
 # describes, and one was skipped.
-PLAYWRIGHT = {
+PLAYWRIGHT: Final = {
     "suites": [
         {
             "title": "sign-in.setup.ts",

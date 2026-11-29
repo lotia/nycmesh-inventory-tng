@@ -8,6 +8,7 @@ categories_routes.py read the request and pass the form's fields."""
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
+from typing import Final
 
 import structlog
 from sqlalchemy.orm import Session
@@ -33,31 +34,39 @@ from inventory_tng.web.formatting import amount
 from inventory_tng.web.forms import chosen, name_problem, quantity
 
 log = structlog.get_logger(__name__)
-TEXT_FIELDS = ("manufacturer", "part_number", "old_code", "notes", "ordering_notes")
+TEXT_FIELDS: Final = (
+    "manufacturer",
+    "part_number",
+    "old_code",
+    "notes",
+    "ordering_notes",
+)
 # The fields of the add form on the items list (templates/catalogue/
 # items.html), besides what its name field adds as it asks (add_form):
 # an add reads only these, so a new item's others are left as Fields.new
 # leaves them, whatever is sent (Ali, 2026-11-24, inventory-tng-iibw).
 # The item page's form has every field.
-ADD_FIELDS = frozenset({"name", "category_id", "unit", "manufacturer", "part_number"})
+ADD_FIELDS: Final = frozenset(
+    {"name", "category_id", "unit", "manufacturer", "part_number"}
+)
 # Said when another item had what was asked for, but no longer does.
-TAKEN = lazy_gettext(
+TAKEN: Final = lazy_gettext(
     "Another item, perhaps a retired one, already has that name, that "
     "manufacturer and part number, or that old code."
 )
-NO_LETTERS = lazy_gettext("A name needs at least one letter or number.")
+NO_LETTERS: Final = lazy_gettext("A name needs at least one letter or number.")
 # A field saying how a unit after a number in a name is read, asked where
 # nothing settles it, or corrected ("Not right?"): this, then the unit as
 # typed (units.rule_key); its value is str(Reading), or
 # NOT_A_UNIT, or blank: as read. Kept as a reading rule
 # (reading_rules.decide), so it is asked once.
-READING = "unit:"
-ASK_UNIT = lazy_gettext("Say below whether it is a unit.")
+READING: Final = "unit:"
+ASK_UNIT: Final = lazy_gettext("Say below whether it is a unit.")
 # The form's field holding the name an administrator was shown close names
 # for, and sent again: a different item's, so not asked about again.
-DIFFERENT = "different"
+DIFFERENT: Final = "different"
 # What of another item is taken (items.taken_by), naming it.
-TAKEN_FIELDS: dict[str, Callable[[str], str]] = {
+TAKEN_FIELDS: Final[dict[str, Callable[[str], str]]] = {
     "name": lambda other: gettext(
         "%(other)s already has that name, or one differing from it only in "
         "case, spaces, punctuation or how its units are spelt.",
@@ -76,7 +85,7 @@ TAKEN_FIELDS: dict[str, Callable[[str], str]] = {
     ),
 }
 # What of another item an alias would be (items.alias_taken_by), naming it.
-ALIAS_TAKEN: dict[str, Callable[[str], str]] = {
+ALIAS_TAKEN: Final[dict[str, Callable[[str], str]]] = {
     "name": TAKEN_FIELDS["name"],
     "alias": lambda other: gettext(
         "%(other)s already has that alias, or one differing from it only in "
@@ -85,12 +94,12 @@ ALIAS_TAKEN: dict[str, Callable[[str], str]] = {
     ),
 }
 # An alias an item has already, as its name or as an alias.
-ALIAS_ITS_OWN = {
+ALIAS_ITS_OWN: Final = {
     "name": lazy_gettext("That is its name already."),
     "alias": lazy_gettext("That is its alias already."),
 }
 # After another item is named as having what was asked for.
-IS_RETIRED = lazy_gettext("It is retired.")
+IS_RETIRED: Final = lazy_gettext("It is retired.")
 
 
 def _retired(other: Item, words: str) -> str:
@@ -125,7 +134,7 @@ def taken(
     return shown, _retired(other, TAKEN_FIELDS[field](other.name_shown))
 
 
-READ_AS_ONE = lazy_gettext(
+READ_AS_ONE: Final = lazy_gettext(
     "Read so, names would read as one. Try again, or answer otherwise."
 )
 
@@ -207,8 +216,8 @@ def item_name_problem(
     return None
 
 
-PICK_A_CATEGORY = lazy_gettext("Pick a category.")
-PICK_A_UNIT = lazy_gettext("Pick a unit.")
+PICK_A_CATEGORY: Final = lazy_gettext("Pick a category.")
+PICK_A_UNIT: Final = lazy_gettext("Pick a unit.")
 
 
 def confirmed(session: Session, form: Mapping[str, str], fields: items.Fields) -> bool:
@@ -375,12 +384,12 @@ def item_fields(
 
 
 # The label of a package's size, on its form and a recount's.
-HOLDS = lazy_gettext("Holds")
+HOLDS: Final = lazy_gettext("Holds")
 # A package refused as another of its item's, retired ones too, has its name.
-PACKAGE_TAKEN = lazy_gettext("It already has a package by that name.")
-SIZE_REQUIRED = lazy_gettext("How many of the item's unit it holds.")
-SHORTER_THAN_WHOLE = lazy_gettext("Shorter than a whole one, or blank.")
-WHOLE_PACKAGES = lazy_gettext("A whole number of packages, or blank.")
+PACKAGE_TAKEN: Final = lazy_gettext("It already has a package by that name.")
+SIZE_REQUIRED: Final = lazy_gettext("How many of the item's unit it holds.")
+SHORTER_THAN_WHOLE: Final = lazy_gettext("Shorter than a whole one, or blank.")
+WHOLE_PACKAGES: Final = lazy_gettext("A whole number of packages, or blank.")
 
 
 def package_fields(
@@ -465,9 +474,9 @@ def alias_problem(session: Session, item: Item, typed: Typed) -> Words:
 
 
 # The seeding page's field for each token's reading: this, then the token.
-PROPOSED = "reading:"
-CHOOSE = lazy_gettext("Choose how to read each one marked “Choose…” first.")
-CHOOSE_ONE = lazy_gettext("Choose one of the readings offered.")
+PROPOSED: Final = "reading:"
+CHOOSE: Final = lazy_gettext("Choose how to read each one marked “Choose…” first.")
+CHOOSE_ONE: Final = lazy_gettext("Choose one of the readings offered.")
 
 
 def seed_choices(
@@ -491,7 +500,7 @@ def seed_choices(
 
 
 # A category's name another has.
-CATEGORY_TAKEN = lazy_gettext(
+CATEGORY_TAKEN: Final = lazy_gettext(
     "There is already a category by that name, perhaps a retired one: "
     "bring that back instead."
 )

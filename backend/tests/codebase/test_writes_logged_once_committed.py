@@ -25,13 +25,14 @@ Deterministic, read from the source, function by function:
 
 import ast
 from collections.abc import Iterator
+from typing import Final
 
 from helpers.source import parsed
 
-LOGGERS = {"log", "logger"}
-FUNCTIONS = ast.FunctionDef | ast.AsyncFunctionDef
+LOGGERS: Final = {"log", "logger"}
+FUNCTIONS: Final = ast.FunctionDef | ast.AsyncFunctionDef
 # Left out of a function's own nodes: scopes of their own, and failures.
-LEFT_OUT = (
+LEFT_OUT: Final = (
     ast.FunctionDef,
     ast.AsyncFunctionDef,
     ast.Lambda,

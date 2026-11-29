@@ -13,7 +13,7 @@ beside the name, marks nothing."""
 
 from collections.abc import Callable
 from http import HTTPStatus
-from typing import NamedTuple
+from typing import Final, NamedTuple
 from urllib.parse import urlsplit
 
 import pytest
@@ -47,13 +47,13 @@ from helpers.sign_in import (
     with_code,
 )
 
-TOKEN = "t" * 40
-TOO_LONG = "x" * (NAME_MAX + 1)
-BOXES = {"input", "select", "textarea"}
+TOKEN: Final = "t" * 40
+TOO_LONG: Final = "x" * (NAME_MAX + 1)
+BOXES: Final = {"input", "select", "textarea"}
 
 MakeClient = Callable[..., TestClient]
 # A new password and its again box, typed differently: both refused.
-BOTH_PASSWORDS = ("password", "password_again")
+BOTH_PASSWORDS: Final = ("password", "password_again")
 
 
 class Sent(NamedTuple):
@@ -356,7 +356,7 @@ def _reason_renamed(session: Session, make_client: MakeClient) -> Sent:
     return Sent(signed_in_admin(session, make_client()), path, data, ("name",))
 
 
-REFUSALS: dict[str, Callable[[Session, MakeClient], Sent]] = {
+REFUSALS: Final[dict[str, Callable[[Session, MakeClient], Sent]]] = {
     "volunteer added": _volunteer_added,
     "volunteer saved": _volunteer_saved,
     "location added": _location_added,

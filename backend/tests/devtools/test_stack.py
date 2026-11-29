@@ -12,6 +12,7 @@ import sys
 import zlib
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -21,7 +22,7 @@ from devtools.stack import NEW_PORTS, PORTS, PUBLISHED, SHARED
 from inventory_tng.core import local_env
 from inventory_tng.core.local_env import CLONE
 
-EXAMPLE = "\n".join(
+EXAMPLE: Final = "\n".join(
     ["COMPOSE_PROJECT_NAME=inventory-tng", "INVENTORY_DB_NAME=inventory"]
     + [f"{key}={default}" for key, default in PORTS.items()]
     + ["OTHER=kept", ""]

@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterable
 from functools import cache
 from pathlib import Path
+from typing import Final
 
 import pytest
 from babel.messages.catalog import Message
@@ -18,7 +19,7 @@ pytestmark = pytest.mark.clone
 
 # Each side's catalogue, how it writes a value, and the values that are
 # always a place's name.
-SIDES = {
+SIDES: Final = {
     "server": (
         ENGLISH_PO,
         r"%\((\w+)\)s",
@@ -32,7 +33,7 @@ SIDES = {
 }
 
 # The prepositions English chooses by a place's kind.
-BY_KIND = r"\b(?:in|on|into|onto|inside)\s+"
+BY_KIND: Final = r"\b(?:in|on|into|onto|inside)\s+"
 
 
 def placed(messages: Iterable[Message], value: str, places: set[str]) -> list[Message]:

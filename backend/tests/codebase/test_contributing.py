@@ -9,6 +9,7 @@ import os
 import re
 import tomllib
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -18,24 +19,24 @@ from helpers.clone_files import text_files
 
 pytestmark = pytest.mark.clone
 
-TASK_SCRIPTS = CLONE / "mise-tasks"
-WORKFLOW = CLONE / ".github" / "workflows" / "ci.yml"
+TASK_SCRIPTS: Final = CLONE / "mise-tasks"
+WORKFLOW: Final = CLONE / ".github" / "workflows" / "ci.yml"
 # A job: a key two spaces in, under `jobs:`, whatever characters it uses.
-JOB = re.compile(r"^  ([^\s:#]+):", re.MULTILINE)
+JOB: Final = re.compile(r"^  ([^\s:#]+):", re.MULTILINE)
 # A runtime's own compose command (a space, a hyphen or a line break between),
 # but not a value, such as INVENTORY_COMPOSE=docker compose.
-DIRECT = re.compile(r"(?<![=\"'])\b(?:docker|podman)(?:\s+|-)compose\b")
+DIRECT: Final = re.compile(r"(?<![=\"'])\b(?:docker|podman)(?:\s+|-)compose\b")
 # A task script's description, in either header form mise reads.
-DESCRIPTION = re.compile(
+DESCRIPTION: Final = re.compile(
     r"^#(?:MISE| \[MISE\]) description\s*=\s*([\"'])\S.*\1\s*$", re.MULTILINE
 )
 # A task named as a command, in a doc, a comment or a script.
-RUN = re.compile(r"\bmise run ([a-z][a-z0-9-]*)")
+RUN: Final = re.compile(r"\bmise run ([a-z][a-z0-9-]*)")
 # Decision records keep the history, which may name a task since renamed.
-DECISIONS = CLONE / "docs" / "decisions"
+DECISIONS: Final = CLONE / "docs" / "decisions"
 # Where running compose directly is right: the task that picks the runtime,
 # and CI, which runs its own.
-ALLOWED = {TASK_SCRIPTS / "compose", WORKFLOW}
+ALLOWED: Final = {TASK_SCRIPTS / "compose", WORKFLOW}
 
 
 def task_scripts() -> list[Path]:

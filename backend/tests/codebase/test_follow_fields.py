@@ -6,6 +6,7 @@ module listens for input or change itself, but for the search box's
 suggestions, left out below."""
 
 import re
+from typing import Final
 
 import pytest
 
@@ -13,13 +14,13 @@ from inventory_tng.core.local_env import CLONE
 
 pytestmark = pytest.mark.clone
 
-SOURCE = CLONE / "frontend/src"
-HELPER = SOURCE / "admin/follow-fields.ts"
+SOURCE: Final = CLONE / "frontend/src"
+HELPER: Final = SOURCE / "admin/follow-fields.ts"
 # The search box's suggestions follow what is typed, not what is put back:
 # a value restored on Back must not open the list.
-LEFT_OUT = {SOURCE / "admin/combobox.ts"}
+LEFT_OUT: Final = {SOURCE / "admin/combobox.ts"}
 # A listener added, or set as the field's oninput or onchange.
-LISTENS = re.compile(
+LISTENS: Final = re.compile(
     r"""addEventListener\(\s*["'`](?:input|change)["'`]"""
     r"""|\.on(?:input|change)\s*=(?!=)"""
 )

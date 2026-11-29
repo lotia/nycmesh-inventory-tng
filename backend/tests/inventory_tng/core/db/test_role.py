@@ -4,6 +4,7 @@ DEPLOYMENT.md, Database roles)."""
 
 import uuid
 from collections.abc import Iterator
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -108,7 +109,7 @@ def test_the_app_refuses_to_start_unchecked() -> None:
 
 
 # Every table in the schema, by whether the session's login may TRUNCATE it.
-TRUNCATABLE = text(
+TRUNCATABLE: Final = text(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
     " AND has_table_privilege("
     "quote_ident(schemaname) || '.' || quote_ident(tablename), 'TRUNCATE')"
@@ -137,7 +138,7 @@ def test_the_app_may_not_delete_a_settings_row(session: Session, table: str) -> 
 # package's key and what it was opened from, and an alias's item and name.
 # Every other column of every other table is the app's to change, but in
 # the tables it only adds to.
-FIXED = {
+FIXED: Final = {
     "label": {"id", "created_at", "code", "item_id", "package_id", "location_id"},
     "item_package": {"id", "created_at", "item_id"},
     "item_alias": {"id", "created_at", "item_id", "name", "name_key", "name_folded"},

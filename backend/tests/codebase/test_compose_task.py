@@ -7,12 +7,13 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from typing import Final
 
 import pytest
 
 from inventory_tng.core.local_env import CLONE
 
-SCRIPT = CLONE / "mise-tasks" / "compose"
+SCRIPT: Final = CLONE / "mise-tasks" / "compose"
 
 pytestmark = pytest.mark.clone
 

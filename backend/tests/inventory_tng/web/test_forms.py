@@ -3,7 +3,7 @@
 
 import json
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 
 import pytest
 
@@ -24,9 +24,9 @@ from inventory_tng.web.forms import (
     use_separator,
 )
 
-CASES = CLONE / "frontend" / "src" / "shared" / "quantity-cases.json"
+CASES: Final = CLONE / "frontend" / "src" / "shared" / "quantity-cases.json"
 # The locales the shared cases are written for, by their decimal separator.
-SEPARATORS: dict[str, Separator] = {"en": ".", "de": ","}
+SEPARATORS: Final[dict[str, Separator]] = {"en": ".", "de": ","}
 
 
 def _cases() -> list[tuple[str, str, dict[str, str]]]:

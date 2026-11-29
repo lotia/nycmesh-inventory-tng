@@ -1,6 +1,8 @@
 """The check the app makes of its database login as it starts
 (DEPLOYMENT.md, Database roles)."""
 
+from typing import Final
+
 import structlog
 from sqlalchemy import (
     ColumnElement,
@@ -20,19 +22,19 @@ log = structlog.get_logger(__name__)
 
 # Tables the app only adds to: the ledger, history (history.py) and what
 # administrators are told of (admins/activity.py).
-APPEND_ONLY = (*LEDGER, HISTORY_TABLE, "activity")
+APPEND_ONLY: Final = (*LEDGER, HISTORY_TABLE, "activity")
 # The one-row settings tables, which every page reads: the app changes
 # their row, made by their migrations, but never deletes it.
-KEPT = ("scan_settings", "sign_in_settings", "site_settings")
+KEPT: Final = ("scan_settings", "sign_in_settings", "site_settings")
 # Privileges, by table.
 type Privileges = dict[str, tuple[str, ...]]
 # What the login must not hold: what would change or empty a table it only
 # adds to, or empty a settings table.
-FORBIDDEN: Privileges = {
+FORBIDDEN: Final[Privileges] = {
     name: ("UPDATE", "DELETE", "TRUNCATE") for name in APPEND_ONLY
 } | {name: ("DELETE", "TRUNCATE") for name in KEPT}
 # What it needs to record anything: a login without these is not the app's.
-NEEDED: Privileges = {name: ("SELECT", "INSERT") for name in APPEND_ONLY}
+NEEDED: Final[Privileges] = {name: ("SELECT", "INSERT") for name in APPEND_ONLY}
 
 
 def named(privileges: Privileges) -> list[str]:
@@ -40,7 +42,7 @@ def named(privileges: Privileges) -> list[str]:
     return [f"{p} {name}" for name, held in privileges.items() for p in held]
 
 
-_PG_TABLES = table(
+_PG_TABLES: Final = table(
     "pg_tables",
     column("schemaname"),
     column("tablename"),

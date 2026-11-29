@@ -44,7 +44,7 @@ USERNAME_PATTERN: Final = "[A-Za-z0-9._-]{{{},{}}}".format(*USERNAME_LENGTH)
 # At this many recovery codes left or fewer, an administrator is told to
 # make new ones: on the account page, in the mail when one is used, and
 # after signing in with one.
-RECOVERY_CODES_LOW = 3
+RECOVERY_CODES_LOW: Final = 3
 
 
 def running_low(left: int) -> bool:
@@ -61,9 +61,9 @@ def running_low(left: int) -> bool:
 # a session cut off meanwhile (inventory-tng-8i4.50.4 closes that
 # properly; then reset can go).
 ResetKind = Literal["invite", "emailed", "reset", "recovery"]
-RESET_KINDS: tuple[ResetKind, ...] = get_args(ResetKind)
-MADE_BY_ADMIN: tuple[ResetKind, ...] = ("invite", "reset")
-RESETS_AUTHENTICATORS: tuple[ResetKind, ...] = ("reset", "recovery")
+RESET_KINDS: Final[tuple[ResetKind, ...]] = get_args(ResetKind)
+MADE_BY_ADMIN: Final[tuple[ResetKind, ...]] = ("invite", "reset")
+RESETS_AUTHENTICATORS: Final[tuple[ResetKind, ...]] = ("reset", "recovery")
 # What administrators are told of (admins/activity.py): changes to who may sign
 # in. A new kind is added here, to activity.WORDS and to its migration's
 # check.
@@ -78,7 +78,7 @@ ActivityKind = Literal[
     "let_in",
     "authenticators_retired",
 ]
-ACTIVITY_KINDS: tuple[ActivityKind, ...] = get_args(ActivityKind)
+ACTIVITY_KINDS: Final[tuple[ActivityKind, ...]] = get_args(ActivityKind)
 
 
 class Admin(Base):
@@ -176,7 +176,7 @@ class Authenticator(Base):
 
 
 # Whether an authenticator is current: not removed.
-CURRENT_TOTP = Authenticator.retired_at.is_(None)
+CURRENT_TOTP: Final = Authenticator.retired_at.is_(None)
 
 
 class RecoveryCode(Base):

@@ -13,6 +13,7 @@ import argparse
 import contextlib
 import sys
 from collections.abc import Generator, Sequence
+from typing import Final
 
 import structlog
 from sqlalchemy import URL, Connection, make_url, text
@@ -27,14 +28,14 @@ log = structlog.get_logger(__name__)
 
 # Compose's superuser (compose.yaml), which alone makes and drops databases:
 # the app and migrations never log in as it.
-SUPERUSER = "inventory"
-OWNER = "inventory_owner"
+SUPERUSER: Final = "inventory"
+OWNER: Final = "inventory_owner"
 # Connections a development database takes at most, as the roles log in: an
 # app's pools (core/db/sessions.py, 20) and a migration or seed beside it, so
 # it cannot starve the tests beside it (CONTRIBUTING.md, Connections).
-CONNECTION_LIMIT = 30
+CONNECTION_LIMIT: Final = 30
 # The roles, made if missing (roles.sql says who else runs it).
-ROLES_SQL = CLONE / "backend" / "migrations" / "roles.sql"
+ROLES_SQL: Final = CLONE / "backend" / "migrations" / "roles.sql"
 
 
 def server_url(url: str, database: str = "postgres") -> str:

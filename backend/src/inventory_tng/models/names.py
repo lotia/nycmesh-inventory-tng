@@ -19,7 +19,9 @@ NAME_MAX: Final = 200
 # Brochure give (docs/decisions/0021, 2026-11-14): the micro sign as the
 # Greek mu, and the one-character degree signs as a degree and a letter.
 # NFKC would make them so too, but also m² into m2 and ﬁ into fi.
-CANONICAL_SIGNS = str.maketrans({"\u00b5": "\u03bc", "\u2103": "°C", "\u2109": "°F"})
+CANONICAL_SIGNS: Final = str.maketrans(
+    {"\u00b5": "\u03bc", "\u2103": "°C", "\u2109": "°F"}
+)
 
 
 def canonical(name: str) -> str:

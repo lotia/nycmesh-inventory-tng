@@ -4,13 +4,15 @@ a new authenticator, and what is wrong, in words, beside the field it is
 about or on the administrator's own page. The handlers in admins_routes.py
 and sign_in_routes.py read the request and pass the form's fields."""
 
+from typing import Final
+
 from inventory_tng.admins import accounts, authenticator_totp
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.web.form_problems import Problem
 
-TAKEN = lazy_gettext("Another administrator already has that username or email.")
-OWN_RESET = lazy_gettext("Change your own on your account page.")
-OWN_RETIRE = lazy_gettext("Another administrator must retire you.")
+TAKEN: Final = lazy_gettext("Another administrator already has that username or email.")
+OWN_RESET: Final = lazy_gettext("Change your own on your account page.")
+OWN_RETIRE: Final = lazy_gettext("Another administrator must retire you.")
 
 
 def invite_problems(username: str, email: str) -> dict[str, Words]:
@@ -23,7 +25,7 @@ def invite_problems(username: str, email: str) -> dict[str, Words]:
     return problems
 
 
-NOT_THE_TOKEN = lazy_gettext("That isn't the setup token.")
+NOT_THE_TOKEN: Final = lazy_gettext("That isn't the setup token.")
 
 
 def code_mismatch() -> str:

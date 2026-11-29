@@ -6,6 +6,7 @@ docs/decisions/0021, 2026-11-15, inventory-tng-c0c.4), and names unique once the
 
 from collections.abc import Callable
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -59,7 +60,7 @@ from helpers.rows import (
     violates,
 )
 
-GBPS = units.Rule("Gbit/s")
+GBPS: Final = units.Rule("Gbit/s")
 
 
 def test_the_rules_are_read_once_until_written_or_rolled_back(

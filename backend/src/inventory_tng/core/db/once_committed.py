@@ -6,6 +6,7 @@ and log a write (CONTRIBUTING.md, Logging)."""
 
 from collections.abc import Callable
 from functools import partial
+from typing import Final
 
 import structlog
 from sqlalchemy import event
@@ -15,7 +16,7 @@ from inventory_tng.core.db.savepoints import innermost, savepoint_undone, within
 
 # Where the work waiting for the commit is kept, each with the transaction
 # or savepoint it was asked for in.
-PENDING_INFO = "inventory.once_committed"
+PENDING_INFO: Final = "inventory.once_committed"
 
 log = structlog.get_logger(__name__)
 

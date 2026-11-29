@@ -8,18 +8,19 @@ skip page() and redirect(), and every page's template extends
 admin_base.html, which carries the mark."""
 
 import re
+from typing import Final
 
 from helpers.source import SOURCE, TEMPLATES, modules
 
 # A response made by hand, page or redirect.
-MADE = re.compile(r"\b(?:TemplateResponse|HTMLResponse|RedirectResponse)\(")
+MADE: Final = re.compile(r"\b(?:TemplateResponse|HTMLResponse|RedirectResponse)\(")
 # Where one is made: page() and redirect(); the scan page's shell and the
 # site root's redirect to it, which load no administrator script; and the
 # API's docs page, in development only.
-MAKERS = {"web/pages.py", "web/frontend_bundle.py", "web/security_headers.py"}
+MAKERS: Final = {"web/pages.py", "web/frontend_bundle.py", "web/security_headers.py"}
 # The templates that are not administrator pages: the base itself, and the
 # scan page's shell.
-NOT_ADMIN = {"admin_base.html", "frontend_page.html"}
+NOT_ADMIN: Final = {"admin_base.html", "frontend_page.html"}
 
 
 def test_pages_and_redirects_are_made_only_by_page_and_redirect() -> None:

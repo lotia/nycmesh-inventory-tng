@@ -7,7 +7,7 @@ Sign-in settings are sensitive: changing them asks for a fresh code, and
 every administrator with an address is told, since one who could weaken
 them could otherwise do it unseen."""
 
-from typing import Annotated
+from typing import Annotated, Final
 
 import structlog
 from fastapi import APIRouter, Form, Request
@@ -42,9 +42,11 @@ log = structlog.get_logger(__name__)
 
 router = APIRouter(include_in_schema=False)
 
-SETTINGS_SAVED = lazy_gettext("Saved. Open scan pages pick it up within ten minutes.")
-REASON_RETIRED = lazy_gettext("Retired: it is no longer offered.")
-SITE_SAVED = lazy_gettext("Saved: times are shown in the new zone.")
+SETTINGS_SAVED: Final = lazy_gettext(
+    "Saved. Open scan pages pick it up within ten minutes."
+)
+REASON_RETIRED: Final = lazy_gettext("Retired: it is no longer offered.")
+SITE_SAVED: Final = lazy_gettext("Saved: times are shown in the new zone.")
 add_notices(
     {
         "settings_saved": SETTINGS_SAVED,

@@ -5,6 +5,7 @@ every page names items and packages as shown (inventory-tng-ist.3)."""
 import json
 from collections.abc import Callable, Iterator
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi import FastAPI
@@ -80,7 +81,7 @@ def ways(route: str, page: Page) -> tuple[Path, ...]:
 
 
 # Each counted page, each way it is counted.
-CASES = [
+CASES: Final = [
     pytest.param(
         route,
         where,
@@ -93,7 +94,7 @@ CASES = [
 
 
 # What adds one more of what each counted page lists.
-MORES: dict[str, More] = {
+MORES: Final[dict[str, More]] = {
     route: page.more for route, page in PAGES.items() if page.more
 }
 
@@ -160,7 +161,7 @@ def listed(response: Response) -> str:
 
 # Pages that name no item or package, and why the one that does names them
 # as typed.
-NAMES_NO_ITEM = {
+NAMES_NO_ITEM: Final = {
     "/admin/account",
     "/admin/account/authenticators/{authenticator_id}/remove",
     "/admin/volunteers",
@@ -187,15 +188,15 @@ NAMES_NO_ITEM = {
     "/admin/counts",
 }
 # Its names are evidence of how a unit was typed.
-NAMES_AS_TYPED = {"/admin/unit-readings/seed"}
+NAMES_AS_TYPED: Final = {"/admin/unit-readings/seed"}
 
 
 # Places words are read (worded) that show no item or package to check.
-SHOW_NO_ITEM = {"stock, filtered to nothing", "a retired category"}
+SHOW_NO_ITEM: Final = {"stock, filtered to nothing", "a retired category"}
 # Each counted page, each way it is counted, and each other place its words
 # are read, by that name. Left out too: forms read signed out, which name
 # nothing, and the redirect and the form only another page sends one to.
-NAMED = CASES + [
+NAMED: Final = CASES + [
     pytest.param(route, where, id=name)
     for route, page in sorted(PAGES.items())
     for name, where in page.worded.items()

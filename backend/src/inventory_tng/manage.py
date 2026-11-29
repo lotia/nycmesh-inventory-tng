@@ -11,11 +11,12 @@ docs/decisions/0007), as `sealed-totp-keys new` runs before settings can be read
 
 import sys
 from collections.abc import Sequence
+from typing import Final
 
 from inventory_tng.core.entry_point import Commands, dispatch
 
-PROG = "python -m inventory_tng.manage"
-COMMANDS: Commands = {
+PROG: Final = "python -m inventory_tng.manage"
+COMMANDS: Final[Commands] = {
     "admins": (
         "inventory_tng.admins.admins_command",
         "lock every administrator out, let one back in, or invite one",

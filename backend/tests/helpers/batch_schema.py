@@ -22,20 +22,20 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Final, Literal, cast
 
 from devtools import write_api_schema
 from inventory_tng.scan import page_builds
 
 from . import committed
 
-KEPT = Path(__file__).parents[1] / "references" / "batch_schema.json"
-URL = "/api/transactions"
-COMMANDS = (
+KEPT: Final = Path(__file__).parents[1] / "references" / "batch_schema.json"
+URL: Final = "/api/transactions"
+COMMANDS: Final = (
     "mise run regenerate-batch-schema, or from backend/: "
     "uv run python -m tests.helpers.batch_schema"
 )
-CHECKLIST = (
+CHECKLIST: Final = (
     "Expand, then contract (CONTRIBUTING.md, The scan page): keep accepting "
     "what the build before sends, and accept less only in a later deploy, "
     "after the one whose page sends what the new rule wants is live in "
@@ -46,17 +46,17 @@ CHECKLIST = (
 
 Schema = dict[str, Any]
 # Keywords that say what a value is for, never whether it is taken.
-ANNOTATIONS = {"title", "description", "examples", "deprecated", "$comment"}
+ANNOTATIONS: Final = {"title", "description", "examples", "deprecated", "$comment"}
 # Keywords whose value is a map of names to schemas, or data, not a schema.
-MAPS = {"properties", "patternProperties", "$defs", "dependentSchemas"}
-DATA = {"enum", "const", "default", "required"}
+MAPS: Final = {"properties", "patternProperties", "$defs", "dependentSchemas"}
+DATA: Final = {"enum", "const", "default", "required"}
 # Data whose order says nothing, sorted so reordering a model's fields or a
 # Literal's values leaves the file as it was (a parameter's required is
 # true or false, not a list).
-UNORDERED = {"enum", "required"}
+UNORDERED: Final = {"enum", "required"}
 # What compare() reads itself; any other keyword new or changed is taken
 # to accept less, not being understood here.
-HANDLED = (
+HANDLED: Final = (
     ANNOTATIONS
     | DATA
     | {"$ref", "anyOf", "oneOf", "type"}

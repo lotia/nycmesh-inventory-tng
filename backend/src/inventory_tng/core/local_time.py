@@ -8,6 +8,7 @@ so they do not depend on the operating system's.
 
 import zoneinfo
 from datetime import UTC, datetime
+from typing import Final
 from zoneinfo import ZoneInfo
 
 import structlog
@@ -19,7 +20,7 @@ from inventory_tng.models.site_settings import SiteSettings
 
 log = structlog.get_logger(__name__)
 
-DEFAULT_ZONE = "America/New_York"
+DEFAULT_ZONE: Final = "America/New_York"
 
 
 def site_zone(session: Session) -> ZoneInfo:
@@ -39,7 +40,7 @@ def zone_named(name: str) -> ZoneInfo:
 
 
 # Deeper than any store's areas nest, so only a loop meets it.
-NESTED_MAX = 64
+NESTED_MAX: Final = 64
 
 
 def zone_at(session: Session, location_id: int | None) -> str:

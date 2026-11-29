@@ -6,7 +6,7 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,11 +32,11 @@ from inventory_tng.models.search_text import fold, folds, held
 from helpers.markup import text as page_text
 from helpers.rows import add, tag
 
-UCUM = Path(__file__).parents[3] / "references" / "ucum_codes.tsv"
-VECTORS = TABLE.with_name("units-vectors.json")
-MIGRATIONS = Path(__file__).parents[4] / "migrations" / "versions"
+UCUM: Final = Path(__file__).parents[3] / "references" / "ucum_codes.tsv"
+VECTORS: Final = TABLE.with_name("units-vectors.json")
+MIGRATIONS: Final = Path(__file__).parents[4] / "migrations" / "versions"
 # The SI's newest prefixes (2022), which UCUM 2.2 has not.
-NEWER_THAN_UCUM = {"Q", "R", "r", "q"}
+NEWER_THAN_UCUM: Final = {"Q", "R", "r", "q"}
 
 
 def _ucum() -> dict[str, dict[str, str]]:
@@ -642,7 +642,8 @@ def test_every_reading_is_shown_and_named_and_read_back_as_itself() -> None:
     ]
 
 
-NB, THIN = "\u00a0", "\u202f"
+NB: Final = "\u00a0"
+THIN: Final = "\u202f"
 
 
 @pytest.mark.parametrize(
@@ -761,7 +762,7 @@ def test_a_number_inside_a_code_or_product_name_is_left_as_typed(
 # Each space (Zs) and what it is shown as inside a number grouped by spaces
 # (Ali, 2026-11-16, inventory-tng-mz31): the narrow ones narrow no-break,
 # the other breaking ones no-break, the no-break ones as typed.
-NO_BREAK = {
+NO_BREAK: Final = {
     " ": NB,
     **dict.fromkeys("\u2009\u200a\u2008\u2006\u205f", THIN),
     **dict.fromkeys("\u2000\u2001\u2002\u2003\u2004\u2005\u3000\u1680", NB),

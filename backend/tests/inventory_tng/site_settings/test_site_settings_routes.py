@@ -4,6 +4,7 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
 from http import HTTPStatus
+from typing import Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -82,7 +83,7 @@ def test_zero_never_asks(admin_client: TestClient, session: Session) -> None:
 # Signing in and the time zone
 
 
-SIGN_IN_FORM = {
+SIGN_IN_FORM: Final = {
     "totp_policy": "optional",
     "session_days": "3",
     "confirm_hours": "12",

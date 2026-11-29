@@ -7,17 +7,17 @@ fails while the committed copy says something the code does not.
 """
 
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, Final
 
 from devtools import json_file
 from inventory_tng.app import create_app
 from inventory_tng.core.local_env import CLONE
 from inventory_tng.core.settings import Settings
 
-SCHEMA = CLONE / "frontend" / "src" / "api" / "openapi.json"
+SCHEMA: Final = CLONE / "frontend" / "src" / "api" / "openapi.json"
 # Never connected to: building the app makes an engine, which connects only
 # when first used, and nothing here uses it.
-UNUSED_DATABASE = "postgresql://localhost/unused"
+UNUSED_DATABASE: Final = "postgresql://localhost/unused"
 
 
 def schema() -> dict[str, Any]:

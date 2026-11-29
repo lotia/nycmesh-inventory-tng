@@ -15,6 +15,7 @@ number-only one cannot be missed."""
 import re
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -24,19 +25,19 @@ from helpers.source import TEMPLATES
 
 pytestmark = pytest.mark.clone
 
-FRONTEND = CLONE / "frontend/src"
+FRONTEND: Final = CLONE / "frontend/src"
 # The types of box a person types into whose keyboard the box must name.
-TYPED = {None, "text", "number"}
-KEYBOARDS = {"numeric", "decimal", "text"}
+TYPED: Final = {None, "text", "number"}
+KEYBOARDS: Final = {"numeric", "decimal", "text"}
 # A JSX input, from its tag to the end of its self-closing tag, and its
 # two attributes, `{` for a mode worked out as it renders.
 # Exact markup on purpose: the rule is about how the source writes its
 # inputs, which a rendered page cannot show for every branch.
-JSX_INPUT = re.compile(r"<input\b(.*?)/>", re.DOTALL)
+JSX_INPUT: Final = re.compile(r"<input\b(.*?)/>", re.DOTALL)
 # Exact markup on purpose: as above.
-JSX_TYPE = re.compile(r'\btype="(\w+)"')
+JSX_TYPE: Final = re.compile(r'\btype="(\w+)"')
 # Exact markup on purpose: as above.
-JSX_MODE = re.compile(r'\binputMode="?(\w+|\{)')
+JSX_MODE: Final = re.compile(r'\binputMode="?(\w+|\{)')
 
 
 class Inputs(HTMLParser):

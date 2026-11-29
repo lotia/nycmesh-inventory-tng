@@ -4,6 +4,7 @@ as shown (inventory-tng-qnwz)."""
 
 from decimal import Decimal
 from http import HTTPStatus
+from typing import Final
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -15,7 +16,7 @@ from inventory_tng.stock.paths import COUNTS
 from helpers.markup import read
 from helpers.stock import Spools, count_form
 
-GERMAN = {"Accept-Language": "de"}
+GERMAN: Final = {"Accept-Language": "de"}
 
 
 def test_a_count_sent_back_as_filled_in_a_comma_locale_saves(

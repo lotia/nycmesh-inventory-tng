@@ -2,6 +2,7 @@
 (tests/inventory_tng/stock/open_packages/test_forms_*.py)."""
 
 from decimal import Decimal
+from typing import Final
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,10 +11,16 @@ from inventory_tng.models.catalogue import Item
 from inventory_tng.stock.balance import by_form
 from inventory_tng.stock.ledger import Form
 
-CABLE, OTHER = 1, 2
-SPOOL, BOX = 10, 11
-OPEN, GONE, ELSEWHERE, FRESH = 20, 21, 22, 23
-SEALED, SEALED_BOX = Form(package_id=SPOOL), Form(package_id=BOX)
+CABLE: Final = 1
+OTHER: Final = 2
+SPOOL: Final = 10
+BOX: Final = 11
+OPEN: Final = 20
+GONE: Final = 21
+ELSEWHERE: Final = 22
+FRESH: Final = 23
+SEALED: Final = Form(package_id=SPOOL)
+SEALED_BOX: Final = Form(package_id=BOX)
 
 
 def open_form(open_id: int) -> Form:

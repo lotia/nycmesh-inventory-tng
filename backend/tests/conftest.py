@@ -7,6 +7,7 @@ import logging
 import os
 from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
+from typing import Final
 
 import argon2.profiles
 import pytest
@@ -65,7 +66,7 @@ log = structlog.get_logger(__name__)
 
 # The app's settings a developer may export, which would change what tests
 # see. DATABASE_URL and MIGRATION_DATABASE_URL are replaced, below.
-FROM_THE_SHELL = (
+FROM_THE_SHELL: Final = (
     "APP_ENV",
     "UNMASK_SECRETS",
     "TRACE_REDACTION",
@@ -229,7 +230,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 
 # Whether a test's setup or body failed, for its fixtures' teardown.
-FAILED = pytest.StashKey[bool]()
+FAILED: Final = pytest.StashKey[bool]()
 
 
 @pytest.hookimpl(wrapper=True)
@@ -390,7 +391,7 @@ def _fingerprints(engine: Engine) -> dict[str, str]:
 # On each module: the tables a test's own check already failed it for, so
 # the module's check doesn't blame the same rows on another test. A second
 # leak into one of these tables in that module shows once the first is fixed.
-_REPORTED = pytest.StashKey[set[str]]()
+_REPORTED: Final = pytest.StashKey[set[str]]()
 
 
 @contextlib.contextmanager
@@ -464,7 +465,7 @@ def module_leaves_the_database_as_it_was(
 
 
 # Names these sessions' connections, so cleanup can end any left waiting.
-COMMITTED_APP = "inventory-tng-committed-test"
+COMMITTED_APP: Final = "inventory-tng-committed-test"
 
 
 def _wait_briefly(connection: DBAPIConnection, _record: object) -> None:
@@ -686,7 +687,7 @@ def registered_client(client: TestClient, session: Session) -> TestClient:
 
 # In a constant, because tracebacks show the code line that raised, and code
 # lines are not masked.
-QUOTING_QUERY = "SELECT 'jane@example.org'::int"
+QUOTING_QUERY: Final = "SELECT 'jane@example.org'::int"
 
 
 @pytest.fixture

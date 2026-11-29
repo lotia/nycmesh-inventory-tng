@@ -6,10 +6,12 @@ inventory-tng-0c2z; docs/decisions/0019, Double taps). A hand-written
 copy would leave its page taking the second tap of the double tap that
 brought it up."""
 
+from typing import Final
+
 from helpers.markup import read
 from helpers.source import TEMPLATES
 
-CONFIRM = TEMPLATES / "_confirm.html"
+CONFIRM: Final = TEMPLATES / "_confirm.html"
 
 
 def test_only_the_confirm_macro_writes_a_danger_button() -> None:

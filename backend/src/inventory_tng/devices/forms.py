@@ -5,6 +5,7 @@ devices/devices_routes.py read the request and pass the form's fields."""
 
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Final
 
 from sqlalchemy.orm import Session
 
@@ -19,16 +20,16 @@ from inventory_tng.web.forms import up_to
 # The most registrations one code may make, and the most days it may last:
 # a code is for a room or an event, so a bound keeps a lost one from
 # registering devices for long.
-USES_MAX = 500
-DAYS_MAX = 90
+USES_MAX: Final = 500
+DAYS_MAX: Final = 90
 # Made together, as many as print on one sheet, two by two (Ali,
 # 2026-11-19): a phrase is never kept, so they cannot be gathered later.
-CODES_MAX = 4
-STATES: dict[str, bool | None] = {"current": True, "revoked": False, "all": None}
+CODES_MAX: Final = 4
+STATES: Final[dict[str, bool | None]] = {"current": True, "revoked": False, "all": None}
 
-A_TIME = lazy_gettext("A date and time, such as 2026-11-02 13:05.")
-AFTER_FROM = lazy_gettext("A time after the one it is from.")
-A_CODE_NUMBER = lazy_gettext("A code's number.")
+A_TIME: Final = lazy_gettext("A date and time, such as 2026-11-02 13:05.")
+AFTER_FROM: Final = lazy_gettext("A time after the one it is from.")
+A_CODE_NUMBER: Final = lazy_gettext("A code's number.")
 
 
 def uses_problem(most: int) -> str:

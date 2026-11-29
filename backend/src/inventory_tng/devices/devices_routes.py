@@ -9,7 +9,7 @@ code like it (Ali, 2026-11-19).
 """
 
 from datetime import datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
 import structlog
 from babel.support import LazyProxy
@@ -60,15 +60,15 @@ router = APIRouter(include_in_schema=False)
 
 State = Literal["open", "expired", "used up", "revoked"]
 
-CODE_REVOKED = lazy_gettext(
+CODE_REVOKED: Final = lazy_gettext(
     "Revoked: it registers nothing more. Its devices stay registered; revoke "
     "any that look wrong."
 )
-DEVICE_REVOKED = lazy_gettext("Revoked: it can't save anything now.")
+DEVICE_REVOKED: Final = lazy_gettext("Revoked: it can't save anything now.")
 add_notices({"code_revoked": CODE_REVOKED, "device_revoked": DEVICE_REVOKED})
-NEW_CODE_TITLE = lazy_gettext("A new registration code")
-NEW_CODES_TITLE = lazy_gettext("New registration codes")
-REGISTERED_DEVICES = lazy_gettext("Registered devices")
+NEW_CODE_TITLE: Final = lazy_gettext("A new registration code")
+NEW_CODES_TITLE: Final = lazy_gettext("New registration codes")
+REGISTERED_DEVICES: Final = lazy_gettext("Registered devices")
 
 
 def revoke_many_title(many: int) -> str:
@@ -88,7 +88,7 @@ def state(code: RegistrationCode, at: datetime) -> State:
 # How the codes list sorts, each row a code, its state and how many
 # devices it registered: newest first, as it always has, or by a heading
 # (Ali, 2026-11-15, inventory-tng-qwb), a state by its words as shown.
-CODE_SORTING = Sorting(
+CODE_SORTING: Final = Sorting(
     "made",
     {
         "made": Sort.keyed(lambda row: row[0].created_at, first="desc"),
@@ -100,9 +100,9 @@ CODE_SORTING = Sorting(
 )
 # What the codes' state filter offers: each state in the words the table
 # shows it in (inventory-tng-qwb).
-CODE_STATES: tuple[State, ...] = ("open", "used up", "expired", "revoked")
+CODE_STATES: Final[tuple[State, ...]] = ("open", "used up", "expired", "revoked")
 # Each state in words, as a filter or a tag says it.
-STATE_WORDS: dict[State, LazyProxy] = {
+STATE_WORDS: Final[dict[State, LazyProxy]] = {
     "open": lazy_pgettext("state", "Open"),
     "used up": lazy_gettext("Used up"),
     "expired": lazy_gettext("Expired"),
@@ -425,13 +425,13 @@ def revoke_device(
 # a compromise, the devices registered since, with codes the compromised
 # administrators made, are the ones to look at.
 
-DEVICES_REVOKED = lazy_gettext("Revoked: they can't save anything now.")
+DEVICES_REVOKED: Final = lazy_gettext("Revoked: they can't save anything now.")
 add_notices({"devices_revoked": DEVICES_REVOKED})
 
 
 # How the devices list sorts: newest registered first, or by a heading,
 # either way (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING = Sorting(
+SORTING: Final = Sorting(
     "registered",
     {
         "registered": Sort.of(Device.created_at, first="desc"),

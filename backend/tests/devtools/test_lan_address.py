@@ -1,12 +1,14 @@
 """devtools/lan_address.py: the address mise run phone-lan serves on, the
 setting's or the routed one, never one on the internet."""
 
+from typing import Final
+
 import pytest
 
 from devtools import lan_address
 from devtools.__main__ import main as run_devtools
 
-KEY = lan_address.KEY
+KEY: Final = lan_address.KEY
 
 
 @pytest.fixture

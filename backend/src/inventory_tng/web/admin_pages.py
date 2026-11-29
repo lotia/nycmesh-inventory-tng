@@ -16,7 +16,7 @@ refused form still links where it should.
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Final, cast
 from urllib.parse import urlencode
 
 from fastapi import Depends, Request
@@ -44,10 +44,10 @@ _globals["name_max"] = NAME_MAX
 _globals["search_max"] = SEARCH_MAX
 
 # What most changes say once done; a page adds its own where the words differ.
-ADDED = lazy_gettext("Added.")
-SAVED = lazy_gettext("Saved.")
-RETIRED_NOTICE = lazy_gettext("Retired.")
-RESTORED = lazy_gettext("Brought back.")
+ADDED: Final = lazy_gettext("Added.")
+SAVED: Final = lazy_gettext("Saved.")
+RETIRED_NOTICE: Final = lazy_gettext("Retired.")
+RESTORED: Final = lazy_gettext("Brought back.")
 add_notices(
     {
         "added": ADDED,
@@ -121,7 +121,7 @@ def undo_retire[T: Base](
 
 
 # Who retired a record when a command did, in "Retired by …".
-BY_OPERATOR = lazy_gettext("the operator")
+BY_OPERATOR: Final = lazy_gettext("the operator")
 
 # A kind of record an administrator retires from its own page.
 type Retirable = Item | Category | Location | Volunteer | Admin

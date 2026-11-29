@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import partial
+from typing import Final
 
 import pytest
 from sqlalchemy import exc, func, select, true
@@ -29,7 +30,7 @@ from helpers.stock import Place, Spools, held_by_form, received, to_feet, write
 
 # Each reader of the ledger's sums, of the place's store, after its cable
 # came in and some left.
-READERS: dict[str, Callable[[Session, Place], object]] = {
+READERS: Final[dict[str, Callable[[Session, Place], object]]] = {
     "balance": lambda session, place: queries.item_total(session, place.cable.id),
     "as of a moment": lambda session, place: moments.expected_at(
         session,
@@ -47,7 +48,7 @@ READERS: dict[str, Callable[[Session, Place], object]] = {
 }
 # Each reader of an open package's lines, of the store, after a spool of
 # its cable was opened there and then made loose.
-OPEN_READERS: dict[str, Callable[[Session, Spools, int], object]] = {
+OPEN_READERS: Final[dict[str, Callable[[Session, Spools, int], object]]] = {
     "left on it": lambda session, _, open_id: moments.left_at(
         session, open_id, queries.latest_transaction_id(session)
     ),
@@ -281,7 +282,7 @@ def _feet_to_metres(session: Session, *, tracked: bool) -> tuple[Spools, str]:
     return spools, "2016.557"
 
 
-CHANGES: dict[str, Callable[[Session], tuple[Spools, str]]] = {
+CHANGES: Final[dict[str, Callable[[Session], tuple[Spools, str]]]] = {
     f"{name}, {how}": partial(change, tracked=how == "tracked")
     for name, change in (("m to ft", _metres_to_feet), ("ft to m", _feet_to_metres))
     for how in ("tracked", "loose")

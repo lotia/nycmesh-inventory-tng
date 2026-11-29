@@ -9,6 +9,7 @@ import sys
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Final
 
 import structlog
 from sqlalchemy import select
@@ -29,28 +30,28 @@ from inventory_tng.volunteers import volunteers
 
 log = structlog.get_logger(__name__)
 
-USERNAME = "dev"
-CATEGORIES = ("Radios", "Cables", "Mounts")
+USERNAME: Final = "dev"
+CATEGORIES: Final = ("Radios", "Cables", "Mounts")
 # Name, category, unit, manufacturer, part number.
 # The item the seed labels, which the browser tests' camera reads.
-LABELLED = "LiteBeam 5AC Gen2"
-ITEMS = (
+LABELLED: Final = "LiteBeam 5AC Gen2"
+ITEMS: Final = (
     (LABELLED, "Radios", "each", "Ubiquiti", "LBE-5AC-Gen2"),
     ("NanoStation 5AC Loco", "Radios", "each", "Ubiquiti", "Loco5AC"),
     ("Outdoor Cat6 cable", "Cables", "m", None, None),
     ("Pole mount", "Mounts", "each", None, None),
 )
 # The cable comes in boxes.
-PACKAGE = ("Outdoor Cat6 cable", "Box of 305 m", Decimal(305))
+PACKAGE: Final = ("Outdoor Cat6 cable", "Box of 305 m", Decimal(305))
 # Name, kind, the place it is in.
-LOCATIONS = (
+LOCATIONS: Final = (
     ("Supernode 1", "store", None),
     ("Shelf A", "area", "Supernode 1"),
     ("Van", "vehicle", None),
 )
-VOLUNTEERS = ("Sam Example", "Riley Example")
+VOLUNTEERS: Final = ("Sam Example", "Riley Example")
 # What was received onto Shelf A, by item.
-STOCK = {
+STOCK: Final = {
     "LiteBeam 5AC Gen2": "10",
     "NanoStation 5AC Loco": "6",
     "Outdoor Cat6 cable": "305",

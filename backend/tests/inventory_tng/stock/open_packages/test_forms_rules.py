@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Final
 
 import pytest
 from sqlalchemy import exc, select
@@ -48,15 +49,16 @@ from helpers.rows import add, breaks, tag, violates
 from helpers.sign_in import new_admin_id
 from helpers.stock import Spools, retire
 
-STORE, VAN = 100, 101
+STORE: Final = 100
+VAN: Final = 101
 
 
-OLD = 12
+OLD: Final = 12
 # Retired, and none left sealed at a current place.
-ALL_GONE = 13
+ALL_GONE: Final = 13
 
 
-PACKAGES = {
+PACKAGES: Final = {
     SPOOL: PackageFacts(CABLE, Decimal(305), tracked=True),
     BOX: PackageFacts(CABLE, Decimal(100), tracked=False),
     OLD: PackageFacts(CABLE, Decimal(50), tracked=False, retired=True),
@@ -66,7 +68,7 @@ PACKAGES = {
 }
 
 
-OPENS = {
+OPENS: Final = {
     OPEN: OpenFacts(CABLE, SPOOL, STORE, closed=False, left=Decimal(120), new=False),
     GONE: OpenFacts(CABLE, SPOOL, STORE, closed=True, left=Decimal(0), new=False),
     ELSEWHERE: OpenFacts(OTHER, SPOOL, STORE, closed=False, left=Decimal(5), new=False),
@@ -344,7 +346,7 @@ def from_where_it_is_not(spools: Spools, opened: Form) -> object:
 
 # Each rule the ledger refuses, and a write of the spools, one opened as
 # `opened`, that breaks it.
-LEDGER_BREAKS: list[tuple[str, Callable[[Spools, Form], object]]] = [
+LEDGER_BREAKS: Final[list[tuple[str, Callable[[Spools, Form], object]]]] = [
     (
         "movement_form_outside",
         lambda spools, opened: spools.write(

@@ -11,7 +11,7 @@ forms.py may import it (docs/decisions/0023)."""
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal, Self, Unpack
+from typing import Any, Final, Literal, Self, Unpack
 
 import structlog
 from opentelemetry import metrics
@@ -48,10 +48,10 @@ Kind = Literal[
     "other",
 ]
 
-TEMPLATES = Path(__file__).parent.parent / "templates"
+TEMPLATES: Final = Path(__file__).parent.parent / "templates"
 # Each page's template, by its path without .html: the form a problem is
 # counted by, from this list only.
-FORMS = frozenset(
+FORMS: Final = frozenset(
     str(path.relative_to(TEMPLATES).with_suffix(""))
     for path in TEMPLATES.rglob("*.html")
 )

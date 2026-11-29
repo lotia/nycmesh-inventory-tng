@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from ipaddress import IPv4Address, IPv4Interface, IPv6Address, IPv6Interface
+from typing import Final
 from uuid import UUID
 
 import structlog
@@ -37,9 +38,9 @@ from inventory_tng.core.db.sessions import current_actor
 
 log = structlog.get_logger(__name__)
 
-HISTORY_TABLE = "catalogue_history"
+HISTORY_TABLE: Final = "catalogue_history"
 # The ledger's tables, which the app only adds to (db/role.py).
-LEDGER = ("ledger_transaction", "movement")
+LEDGER: Final = ("ledger_transaction", "movement")
 
 type Row = Mapping[str, object]
 type Image = dict[str, object]
@@ -111,7 +112,7 @@ def change(table: Table, old: Row | None, new: Row | None) -> Change | None:
 # it first, and the flush refuses a change to a row of a table that names a
 # lock unless it is (db/protection.protection).
 
-_PENDING = "inventory.history"
+_PENDING: Final = "inventory.history"
 
 type Key = tuple[Table, int]
 

@@ -8,6 +8,7 @@ DEPLOYMENT.md, Tightening what a batch accepts)."""
 import copy
 from collections.abc import Callable
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -65,7 +66,7 @@ def first(schema: Schema) -> Schema:
 
 Change = Callable[[Schema], object]
 # Each change, and what is said of it: a line for each way.
-TIGHTENINGS: dict[str, tuple[Change, str]] = {
+TIGHTENINGS: Final[dict[str, tuple[Change, str]]] = {
     "a field required": (
         lambda s: s["models"]["Batch"]["required"].append("to_location_id"),
         "batch.to_location_id: now required",
@@ -217,7 +218,7 @@ def test_each_way_of_accepting_less_is_found(
     assert "\n".join(tightenings(now, changed)) == said
 
 
-LOOSENINGS: dict[str, Change] = {
+LOOSENINGS: Final[dict[str, Change]] = {
     "a new field, optional": lambda s: s["models"]["Line"]["properties"].update(
         note={"type": "string"}
     ),

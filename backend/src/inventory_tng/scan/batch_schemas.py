@@ -7,7 +7,7 @@ the ledger.
 
 import uuid
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 from pydantic_core import PydanticCustomError
@@ -18,7 +18,7 @@ from inventory_tng.models.base import INTEGER_MAX, QUANTITY_PRECISION, QUANTITY_
 # (inventory-tng-8i4.14). Whether each kind has a from side and a to side; the
 # database's ck_ledger_transaction_sides says the same.
 VolunteerKind = Literal["move", "receipt", "install", "open", "report"]
-SIDES: dict[str, tuple[bool, bool]] = {
+SIDES: Final[dict[str, tuple[bool, bool]]] = {
     "move": (True, True),
     "receipt": (False, True),
     "install": (True, False),
@@ -29,9 +29,9 @@ SIDES: dict[str, tuple[bool, bool]] = {
 }
 # The most lines one batch may carry, so no request asks for unbounded
 # work.
-LINES_MAX = 500
+LINES_MAX: Final = 500
 # Longer than any unit an item may have (models.catalogue.UNITS).
-UNIT_MAX = 32
+UNIT_MAX: Final = 32
 
 # An id or install number: positive, and fits PostgreSQL's integer.
 Number = Annotated[int, Field(gt=0, le=INTEGER_MAX)]

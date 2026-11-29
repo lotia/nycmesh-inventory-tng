@@ -12,7 +12,7 @@ from decimal import Decimal
 from http import HTTPStatus
 from io import StringIO
 from types import SimpleNamespace
-from typing import cast, get_args
+from typing import Final, cast, get_args
 from zoneinfo import ZoneInfo, available_timezones
 
 import pytest
@@ -98,14 +98,14 @@ from helpers.locales import GERMAN
 from helpers.swept_pages import NOT_ENGLISH, PAGES, Built, built, path
 
 # Each letter accented, so English left out of the catalogue shows plain.
-ACCENTS = str.maketrans(
+ACCENTS: Final = str.maketrans(
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
     "àƀćďēƒĝĥĩĵķĺɱńōƥʠŕśţũʋŵẋŷźÀƁĆĎĒƑĜĤĨĴĶĹḾŃŌƤɊŔŚŢŨṼŴẊŶŹ",
 )
 # A message's placeholders, and a literal per cent, kept as they are.
-PLACEHOLDER = re.compile(r"(%\(\w+\)[sd]|%%)")
+PLACEHOLDER: Final = re.compile(r"(%\(\w+\)[sd]|%%)")
 # Those, a tag and a character reference: what a translator keeps.
-KEPT = re.compile(rf"({PLACEHOLDER.pattern[1:-1]}|<[^>]*>|&\w+;)")
+KEPT: Final = re.compile(rf"({PLACEHOLDER.pattern[1:-1]}|<[^>]*>|&\w+;)")
 
 
 def accented(message: str) -> str:
@@ -137,8 +137,8 @@ def pseudo_locale() -> Translations:
     return compiled(catalogue)
 
 
-PSEUDO = pseudo_locale()
-SHELF = SimpleNamespace(id=7, name=NOT_ENGLISH)
+PSEUDO: Final = pseudo_locale()
+SHELF: Final = SimpleNamespace(id=7, name=NOT_ENGLISH)
 
 
 def named_phrases() -> list[LazyProxy]:
@@ -163,7 +163,7 @@ def named_phrases() -> list[LazyProxy]:
 
 
 # Each phrase said with values, by its function, the values not English.
-SAID_WITH_VALUES: list[Callable[[], Words]] = [
+SAID_WITH_VALUES: Final[list[Callable[[], Words]]] = [
     lambda: accounts.username_problem("!") or "",
     lambda: name_up_to(9),
     lambda: accounts.password_problems("", "")["password"],
@@ -300,7 +300,7 @@ def from_macros(source: str, **context: object) -> str:
 
 
 # Attributes whose words people read or hear.
-SAID_IN = ("title", "alt", "placeholder", "aria-label", "aria-description")
+SAID_IN: Final = ("title", "alt", "placeholder", "aria-label", "aria-description")
 
 
 def words_shown(html: str) -> str:
@@ -336,7 +336,7 @@ def nothing(*_: object) -> None:
 
 
 # A GET with no notice in its address, and no Accept-Language.
-REQUEST = cast(
+REQUEST: Final = cast(
     Request,
     SimpleNamespace(
         url=SimpleNamespace(path="/admin/stock/x"),
@@ -352,7 +352,7 @@ REQUEST = cast(
 )
 
 # What a page signed in shows around its own words (admin_base.html).
-SIGNED_IN = {
+SIGNED_IN: Final = {
     "request": REQUEST,
     "admin": SimpleNamespace(username=NOT_ENGLISH),
     "sections": [
@@ -371,7 +371,7 @@ def signed_in(name: str, **context: object) -> str:
     return render(name, **page_context(REQUEST, SIGNED_IN | context))
 
 
-VIEW = SimpleNamespace(
+VIEW: Final = SimpleNamespace(
     aria_sort=lambda _column: "descending",
     sort_link=link,
     sizes=[25, None],
@@ -414,14 +414,14 @@ def listing(**differs: object) -> SimpleNamespace:
     )
 
 
-LISTING_PARTS = """{% from "_listing.html" import sort_heading, sizes, filter_form,
+LISTING_PARTS: Final = """{% from "_listing.html" import sort_heading, sizes, filter_form,
   search_box, filters, summary, empty, pager %}
 {{ sort_heading(view, "name", "") }}{{ sizes(view) }}
 {% call filter_form(view) %}{% endcall %}
 {{ search_box(listing, "") }}{{ filters(listing) }}
 {% call(total, lapsed) summary(listing) %}{{ total }}{% endcall %}
 {{ empty(listing, 2, "") }}{{ pager(view) }}"""
-FORMS = SimpleNamespace(
+FORMS: Final = SimpleNamespace(
     sealed=[(NOT_ENGLISH, Decimal(2), Decimal(3))],
     open=[Decimal(1)],
     loose=Decimal(2),
@@ -429,10 +429,10 @@ FORMS = SimpleNamespace(
     usable=Decimal(4),
 )
 # A zone whose name has no letters, as a time shows it.
-ZONE = ZoneInfo("Etc/GMT-3")
-DAY = datetime(2026, 11, 15, tzinfo=UTC)
-PLACE = SimpleNamespace(id=1, name=NOT_ENGLISH, retired_at=DAY)
-RETIRED_PARTS = """{% from "_retired_record.html" import retired_record, retire_section
+ZONE: Final = ZoneInfo("Etc/GMT-3")
+DAY: Final = datetime(2026, 11, 15, tzinfo=UTC)
+PLACE: Final = SimpleNamespace(id=1, name=NOT_ENGLISH, retired_at=DAY)
+RETIRED_PARTS: Final = """{% from "_retired_record.html" import retired_record, retire_section
   with context %}{% from "stock/_retired.html" import retired %}
 {% for person in [true, false] %}
 {% call retired_record(row, person=person) %}{% endcall %}
@@ -448,7 +448,7 @@ def retired_parts() -> str:
     )
 
 
-READING = SimpleNamespace(called=NOT_ENGLISH, kind_words=NOT_ENGLISH)
+READING: Final = SimpleNamespace(called=NOT_ENGLISH, kind_words=NOT_ENGLISH)
 
 
 def unit_read(**differs: object) -> SimpleNamespace:
@@ -472,7 +472,7 @@ def unit_read(**differs: object) -> SimpleNamespace:
 
 
 # A name's field's names, as catalogue/items_routes._name_field gives them.
-NAME_FIELD = {
+NAME_FIELD: Final = {
     "similar": [],
     "items_path": "/items",
     "different": "different",
@@ -672,13 +672,13 @@ def counts_page() -> str:
 
 # A new authenticator's fields, as admins/sign_in_routes._totp_context
 # gives them.
-NEW_TOTP = {"key": "", "key_for_typing": "", "qr": "", "totp_optional": True}
+NEW_TOTP: Final = {"key": "", "key_for_typing": "", "qr": "", "totp_optional": True}
 
 
 # What has moved into the catalogue, each as it is shown. Each part of
 # moving the words (inventory-tng-oic) adds what it moved, until every
 # page is here.
-COVERED: dict[str, Callable[[], str]] = {
+COVERED: Final[dict[str, Callable[[], str]]] = {
     "every phrase named as a constant": lambda: " ".join(
         str(phrase) for phrase in named_phrases()
     ),
@@ -892,7 +892,7 @@ def not_english(session: Session) -> None:
 
 
 # Time zones and what they are called now for short, such as EST.
-ZONES = {
+ZONES: Final = {
     name
     for zone in available_timezones()
     for name in (zone, datetime.now(UTC).astimezone(ZoneInfo(zone)).tzname() or "")
@@ -913,8 +913,10 @@ def is_a_symbol(word: str) -> bool:
 
 
 # Every page whose words have all moved, by name: signed in, and signed out.
-WORDED = {name: where for page in PAGES.values() for name, where in page.worded.items()}
-SIGNED_OUT = [where for page in PAGES.values() for where in page.signed_out]
+WORDED: Final = {
+    name: where for page in PAGES.values() for name, where in page.worded.items()
+}
+SIGNED_OUT: Final = [where for page in PAGES.values() for where in page.signed_out]
 
 
 @pytest.fixture(scope="module")
