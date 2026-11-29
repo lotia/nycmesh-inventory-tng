@@ -1002,8 +1002,7 @@ def test_a_count_is_said_as_a_plural() -> None:
     plurals = {m.id[0] for m in read(ENGLISH_PO) if isinstance(m.id, tuple)}
     assert counts <= plurals
     left = [id for id in plurals if id.startswith("%(count)s left")]
-    wordings_of_left = 2
-    assert len(left) == wordings_of_left
+    assert len(left) == 2  # noqa: PLR2004 - its two wordings
 
 
 def test_a_lists_numbers_are_written_ungrouped_in_any_locale() -> None:

@@ -17,11 +17,8 @@ def run(session: Session, *argv: str) -> int:
 
 
 def test_the_migration_makes_the_one_row_with_its_default(session: Session) -> None:
-    migrations_default = 15
-    assert (
-        session.scalars(select(ScanSettings)).one().name_check_minutes
-        == migrations_default
-    )
+    minutes = session.scalars(select(ScanSettings)).one().name_check_minutes
+    assert minutes == 15  # noqa: PLR2004 - the migration's default
 
 
 def test_set_changes_it_and_says_so(

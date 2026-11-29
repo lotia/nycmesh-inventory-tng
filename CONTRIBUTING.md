@@ -1204,7 +1204,8 @@ Ruff (`backend/pyproject.toml`) checks names with its N rules
 instead: a module's constant, or in a test a variable its setup uses
 too, so the check reads `assert len(listed()) == made`. Where a name
 would say no more than the number, the line says why it keeps it:
-`# noqa: PLR2004 - <why>`.
+`# noqa: PLR2004 - <why>`. RUF100 refuses a `noqa` that no longer
+suppresses anything.
 
 An exception for a fault, something an operator or a developer must fix,
 has a name ending in `Error`, as `RefusedLoginError`. One for an outcome
@@ -1252,8 +1253,8 @@ between versions, so `npm run lint-plugins` lints each plugin's file of
 cases with it and fails when it stops catching one.
 
 Biome's `noMagicNumbers` refuses a bare number in the frontend's code,
-though it lets a few common ones pass. The tests (`*.test.ts`,
-`*.test.tsx`, `*.spec.ts`) and the plugins' cases are left out by path
+though it lets a few common ones pass. The tests, and the plugins' files
+of cases, which are test fixtures too, are left out by path
 (`frontend/biome.json`). Name the value as the table above says. Where a
 name would say no more than the code around it, the line takes
 `// biome-ignore lint/style/noMagicNumbers: <why>` above it.

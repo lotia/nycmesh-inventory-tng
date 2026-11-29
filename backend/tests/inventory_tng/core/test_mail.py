@@ -66,6 +66,8 @@ def test_mail_settings() -> None:
         ({"SITE_URL": "inventory.example.org"}, "SITE_URL is needed"),
         ({"MAIL_SECURITY": "ssl"}, "MAIL_SECURITY must be one of"),
         ({"MAIL_PORT": "smtp"}, "MAIL_PORT must be a port"),
+        ({"MAIL_PORT": "\u00b2"}, "MAIL_PORT must be a port"),
+        ({"MAIL_PORT": "65536"}, "MAIL_PORT must be a port"),
         ({"MAIL_SECURITY": "none"}, "MAIL_SECURITY=none works only"),
     ],
 )

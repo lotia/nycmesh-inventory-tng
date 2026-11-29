@@ -21,65 +21,76 @@ import { HOUR_MS } from "./durations";
 export const PATH = "/api/telemetry";
 /** How many events wait in memory before they are sent together. */
 export const FLUSH_AT = 10;
+/** Each kind's budget an hour, which perHour gives. */
+const WEB_VITAL_PER_HOUR = 10;
+const ERROR_PER_HOUR = 10;
+const OUTBOX_RETRY_PER_HOUR = 10;
+/** Gave part of its share to difference_added (Ali, inventory-tng-0gg,
+ * 2026-11-15). */
+const SCAN_TO_SAVE_PER_HOUR = 18;
+/** Once a tab, or twice, then too old (build.ts). */
+const OUT_OF_DATE_PER_HOUR = 2;
+/** Once a load for each of saves and a cart an older build left, and once
+ * for each put back in the cart, by a tap or not, discarded, or a line of
+ * one discarded (scan/older-builds.ts): past its share, the hour's rest are
+ * not counted. */
+const OLDER_STORAGE_PER_HOUR = 4;
+/** A volunteer starting again; more than its share an hour is no new
+ * news. */
+const CART_DISCARDED_PER_HOUR = 4;
+/** Added beside the rest, not taken from them (inventory-tng-5uy): a line
+ * removed is common, and Undo's own share keeps it from being crowded out
+ * by removals. */
+const LINE_REMOVED_PER_HOUR = 6;
+const REMOVAL_UNDONE_PER_HOUR = 4;
+/** Back to camera (inventory-tng-fdnt), added beside the rest, not taken
+ * from them. */
+const BACK_TO_CAMERA_PER_HOUR = 4;
+/** Rare: a cart recorded in two tabs, changed in one. */
+const DIFFERENCE_ADDED_PER_HOUR = 2;
+/** Rare: a batch refused for some of its lines (inventory-tng-clvh), added
+ * beside the rest, not taken from them. */
+const REST_PUT_BACK_PER_HOUR = 2;
+/** A box refused for the decimal separator the page does not use, as
+ * Record is tapped (inventory-tng-qnwz), added beside the rest, not taken
+ * from them. */
+const OTHER_SEPARATOR_PER_HOUR = 4;
+/** One a camera session (Ali, inventory-tng-8i4.63, 2026-11-19), added
+ * beside the rest, not taken from them. */
+const CAMERA_SESSION_PER_HOUR = 20;
+
 /** How many of each kind a page sends an hour, perHourInAll in all,
  * under the server's limit (RATE_LIMIT_PAGE_REPORTS). */
 export function perHour(kind: Event["kind"]): number {
   switch (kind) {
     case "web_vital":
+      return WEB_VITAL_PER_HOUR;
     case "error":
+      return ERROR_PER_HOUR;
     case "outbox_retry":
-      return 10;
-    // Gave part of its share to difference_added (Ali, inventory-tng-0gg,
-    // 2026-11-15).
+      return OUTBOX_RETRY_PER_HOUR;
     case "scan_to_save":
-      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
-      return 18;
-    // Once a tab, or twice, then too old (build.ts); once a load for each
-    // of saves and a cart an older build left, and once for each put back in
-    // the cart, by a tap or not, discarded, or a line of one discarded
-    // (scan/older-builds.ts): past each one's share, the hour's rest are not
-    // counted.
+      return SCAN_TO_SAVE_PER_HOUR;
     case "out_of_date":
-      return 2;
+      return OUT_OF_DATE_PER_HOUR;
     case "older_storage":
-      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
-      return 4;
-    // A volunteer starting again; more than its share an hour is no new news.
+      return OLDER_STORAGE_PER_HOUR;
     case "cart_discarded":
-      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
-      return 4;
-    // Added beside the rest, not taken from them (inventory-tng-5uy): a line
-    // removed is common, and Undo's own share keeps it from being crowded
-    // out by removals.
+      return CART_DISCARDED_PER_HOUR;
     case "line_removed":
-      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
-      return 6;
+      return LINE_REMOVED_PER_HOUR;
     case "removal_undone":
-      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
-      return 4;
-    // Back to camera (inventory-tng-fdnt), added beside the rest, not taken
-    // from them.
+      return REMOVAL_UNDONE_PER_HOUR;
     case "back_to_camera":
-      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
-      return 4;
-    // Rare: a cart recorded in two tabs, changed in one.
+      return BACK_TO_CAMERA_PER_HOUR;
     case "difference_added":
-      return 2;
-    // Rare: a batch refused for some of its lines (inventory-tng-clvh),
-    // added beside the rest, not taken from them.
+      return DIFFERENCE_ADDED_PER_HOUR;
     case "rest_put_back":
-      return 2;
-    // A box refused for the decimal separator the page does not use, as
-    // Record is tapped (inventory-tng-qnwz), added beside the rest, not
-    // taken from them.
+      return REST_PUT_BACK_PER_HOUR;
     case "other_separator":
-      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
-      return 4;
-    // One a camera session (Ali, inventory-tng-8i4.63, 2026-11-19), added
-    // beside the rest, not taken from them.
+      return OTHER_SEPARATOR_PER_HOUR;
     case "camera_session":
-      // biome-ignore lint/style/noMagicNumbers: the kind's share an hour, named by its case
-      return 20;
+      return CAMERA_SESSION_PER_HOUR;
   }
 }
 /** Every kind of event the server takes, once each: a test checks them

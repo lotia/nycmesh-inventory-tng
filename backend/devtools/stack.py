@@ -254,7 +254,7 @@ def port(key: str) -> int:
     """This checkout's port for the setting: the shell's, else .env's, else
     its default."""
     value = setting(key) or str(PORTS[key])
-    if not value.isdigit():
+    if not (value.isascii() and value.isdigit() and 0 < int(value) <= PORT_MAX):
         raise SystemExit(f"{key} must be a port number, not {value!r}")
     return int(value)
 

@@ -862,8 +862,7 @@ def test_counts_counts_and_adjustments_written_once(
         assert adjusted.status_code == HTTPStatus.SEE_OTHER
     counts_after, adjustments_after = recorded_by_kind(reader)
     # The count's, out of the store and into it; sent again, none.
-    out_and_in = 2
-    assert counts_after - counts_before == out_and_in
+    assert counts_after - counts_before == 2  # noqa: PLR2004 - out and in
     assert adjustments_after - adjustments_before == 1
 
 

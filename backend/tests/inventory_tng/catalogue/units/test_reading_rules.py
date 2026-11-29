@@ -231,8 +231,7 @@ def test_a_rule_reads_every_name_with_it_again(
     assert "40Gbit/s" in box.search_text
     assert "Other 1Gbit/s" in spare.search_text
     # Its alias once, though rereading it flushed the alias first.
-    name_and_alias = 2
-    assert spare.search_text.count("Other 1") == name_and_alias
+    assert spare.search_text.count("Other 1") == 2  # noqa: PLR2004 - name and alias
     # The same again changes nothing.
     assert reading_rules.decide(session, {"g": GBPS}, None) == []
     reading_rules.delete(session, rule, seen=None)

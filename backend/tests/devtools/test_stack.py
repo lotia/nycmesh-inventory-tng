@@ -22,6 +22,7 @@ from devtools.__main__ import main as run_devtools
 from devtools.stack import NEW_PORTS, PORTS, PUBLISHED, SHARED
 from inventory_tng.core import local_env
 from inventory_tng.core.local_env import CLONE
+from inventory_tng.core.settings import PORT_MAX
 
 EXAMPLE: Final = "\n".join(
     ["COMPOSE_PROJECT_NAME=inventory-tng", "INVENTORY_DB_NAME=inventory"]
@@ -291,6 +292,10 @@ def test_a_port_is_the_shell_s_else_env_s_else_its_default(
     assert stack.port("INVENTORY_VITE_PORT") == PORTS["INVENTORY_VITE_PORT"]
     with pytest.raises(SystemExit, match="INVENTORY_APP_PORT must be a port number"):
         stack.port("INVENTORY_APP_PORT")
+    for not_a_port in ["0", str(PORT_MAX + 1), "\u00b2"]:
+        monkeypatch.setenv("INVENTORY_APP_PORT", not_a_port)
+        with pytest.raises(SystemExit, match="must be a port number"):
+            stack.port("INVENTORY_APP_PORT")
     monkeypatch.setenv("INVENTORY_DB_PORT", str(in_shell))
     assert stack.port("INVENTORY_DB_PORT") == in_shell
 

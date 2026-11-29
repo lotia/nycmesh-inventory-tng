@@ -383,7 +383,7 @@ def _mail_security(value: str) -> MailSecurity:
 
 
 def _port(value: str) -> int:
-    if not value.isdigit() or not 0 < int(value) <= PORT_MAX:
+    if not (value.isascii() and value.isdigit() and 0 < int(value) <= PORT_MAX):
         raise SettingsError(f"MAIL_PORT must be a port number, not {value!r}")
     return int(value)
 

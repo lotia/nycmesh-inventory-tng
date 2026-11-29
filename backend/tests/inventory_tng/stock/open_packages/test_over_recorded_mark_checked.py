@@ -366,8 +366,7 @@ def test_enter_in_the_words_of_a_refusal_marks_checked(
     response = correct(admin_client, session)
     assert response.status_code == HTTPStatus.CONFLICT
     forms = checked_forms(response.text)
-    the_row_and_the_refusal = 2
-    assert len(forms) == the_row_and_the_refusal
+    assert len(forms) == 2  # noqa: PLR2004 - the row's and the refusal's
     assert not any(
         "Bring back" in form.text or "formaction" in each.attrs
         for form in forms
