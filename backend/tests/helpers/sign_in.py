@@ -29,7 +29,7 @@ from inventory_tng.models.admins import (
     AdminPassword,
     AdminSession,
     Authenticator,
-    ResetKind,
+    PasswordLinkKind,
 )
 from inventory_tng.models.site_settings import CONFIRM_IDLE_MINUTES, SignInSettings
 from inventory_tng.web.single_use_forms import FIELD
@@ -199,15 +199,15 @@ def sign_in_with(
         return client.post(paths.SIGN_IN, data=data | {"code": typed})
 
 
-def reset_link(
+def password_link(
     session: Session,
     admin: Admin,
-    kind: ResetKind = "emailed",
+    kind: PasswordLinkKind = "emailed",
     made_by: Admin | None = None,
 ) -> str:
-    """A reset link's token, emailed unless another kind is asked for, with
-    the maker its kind needs."""
-    return accounts.make_reset_link(
+    """A password link's token, emailed unless another kind is asked for,
+    with the maker its kind needs."""
+    return accounts.make_password_link(
         session,
         admin.id,
         datetime.now(UTC),
@@ -218,8 +218,42 @@ def reset_link(
 
 
 def token_of(link: str) -> str:
-    """The token a reset link carries."""
+    """The token a password link carries."""
     return link.split("token=")[1]
+
+
+def landing(client: TestClient, token: str) -> Response:
+    """A link's address, as its owner opens it: its Continue page."""
+    return client.get(paths.PASSWORD, params={"token": token})
+
+
+def open_link(client: TestClient, token: str) -> Response:
+    """Open a password link as a browser does: its Continue page, then the
+    button, which answers with the handle's cookie and the plain page."""
+    shown = landing(client, token)
+    if shown.status_code != HTTPStatus.OK:
+        return shown
+    return client.post(
+        paths.PASSWORD_OPEN, data={"token": token}, follow_redirects=False
+    )
+
+
+def choose_password(
+    client: TestClient, token: str | None, password: str, again: str | None = None
+) -> Response:
+    """The password sent with a link, opened first unless `token` is None,
+    as when it is open already in this client."""
+    if token is not None:
+        opened = open_link(client, token)
+        assert opened.status_code == HTTPStatus.SEE_OTHER, opened.status_code
+    return client.post(
+        paths.PASSWORD,
+        data={
+            "password": password,
+            "password_again": password if again is None else again,
+        },
+        follow_redirects=False,
+    )
 
 
 def other_session(

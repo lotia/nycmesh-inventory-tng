@@ -173,7 +173,7 @@ export async function invite(
   await expect(made).toBeVisible();
   await settled(page);
   const link = (await made.textContent()) ?? "";
-  expect(link).toContain("/admin/reset?token=");
+  expect(link).toContain("/admin/password?token=");
   return { username, link };
 }
 
@@ -224,10 +224,19 @@ export const test = base.extend<{
     const violations = await watch(context);
     const admin = await context.newPage();
     const password = randomUUID();
+    // The link's own address only shows what it is for: Continue opens it
+    // here, trading its token for a cookie, at an address without it.
     await admin.goto(link);
+    await expect(
+      admin.getByRole("heading", { name: "Choose a password" }),
+    ).toBeVisible();
+    await admin.getByRole("button", { name: "Continue" }).click();
+    await expect(admin).toHaveURL(/\/admin\/password$/);
+    // A moment after the tap before (docs/decisions/0019, Double taps).
+    await settled(admin);
     await admin.getByLabel(/^New password(?! again)/).fill(password);
     await admin.getByLabel("New password again").fill(password);
-    await admin.getByRole("button", { name: "Reset" }).click();
+    await admin.getByRole("button", { name: "Save password" }).click();
     await admin.getByLabel("Username").fill(username);
     await admin.getByLabel("Password").fill(password);
     await settled(admin);

@@ -654,7 +654,10 @@ PAGES: Final[dict[str, Page]] = {
     ),
     "/admin/sign-in": Page(uncounted="a form", signed_out=("/admin/sign-in",)),
     "/admin/forgot": Page(uncounted="a form", signed_out=("/admin/forgot",)),
-    "/admin/reset": Page(uncounted="a form", signed_out=("/admin/reset?token=none",)),
+    "/admin/password": Page(
+        uncounted="a form",
+        signed_out=("/admin/password?token=none", "/admin/password"),
+    ),
     "/admin/confirm": Page(
         uncounted="a form",
         unworded="a form another page sends one to: test_phrases.COVERED renders it",

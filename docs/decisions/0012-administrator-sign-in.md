@@ -4,7 +4,8 @@
 production) · amended 2026-11-10 (retiring removes the sign-in; nobody is
 deleted; a recent code for each change to another administrator, and
 everyone told; new recovery codes need an authenticator's code), 2026-11-10 by 0018
-(the operator's commands; a code asked for while recovery codes remain)
+(the operator's commands; a code asked for while recovery codes remain),
+2026-11-29, New York time (a password link opened once, on one device)
 
 ## Context
 
@@ -90,7 +91,7 @@ without a deployment.
 - **An administrator can see their sessions** and end any or all of them.
   Changing their password ends their other sessions; a reset, or being
   retired, ends them all. Changing the password or email also voids any
-  unused reset link, and an email change is told to the old address.
+  unused password link, and an email change is told to the old address.
 
 ### Settings and resets
 
@@ -166,7 +167,7 @@ without a deployment.
 - **The operator can let a locked-out administrator back in** by setting
   `RECOVERY_TOKEN` in the deployment settings, for when nobody else can: a
   lone administrator with no email, say. While it is set, `/recover` takes
-  it and a username and makes a reset link for the password and
+  it and a username and makes a password link for the password and
   authenticators, which lasts an hour. Each token works once: its hash is
   kept on the link. It is rate limited, recorded in the history and logs,
   and mailed to the administrator if they have an address. It needs no
@@ -201,7 +202,7 @@ deployment settings, where administrators could not change it.
   Settings page, to 400 days and a week. A session left open on a shared
   machine can still change the catalogue for a week, unless ended from the
   account page.
-- Any administrator can take over another's account with a reset link. The
+- Any administrator can take over another's account with a password link. The
   history shows who made it, and every administrator is told.
 - Anyone who reads the database can copy the TOTP keys, until they are
   encrypted at rest (inventory-tng-8i4.48).
@@ -238,3 +239,34 @@ set is plainer than one they get around, and is not waited for to break in
 some run: we rejected sending each test's administrator a made-up
 `X-Forwarded-For` address, which worked only while the server trusted the
 tests' own address, and did nothing for the limit on codes.
+
+## Amendment: a password link opened once, on one device (2026-11-29)
+
+A password link carried its token in its address until the password was
+set, so the token reached browser history and any proxy's log, and stayed
+usable: whoever read a copy first could set that administrator's password
+(inventory-tng-6i06). Ali decided on 2026-11-29, New York time:
+
+- **Opening a link trades its token for a handle in a cookie.** The link's
+  address shows only what it is for and a Continue button. The button's
+  post marks the token used and sends the browser on to the plain
+  `/admin/password`, with a new random handle in an `HttpOnly`,
+  `SameSite=Strict` cookie kept to that page, which works for 30 minutes,
+  or less if the link runs out first. The address then says the link was
+  opened already, so a second tab or a forwarded copy is refused.
+- **A button, not the address itself, opens it**, so a mail scanner that
+  follows links before the person does uses nothing up, at the cost of
+  one tap.
+- **Recovery opens its link at once**, so its token is never in an
+  address.
+- **The page is named for what it does in every case**: every link, an
+  invite, a reset, an emailed reset, bringing an administrator back or
+  recovery, opens `/admin/password` and chooses a password, with a heading
+  for its kind. Bringing an administrator back is a kind of its own,
+  `restore`.
+
+The first request still carries the token past any proxy in front of the
+app; that copy is useless once the link is opened. Only a fragment
+(`#token`) would keep it from the proxy, and that needs JavaScript, which
+the pages work without. We rejected opening the link on the address's
+`GET` (one tap fewer, but a scanner would use it up).

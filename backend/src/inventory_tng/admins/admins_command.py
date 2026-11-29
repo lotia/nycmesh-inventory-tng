@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins import accounts
-from inventory_tng.admins.paths import reset_url
+from inventory_tng.admins.paths import password_url
 from inventory_tng.core.mail import Notifier
 from inventory_tng.core.operator_commands import run_command_telling
 from inventory_tng.core.settings import Settings
@@ -78,5 +78,5 @@ def run(session: Session, args: argparse.Namespace, notify: Notifier) -> int:
         print(refused, file=sys.stderr)
         return 1
     done(f"A link for {admin.username}, once, within the hour:")
-    done(reset_url(site, token))
+    done(password_url(site, token))
     return 0

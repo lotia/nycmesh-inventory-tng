@@ -399,7 +399,7 @@ the compressed copy (fiddly header code ServeStatic already gets right).
   or logged: it names pages, addresses and what the page held. We rejected
   sending no reports. Beside it, every response says `nosniff`, sends
   `Referer` to the app's own pages only (`Referrer-Policy: same-origin`,
-  see the amendment: reset and sign-in links carry a token in their
+  see the amendment: password and sign-in links carry a token in their
   address, which no other site should see), and allows the camera
   to this origin only, denying every other feature a page could ask for
   (`Permissions-Policy`).

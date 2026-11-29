@@ -347,10 +347,10 @@ def sign_in(
 
 
 @router.post(SIGN_OUT)
-def sign_out(signed: AnySignedIn, session: DbSession) -> Response:
+def sign_out(request: Request, signed: AnySignedIn, session: DbSession) -> Response:
     accounts.end_session(session, signed.row, guards._now())
     session.commit()
-    return signed_out()
+    return signed_out(request)
 
 
 # Confirming a sensitive action

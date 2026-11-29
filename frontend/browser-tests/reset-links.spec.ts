@@ -33,7 +33,7 @@ test("resetting another administrator asks for the password, then shows the link
   await page.getByLabel("Your password").fill(password);
   await page.getByRole("button", { name: "Confirm" }).click();
   const link = (await page.locator(".key").textContent()) ?? "";
-  expect(link).toContain("/admin/reset?token=");
+  expect(link).toContain("/admin/password?token=");
   await settled(page);
   const qr = page.locator(".qr");
   await expect(qr).toBeHidden();

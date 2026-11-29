@@ -31,7 +31,7 @@ from inventory_tng.models.admins import (
     AdminPassword,
     AdminSession,
     Authenticator,
-    ResetLink,
+    PasswordLink,
 )
 
 from helpers.mail import SentMail
@@ -55,9 +55,9 @@ from helpers.sign_in import (
     confirmed_long_ago,
     new_admin,
     other_session,
+    password_link,
     policy,
     recovery_codes,
-    reset_link,
     sign_in_with,
     single_use,
 )
@@ -695,15 +695,15 @@ def test_the_old_password_stops_working(
     assert not accounts.check_password(session, ada[0].id, PASSWORD)
 
 
-def test_changing_the_email_voids_reset_links_and_tells_the_old_address(
+def test_changing_the_email_voids_password_links_and_tells_the_old_address(
     make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
 ) -> None:
     client = make_client(mailer=sent_mail)
     admin, key = new_admin(session, email="old@example.org")
     sign_in_with(client, key=key)
-    reset_link(session, admin)
+    password_link(session, admin)
     client.post(f"{ACCOUNT}/email", data={"email": "new@example.org"})
-    (link,) = session.scalars(select(ResetLink)).all()
+    (link,) = session.scalars(select(PasswordLink)).all()
     assert link.voided_at is not None
     assert [(m.kind, m.to) for m in sent_mail] == [("email_changed", "old@example.org")]
 
@@ -726,11 +726,11 @@ def test_a_password_changed_on_the_account_page_is_told_if_there_is_an_address(
     assert [m.kind for m in sent_mail] == told
 
 
-def test_changing_the_password_voids_reset_links(
+def test_changing_the_password_voids_password_links(
     client: TestClient, session: Session, ada: tuple[Admin, str]
 ) -> None:
-    reset_link(session, ada[0])
+    password_link(session, ada[0])
     form = {"password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
     client.post(f"{ACCOUNT}/password", data=form)
-    (link,) = session.scalars(select(ResetLink)).all()
+    (link,) = session.scalars(select(PasswordLink)).all()
     assert link.voided_at is not None

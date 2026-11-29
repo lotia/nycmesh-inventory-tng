@@ -57,9 +57,10 @@ from inventory_tng.models.admins import (
     AdminPassword,
     AdminSession,
     Authenticator,
+    MadeByAdminKind,
+    PasswordLink,
+    PasswordLinkKind,
     RecoveryCode,
-    ResetKind,
-    ResetLink,
 )
 from inventory_tng.models.labels import mint_code
 from inventory_tng.models.site_settings import SignInSettings
@@ -107,8 +108,8 @@ USER_AGENT_MAX: Final = 300
 # in minutes: it bounds how fast a known password's TOTP code can be guessed
 # (docs/decisions/0012).
 ACCOUNT_WINDOW_MINUTES: Final = 15
-# Random bytes in a session cookie's or a reset link's token (256 bits): only
-# its SHA-256 is kept, and that cannot be guessed back (docs/decisions/0012).
+# Random bytes in a session cookie's, or a password link's token or handle
+# (256 bits): only its SHA-256 is kept, and that cannot be guessed back (docs/decisions/0012).
 TOKEN_BYTES: Final = 32
 
 
@@ -282,7 +283,7 @@ def _live(now: datetime) -> tuple[ColumnElement[bool], ...]:
 
 
 def _usable_links() -> tuple[ColumnElement[bool], ...]:
-    return (ResetLink.used_at.is_(None), ResetLink.voided_at.is_(None))
+    return (PasswordLink.used_at.is_(None), PasswordLink.voided_at.is_(None))
 
 
 def admin_named(
@@ -547,7 +548,8 @@ def _refuse_sign_in(reason: Reason, admin: Admin | None) -> NoReturn:
 
 
 def _new_token() -> tuple[str, bytes]:
-    """A cookie's or a link's token, and the hash that is all that is kept."""
+    """A cookie's or a link's token or handle, and the hash that is all that
+    is kept."""
     token = secrets.token_urlsafe(TOKEN_BYTES)
     return token, digest(token)
 
@@ -842,7 +844,7 @@ def change_password(
     session: Session, row: AdminSession, password: str, now: datetime
 ) -> None:
     """A new password, from the session `row`: every other session of
-    theirs ends, and any unused reset link. The caller has checked it
+    theirs ends, and any unused password link. The caller has checked it
     (password_problems) and commits."""
     set_password(session, row.admin_id, password, now, keep=row.id)
 
@@ -856,11 +858,11 @@ def set_password(
     keep: int | None = None,
 ) -> None:
     """A new password: their sessions end, all but `keep`, and any unused
-    reset link. The caller has checked it (password_problems) and
+    password link. The caller has checked it (password_problems) and
     commits."""
     _set_password(session, admin_id, password, now)
     ended = end_sessions(session, admin_id, now, keep=keep)
-    void_reset_links(session, admin_id, now)
+    void_password_links(session, admin_id, now)
     once_committed(
         session, log.info, "password changed", admin_id=admin_id, sessions_ended=ended
     )
@@ -872,7 +874,7 @@ def change_email(session: Session, admin: Admin, email: str, now: datetime) -> N
     the old address stop working."""
     admin.email = email or None
     session.flush()
-    void_reset_links(session, admin.id, now)
+    void_password_links(session, admin.id, now)
     once_committed(
         session,
         log.info,
@@ -1035,33 +1037,58 @@ def end_sessions(
     return len(ended)
 
 
-# Reset links (docs/decisions/0012)
+# Password links (docs/decisions/0012)
 
 # An emailed link, which only the mailbox's owner should have, lasts an hour.
 EMAILED_LINK_LIFETIME: Final = timedelta(hours=1)
+# How long an opened link's handle works, within the link's own time.
+HANDLE_LIFETIME: Final = timedelta(minutes=30)
 # Emailed links asked for, per account, whoever asks: enough for someone who
 # lost the first mail, too few to fill a mailbox.
 EMAILED_PER_ACCOUNT: Final = RateLimitItemPerHour(3)
+# The links that choose a password where none was: nothing changed to warn
+# its owner of by mail.
+FIRST_PASSWORD: Final[tuple[PasswordLinkKind, ...]] = ("invite", "restore")
 
 
-def make_reset_link(
+def make_password_link(
     session: Session,
     admin_id: int,
     now: datetime,
     *,
-    kind: ResetKind,
+    kind: PasswordLinkKind,
     made_by_id: int | None = None,
     recovery_token_hash: bytes | None = None,
 ) -> str:
-    """A one-use link's token, the only time it is known. It voids earlier
-    links still unused, so the newest works: an emailed one voids only
-    emailed ones, so asking by mail, which anyone may do, never undoes a
-    link another administrator or the recovery token made. One another
-    administrator made, to pass on, lasts a day; any other, an hour."""
+    """A one-use link's token, the only time it is known (_make_link)."""
+    return _make_link(
+        session,
+        admin_id,
+        now,
+        kind=kind,
+        made_by_id=made_by_id,
+        recovery_token_hash=recovery_token_hash,
+    )[1]
+
+
+def _make_link(
+    session: Session,
+    admin_id: int,
+    now: datetime,
+    *,
+    kind: PasswordLinkKind,
+    made_by_id: int | None = None,
+    recovery_token_hash: bytes | None = None,
+) -> tuple[PasswordLink, str]:
+    """A one-use link and its token. It voids earlier links still unused,
+    so the newest works: an emailed one voids only emailed ones, so asking
+    by mail, which anyone may do, never undoes a link another administrator
+    or the recovery token made. One another administrator made, to pass on,
+    lasts a day; any other, an hour."""
     lifetime = MADE_LINK_LIFETIME if made_by_id is not None else EMAILED_LINK_LIFETIME
-    void_reset_links(session, admin_id, now, emailed_only=kind == "emailed")
+    void_password_links(session, admin_id, now, emailed_only=kind == "emailed")
     token, token_hash = _new_token()
-    link = ResetLink(
+    link = PasswordLink(
         admin_id=admin_id,
         made_by_id=made_by_id,
         recovery_token_hash=recovery_token_hash,
@@ -1074,25 +1101,28 @@ def make_reset_link(
     once_committed(
         session,
         log.info,
-        "reset link made",
+        "password link made",
         admin_id=admin_id,
-        reset_link_id=link.id,
+        link_id=link.id,
         kind=kind,
         made_by_id=made_by_id,
     )
-    return token
+    return link, token
 
 
-def void_reset_links(
+def void_password_links(
     session: Session, admin_id: int, now: datetime, *, emailed_only: bool = False
 ) -> None:
-    """Their unused links void; their own row first (lock_admin), so making
-    or voiding links waits for a reset, a sign-in or a link being used."""
+    """Their unused links void, opened or not; their own row first
+    (lock_admin), so making or voiding links waits for a reset, a sign-in
+    or a link being used."""
     lock_admin(session, admin_id)
-    query = select(ResetLink).where(ResetLink.admin_id == admin_id, *_usable_links())
+    query = select(PasswordLink).where(
+        PasswordLink.admin_id == admin_id, *_usable_links()
+    )
     if emailed_only:
-        query = query.where(ResetLink.emailed())
-    for link in session.scalars(locked(query.order_by(ResetLink.id))):
+        query = query.where(PasswordLink.emailed())
+    for link in session.scalars(locked(query.order_by(PasswordLink.id))):
         link.voided_at = now
 
 
@@ -1153,7 +1183,7 @@ def emailed_reset(
         )
         return None
     set_actor(session, f"admin:{admin.id}")
-    token = make_reset_link(
+    token = make_password_link(
         session,
         admin.id,
         now,
@@ -1162,29 +1192,72 @@ def emailed_reset(
     return EmailedReset(admin.id, admin.email, token)
 
 
-def may_use_reset_link(session: Session, address: str, limits: RateLimits) -> bool:
-    return limiter(session).hit(_per_address(limits), "reset", address)
+def may_use_password_link(session: Session, address: str, limits: RateLimits) -> bool:
+    """Opening a link, or setting a password with one, per address."""
+    return limiter(session).hit(_per_address(limits), "password_link", address)
 
 
-def find_reset_link(
-    session: Session, token: str, now: datetime, *, lock: bool = False
-) -> tuple[ResetLink, Admin] | None:
-    """The link with this token, if it can still be used, and its current
-    administrator; locked when it is about to be used, so it is used once,
-    and so a sign-in or a reset of theirs waits for it.
+# Why opening a link from its address was refused.
+OpenRefusal = Literal["not_usable", "already_opened", "rate_limited"]
+
+
+@refusals(
+    log,
+    meter.create_counter(
+        "inventory.admin.password_link_openings",
+        unit="{attempt}",
+        description="Password links opened from their address, and those "
+        "refused, by kind and outcome",
+    ),
+)
+def opening_refused(
+    event: str,
+    *,
+    kind: PasswordLinkKind | Literal["unknown"],
+    outcome: OpenRefusal,
+    **fields: Unpack[Fields],
+) -> None: ...
+
+
+links_opened = opening_refused.written()
+
+
+@refusals(
+    log,
+    meter.create_counter(
+        "inventory.admin.password_forms.refused",
+        unit="{request}",
+        description="Password forms asked for or sent with no opened "
+        "link's handle that still works, or sent too often, by reason",
+    ),
+)
+def password_form_refused(
+    event: str,
+    *,
+    reason: Literal["not_open", "rate_limited"],
+    **fields: Unpack[Fields],
+) -> None: ...
+
+
+def _find_link(
+    session: Session, found_by: ColumnElement[bool], now: datetime, *, lock: bool
+) -> tuple[PasswordLink, Admin] | None:
+    """The link `found_by` finds, if it can still be used, and its current
+    administrator; locked when it is about to be opened or used, so that
+    happens once, and so a sign-in or a reset of theirs waits for it.
     An emailed link needs a password still there: one made just as another
     administrator reset the account must not undo the reset."""
     query = (
-        select(ResetLink, Admin)
-        .join(Admin, Admin.id == ResetLink.admin_id)
+        select(PasswordLink, Admin)
+        .join(Admin, Admin.id == PasswordLink.admin_id)
         .where(
-            ResetLink.token_hash == digest(token),
+            found_by,
             *_usable_links(),
-            ResetLink.expires_at > now,
+            PasswordLink.expires_at > now,
             Admin.retired_at.is_(None),
             or_(
-                ~ResetLink.emailed(),
-                exists().where(AdminPassword.id == ResetLink.admin_id),
+                ~PasswordLink.emailed(),
+                exists().where(AdminPassword.id == PasswordLink.admin_id),
             ),
         )
     )
@@ -1193,12 +1266,67 @@ def find_reset_link(
         # Its administrator first, as resets and sign-in lock them, then
         # the link, read again as it may have been used or voided meanwhile.
         lock_admin(session, found[1].id)
-        found = session.execute(locked(query, of=ResetLink)).one_or_none()
+        found = session.execute(locked(query, of=PasswordLink)).one_or_none()
     return None if found is None else (found[0], found[1])
 
 
-def use_reset_link(
-    session: Session, link: ResetLink, password: str, now: datetime
+def find_password_link(
+    session: Session, token: str, now: datetime, *, lock: bool = False
+) -> tuple[PasswordLink, Admin] | None:
+    """The link this token, from its address, names, opened or not, if it
+    can still be used (_find_link)."""
+    return _find_link(session, PasswordLink.token_hash == digest(token), now, lock=lock)
+
+
+def find_opened_link(
+    session: Session, handle: str, now: datetime, *, lock: bool = False
+) -> tuple[PasswordLink, Admin] | None:
+    """The link opened with this handle, from its cookie, while the handle
+    works (HANDLE_LIFETIME) and the link can still be used (_find_link);
+    None with no handle."""
+    if not handle:
+        return None
+    return _find_link(
+        session,
+        (PasswordLink.handle_hash == digest(handle))
+        & (PasswordLink.opened_at > now - HANDLE_LIFETIME),
+        now,
+        lock=lock,
+    )
+
+
+@dataclass(frozen=True)
+class OpenedLink:
+    """An opened link's handle, the only time it is known, and when it
+    stops working."""
+
+    handle: str
+    expires_at: datetime
+
+
+def open_password_link(
+    session: Session, link: PasswordLink, now: datetime
+) -> OpenedLink:
+    """Open a link found by its token and locked (find_password_link): its
+    token stops working, and a new handle, for a cookie, works instead
+    until the sooner of HANDLE_LIFETIME and the link's own time. The caller
+    has checked it was not opened already, and commits."""
+    handle, handle_hash = _new_token()
+    link.opened_at = now
+    link.handle_hash = handle_hash
+    links_opened.on_commit(
+        session,
+        "password link opened",
+        attributes={"kind": link.kind, "outcome": "opened"},
+        admin_id=link.admin_id,
+        link_id=link.id,
+        kind=link.kind,
+    )
+    return OpenedLink(handle, min(now + HANDLE_LIFETIME, link.expires_at))
+
+
+def use_password_link(
+    session: Session, link: PasswordLink, password: str, now: datetime
 ) -> None:
     """Does what the link was made for: a new password (checked by the caller
     with password_problems), and, if it says so, its authenticators and
@@ -1210,14 +1338,15 @@ def use_reset_link(
         _reset_authenticators(session, link.admin_id, now)
     link.used_at = now
     # Any other link for them, of whatever kind, would undo what this did.
-    void_reset_links(session, link.admin_id, now)
+    void_password_links(session, link.admin_id, now)
     ended = end_sessions(session, link.admin_id, now)
     once_committed(
         session,
         log.info,
-        "reset link used",
+        "password link used",
         admin_id=link.admin_id,
-        reset_link_id=link.id,
+        link_id=link.id,
+        kind=link.kind,
         sessions_ended=ended,
     )
 
@@ -1251,29 +1380,32 @@ def recover(
     now: datetime,
     notify: Notifier,
     limits: RateLimits,
-) -> str:
+) -> OpenedLink:
     """A one-use link, made with the operator's RECOVERY_TOKEN, that resets
-    a current administrator's password and authenticators. Each token works
-    once: its hash is kept on the link it made. Raises TokenRefused."""
+    a current administrator's password and authenticators, opened at once
+    (open_password_link), so its token is never in an address. Each
+    recovery token works once: its hash is kept on the link it made. Raises
+    TokenRefused."""
     _check_operator_token(session, "recovery", expected, typed, address, limits)
     token_hash = digest(typed.strip())
-    if exists_where(session, ResetLink.recovery_token_hash == token_hash):
+    if exists_where(session, PasswordLink.recovery_token_hash == token_hash):
         _refuse("recovery", "used")
     admin = current_admin(session, username)
     # Locked and read again, as a retire may have come meanwhile.
     if admin is None or not lock_current(session, admin):
         _refuse("recovery", "no_admin")
     set_actor(session, "system:recovery")
-    link = ""
+    made: list[PasswordLink] = []
 
     def make() -> None:
-        nonlocal link
-        link = make_reset_link(
-            session,
-            admin.id,
-            now,
-            kind="recovery",
-            recovery_token_hash=token_hash,
+        made.append(
+            _make_link(
+                session,
+                admin.id,
+                now,
+                kind="recovery",
+                recovery_token_hash=token_hash,
+            )[0]
         )
 
     # Two at once both pass the check above: the unique index stops one.
@@ -1293,7 +1425,7 @@ def recover(
         notify,
         them=mail_messages.recovery_link_made,
     )
-    return link
+    return open_password_link(session, made[0], now)
 
 
 # Other administrators (admins_routes.py)
@@ -1302,10 +1434,6 @@ def recover(
 # Mail and the administrator pages say "within a day": change them with it.
 MADE_LINK_LIFETIME: Final = timedelta(hours=24)
 
-
-# What a link made for another administrator does: lets them choose a first
-# password, or a new one.
-LinkKind = Literal["invite", "reset"]
 
 # Why an invite, or an action on another administrator, was refused.
 AdminRefusal = Literal["not_found", "themselves"]
@@ -1367,11 +1495,11 @@ sign_in_resets = WriteMetric(
 def _remove_sign_in(session: Session, admin_id: int, now: datetime) -> int:
     """Their links are voided, their password goes, their authenticators are
     retired (keys wiped), their recovery codes voided and their sessions
-    ended, so nothing a thief may hold works. Links first, as use_reset_link
+    ended, so nothing a thief may hold works. Links first, as use_password_link
     locks its link before the password: a link being used meanwhile
     finishes, then this undoes it. A link made after this is the only one.
     The caller holds the administrators lock. How many sessions ended."""
-    void_reset_links(session, admin_id, now)
+    void_password_links(session, admin_id, now)
     ended = end_sessions(session, admin_id, now)
     if (password := get_locked(session, AdminPassword, admin_id)) is not None:
         session.delete(password)
@@ -1387,7 +1515,7 @@ def reset_admin_sign_in(
     by_admin_id: int,
     now: datetime,
     notify: Notifier,
-) -> tuple[Admin, str, LinkKind]:
+) -> tuple[Admin, str, MadeByAdminKind]:
     """Reset another administrator's sign-in, at once (_remove_sign_in), even
     if the link is never used: never one's own, which the account page
     changes. Returns them, a one-use link that sets a new password, for the
@@ -1415,17 +1543,25 @@ def reset_admin_sign_in(
 
 def _reissue(
     session: Session, admin: Admin, by_admin_id: int | None, now: datetime
-) -> tuple[str, LinkKind, int]:
+) -> tuple[str, MadeByAdminKind, int]:
     """Current again if retired, with everything they signed in with removed
-    (_remove_sign_in), and a one-use link to start again with: a reset, or
-    an invite for one who never chose a password. Made by `by_admin_id`, or
-    by the operator (None; an hour). For reset, bring back and let in. The
-    caller holds the administrators lock. Returns the link, its kind and how
-    many sessions ended."""
-    kind: LinkKind = "reset" if has_password(session, admin.id) else "invite"
+    (_remove_sign_in), and a one-use link to start again with: a restore
+    for one retired, a reset, or an invite for one who never chose a
+    password. Made by `by_admin_id`, or by the operator (None; an hour). For
+    reset, bring back and let in. The caller holds the administrators lock.
+    Returns the link, its kind and how many sessions ended."""
+    kind: MadeByAdminKind = (
+        "restore"
+        if admin.retired_at is not None
+        else "reset"
+        if has_password(session, admin.id)
+        else "invite"
+    )
     admin.retired_at = None
     ended = _remove_sign_in(session, admin.id, now)
-    token = make_reset_link(session, admin.id, now, kind=kind, made_by_id=by_admin_id)
+    token = make_password_link(
+        session, admin.id, now, kind=kind, made_by_id=by_admin_id
+    )
     return token, kind, ended
 
 
@@ -1451,7 +1587,7 @@ def invite(
     admin = Admin(username=username, email=email or None)
     session.add(admin)
     session.flush()
-    token = make_reset_link(
+    token = make_password_link(
         session, admin.id, now, kind="invite", made_by_id=made_by_id
     )
     once_committed(
@@ -1666,7 +1802,7 @@ def let_in(
 ) -> tuple[Admin, str]:
     """Let one administrator back in, retired or not, with everything they
     signed in with removed (_remove_sign_in): returns them and a one-use
-    reset link, lasting an hour, for the operator to pass on, with which
+    password link, lasting an hour, for the operator to pass on, with which
     they choose a password and set up TOTP again. Raises OperatorRefused."""
     _lock_every_admin(session)
     admin = admin_named(session, username)

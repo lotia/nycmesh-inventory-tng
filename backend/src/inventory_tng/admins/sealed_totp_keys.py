@@ -161,7 +161,7 @@ def open_key(keys: TotpKeys, authenticator: Authenticator) -> str | None:
     """Its key, or None if it cannot be read (its key version is gone from
     TOTP_KEYS_DIR, or that version's file holds another key): the one test of
     unreadable, for sign-in, startup and the operator's command. It then takes
-    no code, and recovery codes and reset links still let its administrator
+    no code, and recovery codes and password links still let its administrator
     in (DEPLOYMENT.md, TOTP keys)."""
     # Current ones keep theirs.
     assert authenticator.sealed_key is not None

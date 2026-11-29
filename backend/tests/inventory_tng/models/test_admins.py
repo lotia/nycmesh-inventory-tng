@@ -13,8 +13,8 @@ from inventory_tng.models.admins import (
     Admin,
     AdminPassword,
     Authenticator,
+    PasswordLink,
     RecoveryCode,
-    ResetLink,
 )
 from inventory_tng.models.site_settings import SignInSettings
 
@@ -123,10 +123,10 @@ def test_an_authenticator_keeps_its_key_only_until_removed(
     )
 
 
-def test_a_reset_links_kind_says_who_made_it(
+def test_a_password_links_kind_says_who_made_it(
     session: Session, admin: Admin, other: Admin
 ) -> None:
-    def link(**fields: object) -> ResetLink:
+    def link(**fields: object) -> PasswordLink:
         values = {
             "admin_id": admin.id,
             "made_by_id": other.id,
@@ -134,18 +134,25 @@ def test_a_reset_links_kind_says_who_made_it(
             "kind": "reset",
             "expires_at": LATER,
         } | fields
-        return ResetLink(**values)
+        return PasswordLink(**values)
 
-    with violates(session, "ck_reset_link_kind"):
+    with violates(session, "ck_password_link_kind"):
         session.add(link(kind="other"))
-    with violates(session, "ck_reset_link_made_by"):
+    with violates(session, "ck_password_link_made_by"):
         session.add(link(kind="emailed"))
-    with violates(session, "ck_reset_link_recovery"):
+    with violates(session, "ck_password_link_recovery"):
         session.add(link(made_by_id=None, kind="recovery"))
-    with violates(session, "ck_reset_link_recovery"):
+    with violates(session, "ck_password_link_recovery"):
         session.add(link(kind="invite", recovery_token_hash=b"r"))
-    with violates(session, "ck_reset_link_not_made_for_oneself"):
+    with violates(session, "ck_password_link_not_made_for_oneself"):
         session.add(link(made_by_id=admin.id))
+    # Opened with a handle, or neither.
+    with violates(session, "ck_password_link_opened"):
+        session.add(link(token_hash=b"1", opened_at=LATER))
+    with violates(session, "ck_password_link_opened"):
+        session.add(link(token_hash=b"2", handle_hash=b"handle"))
+    opened = {"opened_at": LATER, "handle_hash": b"handle"}
+    add(session, link(kind="restore", token_hash=b"3", **opened))
     add(session, link(made_by_id=None, kind="emailed"))
     # The operator's (accounts.let_in).
     add(session, link(made_by_id=None, token_hash=b"o"))
@@ -163,7 +170,7 @@ def test_history_holds_no_secret(session: Session, admin: Admin, other: Admin) -
     add(session, RecoveryCode(admin_id=admin.id, code_hash=b"code"))
     add(
         session,
-        ResetLink(
+        PasswordLink(
             admin_id=admin.id,
             made_by_id=other.id,
             token_hash=b"token",

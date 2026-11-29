@@ -38,10 +38,11 @@ from helpers.markup import (
 )
 from helpers.sign_in import (
     admin_named,
+    choose_password,
     code_typed_ago,
     confirmed_long_ago,
     new_admin,
-    reset_link,
+    password_link,
     sign_in_with,
     single_use,
     token_of,
@@ -74,12 +75,8 @@ def assert_sign_in_was_reset(
         sign_in_with(theirs, admin.username, key=key).status_code
         == HTTPStatus.BAD_REQUEST
     )
-    form = {
-        "token": token_of(link_on(made.text)),
-        "password": NEW_PASSWORD,
-        "password_again": NEW_PASSWORD,
-    }
-    assert theirs.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
+    done = choose_password(theirs, token_of(link_on(made.text)), NEW_PASSWORD)
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert (
         sign_in_with(theirs, admin.username, NEW_PASSWORD).status_code
         == HTTPStatus.SEE_OTHER
@@ -98,7 +95,7 @@ def test_inviting_an_administrator(
     assert made.status_code == HTTPStatus.OK
     assert made.headers["cache-control"] == "no-store"
     link = link_on(made.text)
-    assert f"{paths.RESET}?token=" in link
+    assert f"{paths.PASSWORD}?token=" in link
     grace = admin_named(session, "grace")
     assert not accounts.has_password(session, grace.id)
     assert "No password yet: they choose one with the link" in text(
@@ -107,12 +104,8 @@ def test_inviting_an_administrator(
     # Grace opens it, chooses a password, signs in, and is asked for an
     # authenticator, as TOTP is required.
     theirs = make_client(admin_client.app, address="192.0.2.70")
-    form = {
-        "token": token_of(link),
-        "password": NEW_PASSWORD,
-        "password_again": NEW_PASSWORD,
-    }
-    assert theirs.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
+    done = choose_password(theirs, token_of(link), NEW_PASSWORD)
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert (
         sign_in_with(theirs, "grace", NEW_PASSWORD).status_code == HTTPStatus.SEE_OTHER
     )
@@ -132,8 +125,8 @@ def test_resetting_an_invite_replaces_its_link(
     assert made.status_code == HTTPStatus.OK
     # Nothing to reset: a new invite, which tells them nothing changed.
     assert "they choose their password" in text(made)
-    assert accounts.find_reset_link(session, first, now) is None
-    assert accounts.find_reset_link(session, token_of(link_on(made.text)), now)
+    assert accounts.find_password_link(session, first, now) is None
+    assert accounts.find_password_link(session, token_of(link_on(made.text)), now)
 
 
 def test_an_invite_by_one_who_can_no_longer_sign_in_is_not_found(
@@ -186,7 +179,7 @@ def test_resetting_another_admins_sign_in(
     assert theirs.get(paths.HOME).headers["location"].startswith(paths.SIGN_IN)
     now = datetime.now(UTC)
     assert accounts.current_sessions(session, ben.id, now) == []
-    assert accounts.find_reset_link(session, emailed.token, now) is None
+    assert accounts.find_password_link(session, emailed.token, now) is None
     assert_sign_in_was_reset(session, theirs, made, ben, ben_key)
 
 
@@ -235,7 +228,7 @@ def test_retiring_another_removes_their_sign_in(
     now = datetime.now(UTC)
     accounts.make_recovery_codes(session, ben.id, now)
     theirs = accounts.start_session(session, ben.id, None, now)[0]
-    token = reset_link(session, ben)
+    token = password_link(session, ben)
     done = admin_client.post(f"{ADMINS}/{ben.id}/retire", data=with_code(session))
     assert (
         done.headers["location"]
@@ -246,7 +239,7 @@ def test_retiring_another_removes_their_sign_in(
     assert not accounts.has_password(session, ben.id)
     assert not accounts.uses_totp(session, ben.id)
     assert accounts.recovery_codes_left(session, ben.id) == 0
-    assert accounts.find_reset_link(session, token, now) is None
+    assert accounts.find_password_link(session, token, now) is None
     # Told, in case it was not agreed.
     assert [m.kind for m in sent_mail] == ["retired"]
 
@@ -389,14 +382,14 @@ def test_using_one_link_voids_the_others(session: Session) -> None:
     void it, as anyone may ask."""
     ben, _ = new_admin(session, "ben", email="ben@example.org")
     now = datetime.now(UTC)
-    recovery = reset_link(session, ben, "recovery")
+    recovery = password_link(session, ben, "recovery")
     emailed = accounts.emailed_reset(session, "ben", now)
     assert emailed is not None
-    assert accounts.find_reset_link(session, recovery, now) is not None
-    found = accounts.find_reset_link(session, emailed.token, now)
+    assert accounts.find_password_link(session, recovery, now) is not None
+    found = accounts.find_password_link(session, emailed.token, now)
     assert found is not None
-    accounts.use_reset_link(session, found[0], NEW_PASSWORD, now)
-    assert accounts.find_reset_link(session, recovery, now) is None
+    accounts.use_password_link(session, found[0], NEW_PASSWORD, now)
+    assert accounts.find_password_link(session, recovery, now) is None
 
 
 def test_bringing_one_back_voids_their_links(
@@ -404,7 +397,7 @@ def test_bringing_one_back_voids_their_links(
 ) -> None:
     ben, _ = new_admin(session, "ben")
     now = datetime.now(UTC)
-    token = reset_link(session, ben)
+    token = password_link(session, ben)
     ben.retired_at = now
     session.flush()
     assert (
@@ -413,7 +406,7 @@ def test_bringing_one_back_voids_their_links(
         ).status_code
         == HTTPStatus.OK
     )
-    assert accounts.find_reset_link(session, token, now) is None
+    assert accounts.find_password_link(session, token, now) is None
 
 
 def test_only_a_retired_administrator_is_brought_back(session: Session) -> None:

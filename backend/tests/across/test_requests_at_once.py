@@ -105,7 +105,7 @@ from helpers.sign_in import (
     code,
     new_admin,
     new_admin_id,
-    reset_link,
+    password_link,
     sign_in_with,
 )
 from helpers.stock import (
@@ -220,7 +220,7 @@ def signed(
 
 def emailed_link(committed: Committed, ben: int) -> str:
     setup = committed.session()
-    token = reset_link(setup, setup.get_one(Admin, ben))
+    token = password_link(setup, setup.get_one(Admin, ben))
     setup.commit()
     return token
 
@@ -229,9 +229,9 @@ def using(committed: Committed, token: str) -> Session:
     """A link being used, not yet committed."""
     session = committed.session()
     now = datetime.now(UTC)
-    found = accounts.find_reset_link(session, token, now, lock=True)
+    found = accounts.find_password_link(session, token, now, lock=True)
     assert found is not None
-    accounts.use_reset_link(session, found[0], NEW_PASSWORD, now)
+    accounts.use_password_link(session, found[0], NEW_PASSWORD, now)
     return session
 
 
@@ -325,10 +325,10 @@ def test_a_link_being_used_while_a_reset_is_made_does_not_deadlock(
         setup.commit()
     use = committed.session()
     now = datetime.now(UTC)
-    found = accounts.find_reset_link(use, token, now, lock=True)
+    found = accounts.find_password_link(use, token, now, lock=True)
     assert found is not None
     reset, worker = reset_blocked(committed, ada, ben)
-    accounts.use_reset_link(use, found[0], NEW_PASSWORD, now)
+    accounts.use_password_link(use, found[0], NEW_PASSWORD, now)
     use.commit()
     assert worker.finished().error is None
     reset.commit()
@@ -456,6 +456,33 @@ def test_their_lock_holds_up_no_insert_that_refers_to_an_administrator(
 
 
 @pytest.mark.concurrency
+def test_a_link_opened_twice_at_once_opens_once(
+    committed: Committed, admins: Admins
+) -> None:
+    """Two tabs, or a forwarded copy, pressing Continue together: the second
+    waits for the first, then finds it opened, so only one browser holds a
+    handle."""
+    _, ben, _ = admins
+    token = emailed_link(committed, ben)
+    first = committed.session()
+    now = datetime.now(UTC)
+    found = accounts.find_password_link(first, token, now, lock=True)
+    assert found is not None
+    accounts.open_password_link(first, found[0], now)
+    second = committed.session()
+    worker = committed.blocked(
+        second,
+        lambda: accounts.find_password_link(
+            second, token, datetime.now(UTC), lock=True
+        ),
+    )
+    first.commit()
+    again = worker.finished().result
+    assert isinstance(again, tuple)
+    assert again[0].opened_at is not None
+
+
+@pytest.mark.concurrency
 def test_a_link_looked_up_while_a_reset_commits_comes_back_void(
     committed: Committed, admins: Admins
 ) -> None:
@@ -466,7 +493,8 @@ def test_a_link_looked_up_while_a_reset_commits_comes_back_void(
     reset, _ = resetting(committed, ada, ben)
     use = committed.session()
     worker = committed.blocked(
-        use, lambda: accounts.find_reset_link(use, token, datetime.now(UTC), lock=True)
+        use,
+        lambda: accounts.find_password_link(use, token, datetime.now(UTC), lock=True),
     )
     reset.commit()
     assert worker.finished().result is None

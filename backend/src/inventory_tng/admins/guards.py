@@ -17,8 +17,8 @@ An administrator page takes one of:
   code from an authenticator each time, never a recovery code.
 
 Every administrator page is behind admin_signed_in already: app.py includes
-every administrator router but the sign-in and reset ones with it as a
-dependency. So a page that never reads the administrator takes none of these.
+every administrator router but the sign-in and password link ones with it
+as a dependency. So a page that never reads the administrator takes none of these.
 
 Each confirmation is a Need. A single-use form (single_use_forms.sent_before) sent again
 while a code would be asked for is answered so before one is spent
@@ -55,7 +55,8 @@ from inventory_tng.admins.paths import (
     FORGOT,
     HOME,
     NEW_AUTHENTICATOR,
-    RESET,
+    PASSWORD,
+    PASSWORD_OPEN,
     SETUP,
     SIGN_IN,
     SIGN_OUT,
@@ -81,6 +82,7 @@ from inventory_tng.models.admins import (
 )
 from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.web import single_use_forms
+from inventory_tng.web.browser import clear_private_cookie
 from inventory_tng.web.navigation import Badge, sections
 from inventory_tng.web.pages import page, redirect, remember_signed_in, templates
 
@@ -121,7 +123,8 @@ cast(dict[str, Any], templates.env.globals).update(
         "new_authenticator": NEW_AUTHENTICATOR,
         "account": ACCOUNT,
         "forgot": FORGOT,
-        "reset": RESET,
+        "password": PASSWORD,
+        "password_open": PASSWORD_OPEN,
     },
     limits={
         "password_min": accounts.PASSWORD_MIN,
@@ -542,9 +545,9 @@ def changed(signed: SignedIn, session: Session) -> None:
     session.commit()
 
 
-def signed_out() -> Response:
+def signed_out(request: Request) -> Response:
     response = redirect(SIGN_IN)
-    response.delete_cookie(COOKIE)
+    clear_private_cookie(request, response, COOKIE)
     return response
 
 

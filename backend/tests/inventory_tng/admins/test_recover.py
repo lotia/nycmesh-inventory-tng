@@ -1,4 +1,4 @@
-"""The recovery token (admins/reset_routes.py, docs/decisions/0012): a
+"""The recovery token (admins/password_link_routes.py, docs/decisions/0012): a
 locked-out administrator gets back in with a settings change and a browser."""
 
 from collections.abc import Callable
@@ -12,15 +12,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins import accounts, paths
+from inventory_tng.admins.password_link_routes import COOKIE, REFUSED
 from inventory_tng.admins.paths import RECOVER
-from inventory_tng.admins.reset_routes import REFUSED
 from inventory_tng.core.settings import RateLimits, Settings, SettingsError
-from inventory_tng.models.admins import ResetLink
+from inventory_tng.models.admins import PasswordLink
 
 from helpers.mail import NO_MAIL, SentMail
 from helpers.markup import text
 from helpers.rows import history
-from helpers.sign_in import new_admin, sign_in_with
+from helpers.sign_in import choose_password, new_admin, sign_in_with
 
 TOKEN: Final = "the operator's recovery token, long enough"
 NEW_PASSWORD: Final = "a long passphrase of their own"
@@ -38,11 +38,11 @@ def test_a_locked_out_administrator_gets_back_in(
     theirs = accounts.start_session(session, ada.id, None, datetime.now(UTC))[0]
     made = client.post(RECOVER, data={"token": TOKEN, "username": "ADA"})
     assert made.status_code == HTTPStatus.SEE_OTHER
-    link = made.headers["location"]
-    assert link.startswith(f"{paths.RESET}?token=")
-    token = link.split("token=")[1]
-    form = {"token": token, "password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
-    assert client.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
+    # Opened already: no token in any address.
+    assert made.headers["location"] == paths.PASSWORD
+    assert COOKIE in made.cookies
+    done = choose_password(client, None, NEW_PASSWORD)
+    assert done.status_code == HTTPStatus.SEE_OTHER
     assert accounts.check_password(session, ada.id, NEW_PASSWORD)
     assert theirs.ended_at is not None
     assert not accounts.uses_totp(session, ada.id)
@@ -50,7 +50,7 @@ def test_a_locked_out_administrator_gets_back_in(
     assert sign_in_with(client, "ada", NEW_PASSWORD).status_code == HTTPStatus.SEE_OTHER
     assert client.get(paths.HOME).headers["location"] == paths.NEW_AUTHENTICATOR
     assert "recovery_link_made" in [m.kind for m in sent_mail]
-    made_row = history(session, "reset_link")[0]
+    made_row = history(session, "password_link")[0]
     assert made_row.actor == "system:recovery"
     assert made_row.new_row is not None
     assert "recovery_token_hash" not in made_row.new_row
@@ -65,7 +65,7 @@ def test_each_token_works_once(client: TestClient, session: Session) -> None:
     again = client.post(RECOVER, data={"token": TOKEN, "username": "ada"})
     assert again.status_code == HTTPStatus.BAD_REQUEST
     assert str(REFUSED["used"][1]) in text(again)
-    assert len(session.scalars(select(ResetLink)).all()) == 1
+    assert len(session.scalars(select(PasswordLink)).all()) == 1
 
 
 @pytest.mark.parametrize(
@@ -82,7 +82,7 @@ def test_what_is_refused(
     refused = client.post(RECOVER, data=form)
     assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(words) in text(refused)
-    assert session.scalars(select(ResetLink)).first() is None
+    assert session.scalars(select(PasswordLink)).first() is None
 
 
 def test_tries_are_limited(client: TestClient, session: Session) -> None:
@@ -134,4 +134,4 @@ def test_two_at_once_make_one_link(
             session, TOKEN, TOKEN, "ada", "192.0.2.91", now, NO_MAIL, RateLimits()
         )
     assert refused.value.reason == "used"
-    assert len(session.scalars(select(ResetLink)).all()) == 1
+    assert len(session.scalars(select(PasswordLink)).all()) == 1

@@ -26,13 +26,13 @@ from inventory_tng.admins.guards import (
     changed,
     code_field,
 )
-from inventory_tng.admins.paths import ADMINS, RESET
+from inventory_tng.admins.paths import ADMINS, PASSWORD
 from inventory_tng.core.db.errors import attempt
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.local_time import site_zone
 from inventory_tng.core.mail import Notify
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext
-from inventory_tng.models.admins import Admin
+from inventory_tng.models.admins import Admin, MadeByAdminKind
 from inventory_tng.web.admin_pages import admin_page, now, retirement, site_link
 from inventory_tng.web.forms import rule_words
 from inventory_tng.web.listing import AskedView, Sort, Sorting, View, arranged
@@ -141,11 +141,11 @@ def _link_page(
     signed: SignedIn,
     other: Admin,
     token: str,
-    kind: accounts.LinkKind,
+    kind: MadeByAdminKind,
     *,
     brought_back: bool = False,
 ) -> HTMLResponse:
-    link = site_link(request, RESET, token=token)
+    link = site_link(request, PASSWORD, token=token)
     return admin_page(
         request,
         signed,
@@ -324,4 +324,4 @@ def restore(
         # Whatever the reason: oneself is never retired, so never found here.
         return not_found()
     changed(signed, session)
-    return _link_page(request, signed, other, token, "invite", brought_back=True)
+    return _link_page(request, signed, other, token, "restore", brought_back=True)

@@ -22,6 +22,7 @@ beforeEach(() => {
       <input type="submit" value="Also">
       <button type="button">Other</button>
     </form>
+    <form id="send-once" data-send-once><button>Continue</button></form>
     <form id="plain"><button>Save</button></form>`;
 });
 
@@ -45,6 +46,12 @@ test("a form shown once is sent once, its buttons then disabled", () => {
     (control) => (control as HTMLButtonElement).disabled,
   );
   expect(disabled).toEqual([false, false, true, true, false]);
+});
+
+test("a form marked to be sent once is sent once", () => {
+  form("send-once").requestSubmit();
+  form("send-once").requestSubmit();
+  expect(sent).toEqual([false, true]);
 });
 
 test("any other form is sent as often as asked", () => {

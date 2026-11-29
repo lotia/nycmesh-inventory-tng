@@ -132,8 +132,8 @@ PERMISSIONS: Final = ", ".join(
         )
     ]
 )
-# The address is sent to the app's own pages only: reset and sign-in links
-# carry their token in it. A browser without Sec-Fetch-Site then sends a
+# The address is sent to the app's own pages only: password and sign-in
+# links carry their token in it. A browser without Sec-Fetch-Site then sends a
 # same-origin post its real Origin, not null (core/cross_site.py).
 REFERRER_POLICY: Final = "same-origin"
 

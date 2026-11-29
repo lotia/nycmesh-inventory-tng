@@ -302,13 +302,13 @@ def new_recovery_codes(
 
 @router.post(f"{ACCOUNT}/sessions/{{session_id}}/end")
 def end_session(
-    signed: ConfirmedAdmin, session: DbSession, session_id: int
+    request: Request, signed: ConfirmedAdmin, session: DbSession, session_id: int
 ) -> Response:
     if not accounts.end_sessions(session, signed.admin.id, now(), only=session_id):
         return not_found()
     if session_id == signed.row.id:
         session.commit()
-        return signed_out()
+        return signed_out(request)
     return _done(signed, session, "session", section="sessions")
 
 

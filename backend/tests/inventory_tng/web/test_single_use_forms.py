@@ -20,7 +20,7 @@ from inventory_tng.admins.paths import ACCOUNT, ADMINS
 from inventory_tng.core.local_env import CLONE
 from inventory_tng.core.sent_forms import form_key, spend
 from inventory_tng.devices.paths import CODES, DEVICES
-from inventory_tng.models.admins import Admin, ResetLink
+from inventory_tng.models.admins import Admin, PasswordLink
 from inventory_tng.models.devices import RegistrationCode
 from inventory_tng.web.single_use_forms import FIELD, SENT_AGAIN, Made
 
@@ -161,7 +161,8 @@ def test_recovery_codes_sent_again_past_the_guard_make_none(
 
 def link_count(session: Session, admin: Admin) -> int:
     return (
-        session.scalar(select(func.count()).where(ResetLink.admin_id == admin.id)) or 0
+        session.scalar(select(func.count()).where(PasswordLink.admin_id == admin.id))
+        or 0
     )
 
 

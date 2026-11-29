@@ -168,8 +168,8 @@ class FrontendConfig:
 class RateLimits:
     """How many attempts the sign-in pages take before refusing more
     (admins/accounts.py). From one address, in a minute: signing in, setting up
-    the first administrator, recovery, and asking for or using a reset
-    link, each counted apart (RATE_LIMIT_PER_ADDRESS). For one
+    the first administrator, recovery, asking for a password link, and
+    opening or using one, each counted apart (RATE_LIMIT_PER_ADDRESS). For one
     administrator, in admins/accounts.py's window (ACCOUNT_WINDOW_MINUTES):
     codes, or the password where it stands in for one, at signing in and to
     confirm (RATE_LIMIT_PER_ACCOUNT).
@@ -268,7 +268,7 @@ class Settings:
     # What /setup asks for before making the first administrator
     # (docs/decisions/0012); without it, setup is off.
     setup_token: str | None = field(default=None, repr=False)
-    # What /recover asks for before making a reset link for a locked-out
+    # What /recover asks for before making a password link for a locked-out
     # administrator (docs/decisions/0012); without it, /recover is gone.
     recovery_token: str | None = field(default=None, repr=False)
     # Password resets and notices by mail; None sends none.
@@ -341,7 +341,7 @@ def _refuse_development_only(settings: Settings) -> None:
             raise SettingsError(
                 "MAIL_SECURITY=none works only with APP_ENV=development"
             )
-        # Reset links over plain http could be read on the way.
+        # Password links over plain http could be read on the way.
         if not mail.site_url.startswith("https://"):
             raise SettingsError("SITE_URL must be https outside APP_ENV=development")
 

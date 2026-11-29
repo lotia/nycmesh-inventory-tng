@@ -77,6 +77,8 @@ from helpers.sign_in import (
     codes_with_left,
     new_admin,
     new_admin_id,
+    open_link,
+    password_link,
     sign_in_with,
 )
 from helpers.stock import (
@@ -484,6 +486,31 @@ def test_counts_recoveries(rolled_back: Recorded, session: Session) -> None:
     recoveries = counted(reader, "inventory.admin.recoveries")
     assert recoveries[(("outcome", "bad_token"),)] >= 1
     assert recoveries[(("outcome", "made"),)] >= 1
+
+
+def test_counts_password_links_opened_and_refused(
+    rolled_back: Recorded, session: Session
+) -> None:
+    """By kind and outcome: one opened, then the same address again, and
+    one that names no link."""
+    client, _, reader, _ = rolled_back
+    openings = since(reader, "inventory.admin.password_link_openings")
+    forms = since(reader, "inventory.admin.password_forms.refused")
+    ada, _ = new_admin(session)
+    token = password_link(session, ada)
+    assert open_link(client, token).status_code == HTTPStatus.SEE_OTHER
+    assert open_link(client, token).status_code == HTTPStatus.NOT_FOUND
+    assert open_link(client, "no such token").status_code == HTTPStatus.NOT_FOUND
+    client.cookies.clear()
+    form = {"password": "x", "password_again": "x"}
+    refused = client.post("/admin/password", data=form)
+    assert refused.status_code == HTTPStatus.NOT_FOUND
+    assert openings() == {
+        (("kind", "emailed"), ("outcome", "opened")): 1,
+        (("kind", "emailed"), ("outcome", "already_opened")): 1,
+        (("kind", "unknown"), ("outcome", "not_usable")): 1,
+    }
+    assert forms() == {(("reason", "not_open"),): 1}
 
 
 def test_counts_sign_in_resets(rolled_back: Recorded, session: Session) -> None:

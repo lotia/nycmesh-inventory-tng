@@ -33,7 +33,7 @@ from inventory_tng.admins import (
     guards,
     mail_messages,
 )
-from inventory_tng.admins.reset_routes import RESET_NOTICE
+from inventory_tng.admins.password_link_routes import PASSWORD_SET_NOTICE
 from inventory_tng.catalogue.forms import (
     ALIAS_TAKEN,
     TAKEN_FIELDS,
@@ -685,7 +685,7 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
     "every phrase said with values": lambda: " ".join(
         str(said()) for said in SAID_WITH_VALUES
     ),
-    "the reset notice": lambda: str(RESET_NOTICE),
+    "the password set notice": lambda: str(PASSWORD_SET_NOTICE),
     "every mail": every_mail,
     "one retired place holding stock": lambda: retired_holding(1),
     "retired places holding stock": lambda: retired_holding(3),
@@ -819,15 +819,32 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
             ),
             *(
                 (
-                    "admins/reset.html",
+                    "admins/password.html",
                     {
                         "link": SimpleNamespace(resets_authenticators=True, kind=kind),
                         "totp_required": True,
-                        "token": "",
                         "problems": {},
                     },
                 )
                 for kind in ("reset", "recovery", "emailed")
+            ),
+            *(
+                (
+                    "admins/password_continue.html",
+                    {"link": SimpleNamespace(kind=kind), "token": "", "minutes": 30},
+                )
+                for kind in ("invite", "restore", "emailed", "reset")
+            ),
+            *(
+                (
+                    "admins/password_link_refused.html",
+                    {"why": why, "kind": kind, "minutes": 30},
+                )
+                for why, kind in (
+                    ("not_usable", None),
+                    ("already_opened", "emailed"),
+                    ("already_opened", "invite"),
+                )
             ),
             *(
                 (
@@ -853,7 +870,7 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
                         "qr": "",
                     },
                 )
-                for kind in ("reset", "invite")
+                for kind in ("reset", "invite", "restore")
             ),
             ("sent_again.html", {"made": "change", "back": "/"}),
         )
@@ -950,21 +967,21 @@ def test_a_page_signed_out_says_none_in_plain_english(
 ) -> None:
     with speaking(PSEUDO):
         response = client.get(where)
-    # A reset link that doesn't work says so, as not found.
+    # A password link that doesn't work says so, as not found.
     assert response.status_code in {HTTPStatus.OK, HTTPStatus.NOT_FOUND}, where
     assert english(response.text) == []
 
 
 def test_english_is_the_catalogues_own_words() -> None:
-    assert str(RESET_NOTICE) == "Your account is reset: sign in."
+    assert str(PASSWORD_SET_NOTICE) == "Your password is set: sign in."
     assert retired_holding(1) == "1 retired place holds stock"
     assert retired_holding(3) == "3 retired places hold stock"
 
 
 def test_a_lazy_phrase_is_said_in_the_locale_active_when_shown() -> None:
     with speaking(PSEUDO):
-        assert str(RESET_NOTICE) == accented("Your account is reset: sign in.")
-    assert str(RESET_NOTICE) == "Your account is reset: sign in."
+        assert str(PASSWORD_SET_NOTICE) == accented("Your password is set: sign in.")
+    assert str(PASSWORD_SET_NOTICE) == "Your password is set: sign in."
 
 
 def test_values_fill_their_placeholders_and_a_double_per_cent_is_one() -> None:
@@ -988,7 +1005,7 @@ def test_a_context_tells_two_meanings_of_the_same_english_apart() -> None:
 def test_speaking_ends_with_its_block_even_on_an_error() -> None:
     with pytest.raises(ValueError, match="stop"), speaking(PSEUDO):
         raise ValueError("stop")
-    assert str(RESET_NOTICE) == "Your account is reset: sign in."
+    assert str(PASSWORD_SET_NOTICE) == "Your password is set: sign in."
 
 
 def test_a_count_is_said_as_a_plural() -> None:

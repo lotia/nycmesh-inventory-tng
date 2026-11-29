@@ -34,10 +34,10 @@ after a key rotation. NYC Mesh's clusters allow `kubectl exec`
   every registration code; `let-in` brings one back, retired or not, with
   everything they signed in with removed, as a reset and bringing back do
   (`accounts._reissue`), and prints a link made by nobody (`made_by_id`
-  NULL), which lasts an hour: an invite, for one with no password left,
-  as after a lockdown, else a reset. `invite` makes an invite link the
-  same way. A link's kind says what it does, and its maker
-  who made it, so the pages and mails need nothing new for these.
+  NULL), which lasts an hour: a restore, for one retired, as after a
+  lockdown; an invite, for one who never chose a password; else a reset.
+  `invite` makes an invite link the same way. A link's kind says what it
+  does, and its maker who made it, so the pages and mails need nothing new for these.
   `lockdown` asks for how many administrators are current, so a slip
   refuses rather than surprises. Both are told to every administrator
   (0012) and kept in the history as `system:operator`.

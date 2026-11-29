@@ -14,11 +14,14 @@ CONFIRM: Final = f"{ADMIN}/confirm"
 NEW_AUTHENTICATOR: Final = f"{ADMIN}/authenticators/new"
 ACCOUNT: Final = f"{ADMIN}/account"
 FORGOT: Final = f"{ADMIN}/forgot"
-RESET: Final = f"{ADMIN}/reset"
+# Where a password link opens (admins/password_link_routes.py): an invite,
+# a reset, an emailed reset, bringing an administrator back, or recovery.
+PASSWORD: Final = f"{ADMIN}/password"
+PASSWORD_OPEN: Final = f"{PASSWORD}/open"
 ADMINS: Final = f"{ADMIN}/admins"
 RECOVER: Final = "/recover"
 
 
-def reset_url(site: str, token: str) -> str:
-    """A reset link, under `site`, such as SITE_URL."""
-    return f"{site.rstrip('/')}{RESET}?{urlencode({'token': token})}"
+def password_url(site: str, token: str) -> str:
+    """A password link, under `site`, such as SITE_URL."""
+    return f"{site.rstrip('/')}{PASSWORD}?{urlencode({'token': token})}"

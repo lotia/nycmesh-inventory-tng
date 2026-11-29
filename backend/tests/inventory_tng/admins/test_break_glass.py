@@ -27,13 +27,14 @@ from inventory_tng.admins import (
 from inventory_tng.core.mail import Notifier
 from inventory_tng.core.settings import RateLimits
 from inventory_tng.devices import devices
-from inventory_tng.models.admins import Admin, Authenticator, ResetLink
+from inventory_tng.models.admins import Admin, Authenticator, PasswordLink
 from inventory_tng.models.devices import RegistrationCode
 
 from helpers.mail import NO_MAIL, SentMail
 from helpers.sign_in import (
     TOTP_KEYS,
     app_clock,
+    choose_password,
     code,
     codes_with_left,
     new_admin,
@@ -99,15 +100,18 @@ def test_let_in_brings_one_back_with_a_link_that_resets_everything(
     send()
     assert admin.id == ada.id
     assert ada.retired_at is None
-    link = session.scalars(select(ResetLink).where(ResetLink.admin_id == ada.id)).one()
-    # Locked out, they have no password left: invited to choose one.
-    assert (link.kind, link.made_by_id) == ("invite", None)
+    link = session.scalars(
+        select(PasswordLink).where(PasswordLink.admin_id == ada.id)
+    ).one()
+    # Locked out, so retired: brought back to choose a password.
+    assert (link.kind, link.made_by_id) == ("restore", None)
     assert link.expires_at - NOW == timedelta(hours=1)
     # Ben is retired, so not told; Ada is, in her own words.
     assert [(m.to, m.kind) for m in sent_mail] == [("ada@example.org", "let_in")]
-    form = {"token": token, "password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
     client = make_client()
-    assert client.post(paths.RESET, data=form).status_code == HTTPStatus.SEE_OTHER
+    assert choose_password(client, token, NEW_PASSWORD).status_code == (
+        HTTPStatus.SEE_OTHER
+    )
     # The old authenticator is gone: in with the password, then set one up.
     assert sign_in_with(client, "ada", key=key).status_code == HTTPStatus.BAD_REQUEST
     assert sign_in_with(client, "ada", NEW_PASSWORD).status_code == HTTPStatus.SEE_OTHER
@@ -208,7 +212,7 @@ def test_the_commands_run_as_operator_commands(
     assert (
         capsys.readouterr()
         .out.splitlines()[-1]
-        .startswith(f"{site}{paths.RESET}?token=")
+        .startswith(f"{site}{paths.PASSWORD}?token=")
     )
     assert admins_command.main(["invite", "grace", "--base-url", site]) == 1
     assert admins_command.main(["let-in", "grace"]) == 1

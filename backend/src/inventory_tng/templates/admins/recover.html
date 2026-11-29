@@ -4,7 +4,7 @@
 <p>{% trans %}Locked out, with no other administrator to let you back in? Whoever runs
 the server can set a recovery token and give it to you. With it, reset your
 password and authenticators here. Each token works once.{% endtrans %}</p>
-<form method="post" action="{{ here }}">
+<form method="post" action="{{ here }}" data-send-once>
   <label>{% trans %}Recovery token{% endtrans %} <span class="hint">{% trans %}from whoever runs the server{% endtrans %}</span>
     <input name="token" inputmode="text" autocomplete="off" required{{ described_by("token", labelled=true) }}>
     {{ field_problem("token") }}

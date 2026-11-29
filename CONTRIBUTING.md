@@ -1037,8 +1037,8 @@ On the server (`backend/src/inventory_tng/core/phrases.py`, which
   Words a template passes as a value, such as a macro's argument, are
   `_("Find items")`.
 - In Python, name a phrase as a constant, said when it is shown:
-  `RESET_NOTICE: Final = lazy_gettext("Your account is reset: sign in.")`. A
-  phrase with values, or a plural, is a function that says it with
+  `PASSWORD_SET_NOTICE: Final = lazy_gettext("Your password is set: sign in.")`.
+  A phrase with values, or a plural, is a function that says it with
   `gettext("To %(place)s", place=name)` or `ngettext("%(num)s place",
   "%(num)s places", n)`, which fills `%(num)s` with `n`. A table that
   holds such a phrase holds `lazy(function)`.

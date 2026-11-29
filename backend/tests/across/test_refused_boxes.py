@@ -42,7 +42,8 @@ from helpers.rows import add, shown
 from helpers.sign_in import (
     PASSWORD,
     new_admin,
-    reset_link,
+    open_link,
+    password_link,
     signed_in_admin,
     with_code,
 )
@@ -263,18 +264,23 @@ def _recovered(session: Session, make_client: MakeClient) -> Sent:
     return Sent(client, paths.RECOVER, data, ("token",))
 
 
-def _reset(session: Session, make_client: MakeClient) -> Sent:
+def _opened_link(session: Session, make_client: MakeClient) -> TestClient:
+    """A client with a password link of Ada's open."""
     ada, _ = new_admin(session)
-    data = {"token": reset_link(session, ada), "password": "short"}
-    data["password_again"] = "short"
-    return Sent(make_client(), paths.RESET, data, ("password",))
+    client = make_client()
+    open_link(client, password_link(session, ada))
+    return client
 
 
-def _reset_passwords_differ(session: Session, make_client: MakeClient) -> Sent:
-    ada, _ = new_admin(session)
-    data = {"token": reset_link(session, ada), "password": PASSWORD}
-    data["password_again"] = PASSWORD + "!"
-    return Sent(make_client(), paths.RESET, data, BOTH_PASSWORDS)
+def _password_chosen(session: Session, make_client: MakeClient) -> Sent:
+    data = {"password": "short", "password_again": "short"}
+    return Sent(_opened_link(session, make_client), paths.PASSWORD, data, ("password",))
+
+
+def _passwords_differ(session: Session, make_client: MakeClient) -> Sent:
+    data = {"password": PASSWORD, "password_again": PASSWORD + "!"}
+    client = _opened_link(session, make_client)
+    return Sent(client, paths.PASSWORD, data, BOTH_PASSWORDS)
 
 
 def _invited(session: Session, make_client: MakeClient) -> Sent:
@@ -380,8 +386,8 @@ REFUSALS: Final[dict[str, Callable[[Session, MakeClient], Sent]]] = {
     "set up": _set_up,
     "set up, passwords differ": _set_up_passwords_differ,
     "recovered": _recovered,
-    "reset": _reset,
-    "reset, passwords differ": _reset_passwords_differ,
+    "password chosen": _password_chosen,
+    "password chosen, passwords differ": _passwords_differ,
     "invited": _invited,
     "authenticator added": _authenticator_added,
     "email changed": _email_changed,

@@ -307,12 +307,12 @@ queries to its `queries.py`.
 | `pages.py` | `web/pages.py`; `amount`, `printed_length`: `web/formatting.py`; `Badge`, `retired_holding`, `sections`: `web/navigation.py` |
 | `places/routes.py` | `places/locations_routes.py` |
 | `registration_codes.py` | `devices/command.py` |
-| `resets.py` | `admins/reset_routes.py` |
+| `resets.py` | `admins/password_link_routes.py` |
 | `scan/bundle.py` | `web/frontend_bundle.py` |
 | `scan/page_telemetry.py` | `scan/page_telemetry_api.py` |
 | `scan_settings.py` | `site_settings/scan_settings.py`; its command: `site_settings/command.py` |
 | `seed.py` | `backend/devtools/seed.py` |
-| `sign_in.py` | the sign-in pages: `admins/sign_in_routes.py`; what every administrator page depends on: `admins/guards.py`; `reset_url`: `admins/paths.py` |
+| `sign_in.py` | the sign-in pages: `admins/sign_in_routes.py`; what every administrator page depends on: `admins/guards.py`; `reset_url`, as `password_url`: `admins/paths.py` |
 | `site_settings/command.py` | `site_settings/scan_settings_command.py` |
 | `site_settings/routes.py` | `site_settings/site_settings_routes.py` |
 | `stacks.py` | `backend/devtools/stack.py`; its `stale` is `list-stale` |
@@ -342,6 +342,10 @@ into their feature's folder and kept their names:
 | `site_settings/` | `settings.html` |
 | `stock/` | `count.html`, `counts.html`, `_forms.html`, `length_checks.html`, `needs_counting.html`, `open_package_close.html`, `over_recorded.html`, `over_recorded_settled.html`, `reorder.html`, `_retired.html`, `stock.html`, `used_up.html`, `_views.html` |
 | `volunteers/` | `volunteer.html`, `volunteer_merge.html`, `volunteers.html` |
+
+On 2026-11-29, New York time, `admins/reset.html` became
+`admins/password.html`, the page every password link opens
+(inventory-tng-6i06).
 
 In `frontend/src/`, these files moved whole, with their tests, and kept
 their names:
@@ -459,7 +463,7 @@ Later renamed:
 | --- | --- |
 | `admins/test_sign_in_routes.py` | itself; the test of a code's time window: `admins/test_authenticator_totp.py` |
 | `core/test_connections.py` | `core/test_db_sessions.py` |
-| `core/test_mail.py` | itself, its settings and sending; the words of the mails: `admins/test_mail_messages.py`; the reset links: `admins/test_reset_routes.py`; a notice of a recovery code used: `admins/test_sign_in_routes.py`; the notices of a password changed: `admins/test_account_routes.py` |
+| `core/test_mail.py` | itself, its settings and sending; the words of the mails: `admins/test_mail_messages.py`; the password links: `admins/test_password_link_routes.py`; a notice of a recovery code used: `admins/test_sign_in_routes.py`; the notices of a password changed: `admins/test_account_routes.py` |
 | `models/test_fold_reference.py` | `models/test_search_text_fold_reference.py` |
 
 On 2026-11-24 (inventory-tng-da0t, the amendment below) the tests of the

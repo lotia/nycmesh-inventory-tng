@@ -100,7 +100,7 @@ def test_unredacted_in_development_all_but_secrets() -> None:
     attributes = dict(span.attributes or {})
     assert attributes["user_agent.original"] == PERSONAL["user_agent.original"]
     assert attributes["db.query.text"] == PERSONAL["db.query.text"]
-    # The registration phrase and a reset token never leave; the rest does.
+    # The registration phrase and a password link token never leave; the rest does.
     masked = "code=%5Bmasked%5D&token=%5Bmasked%5D&q=jane%40example.org"
     assert attributes["url.query"] == masked
     assert attributes["http.request.header.cookie"] == MASK

@@ -15,11 +15,12 @@ There is no production container image or Helm chart yet
 - Node, at the version in `mise.toml`, to build the scan page. It is needed
   only to build, not to run.
 - HTTPS in front of it, from a reverse proxy or ingress. Outside development
-  the device and sign-in cookies are `Secure`: over plain http a browser
-  never keeps them, so no device stays registered and nobody stays signed
-  in. The app sets its own Content-Security-Policy and related headers on
-  every response (`backend/src/inventory_tng/web/security_headers.py`): pass
-  them on unchanged.
+  the device, sign-in and password link cookies are `Secure`: over plain
+  http a browser never keeps them, so no device stays registered, nobody
+  stays signed in and no password link can be used. The app sets its own
+  Content-Security-Policy and related headers on every response
+  (`backend/src/inventory_tng/web/security_headers.py`): pass them on
+  unchanged.
 
 ## Settings
 
@@ -46,14 +47,14 @@ required, and for migrations only `MIGRATION_DATABASE_URL`.
   administrators (below). Without `MAIL_HOST`, none is sent.
 - `FORWARDED_ALLOW_IPS`: behind a proxy, the proxy's address, so the client
   address and scheme come from its headers.
-- `RATE_LIMIT_PER_ADDRESS`: attempts from one address in a minute at signing
-  in, setup, recovery, and asking for or using a reset link, each counted
-  apart. `RATE_LIMIT_PER_ACCOUNT`: codes for one administrator in the
-  window `admins/accounts.py` sets in code (`ACCOUNT_WINDOW_MINUTES`),
-  or their password where it stands in for one, at signing in and to
-  confirm. Both are `core/settings.py`'s defaults unless set
-  (`RateLimits`). Leave both unset in production: they are raised for the
-  browser tests, which sign in and confirm many times over.
+- `RATE_LIMIT_PER_ADDRESS`: attempts from one address in a minute at signing in,
+  setup, recovery, asking for a password link, and opening or using one, each
+  counted apart. `RATE_LIMIT_PER_ACCOUNT`: codes for one administrator in the
+  window `admins/accounts.py` sets in code (`ACCOUNT_WINDOW_MINUTES`), or their
+  password where it stands in for one, at signing in and to confirm. Both are
+  `core/settings.py`'s defaults unless set (`RateLimits`). Leave both unset in
+  production: they are raised for the browser tests, which sign in and confirm
+  many times over.
 - `RATE_LIMIT_PAGE_REPORTS`: reports the scan and register pages send of
   themselves from one address in a minute; `core/settings.py`'s default
   unless set (`RateLimits`). Raise it where many pages share one address,
@@ -283,8 +284,8 @@ by downgrading.
 3. Every administrator, from their account page, changes their password
    (argon2 hashes are slow, but can be guessed offline) and makes new
    recovery codes. Their old codes' hashes cannot be guessed back, but new
-   ones cost nothing. Session, device and reset-link tokens are stored only
-   as hashes of random values, so nobody signs in or registers with them.
+   ones cost nothing. Session, device and password link tokens are stored
+   only as hashes of random values, so nobody signs in or registers with them.
 4. Tell the people whose personal data it held: administrators, and the
    volunteers named in it.
 
@@ -336,7 +337,9 @@ restart. Later administrators are invited from the administrator pages
 ## A locked-out administrator
 
 Another administrator can reset a locked-out one's sign-in, which shows a
-link to pass on, and one with an email can reset their own password. When
+link to pass on, and one with an email can reset their own password. A
+link's address holds its token until it is opened: a proxy that logs
+addresses holds a copy, which stops working once the link is opened. When
 neither can, make a token as above, set it as `RECOVERY_TOKEN` and restart.
 On Kubernetes, put it in the deployment's Secret and roll out; nobody needs
 to exec into a pod.
@@ -438,7 +441,7 @@ of `--unreadable`, and remove the leaked version.
 
 ## Mail
 
-The app mails administrators reset links they ask for. It tells them when
+The app mails administrators the password links they ask for. It tells them when
 they are invited, when another administrator resets their sign-in or
 brings their account back, when the recovery token is used for them, and
 when their password changes, an authenticator is added or removed, a
@@ -461,7 +464,7 @@ Gmail's:
   what a request says its host is.
 
 Mail is sent after each reply, on port 587 or 465: check the host lets
-those out. At most three reset links an hour go to any one account. A
+those out. At most three password links an hour go to any one account. A
 failure is logged as `mail not sent` and counted in `inventory.mail.sent`;
 nobody is shown it.
 

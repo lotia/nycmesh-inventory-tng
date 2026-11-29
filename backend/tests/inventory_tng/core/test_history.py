@@ -144,7 +144,7 @@ HISTORY_TABLES: Final = {
     "admin_password",
     "authenticator",
     "recovery_code",
-    "reset_link",
+    "password_link",
     "site_settings",
     "adjustment_reason",
     "open_package",
@@ -179,7 +179,7 @@ VERSIONED: Final = (
                 "admin_password": {"password_hash"},
                 "authenticator": {"sealed_key"},
                 "recovery_code": {"code_hash"},
-                "reset_link": {"token_hash", "recovery_token_hash"},
+                "password_link": {"token_hash", "recovery_token_hash", "handle_hash"},
             },
         ),
         (
@@ -288,7 +288,7 @@ IMPORTS: Final = (
         ),
         ("session.bulk_save_objects(rows)", (None, "statement")),
         ("text('UPDATE item SET name = 1')", ("item", "statement")),
-        ("'DELETE FROM reset_link'", ("reset_link", "statement")),
+        ("'DELETE FROM password_link'", ("password_link", "statement")),
         ("'update item set name = 1'", ("item", "statement")),
         ("text('INSERT INTO movement VALUES (1)')", ("movement", "statement")),
         # Rows made and deleted through the ORM.

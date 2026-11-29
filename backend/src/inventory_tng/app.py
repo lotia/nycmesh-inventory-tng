@@ -14,7 +14,7 @@ from inventory_tng.admins import (
     account_routes,
     admins_routes,
     home_routes,
-    reset_routes,
+    password_link_routes,
     sign_in_routes,
 )
 from inventory_tng.admins.guards import admin_signed_in, install_admin_answers
@@ -138,8 +138,8 @@ def create_app(
     app.include_router(frontend_bundle.router)
     app.include_router(sign_in_routes.router)
     # Every administrator page but those one signed out or not yet set up
-    # with TOTP must reach (sign_in_routes, reset_routes). A route here is
-    # guarded whether or not it takes AdminSignedIn, resolved once a request.
+    # with TOTP must reach (sign_in_routes, password_link_routes). A route
+    # here is guarded whether or not it takes AdminSignedIn, resolved once a request.
     # A loop, not one parent APIRouter: making a router here would make
     # app.py a module of routes to tests/codebase/test_import_directions.py,
     # which may not import other features' routes.
@@ -165,7 +165,7 @@ def create_app(
         site_settings_routes,
     ):
         app.include_router(admin_pages.router, dependencies=[Depends(admin_signed_in)])
-    app.include_router(reset_routes.router)
+    app.include_router(password_link_routes.router)
     frontend_bundle.install(app, settings)
     errors.install(app)
     registration_api.install(app)

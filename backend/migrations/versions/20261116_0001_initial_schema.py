@@ -873,7 +873,7 @@ def upgrade() -> None:
         op.f("ix_recovery_code_admin_id"), "recovery_code", ["admin_id"], unique=False
     )
     op.create_table(
-        "reset_link",
+        "password_link",
         sa.Column("id", sa.Integer(), sa.Identity(always=True), nullable=False),
         sa.Column(
             "created_at",
@@ -887,46 +887,56 @@ def upgrade() -> None:
         sa.Column("token_hash", sa.LargeBinary(), nullable=False),
         sa.Column("kind", sa.Text(), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("opened_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("handle_hash", sa.LargeBinary(), nullable=True),
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("voided_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
             "(recovery_token_hash IS NOT NULL) = (kind = 'recovery')",
-            name=op.f("ck_reset_link_recovery"),
+            name=op.f("ck_password_link_recovery"),
         ),
         sa.CheckConstraint(
-            "kind IN ('invite', 'emailed', 'reset', 'recovery')",
-            name=op.f("ck_reset_link_kind"),
+            "kind IN ('invite', 'emailed', 'reset', 'restore', 'recovery')",
+            name=op.f("ck_password_link_kind"),
         ),
         sa.CheckConstraint(
-            "made_by_id IS NULL OR kind IN ('invite', 'reset')",
-            name=op.f("ck_reset_link_made_by"),
+            "made_by_id IS NULL OR kind IN ('invite', 'reset', 'restore')",
+            name=op.f("ck_password_link_made_by"),
         ),
         sa.CheckConstraint(
-            "made_by_id <> admin_id", name=op.f("ck_reset_link_not_made_for_oneself")
+            "(handle_hash IS NULL) = (opened_at IS NULL)",
+            name=op.f("ck_password_link_opened"),
+        ),
+        sa.CheckConstraint(
+            "made_by_id <> admin_id", name=op.f("ck_password_link_not_made_for_oneself")
         ),
         sa.ForeignKeyConstraint(
             ["admin_id"],
             ["admin.id"],
-            name=op.f("fk_reset_link_admin_id_admin"),
+            name=op.f("fk_password_link_admin_id_admin"),
             ondelete="RESTRICT",
         ),
         sa.ForeignKeyConstraint(
             ["made_by_id"],
             ["admin.id"],
-            name=op.f("fk_reset_link_made_by_id_admin"),
+            name=op.f("fk_password_link_made_by_id_admin"),
             ondelete="RESTRICT",
         ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_reset_link")),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_password_link")),
         sa.UniqueConstraint(
-            "recovery_token_hash", name=op.f("uq_reset_link_recovery_token_hash")
+            "recovery_token_hash", name=op.f("uq_password_link_recovery_token_hash")
         ),
-        sa.UniqueConstraint("token_hash", name=op.f("uq_reset_link_token_hash")),
+        sa.UniqueConstraint("handle_hash", name=op.f("uq_password_link_handle_hash")),
+        sa.UniqueConstraint("token_hash", name=op.f("uq_password_link_token_hash")),
     )
     op.create_index(
-        op.f("ix_reset_link_admin_id"), "reset_link", ["admin_id"], unique=False
+        op.f("ix_password_link_admin_id"), "password_link", ["admin_id"], unique=False
     )
     op.create_index(
-        op.f("ix_reset_link_made_by_id"), "reset_link", ["made_by_id"], unique=False
+        op.f("ix_password_link_made_by_id"),
+        "password_link",
+        ["made_by_id"],
+        unique=False,
     )
     op.create_table(
         "item_alias",

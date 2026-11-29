@@ -3,7 +3,7 @@ import { copyButtons, printButtons } from "./buttons";
 
 beforeEach(() => {
   document.body.innerHTML = `
-    <p id="link">https://inventory.example/admin/reset?token=t</p>
+    <p id="link">https://inventory.example/admin/password?token=t</p>
     <button type="button" data-print hidden>Print</button>
     <button type="button" data-copy="link" data-status="said"
       data-copied="Copied." data-failed="Couldn't copy." hidden>Copy</button>
@@ -38,7 +38,7 @@ test("a copy button copies its text and says so", async () => {
   expect(button("[data-copy]").hidden).toBe(false);
   button("[data-copy]").click();
   expect(writeText).toHaveBeenCalledWith(
-    "https://inventory.example/admin/reset?token=t",
+    "https://inventory.example/admin/password?token=t",
   );
   await vi.waitFor(() => expect(said()).toBe("Copied."));
 });

@@ -53,19 +53,22 @@ def running_low(left: int) -> bool:
     return left <= RECOVERY_CODES_LOW
 
 
-# What a reset link is for (docs/decisions/0012): an invite; asking by mail;
-# a reset of the account's sign-in; the operator's recovery token. An
-# invite or a reset is made by another administrator (made_by_id), or by
-# the operator's commands (NULL; accounts.let_in, invite_by_operator). Every
-# one sets a password.
+# What a password link is for (docs/decisions/0012): an invite; asking by
+# mail; a reset of the account's sign-in; bringing a retired administrator
+# back; the operator's recovery token. An invite, a reset or a restore is
+# made by another administrator (made_by_id), or by the operator's commands
+# (NULL; accounts.let_in, invite_by_operator). Every one sets a password.
 # Using a reset or recovery one removes the authenticators too: a reset
 # removed them when it was made already, and again catches any added from
 # a session cut off meanwhile (inventory-tng-8i4.50.4 closes that
 # properly; then reset can go).
-ResetKind = Literal["invite", "emailed", "reset", "recovery"]
-RESET_KINDS: Final[tuple[ResetKind, ...]] = get_args(ResetKind)
-MADE_BY_ADMIN: Final[tuple[ResetKind, ...]] = ("invite", "reset")
-RESETS_AUTHENTICATORS: Final[tuple[ResetKind, ...]] = ("reset", "recovery")
+PasswordLinkKind = Literal["invite", "emailed", "reset", "restore", "recovery"]
+PASSWORD_LINK_KINDS: Final[tuple[PasswordLinkKind, ...]] = get_args(PasswordLinkKind)
+# What a link made for another administrator does: lets them choose a first
+# password, a new one, or one to come back with.
+MadeByAdminKind = Literal["invite", "reset", "restore"]
+MADE_BY_ADMIN: Final[tuple[MadeByAdminKind, ...]] = get_args(MadeByAdminKind)
+RESETS_AUTHENTICATORS: Final[tuple[PasswordLinkKind, ...]] = ("reset", "recovery")
 # What administrators are told of (admins/activity.py): changes to who may sign
 # in. A new kind is added here, to activity.WORDS and to its migration's
 # check.
@@ -233,13 +236,16 @@ class AdminSession(Base):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class ResetLink(Base):
+class PasswordLink(Base):
     """A one-use link that sets an administrator's password, and for some
-    kinds resets their authenticators too (RESETS_AUTHENTICATORS)."""
+    kinds resets their authenticators too (RESETS_AUTHENTICATORS). Opening
+    it trades its token, which travels in its address, for a handle kept in
+    a cookie (accounts.open_password_link): from then on only the handle
+    works."""
 
-    __tablename__ = "reset_link"
+    __tablename__ = "password_link"
     __table_args__ = (
-        CheckConstraint(one_of("kind", RESET_KINDS), name="kind"),
+        CheckConstraint(one_of("kind", PASSWORD_LINK_KINDS), name="kind"),
         CheckConstraint(
             f"made_by_id IS NULL OR {one_of('kind', MADE_BY_ADMIN)}",
             name="made_by",
@@ -248,6 +254,7 @@ class ResetLink(Base):
             "(recovery_token_hash IS NOT NULL) = (kind = 'recovery')",
             name="recovery",
         ),
+        CheckConstraint("(handle_hash IS NULL) = (opened_at IS NULL)", name="opened"),
         CheckConstraint("made_by_id <> admin_id", name="not_made_for_oneself"),
         protection(owner="admins/accounts.py", lock="row", history=True),
     )
@@ -263,8 +270,13 @@ class ResetLink(Base):
     token_hash: Mapped[bytes] = mapped_column(
         LargeBinary, unique=True, info={"secret": True}
     )
-    kind: Mapped[ResetKind] = mapped_column(Text)
+    kind: Mapped[PasswordLinkKind] = mapped_column(Text)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # When it was opened, and the hash of the handle its cookie holds.
+    opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    handle_hash: Mapped[bytes | None] = mapped_column(
+        LargeBinary, unique=True, info={"secret": True}
+    )
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set when a newer link for the same administrator replaces it.
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
