@@ -321,7 +321,7 @@ def test_a_sheet_has_a_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     label = add(session, Label(item_id=cable.id))
-    monkeypatch.setattr(labels, "LABELS_MAX", 4)
+    monkeypatch.setattr(labels, "PRINTED_LABELS_MAX", 4)
     four = admin_client.get(PRINT, params={"label": label.id, "copies": 4})
     assert four.status_code == HTTPStatus.OK
     five = admin_client.get(PRINT, params={"label": label.id, "copies": 5})

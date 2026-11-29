@@ -50,7 +50,7 @@ router = APIRouter()
 PATH: Final = "/catalogue"
 # Batch keys a page may ask about at once (Catalogue.saved): its outbox's
 # saved batches no catalogue has shown, and those still waiting.
-KEYS_MAX: Final = 100
+KEYS_ASKED_MAX: Final = 100
 
 
 def catalogue(session: Session) -> Catalogue:
@@ -214,7 +214,7 @@ def get_catalogue(
     # The device first: one without a cookie is refused with no read.
     device: RegisteredDevice,
     session: SnapshotSession,
-    key: Annotated[list[uuid.UUID], Query(max_length=KEYS_MAX)] = [],  # noqa: B006  FastAPI copies it.
+    key: Annotated[list[uuid.UUID], Query(max_length=KEYS_ASKED_MAX)] = [],  # noqa: B006  FastAPI copies it.
 ) -> Catalogue:
     """Everything current that a cart can hold, and who can fill one; and
     which of the batches `key` names are saved."""

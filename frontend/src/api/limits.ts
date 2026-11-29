@@ -23,4 +23,4 @@ export const SECONDS_MAX = __LIMITS__.secondsMax;
 /** The most seconds a camera session takes to open. */
 export const OPEN_SECONDS_MAX = __LIMITS__.openSecondsMax;
 /** The most labels of each kind a camera session counts. */
-export const LABELS_MAX = __LIMITS__.labelsMax;
+export const LABELS_READ_MAX = __LIMITS__.labelsReadMax;

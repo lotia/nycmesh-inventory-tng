@@ -93,8 +93,8 @@ export const LIMITS = {
   ),
   openSecondsMax: bound("CameraSession", "openSeconds", "maximum"),
   // Every kind of label, one added to the API included.
-  labelsMax: shared(
-    "LABELS_MAX",
+  labelsReadMax: shared(
+    "LABELS_READ_MAX",
     ...Object.entries(schemas.LabelsRead?.properties ?? {}).map(
       ([field, described]) =>
         boundOf(described, "maximum", `LabelsRead.${field}`),

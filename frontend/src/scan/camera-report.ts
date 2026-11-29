@@ -10,7 +10,7 @@
  * own, `resumed`.
  */
 import type { Schemas } from "../api/client";
-import { LABELS_MAX, OPEN_SECONDS_MAX, SECONDS_MAX } from "../api/limits";
+import { LABELS_READ_MAX, OPEN_SECONDS_MAX, SECONDS_MAX } from "../api/limits";
 import { SECOND_MS } from "../shared/durations";
 import { type Telemetry, telemetry } from "../shared/telemetry";
 import { DecoderUnavailableError } from "./camera";
@@ -112,7 +112,7 @@ export class CameraReport {
   read(kind: LabelKind): void {
     if (this.unsent !== null) {
       const { labels } = this.unsent;
-      labels[kind] = Math.min(labels[kind] + 1, LABELS_MAX);
+      labels[kind] = Math.min(labels[kind] + 1, LABELS_READ_MAX);
     }
   }
 

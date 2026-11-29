@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { LABELS_MAX, OPEN_SECONDS_MAX, SECONDS_MAX } from "../api/limits";
+import { LABELS_READ_MAX, OPEN_SECONDS_MAX, SECONDS_MAX } from "../api/limits";
 import { SECOND_MS } from "../shared/durations";
 import { type Event, Telemetry } from "../shared/telemetry";
 import { DecoderUnavailableError } from "./camera";
@@ -136,7 +136,7 @@ describe("what a session reports", () => {
     const { report, clock, sent } = reporting();
     clock.now = (OPEN_SECONDS_MAX + 1) * SECOND_MS;
     report.opened("native");
-    for (let i = 0; i <= LABELS_MAX; i++) {
+    for (let i = 0; i <= LABELS_READ_MAX; i++) {
       report.read("unknown");
     }
     clock.now = (SECONDS_MAX + OPEN_SECONDS_MAX + 1) * SECOND_MS;
@@ -145,7 +145,7 @@ describe("what a session reports", () => {
       expect.objectContaining({
         openSeconds: OPEN_SECONDS_MAX,
         seconds: SECONDS_MAX,
-        labels: { ...none, unknown: LABELS_MAX },
+        labels: { ...none, unknown: LABELS_READ_MAX },
       }),
     ]);
   });

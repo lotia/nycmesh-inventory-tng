@@ -51,7 +51,7 @@ VITAL_MAX: Final = 600_000
 # bucket, past which no two are told apart.
 OPEN_SECONDS_MAX: Final = 120
 # The most labels of each kind a camera session may report it read.
-LABELS_MAX: Final = 10_000
+LABELS_READ_MAX: Final = 10_000
 
 
 class WebVital(ApiRequest):
@@ -162,7 +162,7 @@ class OtherSeparator(ApiRequest):
     separator: forms.OtherSeparator
 
 
-LabelCount = Annotated[int, Field(ge=0, le=LABELS_MAX)]
+LabelCount = Annotated[int, Field(ge=0, le=LABELS_READ_MAX)]
 
 
 class LabelsRead(ApiRequest):

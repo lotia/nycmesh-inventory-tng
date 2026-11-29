@@ -113,7 +113,7 @@ def test_measure_the_catalogue(filled: Engine, own_database: str) -> None:
                     "SELECT idempotency_key FROM ledger_transaction"
                     " ORDER BY id DESC LIMIT :n"
                 ),
-                {"n": catalogue_api.KEYS_MAX},
+                {"n": catalogue_api.KEYS_ASKED_MAX},
             )
         )
     print(

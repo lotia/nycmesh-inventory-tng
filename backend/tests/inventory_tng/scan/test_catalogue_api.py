@@ -389,7 +389,7 @@ def test_says_which_batches_asked_about_are_saved(
     reply = registered_client.get(URL, params={"key": [str(saved), str(waiting)]})
     assert reply.json()["saved"] == [str(saved)]
     assert registered_client.get(URL).json()["saved"] == []
-    too_many = [str(uuid.uuid4()) for _ in range(catalogue_api.KEYS_MAX + 1)]
+    too_many = [str(uuid.uuid4()) for _ in range(catalogue_api.KEYS_ASKED_MAX + 1)]
     assert (
         registered_client.get(URL, params={"key": too_many}).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT

@@ -32,7 +32,7 @@ meter = metrics.get_meter(__name__)
 
 Names = Literal["item", "package", "location"]
 COPIES_MAX: Final = 120  # Ten pages of one label.
-LABELS_MAX: Final = 600  # Fifty pages, of any labels.
+PRINTED_LABELS_MAX: Final = 600  # Fifty pages, of any labels.
 
 made = WriteMetric(
     log,

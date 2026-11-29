@@ -51,7 +51,7 @@ def _too_many() -> str:
     return ngettext(
         "Print up to %(num)s label at once.",
         "Print up to %(num)s labels at once.",
-        labels.LABELS_MAX,
+        labels.PRINTED_LABELS_MAX,
     )
 
 
@@ -232,7 +232,7 @@ def print_labels(
     picked = labels.printable(session, label or [])
     if not picked:
         return redirect(back, notice="pick_labels")
-    if len(picked) * count > labels.LABELS_MAX:
+    if len(picked) * count > labels.PRINTED_LABELS_MAX:
         return redirect(back, notice="too_many")
     total = labels.record_printing(picked, count)
     return admin_page(
