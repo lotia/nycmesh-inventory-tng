@@ -38,15 +38,15 @@ function setting(key: string): string {
 
 // This checkout's port for Vite, which mise run setup chooses (CONTRIBUTING.md,
 // Local settings), else 5173, its default in backend/devtools/stack.py.
-const DEFAULT_ORIGIN = `http://localhost:${setting("INVENTORY_VITE_PORT") || "5173"}`;
-const url = new URL(setting("VITE_DEV_SERVER") || DEFAULT_ORIGIN);
+const defaultOrigin = `http://localhost:${setting("INVENTORY_VITE_PORT") || "5173"}`;
+const url = new URL(setting("VITE_DEV_SERVER") || defaultOrigin);
 // Only the origin, as the backend keeps it.
 const { origin, hostname, port } = url;
 if (!port || port === "0") {
   // The backend requires one too, and neither counts a scheme's default
   // port, so both always agree on the address.
   throw new Error(
-    `VITE_DEV_SERVER needs a port, such as ${DEFAULT_ORIGIN}, not ${origin}`,
+    `VITE_DEV_SERVER needs a port, such as ${defaultOrigin}, not ${origin}`,
   );
 }
 

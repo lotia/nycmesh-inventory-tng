@@ -1,16 +1,20 @@
 // A Lingui message descriptor, a const made by msg or defineMessage, has a
-// name ending in Message, as saveFailedMessage (CONTRIBUTING.md, Running the
-// checks). plugins.test.ts lints message-suffix.cases.ts with it.
+// name ending in Message, as saveFailedMessage, in any scope
+// (CONTRIBUTING.md, Running the checks). plugins.test.ts lints
+// message-suffix.cases.ts with it.
 language js
 
-or {
-  `const $name = $value`,
-  `const $name: $type = $value`
-} where {
+JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$value)) where {
+  $name <: JsIdentifierBinding(),
   $value <: or {
     `msg($_)`,
     `defineMessage($_)`,
-    JsTemplateExpression(tag=$tag) where { $tag <: `msg` }
+    JsTemplateExpression(tag=$tag) where {
+      $tag <: or {
+        `msg`,
+        `defineMessage`
+      }
+    }
   },
   $name <: not r"^.*Message$",
   register_diagnostic(span=$name, message="A message descriptor's name ends in Message, as saveFailedMessage (CONTRIBUTING.md, Running the checks).")

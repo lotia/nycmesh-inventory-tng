@@ -3,6 +3,7 @@
 declare const LIMITS: { max: number };
 declare function makeApi(): object;
 declare function say(words: string): string;
+declare function tag(parts: TemplateStringsArray): object;
 declare const source: string;
 
 const API = makeApi(); // flagged
@@ -13,6 +14,14 @@ const TABLE = { a: 1 }; // flagged
 const LIST = ["a"]; // flagged
 const ONLY_HERE = { a: 1 } as const; // flagged
 const RUN = () => 1; // flagged
+const TAGGED = tag`a`; // flagged
+const HOLE_CALLED = `a ${say("b")}`; // flagged
+const FROM_CALL = 2 * Math.floor(2.5); // flagged
+const MADE = new Set().size + 1; // flagged
+const NOT_MADE = !makeApi(); // flagged
+const EITHER = source ?? "a"; // flagged
+const FIRST = 1,
+  SECOND_API = makeApi(); // flagged
 
 const NAME = "a";
 const COUNT = 3;
@@ -23,6 +32,7 @@ const MAX_ID = 2 ** 31 - 1;
 const RE = /a/;
 const SOURCE = String.raw`a\b`;
 const HOLE = `a ${NAME}`;
+const NARROWED = "a" as const;
 const ALIAS = NAME;
 const READ = LIMITS.max;
 export const TABLES = { a: 1 } as const;
@@ -40,12 +50,19 @@ export {
   api,
   BELOW,
   COUNT,
+  EITHER,
+  FIRST,
+  FROM_CALL,
   HOLE,
+  HOLE_CALLED,
   inside,
   KNOWN,
   LIST,
+  MADE,
   MAX_ID,
   NAME,
+  NARROWED,
+  NOT_MADE,
   NOTHING,
   ON,
   ONLY_HERE,
@@ -54,6 +71,8 @@ export {
   READ,
   RUN,
   SAID,
+  SECOND_API,
   SOURCE,
   TABLE,
+  TAGGED,
 };

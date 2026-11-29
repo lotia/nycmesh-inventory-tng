@@ -11,7 +11,7 @@ import { makeCode } from "./registration-codes";
 const NAME_MAX = 200;
 /** A label of NAME_MAX characters, in words: it ends in a letter, as the
  * server strips a space. */
-const LONG_LABEL = `${"A label ".repeat(NAME_MAX).slice(0, NAME_MAX - 1)}s`;
+const longLabel = `${"A label ".repeat(NAME_MAX).slice(0, NAME_MAX - 1)}s`;
 /** Each paper a code prints on, and its page's size in points. */
 const papers = new Map([
   ["US Letter", "612x792"],
@@ -52,7 +52,7 @@ function pages(pdf: Buffer): string[] {
 
 test("the code fits one page of each paper", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium prints to PDF");
-  await makeCode(page, LONG_LABEL);
+  await makeCode(page, longLabel);
   for (const [paper, size] of papers) {
     await page.getByLabel(paper).check();
     // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
@@ -62,7 +62,7 @@ test("the code fits one page of each paper", async ({ page, browserName }) => {
 });
 
 test("four codes made together share a page, two by two", async ({ page }) => {
-  await makeCode(page, LONG_LABEL, undefined, 4);
+  await makeCode(page, longLabel, undefined, 4);
   await page.emulateMedia({ media: "print" });
   const cards = sheet(page).locator(".print-card");
   await expect(cards).toHaveCount(4);
@@ -78,7 +78,7 @@ test("four codes made together share a page, two by two", async ({ page }) => {
 
 test("four codes fit one page of each paper", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium prints to PDF");
-  await makeCode(page, LONG_LABEL, undefined, 4);
+  await makeCode(page, longLabel, undefined, 4);
   for (const [paper, size] of papers) {
     await page.getByLabel(paper).check();
     // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright

@@ -1221,10 +1221,11 @@ The frontend's names:
 
 | What | Name |
 | --- | --- |
-| A module-level const holding a fixed primitive, written or computed (`MAX_ID = 2 ** 31 - 1`), or a regex literal | CONSTANT_CASE |
-| An exported `as const` table (`HTTP_STATUS`) | CONSTANT_CASE |
+| A module-level const holding a fixed primitive, written or computed with no call (`MAX_ID = 2 ** 31 - 1`), or a regex literal | CONSTANT_CASE |
+| An `as const` table declared with `export const` (`HTTP_STATUS`) | CONSTANT_CASE |
 | An unexported `as const` table, any other object | camelCase |
-| A module-level const holding a call's result or an instance (`api = makeApi()`, `new Set`, `new RegExp`, `say(...)`) | camelCase |
+| A module-level const holding a call's result or an instance, or computed with one (`api = makeApi()`, `new Set`, `new RegExp`, `say(...)`) | camelCase |
+| A module-level const that reads a name or a member (`INSTALL_NUMBER_MAX = __LIMITS__.installNumberMax`) | either |
 | An object's keys, a table's included (`HTTP_STATUS.conflict`) | camelCase |
 | A Lingui message descriptor (`saveFailedMessage`) | camelCase, ending in `Message` |
 | A const inside a function or a test | camelCase |
@@ -1244,9 +1245,7 @@ other module-level const is in CONSTANT_CASE, and `message-suffix.grit`
 the descriptors' `Message`. A plugin's exception takes
 `// biome-ignore lint/plugin: <why>`. Biome's GritQL grammar can change
 between versions, so `npm run lint-plugins` lints each plugin's file of
-cases with it and fails when it stops catching one. The plugins give way
-to tsgolint's naming rule, run through Oxlint, once that ships
-(inventory-tng-8tj2).
+cases with it and fails when it stops catching one.
 
 Those are unit tests: Vitest runs the frontend's in a page it simulates
 (happy-dom), with no layout. The browser tests, in

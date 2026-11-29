@@ -1,37 +1,51 @@
-// A module-level const holding a fixed primitive or a regex literal, and an
-// exported `as const` table, are named in CONSTANT_CASE (CONTRIBUTING.md,
-// Running the checks). Tagged templates (Lingui's msg, String.raw) are left
-// alone.
+// A module-level const holding a fixed primitive, written or computed with
+// no call, or a regex literal, and one holding an `export const` table
+// `as const`, are named in CONSTANT_CASE (CONTRIBUTING.md, Running the
+// checks). camel-case.grit holds the other way, with this same fixed().
 // plugins.test.ts lints constant-case.cases.ts with it.
 language js
 
-or {
-  `const $name = $value`,
-  `const $name: $type = $value`
-} where {
-  $value <: or {
+pattern primitive() {
+  or {
     JsStringLiteralExpression(),
     JsNumberLiteralExpression(),
     JsBooleanLiteralExpression(),
     JsNullLiteralExpression(),
     JsRegexLiteralExpression(),
-    `-$n` where { $n <: JsNumberLiteralExpression() },
-    JsTemplateExpression(tag=.) where {
-      not $value <: contains JsTemplateElement()
+    JsTemplateExpression(tag=$tag) where {
+      or { $tag <: ., $tag <: `String.raw` }
     },
-    JsBinaryExpression() where {
-      not $value <: contains or {
-        JsCallExpression(),
-        JsStringLiteralExpression(),
-        JsTemplateExpression()
-      }
-    },
+    JsUnaryExpression(),
+    JsBinaryExpression()
+  } as $value where {
+    not $value <: contains or {
+      JsCallExpression(),
+      JsNewExpression()
+    }
+  }
+}
+
+pattern fixed() {
+  or {
+    primitive(),
+    or {
+      `$inner as $_`,
+      `$inner satisfies $_`,
+      `$inner as $_ satisfies $_`
+    } where { $inner <: primitive() },
     or {
       `$_ as const`,
       `$_ as const satisfies $_`
-    } where { $name <: within JsExport() }
-  },
-  $name <: not r"^[A-Z][A-Z0-9_]*$",
+    } as $table where { $table <: within JsExport() }
+  }
+}
+
+JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$value)) where {
+  $name <: JsIdentifierBinding(),
+  $name <: within JsVariableDeclaration() as $declaration,
+  $declaration <: r"^const\b[\s\S]*",
   not $name <: within JsFunctionBody(),
+  $value <: fixed(),
+  $name <: not r"^[A-Z][A-Z0-9_]*$",
   register_diagnostic(span=$name, message="A module-level const holding a fixed value is named in CONSTANT_CASE (CONTRIBUTING.md, Running the checks).")
 }
