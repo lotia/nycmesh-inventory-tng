@@ -81,7 +81,7 @@ def _page(
             "per_order": change_forms.PER_ORDER,
             "size_of": change_forms.SIZE_OF,
             "short_below_of": change_forms.SHORT_BELOW_OF,
-            "holds": forms.HOLDS,
+            "contains": forms.CONTAINS,
             "waiting": RULES[changes.UNIT_CHECKS_WAITING],
             "values": values,
             "problems": problems,
@@ -151,7 +151,7 @@ def recount(
     # refused as changed.
     offers = [each.offer.id for each in plan.offers]
     amounts, problems = change_forms.recount_amounts(
-        form, offers, plan.resized, separator=decimal_separator(request)
+        form, offers, plan.resized, unit, separator=decimal_separator(request)
     )
     if amounts is None:
         return _page(request, signed, found, unit, plan, values=form, problems=problems)

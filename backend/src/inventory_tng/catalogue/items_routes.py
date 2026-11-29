@@ -571,7 +571,7 @@ def item_page(
             "item": item,
             **retirement(session, item),
             "packages": packages,
-            "holds": forms.HOLDS,
+            "contains": forms.CONTAINS,
             "aliases": items.aliases(session, item.id),
             "sizes_fixed": sizes,
             "undo": undo,

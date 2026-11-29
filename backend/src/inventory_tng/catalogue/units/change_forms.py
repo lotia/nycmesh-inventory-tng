@@ -9,7 +9,7 @@ from typing import Final
 
 from markupsafe import Markup, escape
 
-from inventory_tng.catalogue.forms import SIZE_REQUIRED, short_problem
+from inventory_tng.catalogue.forms import short_problem, size_required
 from inventory_tng.catalogue.queries import UnitChangeExample
 from inventory_tng.catalogue.units import changes, recounts
 from inventory_tng.core.phrases import Separator, Words, gettext, ngettext
@@ -218,17 +218,18 @@ def recount_amounts(
     form: Mapping[str, str],
     offer_ids: Sequence[int],
     packages: Sequence[ItemPackage],
+    unit: str,
     *,
     separator: Separator,
 ) -> tuple[recounts.Amounts | None, dict[str, Words]]:
     """What a guided recount's form sets in the new unit, unless something
     is wrong, and what is, by field: Reorder at and what is on order zero
     or more, each offer's units per order above zero, each blank for none;
-    each package's size above zero, and its too-short length, asked only
-    of one that has one, blank for none, shorter than its size. A package
-    whose size its page did not ask, added since, is left out, so the
-    recount is refused as changed (Planned.seen). In the decimal
-    `separator` of the page's boxes."""
+    each package's size above zero, in `unit`, the new one, and its
+    too-short length, asked only of one that has one, blank for none,
+    shorter than its size. A package whose size its page did not ask,
+    added since, is left out, so the recount is refused as changed
+    (Planned.seen). In the decimal `separator` of the page's boxes."""
     problems: dict[str, Words] = {}
     read: dict[str, Decimal | None] = {}
     fields = {"minimum": False, ON_ORDER: False}
@@ -240,8 +241,11 @@ def recount_amounts(
         else:
             read[name] = typed
     sizes: dict[int, recounts.Sized] = {}
+    required = size_required(unit)
     for package in packages:
-        if (sized := _resized(form, package, problems, separator)) is not None:
+        if (
+            sized := _resized(form, package, required, problems, separator)
+        ) is not None:
             sizes[package.id] = sized
     if problems:
         return None, problems
@@ -253,17 +257,21 @@ def recount_amounts(
 def _resized(
     form: Mapping[str, str],
     package: ItemPackage,
+    required: str,
     problems: dict[str, Words],
     separator: Separator,
 ) -> recounts.Sized | None:
     """A package's size and too-short length as a recount's form gives
     them again, if it asked and both are right; else None, and what is
-    wrong added to `problems`."""
+    wrong added to `problems`, `required` for a size left blank."""
     size_box, short_box = f"{SIZE_OF}{package.id}", f"{SHORT_BELOW_OF}{package.id}"
     if size_box not in form:
         return None
     size = quantity(
-        form[size_box], positive=True, required=SIZE_REQUIRED, separator=separator
+        form[size_box],
+        positive=True,
+        required=required,
+        separator=separator,
     )
     short = quantity(form.get(short_box, ""), positive=True, separator=separator)
     if isinstance(size, str):

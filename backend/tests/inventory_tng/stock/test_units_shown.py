@@ -33,8 +33,8 @@ from inventory_tng.stock.counts.forms import (
 )
 from inventory_tng.stock.forms import (
     HOW_MUCH,
+    now_contains,
     now_counted_in,
-    now_holds,
     shown_field,
     shown_in,
 )
@@ -523,7 +523,7 @@ def test_a_count_of_a_package_closed_meanwhile_and_one_resized_says_both(
     assert (
         alerts_on(response.text)
         == [str(RULES[CLOSED_MEANWHILE])] * closed
-        + [now_holds(Decimal(12), "each")] * resized
+        + [now_contains(Decimal(12), "each")] * resized
     )
     assert counts_written(session) == written
 
@@ -705,7 +705,7 @@ def test_a_count_of_a_box_of_ten_saved_once_it_holds_twelve_is_asked_again(
         response = admin_client.post(f"{COUNTS}/{place.store.id}", data=form)
     assert response.status_code == HTTPStatus.BAD_REQUEST
     # No box of it is shown again: said above the form.
-    assert now_holds(Decimal(12), "each") in text(response)
+    assert now_contains(Decimal(12), "each") in text(response)
     assert counts_written(session) == []
     (refused,) = [
         line for line in logs if line["event"] == "save refused: shown otherwise"
@@ -718,19 +718,19 @@ def test_a_count_of_a_box_of_ten_saved_once_it_holds_twelve_is_asked_again(
         [place.store.id],
         Now({}, {box.id: (Decimal(12), "each")}),
         separator=".",
-    ) == {field: now_holds(Decimal(12), "each")}
+    ) == {field: now_contains(Decimal(12), "each")}
 
 
-# What a spool box says once the spool holds 305 m.
-HOLDS_305: Final = "This package now holds 305 m. Check the count and save again."
+# What a spool box says once the spool contains 305 m.
+CONTAINS_305: Final = "This package now contains 305 m. Check the count and save again."
 
 
 @pytest.mark.parametrize(
     ("typed", "said"),
     [
-        ("x", f"{HOLDS_305} A whole number of packages."),
-        ("99999999", HOLDS_305),
-        ("3", HOLDS_305),
+        ("x", f"{CONTAINS_305} A whole number of packages."),
+        ("99999999", CONTAINS_305),
+        ("3", CONTAINS_305),
     ],
     ids=["not-whole", "too-many", "resized-alone"],
 )
@@ -773,7 +773,7 @@ def test_a_sealed_box_of_another_items_package_is_not_said_resized(
     with capture_logs() as logs:
         response = admin_client.post(f"{COUNTS}/{store}", data=form)
     assert response.status_code == HTTPStatus.BAD_REQUEST
-    assert now_holds(Decimal(10), "each") not in text(response)
+    assert now_contains(Decimal(10), "each") not in text(response)
     assert "save refused: shown otherwise" not in [each["event"] for each in logs]
     assert counts_written(session) == []
 

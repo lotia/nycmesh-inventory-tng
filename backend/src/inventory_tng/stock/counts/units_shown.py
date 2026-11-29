@@ -15,7 +15,7 @@ from inventory_tng.core.phrases import Separator, Words
 from inventory_tng.core.sent_forms import digest_spent
 from inventory_tng.stock.counts.forms import PlaceCount, changed_words, typed_named
 from inventory_tng.stock.counts.store_counts import amounts_named
-from inventory_tng.stock.forms import now_counted_in, now_holds, shown_in
+from inventory_tng.stock.forms import now_contains, now_counted_in, shown_in
 from inventory_tng.stock.units_shown import Now, changed_since, refusing
 
 log = structlog.get_logger(__name__)
@@ -40,7 +40,7 @@ def asked_again(
     if now.units:
         alert = now_counted_in(min(now.units.items())[1])
     else:
-        alert = now_holds(*min(now.sizes.items())[1])
+        alert = now_contains(*min(now.sizes.items())[1])
     return changed_words(
         session, form, root_id, place_ids, now, separator=separator, others=others
     ), alert

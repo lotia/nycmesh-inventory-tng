@@ -134,17 +134,24 @@ def converted_reel(session: Session) -> tuple[Place, ItemPackage, ItemPackage]:
     conversion alone (Ali, 2026-11-25, inventory-tng-l26i). The cable,
     its Spool and its Reel."""
     place = Place(session)
-    cable = place.cable
-    spool = add(session, ItemPackage(item_id=cable.id, name="Spool", size=305))
+    spool = add(session, ItemPackage(item_id=place.cable.id, name="Spool", size=305))
+    return place, spool, converted_with_reel(session, place.cable, "ft")
+
+
+def converted_with_reel(session: Session, cable: Item, unit: str) -> ItemPackage:
+    """The `cable`, no stock moved, labelled and converted to `unit`, as
+    answering Yes does, then given a Reel of 1000 `unit`, too short to
+    use below 10; its label revoked, so the conversion alone fixes its
+    unit. The Reel."""
     label = labels.make_for_item(session, cable.id)
     assert label is not None
-    fields = item_fields(cable, unit="ft")
-    items.save(session, cable, fields, seen=None, recorded_in="m")
+    fields = item_fields(cable, unit=unit)
+    items.save(session, cable, fields, seen=None, recorded_in=cable.unit)
     assert labels.revoke(session, label.id, datetime.now(UTC))
-    reel = items.add_package(session, cable, "Reel", Decimal(1000), shown_unit="ft")
+    reel = items.add_package(session, cable, "Reel", Decimal(1000), shown_unit=unit)
     reel.short_below = Decimal(10)
     session.flush()
-    return place, spool, reel
+    return reel
 
 
 def committed_place(committed: Committed) -> Place:

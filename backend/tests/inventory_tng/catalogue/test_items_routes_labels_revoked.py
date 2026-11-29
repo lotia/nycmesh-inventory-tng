@@ -45,7 +45,7 @@ def test_two_labels_fix_a_lengths_unit_until_both_are_revoked(
     admin_client: TestClient, session: Session, radios: Category
 ) -> None:
     """In m, another length recalculates; revoking both changes it as it is.
-    The spool's Holds counts only its own label, which fixes its size."""
+    The spool's Contains counts only its own label, which fixes its size."""
     cable = new_item(session, radios, "Cat6 cable", unit="m")
     labelled(session, cable, 1)
     page = admin_client.get(f"{ITEMS}/{cable.id}").text
@@ -56,7 +56,7 @@ def test_two_labels_fix_a_lengths_unit_until_both_are_revoked(
         "without recalculating its amounts."
     ) in words
     assert (
-        "Holds 305 m: fixed until its printed label is revoked. "
+        "Contains 305 m: fixed until its printed label is revoked. "
         "Revoke its label to change it."
     ) in words
     assert _revoke_links(page, "Revoke its 2 labels", cable) == 1

@@ -103,6 +103,29 @@ def test_packages(admin_client: TestClient, session: Session, radios: Category) 
     assert box.retired_at is not None
 
 
+@pytest.mark.parametrize(
+    ("unit", "said"),
+    [
+        ("m", "Enter how much it contains, in m."),
+        ("ft", "Enter how much it contains, in ft."),
+        ("each", "Enter how many it contains."),
+    ],
+)
+def test_a_package_added_with_no_size_says_to_enter_what_it_contains(
+    admin_client: TestClient, session: Session, radios: Category, unit: str, said: str
+) -> None:
+    """Contains left blank on the Add package form: the size is missing,
+    in the item's unit (Ali, 2026-11-25, inventory-tng-9uvs), or, counted
+    each, how many (Ali, 2026-11-29)."""
+    item = new_item(session, radios, unit=unit)
+    refused = admin_client.post(
+        f"{ITEMS}/{item.id}/packages",
+        data={"package_name": "Reel", "size": "", "unit_shown": unit},
+    )
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert problem(refused.text, "size") == said
+
+
 def test_a_package_is_renamed_and_resized_until_it_moves(
     admin_client: TestClient, session: Session
 ) -> None:
@@ -232,7 +255,7 @@ def test_a_package_saved_with_answers_locks_it_only_after_reading_again(
 def test_a_packages_labels_fix_its_size_until_revoked(
     admin_client: TestClient, session: Session
 ) -> None:
-    """Labelled, a package's size is fixed, and its Holds links to the
+    """Labelled, a package's size is fixed, and its Contains links to the
     item's labels, to revoke them; revoked, it may be resized. Moved or
     opened, it is fixed for good, labels revoked or not, and links to none
     (Ali, 2026-11-23, inventory-tng-37dj)."""
@@ -240,7 +263,7 @@ def test_a_packages_labels_fix_its_size_until_revoked(
     box = add(session, ItemPackage(item_id=spools.cable.id, name="Box", size=50))
     page = f"{ITEMS}/{spools.cable.id}"
     wording = (
-        "Holds 50 m: fixed until its printed label is revoked. "
+        "Contains 50 m: fixed until its printed label is revoked. "
         "Revoke its label to change it."
     )
     label = labels.make_for_item(session, spools.cable.id, box.id)
@@ -286,7 +309,7 @@ def test_a_retired_package_is_brought_back(
     item = new_item(session, radios)
     box = add(session, ItemPackage(item_id=item.id, name="Box", size=Decimal(4)))
     path = f"{ITEMS}/{item.id}/packages/{box.id}"
-    # Its item is counted each: a package holds a whole number.
+    # Its item is counted each: a package contains a whole number.
     part = admin_client.post(
         path, data={"package_name": "Box", "size": "2.5", "package_version": "1"}
     )

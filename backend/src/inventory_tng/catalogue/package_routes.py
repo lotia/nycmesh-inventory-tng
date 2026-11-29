@@ -162,7 +162,7 @@ def add_package(
         form,
         "size",
         found.unit,
-        required=forms.SIZE_REQUIRED,
+        required=forms.size_required(found.unit),
         separator=separator,
     )
     # With the units chosen, if any.
@@ -242,7 +242,7 @@ def save_package(
             form,
             "size",
             package.unit,
-            required=forms.SIZE_REQUIRED,
+            required=forms.size_required(package.unit),
             separator=separator,
         )
         return item_page(

@@ -49,9 +49,9 @@ test("the item page's package boxes say the unit in their description", async ({
 }) => {
   await ownCable(page);
   const adding = page.locator("#add-package");
-  const holds = adding.getByRole("textbox", { name: "Holds" });
-  await expect(holds).toHaveAccessibleName("Holds");
-  await expect(holds).toHaveAccessibleDescription("m");
+  const contains = adding.getByRole("textbox", { name: "Contains" });
+  await expect(contains).toHaveAccessibleName("Contains");
+  await expect(contains).toHaveAccessibleDescription("m");
   const short = page.getByRole("textbox", { name: /^Too short to use/ });
   await expect(short).toHaveAccessibleName(
     "Too short to use below; blank: none",

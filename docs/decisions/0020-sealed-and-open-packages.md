@@ -590,11 +590,11 @@ hold, or be too short to use below, a fraction (Ali, 2026-11-23,
 inventory-tng-fa5i):
 
 - **Switching an item to each** is refused beside its unit while a current
-  package has one, naming the package. Holds with a fraction says what it
-  holds and to change that to a whole number or retire the package. Too
+  package has one, naming the package. Contains with a fraction says what it
+  contains and to change that to a whole number or retire the package. Too
   short to use with one is not named, as a length no longer applies once
   the item counts pieces: the words give the whole numbers it may be, more
-  than 0 and less than what the package holds, and that package's box is
+  than 0 and less than what the package contains, and that package's box is
   outlined. Clearing the box is accepted too.
 - **A package holding 1** can only be too short to use below a fraction,
   which no whole number fits and which only catches an empty package. The
@@ -602,9 +602,9 @@ inventory-tng-fa5i):
   old value. Bringing such a package back to an item counted each clears it
   the same way.
 - **A retired package holding a fraction** is not brought back to an item
-  counted each. It has no Holds box while retired, so the words above the
+  counted each. It has no Contains box while retired, so the words above the
   page link to the Add package form, to add a new package with a whole
-  number; that form's Holds box is outlined and focused. Its Package box
+  number; that form's Contains box is outlined and focused. Its Package box
   stays empty: a package's name is unique among its item's, retired ones
   too, so the old name cannot be taken again.
 - **A retired package too short to use below a fraction**, holding more

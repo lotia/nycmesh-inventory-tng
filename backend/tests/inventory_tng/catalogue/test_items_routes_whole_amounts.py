@@ -41,7 +41,7 @@ def test_its_amount_boxes_show_the_keypad_its_unit_takes(
     boxes = read(admin_client.get(f"{ITEMS}/{item.id}").text)
     assert boxes.one("input", name="minimum").attrs["inputmode"] == keyboard
     assert boxes.one("input", name="short_below").attrs["inputmode"] == keyboard
-    # The package's Holds, and the new package's.
+    # The package's Contains, and the new package's.
     sizes = boxes.all("input", name="size")
     assert [box.attrs["inputmode"] for box in sizes] == [keyboard, keyboard]
 
@@ -126,9 +126,9 @@ def _packaged(
 FRACTIONS: Final = [
     pytest.param(
         {"size": Decimal("30.5"), "short_below": Decimal("1.5")},
-        "The Reel package holds 30.5: change that to a whole number, or retire "
+        "The Reel package contains 30.5: change that to a whole number, or retire "
         "the package, before switching the item count to each.",
-        id="holds",
+        id="contains",
     ),
     pytest.param(
         {"short_below": Decimal("1.5")},
@@ -170,7 +170,7 @@ def _outlined(page: str) -> list[dict[str, str]]:
     ("package", "outlined"),
     [
         ({"short_below": Decimal("1.5")}, True),
-        # Its Holds is said instead.
+        # Its Contains is said instead.
         ({"size": Decimal("30.5"), "short_below": Decimal("1.5")}, False),
     ],
 )
@@ -417,8 +417,8 @@ def test_only_a_current_package_of_the_item_is_outlined_to_set(
 def test_a_retired_package_holding_a_fraction_is_added_again_instead(
     admin_client: TestClient, session: Session, radios: Category
 ) -> None:
-    """It has no Holds box while retired: the alert links to the Add
-    package form, whose Holds box is outlined and focused (Ali,
+    """It has no Contains box while retired: the alert links to the Add
+    package form, whose Contains box is outlined and focused (Ali,
     2026-11-23). Its name is still its own, retired ones' too, so the
     form's Package box is left empty."""
     refused, reel = _restore(
@@ -428,7 +428,7 @@ def test_a_retired_package_holding_a_fraction_is_added_again_instead(
     alert = page.one("p", role="alert")
     assert refused.status_code == HTTPStatus.CONFLICT
     assert alert.text == (
-        "The Reel package holds 30.5, which an item counted in each can't hold: "
+        "The Reel package contains 30.5, which an item counted in each can't hold: "
         "add a new package with a whole number."
     )
     assert alert.attrs["id"] == "held-back"
@@ -439,10 +439,10 @@ def test_a_retired_package_holding_a_fraction_is_added_again_instead(
     )
     form = page.one("form", id="add-package")
     assert form.one("input", name="package_name").attrs["value"] == ""
-    holds = form.one("input", name="size").attrs
-    assert holds["aria-invalid"] == "true"
-    assert holds["aria-describedby"] == "held-back unit-size"
-    assert "autofocus" in holds
+    contains = form.one("input", name="size").attrs
+    assert contains["aria-invalid"] == "true"
+    assert contains["aria-describedby"] == "held-back unit-size"
+    assert "autofocus" in contains
     assert (reel.retired_at, reel.size) == (NOW, Decimal("30.5"))
 
 

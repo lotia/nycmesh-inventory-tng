@@ -50,6 +50,7 @@ from helpers.stock import (
     Place,
     Spools,
     converted_reel,
+    converted_with_reel,
     counts_written,
     held_by_form,
     raise_check,
@@ -655,7 +656,7 @@ def test_a_converted_item_is_recounted_by_its_amounts_and_package_sizes(
     assert "retired package" not in said
     fieldset = read(page.text).one("fieldset")
     assert fieldset.one("legend").text == "Reel"
-    assert "Holds was 1000 ft" in words_on(fieldset)
+    assert "Contains was 1000 ft" in words_on(fieldset)
     assert box_values(page.text, f"size_{reel.id}") == ["1000"]
     assert box_values(page.text, f"short_below_{reel.id}") == ["10"]
     assert box_values(page.text, f"size_{spool.id}") == []
@@ -820,7 +821,7 @@ def test_a_converted_items_package_sizes_are_checked(
     )
     assert blank.status_code == HTTPStatus.BAD_REQUEST
     assert problem(blank.text, f"size_{reel.id}") == (
-        "How many of the item's unit it holds."
+        "Enter how much it contains, in m."
     )
     assert problem(blank.text, f"short_below_{reel.id}") == "Use a number above 0."
     longer = admin_client.post(
@@ -924,25 +925,18 @@ def test_each_size_asked_again_says_its_new_unit_after_its_box(
     admin_client: TestClient, session: Session, old: str, new: str
 ) -> None:
     """A cable converted from `new` to `old`, then given a Reel in `old`,
-    is recounted back into `new`: the Reel's Holds and Too short to use
+    is recounted back into `new`: the Reel's Contains and Too short to use
     say the new unit after the box, and to a screen reader in its
     description, not its name; the size it was stays in the hint
     (decision 0019, Amounts; Ali, 2026-11-26, inventory-tng-0mor). An
     item counted each is never converted, so never recounted so."""
     cable = Place(session, cable_unit=new).cable
-    # Labelled, so converting it fixes its unit, as converted_reel's.
-    label = labels.make_for_item(session, cable.id)
-    assert label is not None
-    items.save(session, cable, item_fields(cable, unit=old), seen=None, recorded_in=new)
-    assert labels.revoke(session, label.id, datetime.now(UTC))
-    reel = items.add_package(session, cable, "Reel", Decimal(1000), shown_unit=old)
-    reel.short_below = Decimal(10)
-    session.flush()
+    reel = converted_with_reel(session, cable, old)
     page = read(_page(admin_client, cable.id, new).text)
     assert unit_beside(page, page.one("input", name=f"size_{reel.id}")) == (
         new,
         [new],
-        f"Holds was 1000 {old}",
+        f"Contains was 1000 {old}",
     )
     short = page.one("input", name=f"short_below_{reel.id}")
     assert unit_beside(page, short) == (
@@ -952,23 +946,31 @@ def test_each_size_asked_again_says_its_new_unit_after_its_box(
     )
 
 
+@pytest.mark.parametrize(("old", "new"), [("ft", "m"), ("m", "ft")])
+def test_a_size_left_blank_says_to_enter_what_it_contains_in_the_new_unit(
+    admin_client: TestClient, session: Session, old: str, new: str
+) -> None:
+    """The Reel's Contains left blank on a recount into `new`: the size is
+    missing, in the new unit (Ali, 2026-11-25, inventory-tng-9uvs)."""
+    cable = Place(session, cable_unit=new).cable
+    reel = converted_with_reel(session, cable, old)
+    sent = _sent(_page(admin_client, cable.id, new), **{f"size_{reel.id}": ""})
+    response = admin_client.post(unit_recount(cable.id, new), data=sent)
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+    assert problem(response.text, f"size_{reel.id}") == (
+        f"Enter how much it contains, in {new}."
+    )
+
+
 @pytest.mark.parametrize("refused", ["size", "short_below"])
 def test_a_refused_size_is_marked_invalid_and_keeps_its_unit(
     admin_client: TestClient, session: Session, refused: str
 ) -> None:
-    """The Reel's Holds or Too short to use sent as "lots": only that box
+    """The Reel's Contains or Too short to use sent as "lots": only that box
     is marked invalid, still described by its unit alone, as its problem
     is in its label (inventory-tng-h3tw's rule; inventory-tng-qyf6)."""
     cable = Place(session, cable_unit="ft").cable
-    label = labels.make_for_item(session, cable.id)
-    assert label is not None
-    items.save(
-        session, cable, item_fields(cable, unit="m"), seen=None, recorded_in="ft"
-    )
-    assert labels.revoke(session, label.id, datetime.now(UTC))
-    reel = items.add_package(session, cable, "Reel", Decimal(1000), shown_unit="m")
-    reel.short_below = Decimal(10)
-    session.flush()
+    reel = converted_with_reel(session, cable, "m")
     sent = _sent(_page(admin_client, cable.id), **{f"{refused}_{reel.id}": "lots"})
     response = admin_client.post(unit_recount(cable.id, "ft"), data=sent)
     assert response.status_code == HTTPStatus.BAD_REQUEST

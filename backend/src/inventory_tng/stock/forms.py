@@ -90,7 +90,7 @@ def _then(said: str, problem: Words | None) -> str:
         return said
     # Translators: %(changed)s says what changed since the form was shown,
     # such as the item now counted in another unit or the package now
-    # holding another size; %(problem)s what else is wrong with what was
+    # containing another size; %(problem)s what else is wrong with what was
     # typed.
     both = gettext("%(changed)s %(problem)s", changed=said, problem=problem)
     return Problem(both, problem.kind) if isinstance(problem, Problem) else both
@@ -110,14 +110,15 @@ def now_counted_in(unit: str, problem: Words | None = None) -> str:
     )
 
 
-def now_holds(size: Decimal, unit: str, problem: Words | None = None) -> str:
+def now_contains(size: Decimal, unit: str, problem: Words | None = None) -> str:
     """Beside a count of a package shown at a size since changed: refused,
     and shown again at `size`, in its item's `unit`. Then `problem`,
     anything else wrong with it at any size, so both are fixed at once
     (Ali, 2026-11-25, inventory-tng-ehfu)."""
     return _then(
         gettext(
-            "This package now holds %(size)s %(unit)s. Check the count and save again.",
+            "This package now contains %(size)s %(unit)s. Check the count and "
+            "save again.",
             size=number(size),
             unit=unit,
         ),

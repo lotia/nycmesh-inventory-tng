@@ -1,7 +1,7 @@
 """The item page's amounts say their unit right after their box, and to
 a screen reader in its description, not its name (decision 0019,
 Amounts; Ali, 2026-11-26): the item's Reorder at (inventory-tng-h39f), a
-package's Holds and Too short to use, and the Add package form's Holds
+package's Contains and Too short to use, and the Add package form's Contains
 (inventory-tng-0mor). Refused for what was
 typed, such a box is marked invalid, its problem heard in its label
 (inventory-tng-h3tw's rule; inventory-tng-qyf6). Sent back with its unit
@@ -246,7 +246,7 @@ def test_a_unit_fixed_since_is_said_when_sent_back_for_another_box(
 def test_each_package_amount_says_its_unit_after_its_box(
     admin_client: TestClient, session: Session, radios: Category, unit: str
 ) -> None:
-    """Nothing moved in it and its opened ones followed, so its Holds and
+    """Nothing moved in it and its opened ones followed, so its Contains and
     Too short to use boxes are both shown. The longer hints stay in the
     label, without the unit."""
     item = new_item(session, radios, name="Cable", unit=unit)
@@ -257,7 +257,7 @@ def test_each_package_amount_says_its_unit_after_its_box(
     assert unit_beside(page, own.one("input", name="size")) == (
         unit,
         [unit],
-        "Holds fixed once some has moved or been opened, or while it is labelled",
+        "Contains fixed once some has moved or been opened, or while it is labelled",
     )
     settings = page.one("form", action=f"{ITEMS}/{item.id}/packages/{reel.id}/settings")
     assert unit_beside(page, settings.one("input", name="short_below")) == (
@@ -269,7 +269,7 @@ def test_each_package_amount_says_its_unit_after_its_box(
     assert unit_beside(page, adding.one("input", name="size")) == (
         unit,
         [unit],
-        "Holds",
+        "Contains",
     )
 
 
@@ -280,7 +280,7 @@ def test_each_package_amount_says_its_unit_after_its_box(
 def test_a_refused_package_amount_is_marked_invalid_and_keeps_its_unit(
     admin_client: TestClient, session: Session, radios: Category, sent_to: str, box: str
 ) -> None:
-    """A Holds or Too short to use sent as "lots" from one form: only that
+    """A Contains or Too short to use sent as "lots" from one form: only that
     form's box is marked invalid, still described by its unit alone, as
     its problem is in its label; the same boxes of the other forms are as
     first shown."""

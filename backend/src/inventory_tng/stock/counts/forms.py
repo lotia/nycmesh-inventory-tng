@@ -22,8 +22,8 @@ from inventory_tng.stock.forms import (
     PICK_A_PLACE,
     SIZES,
     UNITS,
+    now_contains,
     now_counted_in,
-    now_holds,
 )
 from inventory_tng.stock.ledger import LOOSE, Form, repeated
 from inventory_tng.stock.units_shown import Now
@@ -594,7 +594,7 @@ def _unit_free_problem(
     name: str, fields: Mapping[str, str], *, separator: Separator
 ) -> Words | None:
     """What is wrong with what a place's box `name` holds whatever unit its
-    item is counted in and size its package holds, as by_form and
+    item is counted in and size its package contains, as by_form and
     item_counts read it: not a whole number of packages, or what
     web/forms.unit_free_problem says. Not whole units, nor too many
     packages, which depend on the unit and size (inventory-tng-yxd1,
@@ -658,7 +658,7 @@ def changed_words(
             if item_id in now.units:
                 changed = partial(now_counted_in, now.units[item_id])
             elif package_id in now.sizes:
-                changed = partial(now_holds, *now.sizes[package_id])
+                changed = partial(now_contains, *now.sizes[package_id])
             else:
                 continue
             besides = _besides(name, fields, others.get(field), separator=separator)

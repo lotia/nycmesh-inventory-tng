@@ -17,7 +17,11 @@ from sqlalchemy.orm import Session
 from inventory_tng.catalogue import items
 from inventory_tng.catalogue.name_keys import nameless
 from inventory_tng.catalogue.units import reading_rules, units
-from inventory_tng.catalogue.units.amount_rules import becomes_counted_whole, is_whole
+from inventory_tng.catalogue.units.amount_rules import (
+    becomes_counted_whole,
+    counted_whole,
+    is_whole,
+)
 from inventory_tng.catalogue.units.reading_rules import chosen_rule, read_alike_words
 from inventory_tng.core.db.errors import Broken
 from inventory_tng.core.phrases import Separator, Words, gettext, lazy_gettext
@@ -255,7 +259,7 @@ def package_fraction(session: Session, item_id: int) -> str | None:
 
 
 def size_has_fraction(package: ItemPackage) -> bool:
-    """Whether the package's Holds has a fraction: said before its
+    """Whether the package's Contains has a fraction: said before its
     too-short length, which then needs no outline."""
     return not is_whole(package.size)
 
@@ -275,10 +279,10 @@ def fraction_held(package: ItemPackage) -> str:
     name = package.name_shown
     if size_has_fraction(package):
         # Translators: refused switching an item's unit to each: a
-        # package's size, its "Holds" on the item page, has a fraction;
+        # package's size, its "Contains" on the item page, has a fraction;
         # %(package)s is its name, %(amount)s its size.
         return gettext(
-            "The %(package)s package holds %(amount)s: change that to a whole "
+            "The %(package)s package contains %(amount)s: change that to a whole "
             "number, or retire the package, before switching the item count "
             "to each.",
             package=name,
@@ -384,13 +388,29 @@ def item_fields(
     return fields, problems, typed
 
 
-# The label of a package's size, on its form and a recount's.
-HOLDS: Final = lazy_gettext("Holds")
+# The label of a package's size, on its form and a recount's (Ali,
+# 2026-11-25).
+# Translators: the label of a package's size box, the unit after the box,
+# read as "Contains 305 m": what is in it when it arrives, not what it could
+# take.
+CONTAINS: Final = lazy_gettext("Contains")
 # A package refused as another of its item's, retired ones too, has its name.
 PACKAGE_TAKEN: Final = lazy_gettext("It already has a package by that name.")
-SIZE_REQUIRED: Final = lazy_gettext("How many of the item's unit it holds.")
 SHORTER_THAN_WHOLE: Final = lazy_gettext("Shorter than a whole one, or blank.")
 WHOLE_PACKAGES: Final = lazy_gettext("A whole number of packages, or blank.")
+
+
+def size_required(unit: str) -> str:
+    """Beside a package's size left blank, in `unit`, its item's: wherever
+    a size is required (Ali, 2026-11-25, inventory-tng-9uvs). Counted
+    each, it names no unit (Ali, 2026-11-29)."""
+    if counted_whole(unit):
+        # Translators: a package's size, its "Contains", left blank, for
+        # an item counted each: how many of the item are in the package.
+        return gettext("Enter how many it contains.")
+    # Translators: a package's size, its "Contains", left blank; %(unit)s
+    # is its item's unit, as "m".
+    return gettext("Enter how much it contains, in %(unit)s.", unit=unit)
 
 
 def package_fields(
@@ -416,7 +436,7 @@ def package_fields(
         size,
         positive=True,
         unit=item.unit,
-        required=SIZE_REQUIRED,
+        required=size_required(item.unit),
         separator=separator,
     )
     if isinstance(parsed, str):

@@ -16,7 +16,6 @@ from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
 from inventory_tng.catalogue import items
-from inventory_tng.catalogue.forms import SIZE_REQUIRED
 from inventory_tng.catalogue.package_routes import UNIT_SHOWN
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
@@ -71,7 +70,7 @@ def test_a_package_added_in_a_unit_left_since_is_asked_again(
     admin_client: TestClient, session: Session, radios: Category, converting: bool
 ) -> None:
     """ "Reel" holding 300 typed in m, the cable in ft since: refused beside
-    Holds, nothing added; sent again from the page as drawn now, in ft, it
+    Contains, nothing added; sent again from the page as drawn now, in ft, it
     is added."""
     if converting:
         cable = Spools(session).cable
@@ -195,11 +194,13 @@ def test_a_package_form_refused_otherwise_says_its_unit_changed_too(
 
 
 @pytest.mark.parametrize(
-    ("box", "text", "wrong"),
+    ("box", "text", "unit", "wrong"),
     [
-        ("size", "-5", ABOVE_ZERO),
-        ("short_below", "-5", ABOVE_ZERO),
-        ("size", "", SIZE_REQUIRED),
+        ("size", "-5", "ft", ABOVE_ZERO),
+        ("short_below", "-5", "ft", ABOVE_ZERO),
+        ("size", "", "ft", "Enter how much it contains, in ft."),
+        # Counted each, no unit named (Ali, 2026-11-29, inventory-tng-9uvs).
+        ("size", "", "each", "Enter how many it contains."),
     ],
 )
 def test_a_package_amount_wrong_in_any_unit_says_so_with_its_unit_changed(
@@ -208,49 +209,58 @@ def test_a_package_amount_wrong_in_any_unit_says_so_with_its_unit_changed(
     radios: Category,
     box: str,
     text: str,
+    unit: str,
     wrong: str,
 ) -> None:
-    """-5 typed in m, or Holds left blank, the cable in ft since: beside
-    Holds on the add form, or Too short to use on the package's own, the
-    unit changed is said first and the number's own problem after, so
-    both are fixed at once; typed again in ft, only the number's problem
-    is left."""
+    """-5 typed in m, or Contains left blank, the cable in `unit` since:
+    beside Contains on the add form, or Too short to use on the package's
+    own, the unit changed is said first and the number's own problem
+    after, so both are fixed at once; typed again in `unit`, only the
+    number's problem is left."""
     cable, reel = _cable(session, radios)
     add = f"{ITEMS}/{cable.id}/packages"
     action = add if box == "size" else f"{add}/{reel.id}/settings"
     drawn = _drawn(admin_client, cable, action)
-    _switch(session, cable)
+    _switch(session, cable, unit)
     others = {"package_name": "Drum"} if box == "size" else {"minimum_sealed": ""}
     typed = others | {box: text}
     refused = admin_client.post(action, data=drawn | typed)
     assert refused.status_code == HTTPStatus.BAD_REQUEST
-    assert problem(refused.text, box) == f"{now_counted_in('ft')} {wrong}"
+    assert problem(refused.text, box) == f"{now_counted_in(unit)} {wrong}"
     again = admin_client.post(action, data=_hidden(refused.text, action) | typed)
     assert again.status_code == HTTPStatus.BAD_REQUEST
     assert problem(again.text, box) == str(wrong)
 
 
 @pytest.mark.parametrize(
-    ("typed", "said"),
-    [("-5", f"{now_counted_in('ft')} {ABOVE_ZERO}"), ("300", now_counted_in("ft"))],
+    ("typed", "unit", "said"),
+    [
+        ("-5", "ft", f"{now_counted_in('ft')} {ABOVE_ZERO}"),
+        ("300", "ft", now_counted_in("ft")),
+        ("", "ft", f"{now_counted_in('ft')} Enter how much it contains, in ft."),
+        # Counted each, no unit named (Ali, 2026-11-29, inventory-tng-9uvs).
+        ("", "each", f"{now_counted_in('each')} Enter how many it contains."),
+    ],
 )
 def test_a_package_resized_in_a_unit_left_since_says_so_first_with_any_problem(
     admin_client: TestClient,
     session: Session,
     radios: Category,
     typed: str,
+    unit: str,
     said: str,
 ) -> None:
-    """The Reel's size form drawn in m, the cable switched to ft since,
-    which moves the package's version: Holds says the unit changed and,
-    for -5, that it must be above 0, at once, keeping what was typed, not
-    the size's problem alone and the refusal as changed since only after.
-    Sent again as drawn then, in ft, it is saved."""
+    """The Reel's size form drawn in m, the cable switched to `unit` since,
+    which moves the package's version: Contains says the unit changed and,
+    for -5, that it must be above 0, or left blank, that it is missing, at
+    once, keeping what was typed, not the size's problem alone and the
+    refusal as changed since only after. Sent again as drawn then, in
+    `unit`, it is saved."""
     cable, reel = _cable(session, radios)
     action = f"{ITEMS}/{cable.id}/packages/{reel.id}"
     drawn = _drawn(admin_client, cable, action)
     assert drawn[UNIT_SHOWN] == "m"
-    _switch(session, cable)
+    _switch(session, cable, unit)
     refused = admin_client.post(
         action, data=drawn | {"package_name": "Drum", "size": typed}
     )
@@ -260,14 +270,14 @@ def test_a_package_resized_in_a_unit_left_since_says_so_first_with_any_problem(
     assert "Drum" in box_values(refused.text, "package_name")
     assert typed in box_values(refused.text, "size")
     again = _hidden(refused.text, action)
-    assert again[UNIT_SHOWN] == "ft"
+    assert again[UNIT_SHOWN] == unit
     fixed = {"package_name": "Drum", "size": "1000"}
     assert (
         admin_client.post(action, data=again | fixed).status_code
         == HTTPStatus.SEE_OTHER
     )
     session.refresh(reel)
-    assert (reel.name, reel.size, reel.unit) == ("Drum", Decimal(1000), "ft")
+    assert (reel.name, reel.size, reel.unit) == ("Drum", Decimal(1000), unit)
 
 
 @pytest.mark.parametrize("renamed_first", [True, False])

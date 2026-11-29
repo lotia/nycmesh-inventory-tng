@@ -9,7 +9,7 @@
 {% block main %}
 {#- A retired package not brought back for a fraction in its size, which it
 has no box to change: added again instead (Ali, 2026-11-23). #}
-{% if held_back %}<p role="alert" id="held-back">{#- Translators: refused bringing back a retired package of an item counted each: its size, its "Holds", has a fraction. %(package)s is its name, %(amount)s its size; the link goes to the Add package form, as a new package can't take a retired one's name. #}{% trans package=held_back.name_shown, amount=held_back.size | amount, link="#add-package" %}The {{ package }} package holds {{ amount }}, which an item counted in each can't hold: <a href="{{ link }}">add a new package with a whole number</a>.{% endtrans %}</p>{% endif %}
+{% if held_back %}<p role="alert" id="held-back">{#- Translators: refused bringing back a retired package of an item counted each: its size, its "Contains", has a fraction. %(package)s is its name, %(amount)s its size; the link goes to the Add package form, as a new package can't take a retired one's name. #}{% trans package=held_back.name_shown, amount=held_back.size | amount, link="#add-package" %}The {{ package }} package contains {{ amount }}, which an item counted in each can't hold: <a href="{{ link }}">add a new package with a whole number</a>.{% endtrans %}</p>{% endif %}
 {% set retired = item.retired_at is not none %}
 {% if retired %}
 {% call retired_record(item) %}{% if in_stock > 0 %}{% trans left=in_stock | amount, unit=item.unit %}It can't be received. Volunteers can still
@@ -216,13 +216,13 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
           {% with typed = sent.get('package_name', package.name) %}{% include "catalogue/_units_read.html" %}{% endwith %}
           {% if package.id not in sizes_fixed %}
           <input type="hidden" name="unit_shown" value="{{ package.unit }}">
-          <label>{{ holds }} <span class="hint">{% trans %}fixed once some has moved or been opened, or while it is labelled{% endtrans %}</span>
+          <label>{{ contains }} <span class="hint">{% trans %}fixed once some has moved or been opened, or while it is labelled{% endtrans %}</span>
             {% call amount_box("size", package.unit, package.unit | keyboard, sent.get('size', package.size | box_amount(decimal)), key="size-" ~ package.id, labelled=true, sent=package_sent) %}required{% endcall %}
             {{ field_problem("size", sent=package_sent) }}
           </label>
           {% elif sizes_fixed[package.id] == "labelled" %}
           {% set printed = package_labels_printed[package.id] %}
-          <span class="hint block">{#- Translators: a package's size, its "Holds", fixed only by its labels; %(until)s says why, as "until both its printed labels are revoked"; %(revoke)s is the link to the item's labels, to revoke them, as "Revoke its 2 labels". #}{% trans size=package.size | amount, unit=package.unit, until=until_revoked(printed), revoke=revoke_link(printed, its_labels) %}Holds {{ size }} {{ unit }}: fixed {{ until }}. {{ revoke }} to change it.{% endtrans %}</span>
+          <span class="hint block">{#- Translators: a package's size, its "Contains", fixed only by its labels; %(until)s says why, as "until both its printed labels are revoked"; %(revoke)s is the link to the item's labels, to revoke them, as "Revoke its 2 labels". #}{% trans size=package.size | amount, unit=package.unit, until=until_revoked(printed), revoke=revoke_link(printed, its_labels) %}Contains {{ size }} {{ unit }}: fixed {{ until }}. {{ revoke }} to change it.{% endtrans %}</span>
           {% endif %}
           <button>{% if package.id in sizes_fixed %}{% trans package=package.name_shown %}Save<span class="sr-only"> the name of {{ package }}</span>{% endtrans %}
             {%- else %}{% trans package=package.name_shown %}Save<span class="sr-only"> the name and size of {{ package }}</span>{% endtrans %}{% endif %}</button>
@@ -255,7 +255,7 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
             {#- A switch to each refused for its fraction outlines it, as
             does the package brought back with one, to be set whole: that
             problem described first, then the unit. Refused for what was
-            typed, as is Holds, its problem is in its label, so it is only
+            typed, as is Contains, its problem is in its label, so it is only
             marked invalid (_described_by.html). #}
             {% set to_set = short_to_set and package.id == short_to_set.id %}
             {% set refused_by = "unit-problem" if package.id == short_fraction else "short-to-set" if to_set else none %}
@@ -294,7 +294,7 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
       {{ field_problem("package_name", sent=adding) }}
     </label>
     {% with typed = new.get('package_name', ''), sent = new %}{% include "catalogue/_units_read.html" %}{% endwith %}
-    <label>{{ holds }} {% call amount_box("size", item.unit, item.unit | keyboard, new.get('size', ''), labelled=true, sent=adding, refused_by="held-back" if held_back else none) %}required{% if held_back %} autofocus{% endif %}{% endcall %}
+    <label>{{ contains }} {% call amount_box("size", item.unit, item.unit | keyboard, new.get('size', ''), labelled=true, sent=adding, refused_by="held-back" if held_back else none) %}required{% if held_back %} autofocus{% endif %}{% endcall %}
       {{ field_problem("size", sent=adding) }}
     </label>
     <button class="primary">{% trans %}Add package{% endtrans %}</button>

@@ -101,7 +101,7 @@ export async function addItem(page: Page, shown: string): Promise<Locator> {
   return heading;
 }
 
-/** How many metres the box ownCable's cable comes in holds. */
+/** How many metres the box ownCable's cable comes in contains. */
 export const BOX_METRES = 305;
 /** The box ownCable's cable comes in, as typed. */
 export const BOX = `Box of ${BOX_METRES} m`;
@@ -127,7 +127,7 @@ export async function ownCable(
   await page.getByLabel(/^Unit/).selectOption("m");
   await addItem(page, name.replace(what, shown));
   await page.getByLabel("Package", { exact: true }).fill(BOX);
-  await page.getByLabel("Holds").fill(String(BOX_METRES));
+  await page.getByLabel("Contains").fill(String(BOX_METRES));
   await page.getByRole("button", { name: "Add package" }).click();
   await page
     .getByLabel(`When one of ${BOX} is opened`)
