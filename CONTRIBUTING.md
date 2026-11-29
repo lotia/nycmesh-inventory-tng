@@ -1193,9 +1193,10 @@ An exception for a fault, something an operator or a developer must fix,
 has a name ending in `Error`, as `RefusedLoginError`. One for an outcome
 the person is told about, or for control flow, is named for what
 happened, as `SignInRefused` or `Redirect`, and its class line says why
-it keeps that name: `# noqa: N818 - <why>`. Ruff's N818 checks only
-direct subclasses of `Exception`, so a fault deriving from another
-exception, as `NoSessionError`, is named so in review.
+it keeps that name: `# noqa: N818 - <why>`. Ruff's N818 sees only a
+class whose base is written `Exception` or a bare name ending in `Error`,
+so a fault deriving from any other, as `PoolTimeoutError` from
+`exc.TimeoutError`, is named so in review.
 
 For the frontend:
 
