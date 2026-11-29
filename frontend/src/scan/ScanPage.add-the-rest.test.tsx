@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/preact";
 import { expect, test, vi } from "vitest";
 import { say } from "../shared/i18n";
 import type { Problem } from "../shared/outbox";
-import { PROBLEMS } from "../shared/outbox-notes";
+import { problemWords } from "../shared/outbox-notes";
 import { telemetry } from "../shared/telemetry";
 import { saved } from "../testing/fetch";
 import { KEY, moveBody, outboxEntry, storeOutbox } from "../testing/saves";
@@ -41,13 +41,13 @@ async function refusedWith(...problems: Problem[]) {
       body: moveBody({
         lines: [
           {
-            item_id: 100,
+            itemId: 100,
             quantity: "4",
             unit: "each",
-            package_id: 1000,
-            package_size: "4",
+            packageId: 1000,
+            packageSize: "4",
           },
-          { item_id: 101, quantity: "2", unit: "m", package_id: null },
+          { itemId: 101, quantity: "2", unit: "m", packageId: null },
         ],
       }),
       state: "refused",
@@ -84,7 +84,7 @@ test("Add to cart, under a refused batch, puts the other lines in the cart, says
   within(status as HTMLElement).getByText(
     say(TAKEN_OFF, {
       name: "LiteBeam 5AC",
-      why: say(PROBLEMS.retired_package_none_left),
+      why: problemWords("retired_package_none_left"),
     }),
   );
   // Offered no more, nor what it does, and said to be in the cart; the
@@ -109,7 +109,7 @@ test("Add to cart, under a refused batch, puts the other lines in the cart, says
   const body = await (saves(sent)[0] as Request).clone().json();
   expect(body.key).toBe(cart.batchKey);
   expect(body.lines).toEqual([
-    expect.objectContaining({ item_id: 101, quantity: "2", unit: "m" }),
+    expect.objectContaining({ itemId: 101, quantity: "2", unit: "m" }),
   ]);
   // Recorded, the words keep their room, unseen.
   await vi.waitFor(() =>
@@ -139,13 +139,13 @@ test("each refused batch's Add to cart is described by its batch's words (invent
       body: moveBody({
         lines: [
           {
-            item_id: 100,
+            itemId: 100,
             quantity: "4",
             unit: "each",
-            package_id: 1000,
-            package_size: "4",
+            packageId: 1000,
+            packageSize: "4",
           },
-          { item_id: 101, quantity: cable, unit: "m", package_id: null },
+          { itemId: 101, quantity: cable, unit: "m", packageId: null },
         ],
       }),
       summary: { from: "Hub", to },

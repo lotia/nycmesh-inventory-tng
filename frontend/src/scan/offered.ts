@@ -6,7 +6,7 @@ import type { Catalogue, Line } from "./cart";
 import { indexOf } from "./search";
 import { type Pending, refusedAsCounted } from "./unseen-batches";
 
-export type OpenPackage = Catalogue["open_packages"][number];
+export type OpenPackage = Catalogue["openPackages"][number];
 /** An open package a cart can take from, as it will be once the batches
  * waiting are saved: where it is, and what is left on it, in thousandths. */
 export type Offered = Omit<OpenPackage, "left"> & { left: number };
@@ -23,7 +23,7 @@ export function offered(
   pending: readonly Pending[],
 ): Offered[] {
   const byKey = new Map<string, Offered>(
-    catalogue.open_packages.map((each) => [
+    catalogue.openPackages.map((each) => [
       each.key,
       { ...each, left: sent(each.left) },
     ]),
@@ -32,11 +32,11 @@ export function offered(
   const { items } = indexOf(catalogue);
   for (const { body: draft, queuedAt } of pending) {
     // Said to be used up: offered no more.
-    for (const key of draft.used_up ?? []) {
+    for (const key of draft.usedUp ?? []) {
       byKey.delete(key);
     }
     for (const line of draft.lines) {
-      const key = line.open_package_key;
+      const key = line.openPackageKey;
       // As stored, which another build may have written: one unreadable is
       // skipped, as sealedCounts does.
       const amount = thousandths(String(line.quantity));
@@ -49,38 +49,38 @@ export function offered(
         }
         // A retired package is missing once the catalogue says none is
         // sealed: named once saved, from the catalogue's open package.
-        const item = items.get(line.item_id);
-        const pack = item?.packages.find((each) => each.id === line.package_id);
+        const item = items.get(line.itemId);
+        const pack = item?.packages.find((each) => each.id === line.packageId);
         // One the server refuses opens none, so is never offered: one in no
         // size whatever the catalogue holds.
         const refused =
           pack === undefined
-            ? line.package_size == null
+            ? line.packageSize == null
             : refusedAsCounted(line, sent(pack.size), item?.unit ?? "");
         if (!refused) {
           byKey.set(key, {
             id: 0,
             key,
-            item_id: line.item_id,
-            package_id: line.package_id ?? 0,
-            package_name: pack?.name ?? "package",
-            location_id: draft.from_location_id ?? 0,
-            opened_at: new Date(queuedAt).toISOString(),
+            itemId: line.itemId,
+            packageId: line.packageId ?? 0,
+            packageName: pack?.name ?? "package",
+            locationId: draft.fromLocationId ?? 0,
+            openedAt: new Date(queuedAt).toISOString(),
             left: amount,
-            short_below: pack?.short_below ?? null,
+            shortBelow: pack?.shortBelow ?? null,
           });
         }
         continue;
       }
       const open = byKey.get(key);
-      const to = line.whole ? draft.to_location_id : undefined;
+      const to = line.whole ? draft.toLocationId : undefined;
       if (open === undefined) {
         continue;
       }
       if (to == null) {
         open.left -= amount;
       } else {
-        open.location_id = to;
+        open.locationId = to;
       }
     }
   }
@@ -89,7 +89,7 @@ export function offered(
 
 /** offered's open packages of an item at a place: usable ones fewest left
  * first, ties by id, as the stock page lists them
- * (open_packages/forms.fewest_left_first), then short ends (isShortEnd), which
+ * (openPackages/forms.fewest_left_first), then short ends (isShortEnd), which
  * the stock page shows on a line of their own, the same way, then those
  * showing nothing, or less (docs/decisions/0020). One opened on this
  * phone that the catalogue does not show yet has no id here (0), so it
@@ -101,10 +101,10 @@ export function offeredAt(
   placeId: number | null,
 ): Offered[] {
   const group = (each: Offered) =>
-    each.left <= 0 ? 2 : Number(isShortEnd(each.left, each.short_below));
+    each.left <= 0 ? 2 : Number(isShortEnd(each.left, each.shortBelow));
   const unsaved = (each: Offered) => Number(each.id === 0);
   return all
-    .filter((each) => each.item_id === itemId && each.location_id === placeId)
+    .filter((each) => each.itemId === itemId && each.locationId === placeId)
     .sort(
       (a, b) =>
         group(a) - group(b) ||
@@ -137,7 +137,7 @@ export type Ending = "short" | "used" | "over";
  * why nothing usable would be left then, if so: less than nothing, none,
  * or less than its too-short-to-use length (amount-rules.ts, isShortEnd). */
 export function afterCut(
-  open: Pick<Offered, "left" | "short_below">,
+  open: Pick<Offered, "left" | "shortBelow">,
   amount: number,
 ): { after: number; ending: Ending | null } {
   const after = open.left - amount;
@@ -149,7 +149,7 @@ export function afterCut(
   }
   return {
     after,
-    ending: isShortEnd(after, open.short_below) ? "short" : null,
+    ending: isShortEnd(after, open.shortBelow) ? "short" : null,
   };
 }
 
@@ -158,7 +158,7 @@ export type Taken = NonNullable<Line["open"]>[string];
 /** The cut typed on an open package, as afterCut sees it; null for none:
  * blank, nothing, not yet a number, or all of it moved whole. */
 export function cutOf(
-  open: Pick<Offered, "left" | "short_below">,
+  open: Pick<Offered, "left" | "shortBelow">,
   taken: Taken,
 ): ReturnType<typeof afterCut> | null {
   const typed = readBox(taken.amount);
@@ -170,7 +170,7 @@ export function cutOf(
 /** Whether an open package is said to be used up: as the volunteer said,
  * else when the cut leaves nothing usable on it (Ali, 2026-11-12). */
 export function usedUpOf(
-  open: Pick<Offered, "left" | "short_below">,
+  open: Pick<Offered, "left" | "shortBelow">,
   taken: Taken,
 ): boolean {
   return taken.usedUp ?? cutOf(open, taken)?.ending != null;

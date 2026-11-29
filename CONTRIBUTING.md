@@ -117,6 +117,12 @@ step you take many times a day you run directly, in `backend/` or
 | `frontend/` | `npx playwright test browser-tests/lists.spec.ts` | Runs one browser test file, after `mise run setup-browsers`, `mise run start-database` and `npm run build` ([Running the checks](#running-the-checks)) |
 | `backend/` | `uv run python -m devtools` | Lists the developer's tools (`backend/devtools/`, which no image ships); each one's `--help` says what it takes |
 
+The API's JSON fields are camelCase, and their Python names snake_case:
+every schema derives from `ApiReply` or `ApiRequest`
+(`backend/src/inventory_tng/core/api_schemas.py`), and a codebase test fails
+on a field in the schema with an underscore. A request spelt in snake_case
+is refused.
+
 The pages call the API through types generated from its schema. After you
 change an endpoint, regenerate both, and commit `frontend/src/api/`:
 
@@ -596,8 +602,8 @@ that goes back whole (nothing unread, nothing of an open package, no
 package resized, no item or package retired or gone, no refusal;
 `frontend/src/scan/older-to-cart.ts`). It lists the
 rest for the volunteer to add to the cart or discard, naming an item
-retired since from the catalogue's `retired_items`, and a package retired
-with none left from its item's `retired_packages`, neither ever offered.
+retired since from the catalogue's `retiredItems`, and a package retired
+with none left from its item's `retiredPackages`, neither ever offered.
 A count of a package no longer offered, or of one resized since, and
 what was taken from or said of an open package are listed each on its
 own line, saying why it cannot go back, and are left out when put back,
@@ -630,9 +636,9 @@ recorded. Make any changes and record again.", what the volunteer changed
 since the cart went back, line by line
 (`frontend/src/scan/recorded-elsewhere.ts`): a cart put back under its key
 keeps the lines it went back with (`changedFrom`), and Record sends them
-(`changed_from`), which the server compares with nothing else. Without
-them, as from a build before or a cart never put back, it changed
-nothing: what differs is the other tab's change. What it holds more of,
+in the batch's own `changedFrom`, which the server compares with nothing
+else. Without them, as from a build before or a cart never put back, it
+changed nothing: what differs is the other tab's change. What it holds more of,
 or new, goes in an empty cart by itself, under a key made from the
 save's, so added twice it is recorded once, and is said to be there until
 recorded; while the cart has lines, "Add these to cart" waits, which

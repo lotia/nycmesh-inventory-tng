@@ -68,32 +68,32 @@ const radio: Item = {
   unit: "each",
   category: "Ραδιόφωνα",
   manufacturer: null,
-  part_number: null,
-  old_code: null,
-  search_text: "Ραδιόφωνο",
+  partNumber: null,
+  oldCode: null,
+  searchText: "Ραδιόφωνο",
   aliases: [],
   packages: [
     {
       id: 1000,
       name: "Κουτί",
       size: "4.000",
-      track_opened: false,
+      trackOpened: false,
       retired: false,
-      short_below: null,
-      sealed: [{ location_id: 10, count: 2 }],
+      shortBelow: null,
+      sealed: [{ locationId: 10, count: 2 }],
     },
     {
       id: 1002,
       name: "Παλιό κουτί",
       size: "2.000",
-      track_opened: false,
+      trackOpened: false,
       retired: true,
-      short_below: null,
-      sealed: [{ location_id: 10, count: 1 }],
+      shortBelow: null,
+      sealed: [{ locationId: 10, count: 1 }],
     },
   ],
   retired: false,
-  retired_packages: [{ id: 1003, name: "Ζεύγος", size: "2.000" }],
+  retiredPackages: [{ id: 1003, name: "Ζεύγος", size: "2.000" }],
 };
 
 const cable: Item = {
@@ -102,26 +102,26 @@ const cable: Item = {
   name: "Καλώδιο",
   unit: "m",
   category: "Καλώδια",
-  search_text: "Καλώδιο",
+  searchText: "Καλώδιο",
   packages: [
     {
       id: 1001,
       name: "Καρούλι",
       size: "305.000",
-      track_opened: true,
+      trackOpened: true,
       retired: false,
-      short_below: "15",
-      sealed: [{ location_id: 10, count: 3 }],
+      shortBelow: "15",
+      sealed: [{ locationId: 10, count: 3 }],
     },
   ],
-  retired_packages: [],
+  retiredPackages: [],
 };
 
 const retired: Item = {
   ...radio,
   id: 104,
   name: "Παλιό ραδιόφωνο",
-  search_text: "Παλιό ραδιόφωνο",
+  searchText: "Παλιό ραδιόφωνο",
   packages: [],
   retired: true,
 };
@@ -129,24 +129,24 @@ const retired: Item = {
 const OPEN = openSpool({
   id: 1,
   key: OPEN_KEY,
-  package_name: "Καρούλι",
+  packageName: "Καρούλι",
   left: "4.000",
-  short_below: "15",
+  shortBelow: "15",
 });
 
 const CATALOGUE: Catalogue = {
-  settings: { name_check_minutes: 15 },
+  settings: { nameCheckMinutes: 15 },
   volunteers: [
     { id: 1, name: "Άδα" },
     { id: 2, name: "Γκρέις" },
   ],
   locations: [
-    { id: 10, name: "Κέντρο", kind: "store", parent_id: null },
-    { id: 12, name: "Βαν", kind: "vehicle", parent_id: null },
+    { id: 10, name: "Κέντρο", kind: "store", parentId: null },
+    { id: 12, name: "Βαν", kind: "vehicle", parentId: null },
   ],
   items: [radio, cable, retired],
-  open_packages: [OPEN],
-  retired_items: [
+  openPackages: [OPEN],
+  retiredItems: [
     {
       id: 103,
       name: "Νάνο",
@@ -155,10 +155,10 @@ const CATALOGUE: Catalogue = {
     },
   ],
   saved: [],
-  reading_rules: [],
+  readingRules: [],
   labels: [
-    { code: "S4HELF", item_id: null, package_id: null, location_id: 10 },
-    { code: "B3ZT9W", item_id: 100, package_id: null, location_id: null },
+    { code: "S4HELF", itemId: null, packageId: null, locationId: 10 },
+    { code: "B3ZT9W", itemId: 100, packageId: null, locationId: null },
   ],
 };
 
@@ -202,16 +202,16 @@ function entry(n: number, fields: Partial<Entry> = {}): Entry {
   return outboxEntry({
     body: moveBody({
       key: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
-      install_number: null,
+      installNumber: null,
       lines: [
         {
-          item_id: 100,
+          itemId: 100,
           quantity: "8",
           unit: "each",
-          package_id: 1000,
-          package_size: "4",
+          packageId: 1000,
+          packageSize: "4",
         },
-        { item_id: 101, quantity: "3", unit: "m", open_package_key: OPEN_KEY },
+        { itemId: 101, quantity: "3", unit: "m", openPackageKey: OPEN_KEY },
       ],
     }),
     summary: { from: "Κέντρο", to: "Βαν" },
@@ -227,16 +227,16 @@ function leaveOlder(at: number | null) {
     olderSave(
       moveBody({
         key: KEY,
-        to_location_id: 99,
-        install_number: 5,
+        toLocationId: 99,
+        installNumber: 5,
         lines: [
-          { item_id: 100, quantity: "8", unit: "each", package_id: 1000 },
-          { item_id: 100, quantity: "2", unit: "each", package_id: 1003 },
-          { item_id: 101, quantity: "3", unit: "m", open_package_key: KEY },
-          { item_id: 103, quantity: "4", unit: "each", package_id: 1004 },
-          { item_id: 101, quantity: "x", unit: "m" },
+          { itemId: 100, quantity: "8", unit: "each", packageId: 1000 },
+          { itemId: 100, quantity: "2", unit: "each", packageId: 1003 },
+          { itemId: 101, quantity: "3", unit: "m", openPackageKey: KEY },
+          { itemId: 103, quantity: "4", unit: "each", packageId: 1004 },
+          { itemId: 101, quantity: "x", unit: "m" },
         ],
-        used_up: [KEY],
+        usedUp: [KEY],
       }),
       {
         what: "Ραδιόφωνο",
@@ -249,9 +249,9 @@ function leaveOlder(at: number | null) {
       {
         key: OTHER_KEY,
         kind: "report",
-        volunteer_id: 2,
-        from_location_id: 10,
-        to_location_id: null,
+        volunteerId: 2,
+        fromLocationId: 10,
+        toLocationId: null,
         lines: null,
       },
       { what: "Ραδιόφωνο", queuedAt: at },
@@ -301,9 +301,7 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
     return [document.body];
   },
   "the registration page, registered": async () => {
-    const { api } = answering(() =>
-      json({ device_id: 4 }, HTTP_STATUS.created),
-    );
+    const { api } = answering(() => json({ deviceId: 4 }, HTTP_STATUS.created));
     window.history.replaceState(null, "", "/register?code=a-b-c-d-e");
     const outbox = {
       entries: signal([{ state: "waiting" }, { state: "waiting" }]),
@@ -434,13 +432,13 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
         key: OTHER_KEY,
         lines: [
           {
-            item_id: 100,
+            itemId: 100,
             quantity: "8",
             unit: "each",
-            package_id: 1000,
-            package_size: "4",
+            packageId: 1000,
+            packageSize: "4",
           },
-          { item_id: 101, quantity: "5", unit: "m" },
+          { itemId: 101, quantity: "5", unit: "m" },
         ],
       },
     };
@@ -480,22 +478,22 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
           ...recorded.batch,
           lines: [
             {
-              item_id: 100,
+              itemId: 100,
               quantity: "4",
               unit: "each",
-              package_id: 1000,
-              package_size: "4",
+              packageId: 1000,
+              packageSize: "4",
             },
-            { item_id: 101, quantity: "9", unit: "m" },
+            { itemId: 101, quantity: "9", unit: "m" },
             {
-              item_id: 101,
+              itemId: 101,
               quantity: "2",
               unit: "m",
-              open_package_key: OPEN_KEY,
+              openPackageKey: OPEN_KEY,
             },
           ],
-          used_up: [OPEN_KEY],
-          changed_from: recorded.batch.lines,
+          usedUp: [OPEN_KEY],
+          changedFrom: recorded.batch.lines,
         },
         putBack: true,
       },
@@ -505,7 +503,7 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
           code: "refused",
           problems: [
             { names: { of: "line", n: 1 }, kind: "not_whole" },
-            { names: { of: "used_up", n: 1 }, kind: "open_package_closed" },
+            { names: { of: "usedUp", n: 1 }, kind: "open_package_closed" },
             { names: { of: "lengths", n: 1 }, kind: "made_up" },
             { names: null, kind: "package_size_without_package" },
           ],

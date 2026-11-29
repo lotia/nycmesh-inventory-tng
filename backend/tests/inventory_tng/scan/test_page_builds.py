@@ -13,6 +13,7 @@ from inventory_tng.scan import page_builds
 from inventory_tng.scan.page_builds import HEADER, is_too_old
 from inventory_tng.web.frontend_bundle import BUILD_ID
 
+from helpers.api_json import as_sent
 from helpers.stock import URL, Place
 
 OLDEST: Final = "2026-11-12T10:00:00.000Z"
@@ -67,7 +68,7 @@ def test_the_oldest_build_is_none_or_a_builds_id() -> None:
 
 
 def test_a_reply_names_the_servers_build(served: TestClient, place: Place) -> None:
-    response = served.post(URL, json=place.batch(), headers={HEADER: SERVERS})
+    response = served.post(URL, json=as_sent(place.batch()), headers={HEADER: SERVERS})
     assert response.status_code == HTTPStatus.CREATED
     assert response.headers[HEADER] == SERVERS
 
@@ -75,7 +76,7 @@ def test_a_reply_names_the_servers_build(served: TestClient, place: Place) -> No
 def test_without_a_build_a_reply_names_none(
     registered_client: TestClient, place: Place
 ) -> None:
-    response = registered_client.post(URL, json=place.batch())
+    response = registered_client.post(URL, json=as_sent(place.batch()))
     assert response.status_code == HTTPStatus.CREATED
     assert HEADER not in response.headers
 
@@ -89,7 +90,7 @@ def test_a_batch_from_a_build_too_old_is_held_back_before_it_is_checked(
     batch = place.batch(lines=[{"item_id": place.item.id}])
     with capture_logs() as logs:
         response = served.post(
-            URL, json=batch, headers={HEADER: "2026-11-12T09:00:00.000Z"}
+            URL, json=as_sent(batch), headers={HEADER: "2026-11-12T09:00:00.000Z"}
         )
     assert (response.status_code, response.json()) == (
         HTTPStatus.CONFLICT,
@@ -113,7 +114,7 @@ def test_a_batch_naming_no_build_is_from_another_client_and_saved(
 ) -> None:
     """Only the scan page sends HEADER: a client of the API is never too
     old."""
-    response = served.post(URL, json=place.batch())
+    response = served.post(URL, json=as_sent(place.batch()))
     assert response.status_code == HTTPStatus.CREATED
 
 
@@ -125,7 +126,7 @@ def test_a_batch_naming_no_build_is_told_which_field_it_lacks(
     is told what, as by a 422, not that a build is too old: a line's unit
     (inventory-tng-57u8)."""
     batch = place.batch(lines=[{"item_id": place.item.id, "quantity": "3"}])
-    response = served.post(URL, json=batch)
+    response = served.post(URL, json=as_sent(batch))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     (problem,) = response.json()["detail"]
     assert problem["loc"] == ["body", "lines", 0, "unit"]
@@ -135,7 +136,7 @@ def test_a_batch_naming_no_build_is_told_which_field_it_lacks(
 def test_a_batch_from_a_build_new_enough_is_saved(
     served: TestClient, place: Place
 ) -> None:
-    response = served.post(URL, json=place.batch(), headers={HEADER: OLDEST})
+    response = served.post(URL, json=as_sent(place.batch()), headers={HEADER: OLDEST})
     assert response.status_code == HTTPStatus.CREATED
 
 
@@ -145,5 +146,7 @@ def test_a_build_too_old_is_told_so_before_an_unregistered_device(
 ) -> None:
     """Loaded again, the page sends the batch, and is told to register."""
     served.cookies.clear()
-    response = served.post(URL, json=place.batch(), headers={HEADER: "tomorrow"})
+    response = served.post(
+        URL, json=as_sent(place.batch()), headers={HEADER: "tomorrow"}
+    )
     assert response.json()["reason"] == "build_too_old"

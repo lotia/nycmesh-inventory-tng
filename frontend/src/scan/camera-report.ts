@@ -94,7 +94,7 @@ export class CameraReport {
     this.decoder = decoder;
     this.unsent = {
       outcome: "opened",
-      open_seconds: Math.min(this.since(this.from), OPEN_SECONDS_MAX),
+      openSeconds: Math.min(this.since(this.from), OPEN_SECONDS_MAX),
       labels: none(),
     };
   }

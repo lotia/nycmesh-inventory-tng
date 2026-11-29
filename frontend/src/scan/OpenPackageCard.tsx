@@ -185,17 +185,17 @@ export function OpenPackageCard({
   const words = wordsFor(unit);
   // Its package as named, never a word made from the name
   // (inventory-tng-b1z): "the Spool 305 m".
-  const name = open.package_name;
+  const name = open.packageName;
   const cut = cutOf(open, taken);
   const usedUp = usedUpOf(open, taken);
   const empty = open.left <= 0;
   // One flag at most: a short end has something left.
   const flag = empty
     ? SHOWS_NOTHING_LEFT
-    : isShortEnd(open.left, open.short_below)
+    : isShortEnd(open.left, open.shortBelow)
       ? words.shortEnd
       : null;
-  const opened = open.opened_at.slice(0, 10);
+  const opened = open.openedAt.slice(0, 10);
   const note =
     cut?.ending != null && usedUp ? endingNote(cut.ending, name, unit) : "";
   /** `next` taken, keeping what is on it as typed only while the box asks
@@ -218,7 +218,7 @@ export function OpenPackageCard({
       class={`flex flex-col gap-2 border-2 border-line p-3 ${empty ? "bg-band" : ""}`}
     >
       <legend class="flex flex-wrap items-center gap-2 px-1">
-        <strong>{open.package_name}</strong>
+        <strong>{open.packageName}</strong>
         <span class="tag">{say(OPEN)}</span>
         <small>{say(OPENED, { date: opened })}</small>
         {flag && <strong class="text-sm uppercase">{say(flag)}</strong>}

@@ -9,9 +9,10 @@ import uuid
 from decimal import Decimal
 from typing import Annotated, Final, Literal
 
-from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
+from inventory_tng.core.api_schemas import ApiReply, ApiRequest, api_name
 from inventory_tng.models.base import INTEGER_MAX, QUANTITY_PRECISION, QUANTITY_SCALE
 
 # What a volunteer records. Counts and adjustments are an administrator's
@@ -47,7 +48,7 @@ Remaining = Annotated[
 ]
 
 
-class Line(BaseModel):
+class Line(ApiRequest):
     item_id: Number
     # In the item's unit: the scan page turns packages into units first.
     quantity: Amount
@@ -63,14 +64,12 @@ class Line(BaseModel):
     package_size: Annotated[
         Amount | None,
         Field(
-            description="Required when `package_id` is given, and only allowed "
+            description="Required when `packageId` is given, and only allowed "
             "then: the size, in the item's unit, the package was counted in, "
-            "from the catalogue. Left out with `package_id`, it is refused as "
+            "from the catalogue. Left out with `packageId`, it is refused as "
             "package_size_required; given without, as "
             "package_size_without_package. A line of a package resized since "
             "is refused (package_resized), never counted in the new size.",
-            # Checked when left out too.
-            validate_default=True,
         ),
     ] = None
     open_package_key: Annotated[
@@ -100,6 +99,16 @@ class Line(BaseModel):
         ),
     ]
 
+    @model_validator(mode="before")
+    @classmethod
+    def _size_left_out(cls, data: object) -> object:
+        """packageSize left out, checked as given as null: pydantic names a
+        default it checks by its Python name, and a refusal names the field
+        as the API spells it."""
+        if isinstance(data, dict) and api_name("package_size") not in data:
+            return {**data, api_name("package_size"): None}
+        return data
+
     @field_validator("package_size")
     @classmethod
     def _size(cls, size: Decimal | None, info: ValidationInfo) -> Decimal | None:
@@ -112,19 +121,19 @@ class Line(BaseModel):
         if info.data["package_id"] is not None and size is None:
             raise PydanticCustomError(
                 "package_size_required",
-                "package_size is required when package_id is given: the "
+                "packageSize is required when packageId is given: the "
                 "size, in the item's unit, the package was counted in, from "
                 "the catalogue",
             )
         if info.data["package_id"] is None and size is not None:
             raise PydanticCustomError(
                 "package_size_without_package",
-                "package_size is only allowed with package_id",
+                "packageSize is only allowed with packageId",
             )
         return size
 
 
-class LengthReport(BaseModel):
+class LengthReport(ApiRequest):
     """What a volunteer says is really on an open package, for an
     administrator to check (docs/decisions/0020, 2026-11-12)."""
 
@@ -143,7 +152,7 @@ class LengthReport(BaseModel):
     ]
 
 
-class Batch(BaseModel):
+class Batch(ApiRequest):
     key: uuid.UUID
     kind: VolunteerKind
     volunteer_id: Number
@@ -227,7 +236,8 @@ class Batch(BaseModel):
         return self
 
 
-# Where in the batch, as pydantic gives it ("lines", 2, "item_id"), and what.
+# Where in the batch, by Python names, as pydantic gives it ("lines", 2,
+# "item_id"), and what. The 422 spells them as the API does (batch_api).
 # The 422 sends the kind, never words: the scan page words each kind itself
 # (docs/decisions/0022). No kind takes values yet.
 ProblemKind = Literal[
@@ -252,7 +262,7 @@ Problem = tuple[tuple[str | int, ...], ProblemKind]
 SizeProblemKind = Literal["package_size_required", "package_size_without_package"]
 
 
-class BatchProblem(BaseModel):
+class BatchProblem(ApiReply):
     """One problem of a refused batch, shaped as FastAPI's own are: where,
     and its kind, which the scan page words itself."""
 
@@ -260,11 +270,11 @@ class BatchProblem(BaseModel):
     loc: list[str | int]
 
 
-class BatchRefusedReply(BaseModel):
+class BatchRefusedReply(ApiReply):
     detail: list[BatchProblem]
 
 
-class BodyProblem(BaseModel):
+class BodyProblem(ApiReply):
     """One problem of a body that cannot be a batch at all, in FastAPI's
     own 422: pydantic's type, where, and words for whoever writes a
     client, which the scan page does not show."""
@@ -274,7 +284,7 @@ class BodyProblem(BaseModel):
     msg: str
 
 
-class SizeProblem(BaseModel):
+class SizeProblem(ApiReply):
     """A line's package_size refused by its own check, in FastAPI's own
     422: one of the kinds there the scan page words itself."""
 
@@ -283,11 +293,11 @@ class SizeProblem(BaseModel):
     msg: str
 
 
-class BodyRefusedReply(BaseModel):
+class BodyRefusedReply(ApiReply):
     detail: list[SizeProblem | BodyProblem]
 
 
-class RecordedLine(BaseModel):
+class RecordedLine(ApiReply):
     """A line of the transaction recorded under a batch's key, as a batch
     sends one (Line), so the scan page compares it with what it sent."""
 
@@ -302,7 +312,7 @@ class RecordedLine(BaseModel):
     unit: str
 
 
-class RecordedLength(BaseModel):
+class RecordedLength(ApiReply):
     """A report of what is on an open package, as recorded (LengthReport)."""
 
     open_package_key: uuid.UUID
@@ -311,7 +321,7 @@ class RecordedLength(BaseModel):
     unit: str
 
 
-class RecordedBatch(BaseModel):
+class RecordedBatch(ApiReply):
     """The transaction recorded under a batch's key, as a batch sends one
     (Batch), with its id."""
 
@@ -326,11 +336,11 @@ class RecordedBatch(BaseModel):
     lengths: list[RecordedLength]
 
 
-class Saved(BaseModel):
+class Saved(ApiReply):
     transaction_id: int
 
 
-class KeyReusedReply(BaseModel):
+class KeyReusedReply(ApiReply):
     reason: Literal["key_reused"]
     recorded: Annotated[
         RecordedBatch | None,

@@ -8,23 +8,23 @@ export const radio: Item = {
   unit: "each",
   category: "Radios",
   manufacturer: "Ubiquiti",
-  part_number: "LBE-5AC-Gen2",
-  old_code: "LB5",
-  search_text: "LiteBeam 5AC Ubiquiti LBE-5AC-Gen2 LB5 Radios",
+  partNumber: "LBE-5AC-Gen2",
+  oldCode: "LB5",
+  searchText: "LiteBeam 5AC Ubiquiti LBE-5AC-Gen2 LB5 Radios",
   aliases: [],
   packages: [
     {
       id: 1000,
       name: "Box",
       size: "4.000",
-      track_opened: false,
+      trackOpened: false,
       retired: false,
-      short_below: null,
-      sealed: [{ location_id: 10, count: 2 }],
+      shortBelow: null,
+      sealed: [{ locationId: 10, count: 2 }],
     },
   ],
   retired: false,
-  retired_packages: [],
+  retiredPackages: [],
 };
 
 export const cable: Item = {
@@ -33,26 +33,26 @@ export const cable: Item = {
   unit: "m",
   category: "Cables",
   manufacturer: null,
-  part_number: null,
-  old_code: null,
-  search_text: "Cat6 cable Cables",
+  partNumber: null,
+  oldCode: null,
+  searchText: "Cat6 cable Cables",
   aliases: [],
   packages: [
     {
       id: 1001,
       name: "Spool",
       size: "305.000",
-      track_opened: true,
+      trackOpened: true,
       retired: false,
-      short_below: null,
+      shortBelow: null,
       sealed: [
-        { location_id: 10, count: 3 },
-        { location_id: 12, count: 1 },
+        { locationId: 10, count: 3 },
+        { locationId: 12, count: 1 },
       ],
     },
   ],
   retired: false,
-  retired_packages: [],
+  retiredPackages: [],
 };
 
 /** Accented, its text folded as the server does (models.search_text.fold). */
@@ -61,25 +61,25 @@ const cafe: Item = {
   id: 102,
   name: "Café Łódź patch",
   category: "Câbles",
-  search_text: "Cafe Lodz patch Cables",
+  searchText: "Cafe Lodz patch Cables",
   packages: [],
 };
 
 export const CATALOGUE: Catalogue = {
-  settings: { name_check_minutes: 15 },
+  settings: { nameCheckMinutes: 15 },
   volunteers: [
     { id: 1, name: "Ada" },
     { id: 2, name: "Grace" },
   ],
   locations: [
-    { id: 10, name: "Hub", kind: "store", parent_id: null },
-    { id: 11, name: "Shelf A", kind: "area", parent_id: 10 },
-    { id: 12, name: "Van", kind: "vehicle", parent_id: null },
+    { id: 10, name: "Hub", kind: "store", parentId: null },
+    { id: 11, name: "Shelf A", kind: "area", parentId: 10 },
+    { id: 12, name: "Van", kind: "vehicle", parentId: null },
   ],
   items: [radio, cable],
-  open_packages: [],
+  openPackages: [],
   // Retired with none left: named only.
-  retired_items: [
+  retiredItems: [
     {
       id: 103,
       name: "NanoStation M5",
@@ -88,11 +88,11 @@ export const CATALOGUE: Catalogue = {
     },
   ],
   saved: [],
-  reading_rules: [],
+  readingRules: [],
   labels: [
-    { code: "K7QX2M", item_id: 101, package_id: 1001, location_id: null },
-    { code: "B3ZT9W", item_id: 100, package_id: null, location_id: null },
-    { code: "S4HELF", item_id: null, package_id: null, location_id: 11 },
+    { code: "K7QX2M", itemId: 101, packageId: 1001, locationId: null },
+    { code: "B3ZT9W", itemId: 100, packageId: null, locationId: null },
+    { code: "S4HELF", itemId: null, packageId: null, locationId: 11 },
   ],
 };
 
@@ -102,7 +102,7 @@ export const WITH_CAFE: Catalogue = {
   items: [...CATALOGUE.items, cafe],
 };
 
-type OpenPackage = Catalogue["open_packages"][number];
+type OpenPackage = Catalogue["openPackages"][number];
 
 /** A spool of the cable open at the hub, as the catalogue lists one, with
  * `fields` changed. */
@@ -110,13 +110,13 @@ export function openSpool(fields: Partial<OpenPackage> = {}): OpenPackage {
   return {
     id: 5,
     key: "11111111-1111-4111-8111-111111111111",
-    item_id: 101,
-    package_id: 1001,
-    package_name: "Spool",
-    location_id: 10,
-    opened_at: "2026-11-03T10:00:00Z",
+    itemId: 101,
+    packageId: 1001,
+    packageName: "Spool",
+    locationId: 10,
+    openedAt: "2026-11-03T10:00:00Z",
     left: "120.000",
-    short_below: null,
+    shortBelow: null,
     ...fields,
   };
 }
@@ -129,12 +129,12 @@ export const openAt = (
 ): Offered => ({
   id,
   key: `open-${id}`,
-  item_id: 101,
-  package_id: 1001,
-  package_name: "Spool",
-  location_id: 10,
-  opened_at: "2026-11-03T10:00:00Z",
+  itemId: 101,
+  packageId: 1001,
+  packageName: "Spool",
+  locationId: 10,
+  openedAt: "2026-11-03T10:00:00Z",
   left,
-  short_below: null,
+  shortBelow: null,
   ...fields,
 });

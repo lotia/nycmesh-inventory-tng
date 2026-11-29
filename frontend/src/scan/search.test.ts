@@ -44,7 +44,7 @@ describe("finding", () => {
     const name = "Ｃａｆé ﬁlter 10µF";
     const odd = {
       ...CATALOGUE,
-      items: [{ ...cable, id: 103, name, search_text: "" }],
+      items: [{ ...cable, id: 103, name, searchText: "" }],
     };
     for (const typed of ["cafe", "filter", "ﬁlter", "10µf", "10μF"]) {
       expect(
@@ -62,7 +62,7 @@ describe("finding", () => {
         {
           ...cable,
           id: 103,
-          search_text: "",
+          searchText: "",
           aliases: ["Tough Câble", "Ω-wire"],
         },
       ],

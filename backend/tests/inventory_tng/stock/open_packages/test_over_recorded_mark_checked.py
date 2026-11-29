@@ -27,6 +27,7 @@ from inventory_tng.stock.open_packages import (
 )
 from inventory_tng.web.forms import up_to
 
+from helpers.api_json import as_sent
 from helpers.concurrency import Committed
 from helpers.markup import Element, box_values, checked, problem, read, text
 from helpers.over_recorded import (
@@ -511,16 +512,18 @@ def test_what_a_batch_was_changed_from_does_not_make_it_another(
     """Sent again with its lines as recorded, it is the same batch, whatever
     it says it was changed from."""
     first = place.batch()
-    created = registered_client.post(URL, json=first)
+    created = registered_client.post(URL, json=as_sent(first))
     assert created.status_code == HTTPStatus.CREATED
     again = registered_client.post(
         URL,
-        json=first
-        | {
-            "changed_from": [
-                {"item_id": place.item.id, "quantity": "9", "unit": place.item.unit}
-            ]
-        },
+        json=as_sent(
+            first
+            | {
+                "changed_from": [
+                    {"item_id": place.item.id, "quantity": "9", "unit": place.item.unit}
+                ]
+            }
+        ),
     )
     assert again.status_code == HTTPStatus.OK
     assert again.json() == created.json()

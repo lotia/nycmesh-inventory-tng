@@ -139,7 +139,7 @@ describe("Record checks the cart against the catalogue first", () => {
     ).toBeNull();
     await saveQueued(outbox, 1);
     expect(outbox.entries.value[0]?.body.lines).toEqual([
-      { item_id: cable.id, quantity: "40", unit: "ft" },
+      { itemId: cable.id, quantity: "40", unit: "ft" },
     ]);
   });
 
@@ -154,7 +154,7 @@ describe("Record checks the cart against the catalogue first", () => {
     await fifty();
     await saveQueued(outbox, 1);
     expect(outbox.entries.value[0]?.body.lines).toEqual([
-      { item_id: cable.id, quantity: "50", unit: "m" },
+      { itemId: cable.id, quantity: "50", unit: "m" },
     ]);
   });
 
@@ -193,7 +193,7 @@ describe("Record checks the cart against the catalogue first", () => {
     const CUT = "Cut or take from the Spool opened 2026-11-03 (m)";
     let shown = {
       ...CATALOGUE,
-      open_packages: [openSpool({ left: "10.000" })],
+      openPackages: [openSpool({ left: "10.000" })],
     };
     const later = deferred();
     let asked = 0;
@@ -212,7 +212,7 @@ describe("Record checks the cart against the catalogue first", () => {
     shown = {
       ...shown,
       saved: [first],
-      open_packages: [openSpool({ left: "2.000" })],
+      openPackages: [openSpool({ left: "2.000" })],
     };
     fillMove();
     fireEvent.input(screen.getByLabelText(CUT), { target: { value: "1" } });
@@ -224,10 +224,10 @@ describe("Record checks the cart against the catalogue first", () => {
     );
     const second = outbox.entries.value.find((each) => each.body.key !== first);
     // 1 m of 2: not used up, as it would be were the 8 m taken again.
-    expect(second?.body.used_up ?? []).toEqual([]);
+    expect(second?.body.usedUp ?? []).toEqual([]);
     expect(second?.body.lines).toContainEqual(
       expect.objectContaining({
-        open_package_key: openSpool().key,
+        openPackageKey: openSpool().key,
         quantity: "1",
       }),
     );
@@ -241,7 +241,7 @@ describe("Record checks the cart against the catalogue first", () => {
     expect(outbox.entries.value).toEqual([]);
     await saveQueued(outbox, 1);
     expect(outbox.entries.value[0]?.body.lines).toEqual([
-      { item_id: cable.id, quantity: "5", unit: "m" },
+      { itemId: cable.id, quantity: "5", unit: "m" },
     ]);
     expect(screen.queryByText(say(CHANGED_WHILE_CHECKED))).toBeNull();
   });
@@ -254,7 +254,7 @@ describe("Record checks the cart against the catalogue first", () => {
     expect(outbox.entries.value).toEqual([]);
     await saveQueued(outbox, 1);
     expect(outbox.entries.value[0]?.body.lines).toEqual([
-      { item_id: cable.id, quantity: "40", unit: "m" },
+      { itemId: cable.id, quantity: "40", unit: "m" },
     ]);
   });
 

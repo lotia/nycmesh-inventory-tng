@@ -39,6 +39,7 @@ from inventory_tng.stock.ledger import (
 )
 from inventory_tng.stock.moments import Moment
 
+from helpers.api_json import as_sent
 from helpers.rows import add, breaks, item_fields, named, refused, tag, violates
 from helpers.stock import URL, Place, received, retire, stocked, write
 
@@ -77,9 +78,9 @@ def test_a_batch_is_written_whole(
         {"item_id": place.cable.id, "quantity": "12.5", "unit": place.cable.unit},
     ]
     with capture_logs() as logs:
-        response = client.post(URL, json=place.batch(lines=lines))
+        response = client.post(URL, json=as_sent(place.batch(lines=lines)))
     assert response.status_code == HTTPStatus.CREATED
-    transaction = session.get_one(LedgerTransaction, response.json()["transaction_id"])
+    transaction = session.get_one(LedgerTransaction, response.json()["transactionId"])
     assert (transaction.kind, transaction.volunteer_id) == ("move", place.volunteer.id)
     assert transaction.device_id is not None
     assert balances(session, place.item, place.cable) == {
@@ -97,8 +98,8 @@ def test_a_batch_sent_again_is_written_once(
     client: TestClient, session: Session, place: Place
 ) -> None:
     batch = place.batch()
-    first = client.post(URL, json=batch)
-    again = client.post(URL, json=batch)
+    first = client.post(URL, json=as_sent(batch))
+    again = client.post(URL, json=as_sent(batch))
     assert (first.status_code, again.status_code) == (HTTPStatus.CREATED, HTTPStatus.OK)
     assert first.json() == again.json()
     assert len(saved(session, batch["key"])) == 1
@@ -108,11 +109,11 @@ def test_a_key_cannot_be_used_for_another_batch(
     client: TestClient, place: Place
 ) -> None:
     batch = place.batch()
-    assert client.post(URL, json=batch).status_code == HTTPStatus.CREATED
+    assert client.post(URL, json=as_sent(batch)).status_code == HTTPStatus.CREATED
     changed = batch | {
         "lines": [{"item_id": place.item.id, "quantity": "4", "unit": place.item.unit}]
     }
-    response = client.post(URL, json=changed)
+    response = client.post(URL, json=as_sent(changed))
     assert (response.status_code, response.json()["reason"]) == (
         HTTPStatus.CONFLICT,
         "key_reused",
@@ -129,14 +130,14 @@ def test_a_refusal_names_each_bad_line(
         {"item_id": place.cable.id, "quantity": "1.5", "unit": place.cable.unit},
     ]
     batch = place.batch(lines=lines, to_location_id=999999, volunteer_id=999999)
-    response = client.post(URL, json=batch)
+    response = client.post(URL, json=as_sent(batch))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"], p["type"]) for p in response.json()["detail"]] == [
-        (["body", "volunteer_id"], "not_found"),
-        (["body", "to_location_id"], "not_found"),
-        (["body", "lines", 0, "item_id"], "repeated"),
-        (["body", "lines", 1, "item_id"], "not_found"),
-        (["body", "lines", 2, "item_id"], "repeated"),
+        (["body", "volunteerId"], "not_found"),
+        (["body", "toLocationId"], "not_found"),
+        (["body", "lines", 0, "itemId"], "repeated"),
+        (["body", "lines", 1, "itemId"], "not_found"),
+        (["body", "lines", 2, "itemId"], "repeated"),
         (["body", "lines", 2, "quantity"], "not_whole"),
     ]
     # Kinds, never words: the scan page words each kind itself.
@@ -150,7 +151,7 @@ def test_a_body_that_cannot_be_a_batch_is_refused_as_the_schema_says(
     """FastAPI's own 422, in pydantic's types and words, is the other shape
     the route declares (BodyRefusedReply)."""
     batch = place.batch(lines=[{"item_id": place.item.id, "unit": "each"}])
-    response = client.post(URL, json=batch)
+    response = client.post(URL, json=as_sent(batch))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     refused = BodyRefusedReply.model_validate(response.json())
     assert [(p.loc, p.type) for p in refused.detail] == [
@@ -169,19 +170,19 @@ def test_a_batch_naming_an_item_twice_is_refused(
         {"item_id": place.item.id, "quantity": "2", "unit": place.item.unit},
     ]
     batch = place.batch(lines=lines)
-    response = client.post(URL, json=batch)
+    response = client.post(URL, json=as_sent(batch))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"], p["type"]) for p in response.json()["detail"]] == [
-        (["body", "lines", 0, "item_id"], "repeated"),
-        (["body", "lines", 2, "item_id"], "repeated"),
+        (["body", "lines", 0, "itemId"], "repeated"),
+        (["body", "lines", 2, "itemId"], "repeated"),
     ]
     assert saved(session, batch["key"]) == []
     assert balances(session, place.item, place.cable) == {}
     merged = batch | {
         "lines": [{"item_id": place.item.id, "quantity": "5", "unit": place.item.unit}]
     }
-    first = client.post(URL, json=merged)
-    again = client.post(URL, json=merged)
+    first = client.post(URL, json=as_sent(merged))
+    again = client.post(URL, json=as_sent(merged))
     assert (first.status_code, again.status_code) == (HTTPStatus.CREATED, HTTPStatus.OK)
     assert balances(session, place.item)[(place.item.id, place.van.id)] == 5
 
@@ -205,7 +206,7 @@ def test_a_batch_that_cannot_be_is_refused(
     client: TestClient, place: Place, fields: dict[str, Any]
 ) -> None:
     assert (
-        client.post(URL, json=place.batch(**fields)).status_code
+        client.post(URL, json=as_sent(place.batch(**fields))).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
 
@@ -215,7 +216,7 @@ def test_an_unregistered_device_saves_nothing(
 ) -> None:
     client.cookies.clear()
     batch = place.batch()
-    response = client.post(URL, json=batch)
+    response = client.post(URL, json=as_sent(batch))
     assert (response.status_code, response.json()) == (
         HTTPStatus.FORBIDDEN,
         {"reason": "unregistered"},
@@ -229,16 +230,18 @@ def test_a_retired_volunteer_is_still_accepted(
     """The batch may have waited in the outbox while they were merged."""
     place.volunteer.retired_at = datetime.now(UTC)
     session.flush()
-    assert client.post(URL, json=place.batch()).status_code == HTTPStatus.CREATED
+    assert (
+        client.post(URL, json=as_sent(place.batch())).status_code == HTTPStatus.CREATED
+    )
 
 
 def test_an_install_records_its_install_number(
     client: TestClient, session: Session, place: Place
 ) -> None:
     batch = place.batch(kind="install", to_location_id=None, install_number=1234)
-    response = client.post(URL, json=batch)
+    response = client.post(URL, json=as_sent(batch))
     assert response.status_code == HTTPStatus.CREATED
-    transaction = session.get_one(LedgerTransaction, response.json()["transaction_id"])
+    transaction = session.get_one(LedgerTransaction, response.json()["transactionId"])
     assert transaction.install_number == 1234
     assert balances(session, place.item) == {(place.item.id, place.store.id): -3}
 
@@ -268,7 +271,7 @@ def test_a_receipt_lowers_on_order_but_not_below_zero(
         {"item_id": place.cable.id, "quantity": "30", "unit": place.cable.unit},
     ]
     batch = place.batch(kind="receipt", from_location_id=None, lines=lines)
-    assert client.post(URL, json=batch).status_code == HTTPStatus.CREATED
+    assert client.post(URL, json=as_sent(batch)).status_code == HTTPStatus.CREATED
     session.expire_all()
     assert (place.item.on_order, place.cable.on_order) == (0, 70)
     actor = session.scalar(
@@ -487,9 +490,11 @@ def test_the_server_clock_decides_when(
     """A created_at sent with a batch is ignored: the database's now() is
     when it happened."""
     long_ago = datetime(2020, 1, 1, tzinfo=UTC)
-    response = client.post(URL, json=place.batch(created_at=long_ago.isoformat()))
+    response = client.post(
+        URL, json=as_sent(place.batch(created_at=long_ago.isoformat()))
+    )
     assert response.status_code == HTTPStatus.CREATED
-    transaction = session.get_one(LedgerTransaction, response.json()["transaction_id"])
+    transaction = session.get_one(LedgerTransaction, response.json()["transactionId"])
     assert transaction.created_at > long_ago + timedelta(days=365)
 
 
@@ -636,12 +641,14 @@ def test_a_retired_item_is_taken_never_received(
     receipt = place.batch(
         kind="receipt", from_location_id=None, to_location_id=place.store.id
     )
-    refused = client.post(URL, json=receipt)
+    refused = client.post(URL, json=as_sent(receipt))
     assert refused.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"], p["type"]) for p in refused.json()["detail"]] == [
-        (["body", "lines", 0, "item_id"], "retired")
+        (["body", "lines", 0, "itemId"], "retired")
     ]
-    assert client.post(URL, json=place.batch()).status_code == HTTPStatus.CREATED
+    assert (
+        client.post(URL, json=as_sent(place.batch())).status_code == HTTPStatus.CREATED
+    )
 
 
 # Stock at a retired place (docs/decisions/0003)
@@ -672,7 +679,7 @@ def test_a_batch_at_a_retired_place_is_accepted_and_logged(
     """It may have waited in the outbox while the van was retired."""
     retire(session, place.van)
     with capture_logs() as logs:
-        response = client.post(URL, json=place.batch())
+        response = client.post(URL, json=as_sent(place.batch()))
     assert response.status_code == HTTPStatus.CREATED
     (line,) = [
         line for line in logs if line["event"] == "transaction at a retired place"
@@ -680,7 +687,7 @@ def test_a_batch_at_a_retired_place_is_accepted_and_logged(
     assert line == {
         "event": "transaction at a retired place",
         "log_level": "warning",
-        "transaction_id": response.json()["transaction_id"],
+        "transaction_id": response.json()["transactionId"],
         "from_location_id": place.store.id,
         "to_location_id": place.van.id,
     }
@@ -690,7 +697,10 @@ def test_a_batch_between_current_places_logs_no_warning(
     client: TestClient, place: Place
 ) -> None:
     with capture_logs() as logs:
-        assert client.post(URL, json=place.batch()).status_code == HTTPStatus.CREATED
+        assert (
+            client.post(URL, json=as_sent(place.batch())).status_code
+            == HTTPStatus.CREATED
+        )
     assert not [line for line in logs if line["log_level"] == "warning"]
 
 

@@ -28,7 +28,7 @@ test("a label that names nothing reads as unknown", () => {
   const catalogue = {
     ...CATALOGUE,
     labels: [
-      { code: "N0THNG", item_id: null, package_id: null, location_id: null },
+      { code: "N0THNG", itemId: null, packageId: null, locationId: null },
     ],
   };
   expect(readLabel(catalogue, "N0THNG")).toEqual({

@@ -121,22 +121,27 @@ def _catalogue(session: Session) -> None:
     people = [volunteers.add(session, name, None) for name in VOLUNTEERS]
     labels.make_for_item(session, things[LABELLED].id)
     labels.make_for_place(session, places["Shelf A"].id)
-    received = Batch(
-        key=uuid.uuid4(),
-        kind="receipt",
-        volunteer_id=people[0].id,
-        to_location_id=places["Shelf A"].id,
-        # The cable arrives as a sealed box (docs/decisions/0020).
-        lines=[
-            {
-                "item_id": things[name].id,
-                "quantity": quantity,
-                "unit": things[name].unit,
-                **(
-                    {"package_id": box.id, "package_size": size} if name == item else {}
-                ),
-            }
-            for name, quantity in STOCK.items()
-        ],
+    # As the scan page sends it: camelCase (core/api_schemas.py).
+    received = Batch.model_validate(
+        {
+            "key": uuid.uuid4(),
+            "kind": "receipt",
+            "volunteerId": people[0].id,
+            "toLocationId": places["Shelf A"].id,
+            # The cable arrives as a sealed box (docs/decisions/0020).
+            "lines": [
+                {
+                    "itemId": things[name].id,
+                    "quantity": quantity,
+                    "unit": things[name].unit,
+                    **(
+                        {"packageId": box.id, "packageSize": size}
+                        if name == item
+                        else {}
+                    ),
+                }
+                for name, quantity in STOCK.items()
+            ],
+        }
     )
     record(session, received, device_id=None)

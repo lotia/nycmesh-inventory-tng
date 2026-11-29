@@ -84,7 +84,7 @@ type Part = {
  * `older` as a cart to check and save, keeping `last`'s choices where it
  * has none; what of it the cart cannot hold, in words (Gaps); and it as
  * listed, line by line, each named from `catalogue`, a package no longer
- * offered too where it names it (Item.retired_packages). A batch's package line goes
+ * offered too where it names it (Item.retiredPackages). A batch's package line goes
  * back as packages, if the item still has the package and the amount is
  * whole ones of it; else as loose, for the cart to say what is wrong; one
  * of an item counted in another unit since it was saved, of a package
@@ -105,9 +105,9 @@ export function toCart(
 ): { cart: Cart; gaps: Gaps; lost: string | null; parts: Part[] } {
   const { items } = indexOf(catalogue);
   const retired = new Map(
-    catalogue.retired_items.map((each) => [each.id, each]),
+    catalogue.retiredItems.map((each) => [each.id, each]),
   );
-  // An item by its id, offered or named only (retired_items).
+  // An item by its id, offered or named only (retiredItems).
   const named = (itemId: number) => items.get(itemId) ?? retired.get(itemId);
   const lines = new Map<number, Line>();
   // What each item's line goes back from, to discard it.
@@ -128,7 +128,7 @@ export function toCart(
   older.lines.forEach((line, at) => {
     if (line === null) {
       unread += 1;
-    } else if ("itemId" in line) {
+    } else if ("packages" in line) {
       const item = items.get(line.itemId);
       const before = left.length;
       const leave = (words: string, note: string, cut: Cut) =>
@@ -165,7 +165,7 @@ export function toCart(
           kept[packageId] = n;
         } else if (holdsSome(n)) {
           // Neither shown nor saved by the cart, so said, not kept: named
-          // if the catalogue still names it (Item.retired_packages).
+          // if the catalogue still names it (Item.retiredPackages).
           const gone = retiredPackage(item, packageId);
           leave(
             say(ITEM_SAYS, {
@@ -198,18 +198,18 @@ export function toCart(
         made.loose = line.loose;
       }
     } else {
-      const item = items.get(line.item_id);
+      const item = items.get(line.itemId);
       const amount = thousandths(String(line.quantity));
       if (amount === null) {
         unread += 1;
         // Its item's line, as before, to count again.
-        lineOf(line.item_id, { at });
+        lineOf(line.itemId, { at });
         return;
       }
       const by = inUnit(amount, line.unit ?? item?.unit);
       const leave = (note: string, what = by) =>
         left.push({
-          itemId: line.item_id,
+          itemId: line.itemId,
           words: say(ITEM_SAYS, { name: nameOf(item), what }),
           note,
           drop: [{ at }],
@@ -218,22 +218,18 @@ export function toCart(
         leave(say(RESCAN), say(FROM_OPEN, { amount: by }));
         return;
       }
-      const pack = item?.packages.find((each) => each.id === line.package_id);
-      if (
-        item !== undefined &&
-        line.package_id !== null &&
-        pack === undefined
-      ) {
+      const pack = item?.packages.find((each) => each.id === line.packageId);
+      if (item !== undefined && line.packageId !== null && pack === undefined) {
         // No longer offered: loose would not say what was moved, sealed,
         // so it is done again. An item gone is named as it is (withRetired);
         // its package, counted as saved, if the catalogue still names it.
-        const gone = retiredPackage(item, String(line.package_id));
+        const gone = retiredPackage(item, String(line.packageId));
         const packs =
           gone === undefined
             ? null
             : wholePackages(
                 amount,
-                thousandths(String(line.package_size ?? gone.size)),
+                thousandths(String(line.packageSize ?? gone.size)),
               );
         leave(
           say(ITEM_RETIRED),
@@ -248,9 +244,9 @@ export function toCart(
       }
       const size = pack === undefined ? null : thousandths(pack.size);
       if (
-        line.package_size !== null &&
+        line.packageSize !== null &&
         size !== null &&
-        thousandths(String(line.package_size)) !== size
+        thousandths(String(line.packageSize)) !== size
       ) {
         // Resized since: neither its count of packages nor loose would say
         // what was moved, so it is done again, as the server would ask.
@@ -263,7 +259,7 @@ export function toCart(
         leave(say(UNIT_CHANGED));
         return;
       }
-      const made = lineOf(line.item_id, { at });
+      const made = lineOf(line.itemId, { at });
       // In the unit it was typed in, which the item still has.
       if (line.unit !== null) {
         made.unit = line.unit;
@@ -291,7 +287,7 @@ export function toCart(
       drop: [{ report: kind, at }],
     }));
   left.push(
-    ...report("used_up", older.reports.usedUp),
+    ...report("usedUp", older.reports.usedUp),
     ...report("lengths", older.reports.lengths),
   );
   const lost = older.linesLost
@@ -370,9 +366,9 @@ export const FROM_OPEN = msg`{amount} from an open package`;
 export const NO_LONGER_IN_CATALOGUE = msg`An item no longer in the catalogue`;
 
 /** `item`'s package `packageId` no longer offered, if the catalogue still
- * names it (Item.retired_packages). */
+ * names it (Item.retiredPackages). */
 function retiredPackage(item: Item | undefined, packageId: string) {
-  return item?.retired_packages.find((pack) => String(pack.id) === packageId);
+  return item?.retiredPackages.find((pack) => String(pack.id) === packageId);
 }
 
 /** What an older cart's line said of an open package, in words. */
@@ -382,7 +378,7 @@ function openWords(item: Item | undefined, said: unknown): string {
   const what =
     taken > 0
       ? say(FROM_OPEN, { amount: inUnit(taken, item?.unit) })
-      : say(REPORTS[usedUp === true ? "used_up" : "lengths"]);
+      : say(REPORTS[usedUp === true ? "usedUp" : "lengths"]);
   return say(ITEM_SAYS, { name: nameOf(item), what });
 }
 
@@ -442,14 +438,12 @@ export function goesBackWhole(older: Older, catalogue: Catalogue): boolean {
 
 /** The packages `line` holds some of, as [item id, package id]. */
 function packagesHeld(line: OldBatchLine | OldCartLine): [number, string][] {
-  if ("itemId" in line) {
+  if ("packages" in line) {
     return Object.entries(line.packages)
       .filter(([, n]) => holdsSome(n))
       .map(([id]) => [line.itemId, id]);
   }
-  return line.package_id === null
-    ? []
-    : [[line.item_id, String(line.package_id)]];
+  return line.packageId === null ? [] : [[line.itemId, String(line.packageId)]];
 }
 
 /** The catalogue with its retired items no longer offered added, retired,
@@ -461,22 +455,22 @@ export function withRetired(catalogue: Catalogue): Catalogue {
   if (made !== undefined) {
     return made;
   }
-  const named: Item[] = catalogue.retired_items.map((item) => ({
+  const named: Item[] = catalogue.retiredItems.map((item) => ({
     ...item,
     category: "",
     manufacturer: null,
-    part_number: null,
-    old_code: null,
-    search_text: "",
+    partNumber: null,
+    oldCode: null,
+    searchText: "",
     aliases: [],
     retired: true,
     // All named in packages: none left to name apart.
-    retired_packages: [],
+    retiredPackages: [],
     packages: item.packages.map((pack) => ({
       ...pack,
-      track_opened: false,
+      trackOpened: false,
       retired: true,
-      short_below: null,
+      shortBelow: null,
       sealed: [],
     })),
   }));

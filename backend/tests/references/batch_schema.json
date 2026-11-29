@@ -6,7 +6,7 @@
   "models": {
     "Batch": {
       "properties": {
-        "changed_from": {
+        "changedFrom": {
           "anyOf": [
             {
               "items": {
@@ -20,7 +20,7 @@
             }
           ]
         },
-        "from_location_id": {
+        "fromLocationId": {
           "anyOf": [
             {
               "exclusiveMinimum": 0.0,
@@ -32,7 +32,7 @@
             }
           ]
         },
-        "install_number": {
+        "installNumber": {
           "anyOf": [
             {
               "exclusiveMinimum": 0.0,
@@ -79,7 +79,7 @@
           "maxItems": 500,
           "type": "array"
         },
-        "to_location_id": {
+        "toLocationId": {
           "anyOf": [
             {
               "exclusiveMinimum": 0.0,
@@ -91,7 +91,7 @@
             }
           ]
         },
-        "used_up": {
+        "usedUp": {
           "anyOf": [
             {
               "items": {
@@ -106,7 +106,7 @@
             }
           ]
         },
-        "volunteer_id": {
+        "volunteerId": {
           "exclusiveMinimum": 0.0,
           "maximum": 2147483647.0,
           "type": "integer"
@@ -116,7 +116,7 @@
         "key",
         "kind",
         "lines",
-        "volunteer_id"
+        "volunteerId"
       ],
       "type": "object"
     },
@@ -133,7 +133,7 @@
             }
           ]
         },
-        "open_package_key": {
+        "openPackageKey": {
           "format": "uuid",
           "type": "string"
         },
@@ -145,19 +145,19 @@
       },
       "required": [
         "left",
-        "open_package_key",
+        "openPackageKey",
         "unit"
       ],
       "type": "object"
     },
     "Line": {
       "properties": {
-        "item_id": {
+        "itemId": {
           "exclusiveMinimum": 0.0,
           "maximum": 2147483647.0,
           "type": "integer"
         },
-        "open_package_key": {
+        "openPackageKey": {
           "anyOf": [
             {
               "format": "uuid",
@@ -168,7 +168,7 @@
             }
           ]
         },
-        "package_id": {
+        "packageId": {
           "anyOf": [
             {
               "exclusiveMinimum": 0.0,
@@ -180,7 +180,7 @@
             }
           ]
         },
-        "package_size": {
+        "packageSize": {
           "anyOf": [
             {
               "exclusiveMinimum": 0.0,
@@ -222,7 +222,7 @@
         }
       },
       "required": [
-        "item_id",
+        "itemId",
         "quantity",
         "unit"
       ],

@@ -57,8 +57,10 @@ import { telemetry } from "./telemetry";
  * its entries each with the build that queued them, says which were
  * sent under a cart's key (putBack), and keeps why each was
  * refused or waits as a code (reason), not in words. v5 keeps what each
- * batch's summary is made from (summary), not its words. */
-export const STORAGE_KEY = "inventory.outbox.v5";
+ * batch's summary is made from (summary), not its words. v6 keeps each
+ * batch as the API now takes it, its fields in camelCase (Ali, 2026-11-28,
+ * inventory-tng-qsp5). */
+export const STORAGE_KEY = "inventory.outbox.v6";
 /** How long to wait before trying again after no answer. */
 export const RETRY_MS = 30_000;
 /** Unexpected answers to one batch before its note asks for a report. */
@@ -89,15 +91,15 @@ const amount = v.union([v.number(), v.string()]);
 
 /** A line of a batch as POST /api/transactions takes it. */
 export const BatchLine = v.object({
-  item_id: id,
+  itemId: id,
   quantity: amount,
   /** Sealed packages of it, kept sealed; absent (an older page's): loose. */
-  package_id: nullableId,
+  packageId: nullableId,
   /** The size the page took that package to be: refused if resized
-   * since. The server requires it with package_id, but a build from
+   * since. The server requires it with packageId, but a build from
    * before it was sent kept lines without: read, so the server's
    * refusal names the line, never dropped unseen (inventory-tng-1p8). */
-  package_size: v.exactOptional(v.nullable(amount)),
+  packageSize: v.exactOptional(v.nullable(amount)),
   /** A move's taken from an open package: all of it, moved whole. */
   whole: v.exactOptional(v.nullable(v.boolean())),
   /** The item's unit the quantity was typed in: refused if its item is
@@ -105,26 +107,26 @@ export const BatchLine = v.object({
   unit: v.string(),
   /** An opening's: the key of the open package it makes, followed;
    * another's, the open package it is taken from. */
-  open_package_key: v.exactOptional(v.nullable(v.pipe(v.string(), v.uuid()))),
+  openPackageKey: v.exactOptional(v.nullable(v.pipe(v.string(), v.uuid()))),
 });
 
 /** A batch as POST /api/transactions takes it. */
 export const BatchBody = v.object({
   key: BatchKey,
   kind: v.picklist(["move", "receipt", "install", "open", "report"]),
-  volunteer_id: id,
-  from_location_id: nullableId,
-  to_location_id: nullableId,
-  install_number: nullableId,
+  volunteerId: id,
+  fromLocationId: nullableId,
+  toLocationId: nullableId,
+  installNumber: nullableId,
   lines: v.array(BatchLine),
   /** Open packages said to be used up, by key (docs/decisions/0020). */
-  used_up: v.exactOptional(v.nullable(v.array(v.pipe(v.string(), v.uuid())))),
+  usedUp: v.exactOptional(v.nullable(v.array(v.pipe(v.string(), v.uuid())))),
   /** What is really on open packages, said, by key. */
   lengths: v.exactOptional(
     v.nullable(
       v.array(
         v.object({
-          open_package_key: v.pipe(v.string(), v.uuid()),
+          openPackageKey: v.pipe(v.string(), v.uuid()),
           left: amount,
           /** The item's unit `left` was typed in, as a line's. */
           unit: v.string(),
@@ -139,7 +141,7 @@ export const BatchBody = v.object({
    * which the server keeps for an administrator as it refuses it
    * (inventory-tng-0gg). Never part of what the batch is (sameBatch). A
    * build before keeps none: the server then keeps nothing. */
-  changed_from: v.exactOptional(v.nullable(v.array(BatchLine))),
+  changedFrom: v.exactOptional(v.nullable(v.array(BatchLine))),
 });
 
 export type Body = Schemas["Batch"];
@@ -148,7 +150,7 @@ export type Draft = Omit<Body, "key">;
 
 /** A batch's reports, as a 422 names them. */
 export const REPORTS = {
-  used_up: msg`Open package said used up`,
+  usedUp: msg`Open package said used up`,
   lengths: msg`What is on an open package`,
 } as const;
 
@@ -171,7 +173,7 @@ const Problem = v.object({
       n: whole,
     }),
   ),
-  /** Its kind, as the server named it: worded as it is shown (PROBLEMS),
+  /** Its kind, as the server named it: worded as it is shown (problemWords),
    * so in the language then; one this build has no words for is "Not
    * accepted". */
   kind: v.string(),
@@ -329,7 +331,7 @@ const batchIds = new WeakMap<Entry["body"], string>();
 export function batchId(body: Entry["body"]): string {
   let id = batchIds.get(body);
   if (id === undefined) {
-    id = JSON.stringify({ ...body, changed_from: undefined });
+    id = JSON.stringify({ ...body, changedFrom: undefined });
     batchIds.set(body, id);
   }
   return id;
@@ -364,7 +366,7 @@ function refused(
   detail: v.InferOutput<typeof ValidationFailed>["detail"],
   body: Body,
 ): Reason {
-  const lineOf = lineNumbers(body.lines.map((line) => line.item_id));
+  const lineOf = lineNumbers(body.lines.map((line) => line.itemId));
   const problems = detail.map(({ loc, type: kind }): Problem => {
     const line = loc[0] === "body" && loc[1] === "lines" ? loc[2] : undefined;
     // A report's, by its place in the batch's list of them.
@@ -379,8 +381,7 @@ function refused(
     }
     const sent = typeof line === "number" ? body.lines[line] : undefined;
     return {
-      names:
-        sent === undefined ? null : { of: "line", n: lineOf(sent.item_id) },
+      names: sent === undefined ? null : { of: "line", n: lineOf(sent.itemId) },
       kind,
     };
   });
@@ -567,9 +568,7 @@ export class Outbox {
             body: {
               ...entry.body,
               key: uuid(),
-              ...(first === undefined
-                ? {}
-                : { changed_from: first.body.lines }),
+              ...(first === undefined ? {} : { changedFrom: first.body.lines }),
             },
             state: "refused",
             // Asked under the cart's key once nothing under it waits
@@ -752,7 +751,7 @@ export class Outbox {
         listed({
           state: "saved",
           reason: null,
-          transactionId: reply.body.transaction_id,
+          transactionId: reply.body.transactionId,
           body: sent,
         });
         return "next";
@@ -812,7 +811,7 @@ export class Outbox {
           state: "saved",
           waitingFor: null,
           reason: null,
-          transactionId: reply.body.transaction_id,
+          transactionId: reply.body.transactionId,
           failures: 0,
         });
         return "next";
@@ -991,12 +990,12 @@ function recordedElsewhere(
   if (recorded === null) {
     return { code: "recorded_elsewhere" };
   }
-  const { transaction_id, ...batch } = recorded;
+  const { transactionId, ...batch } = recorded;
   return {
     code: "recorded_elsewhere",
     recorded: {
       by: here ? "here" : "elsewhere",
-      transactionId: transaction_id,
+      transactionId: transactionId,
       batch: { ...batch, key },
     },
   };
@@ -1029,17 +1028,17 @@ function parsed(stored: readonly unknown[]): Entry[] {
  * cut or moved whole: it never goes back in a cart, nor moves a sealed
  * package. */
 export function fromOpen(
-  line: { open_package_key?: string | null },
+  line: { openPackageKey?: string | null },
   kind: Body["kind"] | null,
 ): boolean {
-  return kind !== "open" && (line.open_package_key ?? null) !== null;
+  return kind !== "open" && (line.openPackageKey ?? null) !== null;
 }
 
 /** The open packages an opening makes, by the keys the page gave them. */
 function keysMade(body: Body): string[] {
   return body.kind !== "open"
     ? []
-    : body.lines.flatMap((line) => line.open_package_key ?? []);
+    : body.lines.flatMap((line) => line.openPackageKey ?? []);
 }
 
 /** The open packages another batch takes from, or says are used up. */
@@ -1047,9 +1046,9 @@ function keysNamed(body: Body): string[] {
   return body.kind === "open"
     ? []
     : [
-        ...body.lines.flatMap((line) => line.open_package_key ?? []),
-        ...(body.used_up ?? []),
-        ...(body.lengths ?? []).map((each) => each.open_package_key),
+        ...body.lines.flatMap((line) => line.openPackageKey ?? []),
+        ...(body.usedUp ?? []),
+        ...(body.lengths ?? []).map((each) => each.openPackageKey),
       ];
 }
 

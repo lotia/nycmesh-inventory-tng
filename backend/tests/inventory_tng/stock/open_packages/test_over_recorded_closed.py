@@ -29,6 +29,7 @@ from inventory_tng.stock.ledger import Entry, Form
 from inventory_tng.stock.open_packages import open_packages, over_recorded
 from inventory_tng.stock.paths import COUNTS
 
+from helpers.api_json import as_sent
 from helpers.concurrency import Committed
 from helpers.markup import forms, links, read, words_on
 from helpers.over_recorded import (
@@ -356,7 +357,7 @@ def test_its_sealed_spool_counted_then_its_open_package_moved_whole_and_closed(
     count_at(admin_client, spools.store.id, {sealed_field(spools): "1"})
     made = session.get_one(OpenPackage, open_id)
     whole = cut(made, "305") | {"whole": True}
-    moved = registered_client.post(URL, json=spools.place.batch(lines=[whole]))
+    moved = registered_client.post(URL, json=as_sent(spools.place.batch(lines=[whole])))
     assert moved.status_code == HTTPStatus.CREATED
     session.expire_all()
     assert session.get_one(OpenPackage, open_id).location_id != spools.store.id
@@ -558,7 +559,7 @@ def both_right(
     (counted_at,) = count_ids(session)
     made = session.get_one(OpenPackage, open_id)
     whole = cut(made, "305") | {"whole": True}
-    moved = registered_client.post(URL, json=spools.place.batch(lines=[whole]))
+    moved = registered_client.post(URL, json=as_sent(spools.place.batch(lines=[whole])))
     assert moved.status_code == HTTPStatus.CREATED
     with monkeypatch.context() as patched:
         patched.setattr(over_recorded, "open_package_closed", lambda *_: None)

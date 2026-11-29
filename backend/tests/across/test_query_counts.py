@@ -229,7 +229,7 @@ def test_every_page_names_items_and_packages_as_shown(
         reply = response.json()
         # What is searched holds names as typed, matched, never shown.
         for item in reply.get("items", []) if isinstance(reply, dict) else []:
-            item.pop("search_text")
+            item.pop("searchText")
         page = json.dumps(reply, ensure_ascii=False)
     else:
         # A form's fields, and under a name's how its units typed are read

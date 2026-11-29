@@ -8,6 +8,7 @@ from typing import Final
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
+from inventory_tng.core.api_schemas import api_name
 from inventory_tng.core.db.sessions import DbSession, set_actor
 from inventory_tng.devices.guards import DeviceRefusedReply, RegisteredDevice
 from inventory_tng.scan import page_builds
@@ -94,8 +95,16 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(BatchRefused)
     def batch_refused(_request: Request, error: BatchRefused) -> JSONResponse:
+        # Where, as the API spells its fields, as FastAPI's own 422 says it.
         detail = [
-            BatchProblem(type=kind, loc=["body", *loc]) for loc, kind in error.problems
+            BatchProblem(
+                type=kind,
+                loc=[
+                    "body",
+                    *(api_name(at) if isinstance(at, str) else at for at in loc),
+                ],
+            )
+            for loc, kind in error.problems
         ]
         body = BatchRefusedReply(detail=detail)
         return JSONResponse(

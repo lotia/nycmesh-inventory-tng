@@ -12,6 +12,8 @@ from structlog.testing import capture_logs
 from inventory_tng.core.settings import RateLimits
 from inventory_tng.scan import page_telemetry_api
 
+from helpers.api_json import as_sent
+
 PATH: Final = "/api/telemetry"
 RETRY: Final = {"kind": "outbox_retry", "reason": "unavailable"}
 CAMERA: Final = {
@@ -30,7 +32,7 @@ def client(make_client_without_database: Callable[..., TestClient]) -> TestClien
 
 
 def test_a_report_is_taken_with_nothing_in_reply(client: TestClient) -> None:
-    taken = client.post(PATH, json={"events": [RETRY]})
+    taken = client.post(PATH, json=as_sent({"events": [RETRY]}))
     assert taken.status_code == HTTPStatus.NO_CONTENT
     assert taken.content == b""
 
@@ -76,7 +78,7 @@ def test_only_what_the_schema_names_is_taken(
     """The schema is the list of what may be sent: nothing free, nothing
     unbounded."""
     assert (
-        client.post(PATH, json={"events": events}).status_code
+        client.post(PATH, json=as_sent({"events": events})).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
 
@@ -87,7 +89,7 @@ def test_a_reports_errors_are_logged_once_without_anything_the_page_said(
     event = {"kind": "error", "page": "scan", "source": "error"}
     with capture_logs() as logs:
         assert (
-            client.post(PATH, json={"events": [event, event]}).status_code
+            client.post(PATH, json=as_sent({"events": [event, event]})).status_code
             == HTTPStatus.NO_CONTENT
         )
     assert {"event": "page errors", "count": 2, "log_level": "warning"} in logs
@@ -96,10 +98,10 @@ def test_a_reports_errors_are_logged_once_without_anything_the_page_said(
 def test_reports_count_against_their_address(client: TestClient) -> None:
     for _ in range(RateLimits().page_reports):
         assert (
-            client.post(PATH, json={"events": [RETRY]}).status_code
+            client.post(PATH, json=as_sent({"events": [RETRY]})).status_code
             == HTTPStatus.NO_CONTENT
         )
-    refused = client.post(PATH, json={"events": [RETRY]})
+    refused = client.post(PATH, json=as_sent({"events": [RETRY]}))
     assert refused.status_code == HTTPStatus.TOO_MANY_REQUESTS
     assert refused.json() == {"reason": "rate_limited"}
 
@@ -111,10 +113,10 @@ def test_the_limit_on_reports_is_a_setting(
     client = make_client_without_database(rate_limits=RateLimits(page_reports=3))
     for _ in range(3):
         assert (
-            client.post(PATH, json={"events": [RETRY]}).status_code
+            client.post(PATH, json=as_sent({"events": [RETRY]})).status_code
             == HTTPStatus.NO_CONTENT
         )
     assert (
-        client.post(PATH, json={"events": [RETRY]}).status_code
+        client.post(PATH, json=as_sent({"events": [RETRY]})).status_code
         == HTTPStatus.TOO_MANY_REQUESTS
     )

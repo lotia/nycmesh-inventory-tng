@@ -15,9 +15,9 @@ export async function registering(): Promise<void> {
     body: { code: "a-b-c-d-e" },
   });
   // @ts-expect-error data is undefined until the reply is known to be a 201
-  void data.device_id;
+  void data.deviceId;
   if (data !== undefined) {
-    data.device_id satisfies number;
+    data.deviceId satisfies number;
   }
   if (error !== undefined && "reason" in error) {
     error.reason satisfies
@@ -38,13 +38,13 @@ export async function registering(): Promise<void> {
 }
 
 export async function saving(): Promise<void> {
-  const line = { item_id: 1, quantity: 2, unit: "each" };
-  const batch = { key: "k", volunteer_id: 1, lines: [line] };
+  const line = { itemId: 1, quantity: 2, unit: "each" };
+  const batch = { key: "k", volunteerId: 1, lines: [line] };
   const { data, error } = await api.POST("/api/transactions", {
-    body: { ...batch, kind: "move", from_location_id: 1, to_location_id: 2 },
+    body: { ...batch, kind: "move", fromLocationId: 1, toLocationId: 2 },
   });
   if (data !== undefined) {
-    data.transaction_id satisfies number;
+    data.transactionId satisfies number;
   }
   if (error !== undefined && "reason" in error) {
     error.reason satisfies
@@ -57,7 +57,7 @@ export async function saving(): Promise<void> {
   await api.POST("/api/transactions", { body: { ...batch, kind: "loan" } });
   await api.POST("/api/transactions", {
     // @ts-expect-error a batch needs its lines
-    body: { key: "k", kind: "move", volunteer_id: 1 },
+    body: { key: "k", kind: "move", volunteerId: 1 },
   });
 }
 

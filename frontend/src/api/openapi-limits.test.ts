@@ -13,8 +13,8 @@ describe("the server's limits", () => {
     expect(bound("Batch", "lines", "maxItems")).toBe(
       Batch.properties.lines.maxItems,
     );
-    expect(bound("Batch", "install_number", "maximum")).toBe(
-      Batch.properties.install_number.anyOf[0]?.maximum,
+    expect(bound("Batch", "installNumber", "maximum")).toBe(
+      Batch.properties.installNumber.anyOf[0]?.maximum,
     );
   });
 

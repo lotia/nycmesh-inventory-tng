@@ -11,10 +11,10 @@ import structlog
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from opentelemetry import metrics
-from pydantic import BaseModel
 from sqlalchemy import exc
 from sqlalchemy.orm import Session
 
+from inventory_tng.core.api_schemas import ApiReply
 from inventory_tng.core.db.rule_names import UNIQUE, RuleName
 from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.refusals import Fields, refusals
@@ -217,7 +217,7 @@ RETRYABLE_SQLSTATES: Final = (
 )
 
 
-class UnavailableReply(BaseModel):
+class UnavailableReply(ApiReply):
     reason: Literal["database_unavailable"]
 
 

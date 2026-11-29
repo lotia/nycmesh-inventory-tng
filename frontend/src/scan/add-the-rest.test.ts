@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { say } from "../shared/i18n";
 import type { Entry, Problem } from "../shared/outbox";
-import { NOT_ACCEPTED, PROBLEMS } from "../shared/outbox-notes";
+import { NOT_ACCEPTED, problemWords } from "../shared/outbox-notes";
 import { CATALOGUE } from "../testing/catalogue";
 import { KEY, moveBody, outboxEntry } from "../testing/saves";
 import { restOf, TAKEN_OFF, takenOff } from "./add-the-rest";
@@ -11,17 +11,17 @@ import { restOf, TAKEN_OFF, takenOff } from "./add-the-rest";
 const BODY = moveBody({
   lines: [
     {
-      item_id: 100,
+      itemId: 100,
       quantity: "4",
       unit: "each",
-      package_id: 1000,
-      package_size: "4",
+      packageId: 1000,
+      packageSize: "4",
     },
-    { item_id: 101, quantity: "2", unit: "m", package_id: null },
-    { item_id: 100, quantity: "1", unit: "each", package_id: null },
-    { item_id: 103, quantity: "3", unit: "each", package_id: null },
+    { itemId: 101, quantity: "2", unit: "m", packageId: null },
+    { itemId: 100, quantity: "1", unit: "each", packageId: null },
+    { itemId: 103, quantity: "3", unit: "each", packageId: null },
   ],
-  used_up: ["8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"],
+  usedUp: ["8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"],
 });
 
 /** BODY refused with `problems`. */
@@ -42,8 +42,8 @@ describe("restOf", () => {
   test("takes off every line of each item a problem names, keeping the rest and its reports", () => {
     const rest = restOf(refused(onLine(1), onLine(3, "not_whole")));
     expect(rest?.lines).toEqual([BODY.lines[1]]);
-    expect(rest?.used_up).toEqual(BODY.used_up);
-    expect(rest?.volunteer_id).toBe(BODY.volunteer_id);
+    expect(rest?.usedUp).toEqual(BODY.usedUp);
+    expect(rest?.volunteerId).toBe(BODY.volunteerId);
   });
 
   test("is under a key of its own, the same each time for the same batch", () => {
@@ -53,15 +53,15 @@ describe("restOf", () => {
     expect(restOf(refused(onLine(2)))?.key).toBe(key);
     const other = outboxEntry({
       ...entry,
-      body: { ...BODY, from_location_id: 11 },
+      body: { ...BODY, fromLocationId: 11 },
     });
     expect(restOf(other)?.key).not.toBe(key);
   });
 
   test("keeps nothing it was changed from", () => {
     const entry = refused(onLine(2));
-    const changed = { ...entry, body: { ...BODY, changed_from: BODY.lines } };
-    expect(restOf(changed)).not.toHaveProperty("changed_from");
+    const changed = { ...entry, body: { ...BODY, changedFrom: BODY.lines } };
+    expect(restOf(changed)).not.toHaveProperty("changedFrom");
   });
 
   test.each<[string, Entry]>([
@@ -73,7 +73,7 @@ describe("restOf", () => {
     ["refused naming no line", refused({ names: null, kind: "not_found" })],
     [
       "refused naming a report",
-      refused({ names: { of: "used_up", n: 1 }, kind: "not_found" }),
+      refused({ names: { of: "usedUp", n: 1 }, kind: "not_found" }),
     ],
     ["refused naming a line it does not hold", refused(onLine(9))],
     ["refused naming every line", refused(onLine(1), onLine(2), onLine(3))],
@@ -91,7 +91,7 @@ describe("takenOff", () => {
     expect(takenOff(entry, CATALOGUE)).toEqual([
       say(TAKEN_OFF, {
         name: "LiteBeam 5AC",
-        why: say(PROBLEMS.retired_package_none_left),
+        why: problemWords("retired_package_none_left"),
       }),
       say(TAKEN_OFF, {
         name: "NanoStation M5",
@@ -104,9 +104,9 @@ describe("takenOff", () => {
     const entry = outboxEntry({
       body: moveBody({
         lines: [
-          { item_id: 998, quantity: "1", unit: "each", package_id: null },
-          { item_id: 999, quantity: "1", unit: "each", package_id: null },
-          { item_id: 101, quantity: "2", unit: "m", package_id: null },
+          { itemId: 998, quantity: "1", unit: "each", packageId: null },
+          { itemId: 999, quantity: "1", unit: "each", packageId: null },
+          { itemId: 101, quantity: "2", unit: "m", packageId: null },
         ],
       }),
       state: "refused",

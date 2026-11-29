@@ -13,12 +13,15 @@
  * with nothing to lose (tidyOlder).
  *
  * Each version's shape is in the history of shared/outbox.ts and cart.ts.
- * Every batch kept its key, kind, volunteer_id, places, install_number and
- * lines of item_id and quantity (a number in v1, then a decimal), with
+ * Every batch kept its key, kind, volunteerId, places, installNumber and
+ * lines of itemId and quantity (a number in v1, then a decimal), with
  * queuedAt and state; its summary in words (what) to v4, then what that is
  * made from (outbox.Summary); and why it was refused: note, in words, to v3,
- * then reason, a code (outbox.Reason); package_id came in v1, open packages
- * later.
+ * then reason, a code (outbox.Reason); packageId came in v1, open packages
+ * later. Those are the API's names, read as it spells them now, in
+ * camelCase: v1 to v5 kept them in snake_case, which this build does not
+ * read, so their saves are dropped, and their keys tidied away (Ali,
+ * 2026-11-28, inventory-tng-qsp5).
  * Every cart kept its kind, volunteerId, places, installNumber, usedAt and
  * lines of itemId, packages (counts by package id) and loose; from v2, the
  * key it is to be recorded under (batchKey), of a save an older build left
@@ -63,20 +66,32 @@ const KINDS = ["move", "receipt", "install", "open", "report"] as const;
 const maybe = <T extends v.GenericSchema>(schema: T) =>
   v.fallback(v.nullable(schema), null);
 
+/** Whether a batch is kept by camelCase names, as from v6: v1 to v5 kept
+ * the API's names in snake_case, so a name with an underscore marks one
+ * this build does not read. */
+const inCamelCase = (body: unknown) =>
+  typeof body === "object" &&
+  body !== null &&
+  !Object.keys(body).some((name) => name.includes("_"));
+
 /** A batch as any version kept it: what this build reads of it. */
 const OldEntry = v.object({
-  body: v.object({
-    key: v.string(),
-    kind: maybe(v.picklist(KINDS)),
-    volunteer_id: maybe(id),
-    from_location_id: maybe(id),
-    to_location_id: maybe(id),
-    install_number: maybe(id),
-    // Null where the lines themselves cannot be read: how many is unknown.
-    lines: maybe(v.array(v.unknown())),
-    used_up: maybe(v.array(v.unknown())),
-    lengths: maybe(v.array(v.unknown())),
-  }),
+  body: v.pipe(
+    v.unknown(),
+    v.check(inCamelCase),
+    v.object({
+      key: v.string(),
+      kind: maybe(v.picklist(KINDS)),
+      volunteerId: maybe(id),
+      fromLocationId: maybe(id),
+      toLocationId: maybe(id),
+      installNumber: maybe(id),
+      // Null where the lines themselves cannot be read: how many is unknown.
+      lines: maybe(v.array(v.unknown())),
+      usedUp: maybe(v.array(v.unknown())),
+      lengths: maybe(v.array(v.unknown())),
+    }),
+  ),
   state: v.picklist(["waiting", "refused", "too_old"]),
   queuedAt: maybe(v.number()),
   /** Why it was refused: in words to v3, as a code from v4. */
@@ -85,13 +100,13 @@ const OldEntry = v.object({
 });
 
 const OldLine = v.object({
-  item_id: id,
+  itemId: id,
   quantity: v.union([v.number(), v.string()]),
-  package_id: maybe(id),
+  packageId: maybe(id),
   /** The size the page took that package to be, kept since inventory-tng-1p8
    * (during v3). */
-  package_size: maybe(v.union([v.number(), v.string()])),
-  open_package_key: maybe(v.string()),
+  packageSize: maybe(v.union([v.number(), v.string()])),
+  openPackageKey: maybe(v.string()),
   /** The unit its quantity was typed in, kept since inventory-tng-57u8
    * (during v5). */
   unit: maybe(v.string()),
@@ -217,17 +232,17 @@ function saveOf(key: string, save: v.InferOutput<typeof OldEntry>): Older {
         ? null
         : body.key,
     kind: body.kind,
-    volunteerId: body.volunteer_id,
-    fromId: body.from_location_id,
-    toId: body.to_location_id,
+    volunteerId: body.volunteerId,
+    fromId: body.fromLocationId,
+    toId: body.toLocationId,
     installNumber:
-      body.install_number === null ? "" : String(body.install_number),
+      body.installNumber === null ? "" : String(body.installNumber),
     at: queuedAt,
     refused,
     lines: linesOf(body.lines ?? [], OldLine),
     linesLost: body.lines === null,
     reports: {
-      usedUp: body.used_up?.length ?? 0,
+      usedUp: body.usedUp?.length ?? 0,
       lengths: body.lengths?.length ?? 0,
     },
   };
@@ -307,7 +322,7 @@ export function linesSaid(entry: unknown, catalogue: Catalogue): string[] {
   const save = saveOf("", read.output);
   const lineOf = lineNumbers(
     save.lines.flatMap((line) =>
-      line !== null && "item_id" in line ? [line.item_id] : [],
+      line !== null && "quantity" in line ? [line.itemId] : [],
     ),
   );
   return toCart(save, withRetired(catalogue)).parts.map(({ itemId, words }) =>
@@ -514,7 +529,7 @@ export function dropPart(
         ),
       );
     const dropped = {
-      used_up: droppedOf("used_up"),
+      usedUp: droppedOf("usedUp"),
       lengths: droppedOf("lengths"),
     };
     const entries = entriesOf(stored).map((entry) => {
@@ -536,7 +551,7 @@ export function dropPart(
           ...(Array.isArray(body.lines)
             ? { lines: cut(body.lines, drop) }
             : {}),
-          ...cutReports("used_up"),
+          ...cutReports("usedUp"),
           ...cutReports("lengths"),
         },
       };

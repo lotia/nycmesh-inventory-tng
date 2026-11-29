@@ -92,7 +92,7 @@ describe("listening", () => {
     const refused = entry({
       body: {
         ...saved.body,
-        lines: [{ item_id: 6, quantity: "1", unit: "each" }],
+        lines: [{ itemId: 6, quantity: "1", unit: "each" }],
       },
       state: "refused",
       reason: { code: "refused", problems: [] },

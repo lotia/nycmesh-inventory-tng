@@ -26,6 +26,7 @@ from inventory_tng.stock.counts import counts
 from inventory_tng.stock.ledger import Entry, Form
 from inventory_tng.stock.open_packages import over_recorded
 
+from helpers.api_json import as_sent
 from helpers.over_recorded import (
     adjustment_units,
     answered,
@@ -55,20 +56,20 @@ def test_a_reused_key_is_told_what_was_recorded(
     recorded = reply["recorded"]
     assert reply["reason"] == "key_reused"
     assert {
-        key: recorded[key] for key in ("kind", "from_location_id", "to_location_id")
+        key: recorded[key] for key in ("kind", "fromLocationId", "toLocationId")
     } == {
         "kind": "move",
-        "from_location_id": place.store.id,
-        "to_location_id": place.van.id,
+        "fromLocationId": place.store.id,
+        "toLocationId": place.van.id,
     }
-    assert recorded["volunteer_id"] == place.volunteer.id
-    lines = sorted(recorded["lines"], key=lambda line: line["item_id"])
+    assert recorded["volunteerId"] == place.volunteer.id
+    lines = sorted(recorded["lines"], key=lambda line: line["itemId"])
     assert [
         (
-            line["item_id"],
+            line["itemId"],
             Decimal(line["quantity"]),
-            line["package_id"],
-            line["package_size"],
+            line["packageId"],
+            line["packageSize"],
         )
         for line in lines
     ] == sorted(
@@ -77,7 +78,7 @@ def test_a_reused_key_is_told_what_was_recorded(
             (place.cable.id, Decimal(100), bags.id, "50.000"),
         ]
     )
-    assert (recorded["used_up"], recorded["lengths"]) == ([], [])
+    assert (recorded["usedUp"], recorded["lengths"]) == ([], [])
 
 
 def test_what_a_batch_took_off_waits_for_an_administrator(
@@ -153,7 +154,7 @@ def test_another_volunteer_alone_takes_nothing_off(
     reply = recorded_then_changed(
         registered_client, place.batch(), volunteer_id=other.id
     )
-    assert reply["recorded"]["volunteer_id"] == place.volunteer.id
+    assert reply["recorded"]["volunteerId"] == place.volunteer.id
     assert checks(session) == []
 
 
@@ -167,11 +168,14 @@ def test_said_again_while_waiting_it_says_the_newest_and_settled_stays(
     def less(n: str) -> None:
         lines = [{"item_id": place.item.id, "quantity": n, "unit": place.item.unit}]
         response = registered_client.post(
-            URL, json=first | {"lines": lines, "changed_from": first["lines"]}
+            URL, json=as_sent(first | {"lines": lines, "changed_from": first["lines"]})
         )
         assert response.status_code == HTTPStatus.CONFLICT
 
-    assert registered_client.post(URL, json=first).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(first)).status_code
+        == HTTPStatus.CREATED
+    )
     less("4")
     less("2")
     (check,) = checks(session)
@@ -192,7 +196,7 @@ def test_an_opening_and_a_cut_are_said_by_their_open_packages(
     first = spools.place.batch(lines=[cut(made, "20")])
     reply = recorded_then_changed(registered_client, first, lines=[cut(made, "15")])
     (line,) = reply["recorded"]["lines"]
-    assert (line["open_package_key"], line["package_id"], line["whole"]) == (
+    assert (line["openPackageKey"], line["packageId"], line["whole"]) == (
         str(made.key),
         None,
         None,
@@ -226,7 +230,7 @@ def test_an_opening_and_a_cut_are_said_by_their_open_packages(
         lines=[opened["lines"][0] | {"open_package_key": str(refused_key)}],
     )
     (line,) = reply["recorded"]["lines"]
-    assert (line["package_id"], line["open_package_key"]) == (spools.spool.id, key)
+    assert (line["packageId"], line["openPackageKey"]) == (spools.spool.id, key)
     # Nothing of the refused opening is kept: no open package under its key.
     session.expire_all()
     assert (
@@ -390,7 +394,7 @@ def test_the_reply_to_another_client_leaves_out_nothing_it_holds(
         found=True,
         reason_id=reason.id,
     )
-    response = registered_client.post(URL, json=place.batch(key=str(key)))
+    response = registered_client.post(URL, json=as_sent(place.batch(key=str(key))))
     assert (response.status_code, response.json()) == (
         HTTPStatus.CONFLICT,
         {"reason": "key_reused", "recorded": None},

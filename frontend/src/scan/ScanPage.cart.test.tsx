@@ -257,13 +257,13 @@ describe("filling and saving a cart", () => {
     const body = await saves(sent)[0]?.json();
     expect(body).toMatchObject({
       kind: "move",
-      volunteer_id: 1,
-      from_location_id: 10,
-      to_location_id: 12,
+      volunteerId: 1,
+      fromLocationId: 10,
+      toLocationId: 12,
       // The package scanned stays sealed; the one added by hand is loose.
       lines: [
-        { item_id: 100, quantity: "4", package_id: 1000 },
-        { item_id: 100, quantity: "1" },
+        { itemId: 100, quantity: "4", packageId: 1000 },
+        { itemId: 100, quantity: "1" },
       ],
     });
     expect(outbox.entries.value[0]?.body.key).toBe(body.key);

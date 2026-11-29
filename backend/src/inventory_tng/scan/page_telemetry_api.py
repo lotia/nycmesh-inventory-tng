@@ -20,8 +20,9 @@ from fastapi.responses import JSONResponse
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
 from opentelemetry import metrics
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
+from inventory_tng.core.api_schemas import ApiRequest
 from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.rate_limits import RateLimitedReply
 from inventory_tng.core.refusals import Fields, refusals
@@ -55,7 +56,7 @@ LABELS_MAX: Final = 10_000
 MS_PER_SECOND: Final = 1000
 
 
-class Strict(BaseModel):
+class Strict(ApiRequest):
     model_config = ConfigDict(extra="forbid")
 
 

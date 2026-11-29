@@ -224,8 +224,8 @@ def test_a_packages_settings_are_set_on_its_items_page(
     # An open one below it is a short end, as the scan page is told.
     made = spools.opened()
     spools.move(Entry(spools.cable.id, Decimal(295), Form(open_package_id=made.id)))
-    listed = registered_client.get("/api/catalogue").json()["open_packages"]
-    assert [entry["short_below"] for entry in listed if entry["id"] == made.id] == [
+    listed = registered_client.get("/api/catalogue").json()["openPackages"]
+    assert [entry["shortBelow"] for entry in listed if entry["id"] == made.id] == [
         "15.000"
     ]
     admin_client.post(path, data={"short_below": "", "minimum_sealed": ""})
@@ -277,5 +277,5 @@ def test_an_open_package_showing_less_than_nothing_is_listed(
             Form(open_package_id=made.id),
         )
     )
-    listed = registered_client.get("/api/catalogue").json()["open_packages"]
+    listed = registered_client.get("/api/catalogue").json()["openPackages"]
     assert [entry["left"] for entry in listed if entry["id"] == made.id] == [amount]

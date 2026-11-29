@@ -29,13 +29,13 @@ function namedLines(entry: Entry): { itemId: number; kind: string }[] {
   if (reason?.code !== "refused") {
     return [];
   }
-  const lineOf = lineNumbers(body.lines.map((line) => line.item_id));
+  const lineOf = lineNumbers(body.lines.map((line) => line.itemId));
   return reason.problems.flatMap(({ names, kind }) => {
     const line =
       names?.of === "line"
-        ? body.lines.find(({ item_id }) => lineOf(item_id) === names.n)
+        ? body.lines.find(({ itemId }) => lineOf(itemId) === names.n)
         : undefined;
-    return line === undefined ? [] : [{ itemId: line.item_id, kind }];
+    return line === undefined ? [] : [{ itemId: line.itemId, kind }];
   });
 }
 
@@ -53,11 +53,11 @@ export function restOf(entry: Entry): Body | null {
     return null;
   }
   const { body } = entry;
-  const lines = body.lines.filter((line) => !named.has(line.item_id));
+  const lines = body.lines.filter((line) => !named.has(line.itemId));
   if (lines.length === 0) {
     return null;
   }
-  const { changed_from: _, ...rest } = body;
+  const { changedFrom: _, ...rest } = body;
   return {
     ...rest,
     key: uuidFrom(`rest ${batchId(body)}`, body.key),

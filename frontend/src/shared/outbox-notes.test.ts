@@ -4,7 +4,7 @@ import { say } from "./i18n";
 import {
   COUNT_WHOLE_LEFT,
   noteOf,
-  PROBLEMS,
+  problemWords,
   recordedHeading,
   wordsOf,
 } from "./outbox-notes";
@@ -34,8 +34,8 @@ describe("a refusal's problems (inventory-tng-61ys)", () => {
     ).map(wordsOf);
 
   test("each is one of its own, never joined to another (Ali, 2026-11-20)", () => {
-    const retired = say(PROBLEMS.retired);
-    const noneLeft = say(PROBLEMS.retired_package_none_left);
+    const retired = problemWords("retired");
+    const noneLeft = problemWords("retired_package_none_left");
     expect(problems("retired", "retired_package_none_left")).toEqual([
       `Line 1: ${retired}`,
       `Line 2: ${noneLeft}`,
@@ -43,7 +43,7 @@ describe("a refusal's problems (inventory-tng-61ys)", () => {
   });
 
   test("a retired package with none left never names a button (Ali, 2026-11-20, inventory-tng-3ukw)", () => {
-    expect(say(PROBLEMS.retired_package_none_left)).toBe(
+    expect(problemWords("retired_package_none_left")).toBe(
       "This package is retired, and the inventory has none left sealed. Ask an administrator to count it.",
     );
   });
@@ -64,11 +64,11 @@ describe("a refusal's problems (inventory-tng-61ys)", () => {
     expect(say(COUNT_WHOLE_LEFT, { box: "Box of 500" })).toBe(
       "Box of 500: count whole pieces left.",
     );
-    const generic = `What is on an open package, 3: ${say(PROBLEMS.not_whole)}`;
+    const generic = `What is on an open package, 3: ${problemWords("not_whole")}`;
     // Named as kept, quoted; one with no name, or none kept, by number.
     expect(refused(["Box of 500", null])).toEqual([
       [{ quoted: "Box of 500" }, ": count whole pieces left."],
-      [`What is on an open package, 2: ${say(PROBLEMS.not_whole)}`],
+      [`What is on an open package, 2: ${problemWords("not_whole")}`],
       [generic],
     ]);
     expect(refused()?.[2]).toEqual([generic]);

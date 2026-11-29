@@ -86,6 +86,7 @@ from inventory_tng.volunteers import volunteers, volunteers_routes
 from inventory_tng.volunteers.paths import VOLUNTEERS
 from inventory_tng.web.single_use_forms import FIELD
 
+from helpers.api_json import as_sent
 from helpers.concurrency import (
     Committed,
     Worker,
@@ -1555,7 +1556,7 @@ def test_a_length_reported_while_a_unit_is_converted_is_converted(
     spools = Spools(setup)
     made = spools.opened()
     setup.commit()
-    said = Batch.model_validate(report(spools, length(made, "300")))
+    said = Batch.model_validate(as_sent(report(spools, length(made, "300"))))
     one, two = own_committed.session(), own_committed.session()
     record(one, said, device_id=None)
 
@@ -1882,11 +1883,13 @@ def test_a_batch_of_a_package_resized_meanwhile_waits_then_is_refused(
         "package_size": "50",
     }
     batch = Batch.model_validate(
-        place.batch(
-            kind="receipt",
-            from_location_id=None,
-            to_location_id=place.store.id,
-            lines=[line],
+        as_sent(
+            place.batch(
+                kind="receipt",
+                from_location_id=None,
+                to_location_id=place.store.id,
+                lines=[line],
+            )
         )
     )
     one, two = own_committed.session(), own_committed.session()
@@ -1918,11 +1921,13 @@ def test_a_batch_of_an_item_switched_to_ft_meanwhile_waits_then_is_refused(
     setup.commit()
     line = {"item_id": place.cable.id, "quantity": "50", "unit": "m"}
     batch = Batch.model_validate(
-        place.batch(
-            kind="receipt",
-            from_location_id=None,
-            to_location_id=place.store.id,
-            lines=[line],
+        as_sent(
+            place.batch(
+                kind="receipt",
+                from_location_id=None,
+                to_location_id=place.store.id,
+                lines=[line],
+            )
         )
     )
     one, two = own_committed.session(), own_committed.session()
@@ -1998,7 +2003,7 @@ def test_a_whole_move_sent_twice_at_once_is_written_once(
         "open_package_key": str(made.key),
         "whole": True,
     }
-    batch = Batch.model_validate(spools.place.batch(lines=[line]))
+    batch = Batch.model_validate(as_sent(spools.place.batch(lines=[line])))
     one, two = own_committed.session(), own_committed.session()
     first, wrote, *_ = record(one, batch, device_id=None)
     worker = own_committed.blocked(two, lambda: record(two, batch, device_id=None))
@@ -2022,8 +2027,10 @@ def test_the_last_of_a_retired_package_sent_twice_at_once_is_written_once(
     spools.spool.retired_at = NOW
     setup.commit()
     batch = Batch.model_validate(
-        spools.place.batch(
-            kind="install", to_location_id=None, lines=[sealed_line(spools, "305")]
+        as_sent(
+            spools.place.batch(
+                kind="install", to_location_id=None, lines=[sealed_line(spools, "305")]
+            )
         )
     )
     one, two = own_committed.session(), own_committed.session()
@@ -2050,7 +2057,7 @@ def test_a_report_sent_twice_at_once_is_compared_with_the_first(
     spools = Spools(setup)
     one, two = spools.opened(), spools.opened()
     setup.commit()
-    batch = Batch.model_validate(report(spools, used_up=[one.key]))
+    batch = Batch.model_validate(as_sent(report(spools, used_up=[one.key])))
     other = batch if same else batch.model_copy(update={"used_up": [two.key]})
     first_session, second_session = own_committed.session(), own_committed.session()
     first, *_ = record(first_session, batch, device_id=None)
@@ -2089,7 +2096,7 @@ def test_a_batch_sent_twice_at_once_is_written_once(
     (batch.record), which the route answers 200 with. On a database of its
     own, as it writes the ledger."""
     place = committed_place(own_committed)
-    batch = Batch.model_validate(place.batch())
+    batch = Batch.model_validate(as_sent(place.batch()))
     one, two = own_committed.session(), own_committed.session()
     first, wrote, *_ = record(one, batch, device_id=None)
     worker = own_committed.blocked(two, lambda: record(two, batch, device_id=None))
@@ -2472,7 +2479,9 @@ def opened_out_of_item_order(
     second_open, first_open = second.opened(), first.opened()
     assert second_open.id < first_open.id
     for each, row in ((first, first_open), (second, second_open)):
-        record(session, Batch.model_validate(reported(each, row)), device_id=None)
+        record(
+            session, Batch.model_validate(as_sent(reported(each, row))), device_id=None
+        )
     return (first.cable.id, second.cable.id), (first_open, second_open)
 
 

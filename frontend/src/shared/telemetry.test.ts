@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import openapi from "../api/openapi.json";
 import { HOUR_MS } from "./durations";
 import { HTTP_STATUS } from "./http-status";
 
@@ -13,13 +14,20 @@ vi.mock("web-vitals", () => ({
 import {
   type Event,
   FLUSH_AT,
+  KINDS,
   PATH,
-  PER_HOUR,
   PER_HOUR_IN_ALL,
+  perHour,
   Telemetry,
 } from "./telemetry";
 
 const RETRY: Event = { kind: "outbox_retry", reason: "no_answer" };
+
+test("KINDS names every kind of event the server takes, once", () => {
+  const { mapping } =
+    openapi.components.schemas.Report.properties.events.items.discriminator;
+  expect([...KINDS].sort()).toEqual(Object.keys(mapping).sort());
+});
 
 /** What stops each test's Telemetry listening, so no other test's events
  * reach it. */
@@ -97,39 +105,40 @@ describe("reporting", () => {
     ]);
   });
 
-  test("a page sends PER_HOUR's sum an hour at most, however many come", async () => {
+  test("a page sends perHour's sum an hour at most, however many come", async () => {
     const { telemetry, reports } = kept();
     started(telemetry);
-    const each: Record<Event["kind"], Event> = {
-      web_vital: {
+    const each: Event[] = [
+      {
         kind: "web_vital",
         page: "scan",
         name: "LCP",
         value: 900,
         rating: "good",
       },
-      error: { kind: "error", page: "scan", source: "error" },
-      outbox_retry: RETRY,
-      scan_to_save: { kind: "scan_to_save", seconds: 30 },
-      out_of_date: { kind: "out_of_date", learned: "server" },
-      older_storage: { kind: "older_storage", held: "cart", action: "found" },
-      cart_discarded: { kind: "cart_discarded" },
-      line_removed: { kind: "line_removed" },
-      removal_undone: { kind: "removal_undone" },
-      back_to_camera: { kind: "back_to_camera" },
-      difference_added: { kind: "difference_added", how: "tap" },
-      rest_put_back: { kind: "rest_put_back" },
-      other_separator: { kind: "other_separator", separator: "point" },
-      camera_session: {
+      { kind: "error", page: "scan", source: "error" },
+      RETRY,
+      { kind: "scan_to_save", seconds: 30 },
+      { kind: "out_of_date", learned: "server" },
+      { kind: "older_storage", held: "cart", action: "found" },
+      { kind: "cart_discarded" },
+      { kind: "line_removed" },
+      { kind: "removal_undone" },
+      { kind: "back_to_camera" },
+      { kind: "difference_added", how: "tap" },
+      { kind: "rest_put_back" },
+      { kind: "other_separator", separator: "point" },
+      {
         kind: "camera_session",
         outcome: "opened",
         decoder: "native",
-        open_seconds: 1,
+        openSeconds: 1,
         seconds: 60,
         labels: { item: 1, package: 0, place: 0, unknown: 0 },
       },
-    };
-    for (const event of Object.values(each)) {
+    ];
+    expect(each.map((event) => event.kind)).toEqual(KINDS);
+    for (const event of each) {
       for (let i = 0; i <= PER_HOUR_IN_ALL; i++) {
         telemetry.record(event);
       }
@@ -144,12 +153,12 @@ describe("reporting", () => {
     // tablet saves many, and a page loaded three times an hour reports each.
     // cart_discarded's share was added the same way; difference_added's was
     // taken from scan_to_save's (Ali, inventory-tng-0gg).
-    expect(PER_HOUR.scan_to_save).toBe(18);
-    expect(PER_HOUR.difference_added).toBe(2);
-    expect(PER_HOUR.web_vital).toBe(10);
+    expect(perHour("scan_to_save")).toBe(18);
+    expect(perHour("difference_added")).toBe(2);
+    expect(perHour("web_vital")).toBe(10);
     // Errors 10 and camera sessions 20 (Ali, inventory-tng-8i4.63).
-    expect(PER_HOUR.error).toBe(10);
-    expect(PER_HOUR.camera_session).toBe(20);
+    expect(perHour("error")).toBe(10);
+    expect(perHour("camera_session")).toBe(20);
   });
 
   test("each kind has its own share an hour, so none crowds out the rest", async () => {
@@ -163,7 +172,7 @@ describe("reporting", () => {
     started(telemetry);
     const error: Event = { kind: "error", page: "scan", source: "error" };
     // Offline all hour: retries use up their share, and only theirs.
-    for (let i = 0; i < PER_HOUR.outbox_retry * 3; i++) {
+    for (let i = 0; i < perHour("outbox_retry") * 3; i++) {
       telemetry.record(RETRY);
     }
     telemetry.record(error);
@@ -172,7 +181,7 @@ describe("reporting", () => {
       (await Promise.all(reports)).flat().map((e) => e.kind);
     expect(
       (await kinds()).filter((kind) => kind === "outbox_retry"),
-    ).toHaveLength(PER_HOUR.outbox_retry);
+    ).toHaveLength(perHour("outbox_retry"));
     expect(await kinds()).toContain("error");
     // An hour on, each kind has its share again.
     now += HOUR_MS;
@@ -180,7 +189,7 @@ describe("reporting", () => {
     telemetry.flush();
     expect(
       (await kinds()).filter((kind) => kind === "outbox_retry"),
-    ).toHaveLength(PER_HOUR.outbox_retry + 1);
+    ).toHaveLength(perHour("outbox_retry") + 1);
   });
 });
 

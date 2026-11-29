@@ -125,7 +125,7 @@ export function toBatch(
   // nothing where its kind shows no open package (CartForm).
   const here = new Map(
     (takesFromOpen(reconciled.kind) ? (all ?? []) : [])
-      .filter((each) => each.location_id === reconciled.fromId)
+      .filter((each) => each.locationId === reconciled.fromId)
       .map((each) => [each.key, each]),
   );
   // What is typed for an open package no longer offered is left out.
@@ -187,11 +187,11 @@ export function toBatch(
         // In the unit it was typed in, as its line's amounts are: one
         // counted in another since is refused (inventory-tng-fs50).
         lengths.push({
-          open_package_key: key,
+          openPackageKey: key,
           left: decimal(left),
           unit: line.unit ?? item.unit,
         });
-        boxes.push(here.get(key)?.package_name ?? null);
+        boxes.push(here.get(key)?.packageName ?? null);
       }
     }
   }
@@ -295,7 +295,7 @@ export function toBatch(
       }
       if (quantity.loose > 0) {
         lines.push({
-          item_id: item.id,
+          itemId: item.id,
           quantity: decimal(quantity.loose),
           unit,
         });
@@ -303,9 +303,9 @@ export function toBatch(
       // From an open package: cut loose, or, moving it, all of it whole.
       for (const [key, { amount, whole }] of quantity.taken) {
         lines.push({
-          item_id: item.id,
+          itemId: item.id,
           quantity: decimal(amount),
-          open_package_key: key,
+          openPackageKey: key,
           ...(whole && cart.kind === "move" ? { whole: true } : {}),
           unit,
         });
@@ -325,27 +325,27 @@ export function toBatch(
   if (problems.length > 0 || cart.volunteerId === null) {
     return refused.length > 0 ? { problems, refused } : { problems };
   }
-  const draft: Draft = { kind, volunteer_id: cart.volunteerId, lines };
+  const draft: Draft = { kind, volunteerId: cart.volunteerId, lines };
   if (cart.changedFrom !== undefined) {
-    draft.changed_from = cart.changedFrom;
+    draft.changedFrom = cart.changedFrom;
   }
   if (usedUp.length > 0) {
-    draft.used_up = usedUp;
+    draft.usedUp = usedUp;
   }
   if (lengths.length > 0) {
     draft.lengths = lengths;
   }
   if (fromId !== null) {
-    draft.from_location_id = fromId;
+    draft.fromLocationId = fromId;
     if (kind === "open") {
-      draft.to_location_id = fromId;
+      draft.toLocationId = fromId;
     }
   }
   if (toId !== null) {
-    draft.to_location_id = toId;
+    draft.toLocationId = toId;
   }
   if (installNumber !== "") {
-    draft.install_number = Number(installNumber);
+    draft.installNumber = Number(installNumber);
   }
   // Each kind names the places its batch must have (problems above).
   const place = (placeId: number | null) =>
@@ -363,23 +363,20 @@ export function toBatch(
  * (one cart line each), its places as `summary` kept them (outbox.Summary).
  */
 export function batchWords(
-  body: Pick<
-    Draft,
-    "kind" | "install_number" | "lines" | "used_up" | "lengths"
-  >,
+  body: Pick<Draft, "kind" | "installNumber" | "lines" | "usedUp" | "lengths">,
   summary: Summary,
 ): string {
-  const usedUp = body.used_up?.length ?? 0;
+  const usedUp = body.usedUp?.length ?? 0;
   const lengths = body.lengths?.length ?? 0;
   const packages = say(OPEN_PACKAGES, { count: usedUp });
   const measured = say(OPEN_PACKAGES, { count: lengths });
   const reporting = body.kind === "report";
   // A report of lengths alone says so; one of used up, as ever.
   const lengthsOnly = reporting && usedUp === 0;
-  const number = body.install_number ?? null;
+  const number = body.installNumber ?? null;
   const named = {
     items: say(ITEMS, {
-      count: new Set(body.lines.map((line) => line.item_id)).size,
+      count: new Set(body.lines.map((line) => line.itemId)).size,
     }),
     packages: lengthsOnly ? measured : packages,
     from: summary.from ?? "",
@@ -423,13 +420,13 @@ function openings(
   batchKey: string | undefined,
 ): Draft["lines"] {
   const followed = new Set(
-    item.packages.filter((pack) => pack.track_opened).map((pack) => pack.id),
+    item.packages.filter((pack) => pack.trackOpened).map((pack) => pack.id),
   );
   return [...sealed].flatMap(([packageId, { count, size }]) =>
     followed.has(packageId)
       ? Array.from({ length: count }, (_, each) => ({
           ...packageLine(item.id, unit, packageId, size, size),
-          open_package_key:
+          openPackageKey:
             batchKey === undefined
               ? uuid()
               : uuidFrom(`open ${item.id} ${packageId} ${each}`, batchKey),
@@ -439,12 +436,12 @@ function openings(
 }
 
 /** A batch's line of sealed packages. The generated types leave its size
- * optional, as OpenAPI cannot say it is required with package_id, which the
+ * optional, as OpenAPI cannot say it is required with packageId, which the
  * server's Line does: this type says so, for each line packageLine builds,
  * as every package line here is. */
 type PackageLine = Draft["lines"][number] & {
-  package_id: number;
-  package_size: string;
+  packageId: number;
+  packageSize: string;
 };
 
 /** `amount` of the package `packageId`, in thousandths of `unit`, the
@@ -458,10 +455,10 @@ function packageLine(
   amount: number,
 ): PackageLine {
   return {
-    item_id: itemId,
+    itemId: itemId,
     quantity: decimal(amount),
-    package_id: packageId,
-    package_size: decimal(size),
+    packageId: packageId,
+    packageSize: decimal(size),
     unit,
   };
 }

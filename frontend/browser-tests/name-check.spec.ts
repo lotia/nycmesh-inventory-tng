@@ -20,9 +20,9 @@ async function asked(page: Page) {
   await page.goto("/scan");
   await page.getByLabel("Your name").selectOption({ label: SAM });
   await page.evaluate(() => {
-    const kept = JSON.parse(localStorage.getItem("inventory.cart.v2") ?? "{}");
+    const kept = JSON.parse(localStorage.getItem("inventory.cart.v3") ?? "{}");
     localStorage.setItem(
-      "inventory.cart.v2",
+      "inventory.cart.v3",
       JSON.stringify({ ...kept, usedAt: 1 }),
     );
   });

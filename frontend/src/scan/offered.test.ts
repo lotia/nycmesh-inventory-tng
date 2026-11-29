@@ -11,82 +11,82 @@ describe("turning a cart into a batch", () => {
   test("open packages offered: the catalogue's, and as waiting batches leave them", () => {
     const known = openSpool();
     const fresh = "33333333-3333-4333-8333-333333333333";
-    const catalogue = { ...CATALOGUE, open_packages: [known] };
+    const catalogue = { ...CATALOGUE, openPackages: [known] };
     const opening: Draft = {
       kind: "open",
-      volunteer_id: 1,
-      from_location_id: 10,
-      to_location_id: 10,
+      volunteerId: 1,
+      fromLocationId: 10,
+      toLocationId: 10,
       lines: [
         {
-          item_id: 101,
+          itemId: 101,
           quantity: "305",
           unit: "m",
-          package_id: 1001,
-          package_size: "305",
-          open_package_key: fresh,
+          packageId: 1001,
+          packageSize: "305",
+          openPackageKey: fresh,
         },
         // Sent already, so the catalogue's: not twice.
         {
-          item_id: 101,
+          itemId: 101,
           quantity: "305",
           unit: "m",
-          package_id: 1001,
-          package_size: "305",
-          open_package_key: known.key,
+          packageId: 1001,
+          packageSize: "305",
+          openPackageKey: known.key,
         },
         {
-          item_id: 101,
+          itemId: 101,
           quantity: "305",
           unit: "m",
-          package_id: 1001,
-          package_size: "305",
+          packageId: 1001,
+          packageSize: "305",
         },
         // Counted in another size, or in none, as an older build's: the
         // server refuses them, so they open nothing to offer.
         {
-          item_id: 101,
+          itemId: 101,
           quantity: "610",
           unit: "m",
-          package_id: 1001,
-          package_size: "610",
-          open_package_key: "55555555-5555-4555-8555-555555555555",
+          packageId: 1001,
+          packageSize: "610",
+          openPackageKey: "55555555-5555-4555-8555-555555555555",
         },
         {
-          item_id: 101,
+          itemId: 101,
           quantity: "305",
           unit: "m",
-          package_id: 1001,
-          open_package_key: "66666666-6666-4666-8666-666666666666",
+          packageId: 1001,
+          openPackageKey: "66666666-6666-4666-8666-666666666666",
         },
       ],
     };
     const cut: Draft = {
       kind: "move",
-      volunteer_id: 1,
-      from_location_id: 10,
-      to_location_id: 12,
+      volunteerId: 1,
+      fromLocationId: 10,
+      toLocationId: 12,
       lines: [
         {
-          item_id: 101,
+          itemId: 101,
           quantity: "20",
           unit: "m",
-          open_package_key: known.key,
+          openPackageKey: known.key,
         },
         {
-          item_id: 101,
+          itemId: 101,
           quantity: "305",
           unit: "m",
-          open_package_key: fresh,
+          openPackageKey: fresh,
           whole: true,
         },
-        { item_id: 101, quantity: "1", unit: "m" },
+        { itemId: 101, quantity: "1", unit: "m" },
         // Opened on another phone: the catalogue's, once loaded again.
         {
-          item_id: 101,
+          itemId: 101,
           quantity: "1",
           unit: "m",
-          open_package_key: "44444444-4444-4444-8444-444444444444",
+          openPackageKey: "44444444-4444-4444-8444-444444444444",
         },
       ],
     };
@@ -105,8 +105,8 @@ describe("turning a cart into a batch", () => {
     expect(offeredAt(all, 101, 12)).toEqual([
       openAt(0, 305000, {
         key: fresh,
-        location_id: 12,
-        opened_at: "2026-11-04T09:00:00.000Z",
+        locationId: 12,
+        openedAt: "2026-11-04T09:00:00.000Z",
       }),
     ]);
   });
@@ -125,7 +125,7 @@ describe("turning a cart into a batch", () => {
       at(8, "none", 0),
       at(7, "seven", 40000),
       at(0, "waiting-b", 40000),
-      { ...at(4, "elsewhere", 1000), location_id: 12 },
+      { ...at(4, "elsewhere", 1000), locationId: 12 },
     ];
     expect(offeredAt(all, 101, 10).map((each) => each.key)).toEqual([
       "seven",
@@ -141,8 +141,8 @@ describe("turning a cart into a batch", () => {
   test("an item's short ends at a place follow its usable open packages, fewest left first, ties by id", () => {
     // Too short to use, so after those a cut can come from (Ali,
     // 2026-11-18, inventory-tng-qskv); those showing nothing stay last.
-    const at = (id: number, left: number, short_below: string | null) =>
-      openAt(id, left, { short_below });
+    const at = (id: number, left: number, shortBelow: string | null) =>
+      openAt(id, left, { shortBelow });
     const all = [
       at(1, 0, "15.000"),
       at(2, 12000, "15.000"),
@@ -161,28 +161,28 @@ describe("turning a cart into a batch", () => {
   test("an opening waiting of a package the catalogue has no more is named 'package'", () => {
     const opening: Draft = {
       kind: "open",
-      volunteer_id: 1,
-      from_location_id: 10,
-      to_location_id: 10,
+      volunteerId: 1,
+      fromLocationId: 10,
+      toLocationId: 10,
       lines: [
         {
-          item_id: 101,
+          itemId: 101,
           quantity: "305",
           unit: "m",
-          package_id: 1009,
-          package_size: "305",
-          open_package_key: "33333333-3333-4333-8333-333333333333",
+          packageId: 1009,
+          packageSize: "305",
+          openPackageKey: "33333333-3333-4333-8333-333333333333",
         },
       ],
     };
     const [made] = offered(CATALOGUE, [
       { state: "waiting" as const, body: keyed(opening), queuedAt: 0 },
     ]);
-    expect(made?.package_name).toBe("package");
+    expect(made?.packageName).toBe("package");
     // Kept by an older build, in no size: refused, so offered nowhere.
     const sizeless = {
       ...opening,
-      lines: opening.lines.map(({ package_size: _, ...line }) => line),
+      lines: opening.lines.map(({ packageSize: _, ...line }) => line),
     };
     expect(
       offered(CATALOGUE, [
@@ -196,12 +196,12 @@ describe("turning a cart into a batch", () => {
     const { key } = known;
     const report: Draft = {
       kind: "report",
-      volunteer_id: 1,
-      from_location_id: 10,
+      volunteerId: 1,
+      fromLocationId: 10,
       lines: [],
-      used_up: [key],
+      usedUp: [key],
     };
-    const catalogue = { ...CATALOGUE, open_packages: [known] };
+    const catalogue = { ...CATALOGUE, openPackages: [known] };
     expect(
       offered(catalogue, [
         { state: "waiting" as const, body: keyed(report), queuedAt: 0 },

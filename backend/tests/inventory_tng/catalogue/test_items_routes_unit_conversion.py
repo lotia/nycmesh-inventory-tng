@@ -33,6 +33,7 @@ from inventory_tng.stock.open_packages import open_packages
 from inventory_tng.stock.paths import LENGTHS
 from inventory_tng.web.forms import RULES
 
+from helpers.api_json import as_sent
 from helpers.items import NOW, shown_item_form, unit_answered
 from helpers.markup import button, problem, read, words_on
 from helpers.rows import add, shown
@@ -264,7 +265,7 @@ def test_a_length_check_shown_before_the_change_is_not_set(
     made = spools.opened()
     record(
         session,
-        Batch.model_validate(report(spools, length(made, "300"))),
+        Batch.model_validate(as_sent(report(spools, length(made, "300")))),
         device_id=None,
     )
     session.flush()
@@ -296,7 +297,7 @@ def test_packages_keep_their_size_and_move_whole_in_the_new_unit(
     made = spools.opened()
     record(
         session,
-        Batch.model_validate(report(spools, length(made, "300"))),
+        Batch.model_validate(as_sent(report(spools, length(made, "300")))),
         device_id=None,
     )
     cable = spools.cable
@@ -354,14 +355,14 @@ def test_a_scan_batch_opens_a_spool_in_the_new_unit_and_one_drawn_before_is_refu
     )
     drawn_before = opening(spools, opened_line(spools, unit="m"))
     with pytest.raises(BatchRefused) as refused:
-        record(session, Batch.model_validate(drawn_before), device_id=None)
+        record(session, Batch.model_validate(as_sent(drawn_before)), device_id=None)
     assert {kind for _, kind in refused.value.problems} == {
         "unit_changed",
         "package_resized",
     }
     now = opened_line(spools, unit="ft", quantity="1000.656", package_size="1000.656")
     written = record(
-        session, Batch.model_validate(opening(spools, now)), device_id=None
+        session, Batch.model_validate(as_sent(opening(spools, now))), device_id=None
     ).transaction
     (made,) = session.scalars(
         select(Movement.to_open_package_id).where(Movement.transaction_id == written.id)
@@ -385,13 +386,13 @@ def test_a_length_reported_on_a_page_drawn_before_the_change_is_refused(
     )
     drawn_before = report(spools, length(made, "50", "m"))
     with pytest.raises(BatchRefused) as refused:
-        record(session, Batch.model_validate(drawn_before), device_id=None)
+        record(session, Batch.model_validate(as_sent(drawn_before)), device_id=None)
     assert refused.value.problems == [(("lengths", 0, "unit"), "unit_changed")]
     session.refresh(made)
     assert made.length_reported is None
     record(
         session,
-        Batch.model_validate(report(spools, length(made, "50", "ft"))),
+        Batch.model_validate(as_sent(report(spools, length(made, "50", "ft")))),
         device_id=None,
     )
     assert (made.length_reported, made.length_reported_unit) == (Decimal(50), "ft")
@@ -428,14 +429,14 @@ def test_a_batch_sent_again_is_answered_in_the_unit_it_was_recorded_in(
     in ft now."""
     spools = Spools(session)
     batch = spools.place.batch(lines=[sealed_line(spools, "610")])
-    record(session, Batch.model_validate(batch), device_id=None)
+    record(session, Batch.model_validate(as_sent(batch)), device_id=None)
     cable = spools.cable
     admin_client.post(
         f"{ITEMS}/{cable.id}", data=unit_answered(cable, unit="ft", track_opened="on")
     )
     less = batch | {"lines": [sealed_line(spools, "305") | {"unit": "m"}]}
     with pytest.raises(KeyReused) as reused:
-        record(session, Batch.model_validate(less), device_id=None)
+        record(session, Batch.model_validate(as_sent(less)), device_id=None)
     assert reused.value.recorded is not None
     (line,) = reused.value.recorded.lines
     assert (line.quantity, line.unit, line.package_size) == (
@@ -453,11 +454,11 @@ def test_a_batch_sent_again_in_a_unit_its_package_is_never_in_is_another(
     in each."""
     spools = Spools(session)
     sent = opening(spools, sealed_line(spools, "305"))
-    record(session, Batch.model_validate(sent), device_id=None)
+    record(session, Batch.model_validate(as_sent(sent)), device_id=None)
     each = sealed_line(spools, "305") | {"unit": "each"}
     again = opening(spools, each) | {"key": sent["key"]}
     with pytest.raises(KeyReused):
-        record(session, Batch.model_validate(again), device_id=None)
+        record(session, Batch.model_validate(as_sent(again)), device_id=None)
 
 
 def test_no_for_a_labelled_item_says_to_revoke_its_labels(

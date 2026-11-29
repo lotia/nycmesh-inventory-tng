@@ -48,8 +48,9 @@ import { sealedKey } from "./unseen-batches";
  * v2's is stamped with the build that wrote it, may keep a batch key
  * (batchKey: made with its first line since inventory-tng-e2d; a build
  * before kept one only from a save put back), and keeps the size each
- * package was counted at (sizes). */
-export const STORAGE_KEY = "inventory.cart.v2";
+ * package was counted at (sizes). v3's lines it was changed from
+ * (changedFrom) are as the API now takes them, in camelCase. */
+export const STORAGE_KEY = "inventory.cart.v3";
 
 export type Catalogue = Schemas["Catalogue"];
 export type Item = Schemas["ItemEntry"];
@@ -122,7 +123,7 @@ const CartSchema = v.object({
    * its key (older-to-cart.ts, toCart), kept with the key: what a
    * volunteer then takes off, and another tab recorded under the key
    * meanwhile, is kept for an administrator (shared/outbox.ts,
-   * changed_from; inventory-tng-0gg). A build before drops it from what it
+   * changedFrom; inventory-tng-0gg). A build before drops it from what it
    * writes back: then nothing is kept. */
   changedFrom: v.exactOptional(v.array(BatchLine)),
 });
@@ -173,7 +174,7 @@ export function freshCart(last?: Cart): Cart {
 
 /**
  * Whether to ask if the name chosen is still the person holding the phone:
- * unused longer than administrators set (name_check_minutes, in the
+ * unused longer than administrators set (nameCheckMinutes, in the
  * catalogue; 0 never asks), it may be in someone else's hands
  * (docs/decisions/0011).
  */
@@ -182,7 +183,7 @@ export function askWho(
   catalogue: Catalogue,
   now = Date.now(),
 ): boolean {
-  const minutes = catalogue.settings.name_check_minutes;
+  const minutes = catalogue.settings.nameCheckMinutes;
   return (
     minutes > 0 &&
     cart.volunteerId !== null &&

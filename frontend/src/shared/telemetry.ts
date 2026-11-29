@@ -8,7 +8,7 @@
  * Events wait in memory and go together: when FLUSH_AT are waiting, and
  * when the page is hidden or left, by sendBeacon, which outlives the page;
  * a camera session's report goes at once (scan/camera-report.ts).
- * Each kind has its own budget an hour (PER_HOUR), so a loop of errors
+ * Each kind has its own budget an hour (perHour), so a loop of errors
  * cannot flood the server, retries while offline cannot crowd out the
  * rest, and a scan page left open all day still reports.
  * Nothing is sent until start(), which only the pages' entry points call.
@@ -23,47 +23,81 @@ export const PATH = "/api/telemetry";
 export const FLUSH_AT = 10;
 /** How many of each kind a page sends an hour, PER_HOUR_IN_ALL in all,
  * under the server's limit (RATE_LIMIT_PAGE_REPORTS). */
-export const PER_HOUR: Record<Event["kind"], number> = {
-  web_vital: 10,
-  error: 10,
-  outbox_retry: 10,
-  // Gave part of its share to difference_added (Ali, inventory-tng-0gg,
-  // 2026-11-15).
-  scan_to_save: 18,
-  // Once a tab, or twice, then too old (build.ts); once a load for each
-  // of saves and a cart an older build left, and once for each put back in
-  // the cart, by a tap or not, discarded, or a line of one discarded
-  // (scan/older-builds.ts): past each one's share, the hour's rest are not
-  // counted.
-  out_of_date: 2,
-  older_storage: 4,
-  // A volunteer starting again; more than its share an hour is no new news.
-  cart_discarded: 4,
-  // Added beside the rest, not taken from them (inventory-tng-5uy): a line
-  // removed is common, and Undo's own share keeps it from being crowded
-  // out by removals.
-  line_removed: 6,
-  removal_undone: 4,
-  // Back to camera (inventory-tng-fdnt), added beside the rest, not taken
-  // from them.
-  back_to_camera: 4,
-  // Rare: a cart recorded in two tabs, changed in one.
-  difference_added: 2,
-  // Rare: a batch refused for some of its lines (inventory-tng-clvh),
-  // added beside the rest, not taken from them.
-  rest_put_back: 2,
-  // A box refused for the decimal separator the page does not use, as
-  // Record is tapped (inventory-tng-qnwz), added beside the rest, not
-  // taken from them.
-  other_separator: 4,
-  // One a camera session (Ali, inventory-tng-8i4.63, 2026-11-19), added
-  // beside the rest, not taken from them.
-  camera_session: 20,
-};
-/** How many a page sends an hour in all: PER_HOUR's sum, never written
+export function perHour(kind: Event["kind"]): number {
+  switch (kind) {
+    case "web_vital":
+      return 10;
+    case "error":
+      return 10;
+    case "outbox_retry":
+      return 10;
+    // Gave part of its share to difference_added (Ali, inventory-tng-0gg,
+    // 2026-11-15).
+    case "scan_to_save":
+      return 18;
+    // Once a tab, or twice, then too old (build.ts); once a load for each
+    // of saves and a cart an older build left, and once for each put back in
+    // the cart, by a tap or not, discarded, or a line of one discarded
+    // (scan/older-builds.ts): past each one's share, the hour's rest are not
+    // counted.
+    case "out_of_date":
+      return 2;
+    case "older_storage":
+      return 4;
+    // A volunteer starting again; more than its share an hour is no new news.
+    case "cart_discarded":
+      return 4;
+    // Added beside the rest, not taken from them (inventory-tng-5uy): a line
+    // removed is common, and Undo's own share keeps it from being crowded
+    // out by removals.
+    case "line_removed":
+      return 6;
+    case "removal_undone":
+      return 4;
+    // Back to camera (inventory-tng-fdnt), added beside the rest, not taken
+    // from them.
+    case "back_to_camera":
+      return 4;
+    // Rare: a cart recorded in two tabs, changed in one.
+    case "difference_added":
+      return 2;
+    // Rare: a batch refused for some of its lines (inventory-tng-clvh),
+    // added beside the rest, not taken from them.
+    case "rest_put_back":
+      return 2;
+    // A box refused for the decimal separator the page does not use, as
+    // Record is tapped (inventory-tng-qnwz), added beside the rest, not
+    // taken from them.
+    case "other_separator":
+      return 4;
+    // One a camera session (Ali, inventory-tng-8i4.63, 2026-11-19), added
+    // beside the rest, not taken from them.
+    case "camera_session":
+      return 20;
+  }
+}
+/** Every kind of event the server takes, once each: a test checks them
+ * against its schema. */
+export const KINDS = [
+  "web_vital",
+  "error",
+  "outbox_retry",
+  "scan_to_save",
+  "out_of_date",
+  "older_storage",
+  "cart_discarded",
+  "line_removed",
+  "removal_undone",
+  "back_to_camera",
+  "difference_added",
+  "rest_put_back",
+  "other_separator",
+  "camera_session",
+] as const satisfies readonly Event["kind"][];
+/** How many a page sends an hour in all: perHour's sum, never written
  * out. */
-export const PER_HOUR_IN_ALL = Object.values(PER_HOUR).reduce(
-  (sum, n) => sum + n,
+export const PER_HOUR_IN_ALL = KINDS.reduce(
+  (sum, kind) => sum + perHour(kind),
   0,
 );
 /** As POST /api/telemetry takes them: its schema is the list. */
@@ -139,7 +173,7 @@ export class Telemetry {
       this.hourFrom = now;
     }
     const recorded = this.recorded.get(event.kind) ?? 0;
-    if (recorded >= PER_HOUR[event.kind]) {
+    if (recorded >= perHour(event.kind)) {
       return;
     }
     this.recorded.set(event.kind, recorded + 1);

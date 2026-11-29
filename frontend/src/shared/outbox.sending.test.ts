@@ -20,8 +20,7 @@ import {
   NOT_ACCEPTED,
   NOT_RECORDED,
   ON_LINE,
-  PROBLEMS,
-  type ProblemKind,
+  problemWords,
   SOME_NOT_RECORDED,
   UNAVAILABLE,
 } from "./outbox-notes";
@@ -178,12 +177,12 @@ describe("a batch the server keeps failing on", () => {
 
   test("does not hold back the batches after it", async () => {
     const { api, sent } = answering(async (request) =>
-      (await request.clone().json()).volunteer_id === 9
+      (await request.clone().json()).volunteerId === 9
         ? new Response("oops", { status: HTTP_STATUS.internalServerError })
         : saved(),
     );
     const outbox = new Outbox(api);
-    outbox.queue(draft({ volunteer_id: 9 }), named("stuck"));
+    outbox.queue(draft({ volunteerId: 9 }), named("stuck"));
     outbox.queue(draft(), named("next"));
     await vi.waitFor(() =>
       expect(states(outbox)).toEqual(["waiting", "saved"]),
@@ -269,17 +268,17 @@ describe("refusals", () => {
     // The cart's first line went as two, a box and loose units.
     const lines = [
       {
-        item_id: 5,
+        itemId: 5,
         quantity: "4",
         unit: "each",
-        package_id: 9,
-        package_size: "4",
+        packageId: 9,
+        packageSize: "4",
       },
-      { item_id: 5, quantity: "1", unit: "each" },
-      { item_id: 6, quantity: "2", unit: "each" },
+      { itemId: 5, quantity: "1", unit: "each" },
+      { itemId: 6, quantity: "2", unit: "each" },
     ];
     const detail = [
-      { type: "not_found", loc: ["body", "lines", 2, "item_id"] },
+      { type: "not_found", loc: ["body", "lines", 2, "itemId"] },
       // FastAPI's own, its words not the page's: said plainly.
       {
         type: "value_error",
@@ -287,8 +286,8 @@ describe("refusals", () => {
         msg: "Value error, a move has only a from and to location",
       },
       { type: "missing", loc: ["body", "lines", 0, "quantity"] },
-      { type: "not_found", loc: ["body", "used_up", 0] },
-      { type: "repeated", loc: ["body", "lengths", 0, "open_package_key"] },
+      { type: "not_found", loc: ["body", "usedUp", 0] },
+      { type: "repeated", loc: ["body", "lengths", 0, "openPackageKey"] },
     ];
     const { api } = answering(() =>
       json({ detail }, HTTP_STATUS.unprocessableContent),
@@ -305,13 +304,13 @@ describe("refusals", () => {
         { names: { of: "line", n: 2 }, kind: "not_found" },
         { names: null, kind: "value_error" },
         { names: { of: "line", n: 1 }, kind: "missing" },
-        { names: { of: "used_up", n: 1 }, kind: "not_found" },
+        { names: { of: "usedUp", n: 1 }, kind: "not_found" },
         { names: { of: "lengths", n: 1 }, kind: "repeated" },
       ],
     });
-    const row = say(PROBLEMS.not_found);
+    const row = problemWords("not_found");
     expect(reasonSaid(outbox)).toBe(
-      `Not recorded. Line 2: ${row} Not accepted Line 1: Not accepted Open package said used up, 1: ${row} What is on an open package, 1: ${say(PROBLEMS.repeated)}`,
+      `Not recorded. Line 2: ${row} Not accepted Line 1: Not accepted Open package said used up, 1: ${row} What is on an open package, 1: ${problemWords("repeated")}`,
     );
   });
 
@@ -327,20 +326,20 @@ describe("refusals", () => {
       );
       outbox.queue(draft(), named("a"));
       await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
-      const words = say(PROBLEMS[kind as ProblemKind]);
+      const words = problemWords(kind);
       expect(words).not.toBe(say(NOT_ACCEPTED));
       expect(reasonSaid(outbox)).toBe(`Not recorded. Line 1: ${words}`);
       // Kept as its kind, it is worded anew in another language.
       speak("pseudo", pseudo);
       expect(reasonSaid(outbox)).toBe(
-        `${say(NOT_RECORDED)} ${say(ON_LINE, { n: 1, why: say(PROBLEMS[kind as ProblemKind]) })}`,
+        `${say(NOT_RECORDED)} ${say(ON_LINE, { n: 1, why: problemWords(kind) })}`,
       );
       expect(reasonSaid(outbox)).not.toContain(words);
     },
   );
 
   test("a problem of a kind this build has no words for is not accepted", async () => {
-    const detail = [{ type: "made_up", loc: ["body", "lines", 0, "item_id"] }];
+    const detail = [{ type: "made_up", loc: ["body", "lines", 0, "itemId"] }];
     const outbox = new Outbox(
       answering(() => json({ detail }, HTTP_STATUS.unprocessableContent)).api,
     );
@@ -354,7 +353,7 @@ describe("refusals", () => {
   test("a 422 naming a report by no whole number is kept all the same", async () => {
     // Kept with a number that is not whole, the entry would no longer
     // read as one, and the next write would drop the batch.
-    const detail = [{ type: "not_found", loc: ["body", "used_up", 0.5] }];
+    const detail = [{ type: "not_found", loc: ["body", "usedUp", 0.5] }];
     const outbox = new Outbox(
       answering(() => json({ detail }, HTTP_STATUS.unprocessableContent)).api,
     );
@@ -364,37 +363,37 @@ describe("refusals", () => {
       new Outbox(answering(() => json({}, HTTP_STATUS.internalServerError)).api)
         .entries.value,
     ).toEqual(outbox.entries.value);
-    expect(reasonSaid(outbox)).toBe(`Not recorded. ${say(PROBLEMS.not_found)}`);
+    expect(reasonSaid(outbox)).toBe(
+      `Not recorded. ${problemWords("not_found")}`,
+    );
   });
 
   test("a batch taking from an opening not yet saved waits for it", async () => {
     const key = "33333333-3333-4333-8333-333333333333";
     const opening = draft({
       kind: "open",
-      to_location_id: 1,
+      toLocationId: 1,
       lines: [
         {
-          item_id: 5,
+          itemId: 5,
           quantity: "305",
           unit: "each",
-          package_id: 9,
-          package_size: "305",
-          open_package_key: key,
+          packageId: 9,
+          packageSize: "305",
+          openPackageKey: key,
         },
         // A box its item does not follow: no key.
         {
-          item_id: 6,
+          itemId: 6,
           quantity: "100",
           unit: "each",
-          package_id: 8,
-          package_size: "100",
+          packageId: 8,
+          packageSize: "100",
         },
       ],
     });
     const cut = draft({
-      lines: [
-        { item_id: 5, quantity: "20", unit: "each", open_package_key: key },
-      ],
+      lines: [{ itemId: 5, quantity: "20", unit: "each", openPackageKey: key }],
     });
     // The opening gets no good answer: the cut is not tried behind it.
     const { api, sent } = answering(
@@ -416,17 +415,15 @@ describe("refusals", () => {
   test("a batch naming an open package an earlier unsaved one names waits", async () => {
     const key = "33333333-3333-4333-8333-333333333333";
     const cut = draft({
-      lines: [
-        { item_id: 5, quantity: "50", unit: "each", open_package_key: key },
-      ],
+      lines: [{ itemId: 5, quantity: "50", unit: "each", openPackageKey: key }],
     });
     const whole = draft({
       lines: [
         {
-          item_id: 5,
+          itemId: 5,
           quantity: "255",
           unit: "each",
-          open_package_key: key,
+          openPackageKey: key,
           whole: true,
         },
       ],
@@ -451,23 +448,23 @@ describe("refusals", () => {
     const key = "33333333-3333-4333-8333-333333333333";
     const opening = draft({
       kind: "open",
-      to_location_id: 1,
+      toLocationId: 1,
       lines: [
         {
-          item_id: 5,
+          itemId: 5,
           quantity: "305",
           unit: "each",
-          package_id: 9,
-          package_size: "305",
-          open_package_key: key,
+          packageId: 9,
+          packageSize: "305",
+          openPackageKey: key,
         },
       ],
     });
     const report = draft({
       kind: "report",
-      to_location_id: null,
+      toLocationId: null,
       lines: [],
-      lengths: [{ open_package_key: key, left: "250", unit: "m" }],
+      lengths: [{ openPackageKey: key, left: "250", unit: "m" }],
     });
     const { api, sent } = answering(
       replies(

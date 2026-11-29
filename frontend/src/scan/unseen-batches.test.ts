@@ -10,13 +10,13 @@ describe("turning a cart into a batch", () => {
   test("sealed counts follow the batches the catalogue does not show yet", () => {
     // The catalogue: 3 spools sealed at the hub, 1 in the van.
     const batch = (draft: Partial<Draft>) =>
-      keyed({ kind: "move", volunteer_id: 1, lines: [], ...draft });
+      keyed({ kind: "move", volunteerId: 1, lines: [], ...draft });
     const spools = (n: number, extra = {}) => ({
-      item_id: 101,
+      itemId: 101,
       quantity: String(305 * n),
       unit: "m",
-      package_id: 1001,
-      package_size: "305",
+      packageId: 1001,
+      packageSize: "305",
       ...extra,
     });
     const at = (counts: Map<string, number>, place: number) =>
@@ -28,14 +28,14 @@ describe("turning a cart into a batch", () => {
         queuedAt: 0,
         body: batch({
           kind: "open",
-          from_location_id: 10,
-          to_location_id: 10,
+          fromLocationId: 10,
+          toLocationId: 10,
           lines: [
             spools(1, {
-              open_package_key: "11111111-1111-4111-8111-111111111111",
+              openPackageKey: "11111111-1111-4111-8111-111111111111",
             }),
             spools(1, {
-              open_package_key: "22222222-2222-4222-8222-222222222222",
+              openPackageKey: "22222222-2222-4222-8222-222222222222",
             }),
           ],
         }),
@@ -46,16 +46,16 @@ describe("turning a cart into a batch", () => {
         state: "saved" as const,
         queuedAt: 0,
         body: batch({
-          from_location_id: 12,
-          to_location_id: 10,
+          fromLocationId: 12,
+          toLocationId: 10,
           lines: [
             spools(1),
             {
-              item_id: 101,
+              itemId: 101,
               quantity: "20",
               unit: "m",
-              package_id: 1001,
-              open_package_key: "33333333-3333-4333-8333-333333333333",
+              packageId: 1001,
+              openPackageKey: "33333333-3333-4333-8333-333333333333",
             },
           ],
         }),
@@ -65,7 +65,7 @@ describe("turning a cart into a batch", () => {
         queuedAt: 0,
         body: batch({
           kind: "receipt",
-          to_location_id: 12,
+          toLocationId: 12,
           lines: [spools(2)],
         }),
       },
@@ -75,12 +75,12 @@ describe("turning a cart into a batch", () => {
         queuedAt: 0,
         body: batch({
           kind: "install",
-          from_location_id: 10,
+          fromLocationId: 10,
           lines: [
             spools(1),
-            { item_id: 101, quantity: "5", unit: "m" },
+            { itemId: 101, quantity: "5", unit: "m" },
             // A package the catalogue has no more: not counted.
-            spools(1, { package_id: 1009 }),
+            spools(1, { packageId: 1009 }),
           ],
         }),
       },
@@ -94,8 +94,8 @@ describe("turning a cart into a batch", () => {
         queuedAt: 0,
         body: batch({
           kind: "receipt",
-          to_location_id: 12,
-          lines: [spools(2, { package_size: "610" })],
+          toLocationId: 12,
+          lines: [spools(2, { packageSize: "610" })],
         }),
       },
       // Typed in ft, the spool's cable counted in m: refused, so none.
@@ -104,7 +104,7 @@ describe("turning a cart into a batch", () => {
         queuedAt: 0,
         body: batch({
           kind: "receipt",
-          to_location_id: 12,
+          toLocationId: 12,
           lines: [spools(1, { unit: "ft" })],
         }),
       },
@@ -114,8 +114,8 @@ describe("turning a cart into a batch", () => {
         queuedAt: 0,
         body: batch({
           kind: "receipt",
-          to_location_id: 12,
-          lines: [spools(1, { package_size: null })],
+          toLocationId: 12,
+          lines: [spools(1, { packageSize: null })],
         }),
       },
     ]);
@@ -125,15 +125,15 @@ describe("turning a cart into a batch", () => {
       state: "waiting" as const,
       queuedAt: 0,
       body: batch({
-        from_location_id: 10,
-        to_location_id: 12,
+        fromLocationId: 10,
+        toLocationId: 12,
         lines: [
           spools(1, { quantity: "1.2345" }),
           {
-            item_id: 101,
+            itemId: 101,
             quantity: "abc",
             unit: "m",
-            open_package_key: "11111111-1111-4111-8111-111111111111",
+            openPackageKey: "11111111-1111-4111-8111-111111111111",
           },
         ],
       }),
@@ -147,8 +147,8 @@ describe("turning a cart into a batch", () => {
         queuedAt: 0,
         body: batch({
           kind: "open",
-          from_location_id: 10,
-          to_location_id: 10,
+          fromLocationId: 10,
+          toLocationId: 10,
           lines: [spools(3)],
         }),
       },
@@ -161,7 +161,7 @@ describe("turning a cart into a batch", () => {
     const entry = (state: "waiting" | "saved" | "refused" | "too_old") => ({
       state,
       queuedAt: 0,
-      body: keyed({ kind: "move", volunteer_id: 1, lines: [] }),
+      body: keyed({ kind: "move", volunteerId: 1, lines: [] }),
     });
     const waiting = entry("waiting");
     const shown = entry("saved");

@@ -147,9 +147,9 @@ describe("quantities", () => {
           id: 7,
           name: "Half box",
           size: "2.5",
-          track_opened: false,
+          trackOpened: false,
           retired: false,
-          short_below: null,
+          shortBelow: null,
           sealed: [],
         },
       ],
@@ -306,8 +306,8 @@ describe("turning a cart into a batch", () => {
       id: 2,
       retired: true,
       sealed: [
-        { location_id: 10, count: 1 },
-        { location_id: 12, count: 1 },
+        { locationId: 10, count: 1 },
+        { locationId: 12, count: 1 },
       ],
     };
     const both = { ...radio, packages: [box, old] };
@@ -436,9 +436,9 @@ describe("what has changed since the cart was filled", () => {
 });
 
 describe("asking whose name it is", () => {
-  const minutes = (name_check_minutes: number) => ({
+  const minutes = (nameCheckMinutes: number) => ({
     ...CATALOGUE,
-    settings: { name_check_minutes },
+    settings: { nameCheckMinutes },
   });
   const now = 1_000_000_000;
   const usedAgo = (ms: number) => cart({ volunteerId: 1, usedAt: now - ms });
@@ -506,7 +506,7 @@ describe("the cart store, shared by tabs", () => {
 
   test("what a cart was put back with is kept with its key, and dropped with it (inventory-tng-0gg)", () => {
     const key = "0b7c6a51-9a3d-4d39-8f3e-1d1f2c4b5a61";
-    const changedFrom = [{ item_id: 100, quantity: "1", unit: "each" }];
+    const changedFrom = [{ itemId: 100, quantity: "1", unit: "each" }];
     const store = new CartStore(CATALOGUE);
     store.change({ ...filled(), batchKey: key, changedFrom });
     store.change(addOne(store.cart.value, 101));
@@ -765,7 +765,7 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     });
     expect(reconcile(none, boxOf("8.000"))).toBe(none);
     expect(toBatch(none, boxOf("8.000"))).toMatchObject({
-      draft: { lines: [{ item_id: 100, quantity: "1", unit: "each" }] },
+      draft: { lines: [{ itemId: 100, quantity: "1", unit: "each" }] },
     });
   });
 
@@ -778,10 +778,10 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     const batch = toBatch(counted, CATALOGUE);
     expect("draft" in batch && batch.draft.lines).toEqual([
       {
-        item_id: 100,
+        itemId: 100,
         quantity: "8",
-        package_id: 1000,
-        package_size: "4",
+        packageId: 1000,
+        packageSize: "4",
         unit: "each",
       },
     ]);
@@ -863,7 +863,7 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     const counted = sized(cart({ lines: [line] }), again, inFeet);
     expect(counted.lines[0]?.unit).toBe("ft");
     expect(toBatch(counted, inFeet)).toMatchObject({
-      draft: { lines: [{ item_id: 101, package_id: 1001, unit: "ft" }] },
+      draft: { lines: [{ itemId: 101, packageId: 1001, unit: "ft" }] },
     });
   });
 
@@ -922,11 +922,11 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
       draft: {
         lines: [
           {
-            item_id: 100,
+            itemId: 100,
             quantity: "8",
             unit: "each",
-            package_id: 1000,
-            package_size: "8",
+            packageId: 1000,
+            packageSize: "8",
           },
         ],
       },

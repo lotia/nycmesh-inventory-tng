@@ -55,11 +55,11 @@ describe("as a cart", () => {
     const { cart, gaps } = toCart(
       onlyOlder({
         lines: [
-          { item_id: 100, quantity: "8.000", package_id: 1000 },
-          { item_id: 100, quantity: "1" },
+          { itemId: 100, quantity: "8.000", packageId: 1000 },
+          { itemId: 100, quantity: "1" },
           // Not whole boxes of 4, so loose, for the cart to question.
-          { item_id: 100, quantity: "2", package_id: 1000 },
-          { item_id: 101, quantity: 3.5 },
+          { itemId: 100, quantity: "2", packageId: 1000 },
+          { itemId: 101, quantity: 3.5 },
         ],
       }),
       CATALOGUE,
@@ -82,8 +82,8 @@ describe("as a cart", () => {
     const { cart, gaps, parts } = toCart(
       onlyOlder({
         lines: [
-          { item_id: 101, quantity: "50", unit: "ft" },
-          { item_id: 100, quantity: "1", unit: "each" },
+          { itemId: 101, quantity: "50", unit: "ft" },
+          { itemId: 100, quantity: "1", unit: "each" },
         ],
       }),
       CATALOGUE,
@@ -111,10 +111,10 @@ describe("as a cart", () => {
 
   test("one put back under its key keeps what it went back with, sent as what it was changed from; one without a key keeps none (inventory-tng-0gg)", () => {
     const { cart } = toCart(onlyOlder(), CATALOGUE);
-    const was = [{ item_id: 101, quantity: "2", unit: "m" }];
+    const was = [{ itemId: 101, quantity: "2", unit: "m" }];
     expect(cart.changedFrom).toEqual(was);
     const batch = toBatch(addOne(cart, 101), CATALOGUE);
-    expect(batch).toMatchObject({ draft: { changed_from: was } });
+    expect(batch).toMatchObject({ draft: { changedFrom: was } });
     expect(toCart(onlyOlder({ key: "c" }), CATALOGUE).cart).not.toHaveProperty(
       "changedFrom",
     );
@@ -156,10 +156,10 @@ describe("as a cart", () => {
     const { cart, gaps } = toCart(
       onlyOlder({
         lines: [
-          { item_id: 101, quantity: "5", open_package_key: OTHER_KEY },
-          { item_id: "cable", quantity: "1" },
+          { itemId: 101, quantity: "5", openPackageKey: OTHER_KEY },
+          { itemId: "cable", quantity: "1" },
         ],
-        lengths: [{ open_package_key: OTHER_KEY, left: "10" }],
+        lengths: [{ openPackageKey: OTHER_KEY, left: "10" }],
       }),
       CATALOGUE,
     );
@@ -177,9 +177,9 @@ describe("as a cart", () => {
     const { cart, gaps } = toCart(
       onlyOlder({
         lines: [
-          { item_id: 101, quantity: "lots" },
-          { item_id: 101, quantity: 0.30000000000000004 },
-          { item_id: 999, quantity: "2", open_package_key: OTHER_KEY },
+          { itemId: 101, quantity: "lots" },
+          { itemId: 101, quantity: 0.30000000000000004 },
+          { itemId: 999, quantity: "2", openPackageKey: OTHER_KEY },
         ],
       }),
       CATALOGUE,
@@ -198,18 +198,18 @@ describe("as a cart", () => {
         lines: [
           // A box retired with none sealed left: 4 loose is not what
           // was moved.
-          { item_id: 100, quantity: "4", package_id: 1004 },
-          { item_id: 100, quantity: "2", package_id: 1003 },
-          { item_id: 100, quantity: "8", package_id: 1000 },
+          { itemId: 100, quantity: "4", packageId: 1004 },
+          { itemId: 100, quantity: "2", packageId: 1003 },
+          { itemId: 100, quantity: "8", packageId: 1000 },
           // Resized since: said apart, each once for the save.
           {
-            item_id: 100,
+            itemId: 100,
             quantity: "4",
-            package_id: 1000,
-            package_size: 2,
+            packageId: 1000,
+            packageSize: 2,
           },
           // An item gone is named apart (withRetired), as it was.
-          { item_id: 999, quantity: "2", package_id: 9999 },
+          { itemId: 999, quantity: "2", packageId: 9999 },
         ],
       }),
       CATALOGUE,
@@ -299,7 +299,7 @@ describe("as a cart", () => {
 
   test("a package retired with some left is still offered: counted, not told", () => {
     const { cart, gaps } = toCart(
-      onlyOlder({ lines: [{ item_id: 100, quantity: "8", package_id: 1000 }] }),
+      onlyOlder({ lines: [{ itemId: 100, quantity: "8", packageId: 1000 }] }),
       PACKAGES_RETIRED,
     );
     expect(cart.lines).toEqual([
@@ -321,17 +321,17 @@ describe("as a cart", () => {
           // Two boxes of 2, which hold 4 now: neither one box nor 4
           // loose is what was moved.
           {
-            item_id: 100,
+            itemId: 100,
             quantity: "4",
-            package_id: 1000,
-            package_size: "2",
+            packageId: 1000,
+            packageSize: "2",
           },
           // The size it was saved in is the size now.
           {
-            item_id: 100,
+            itemId: 100,
             quantity: "8",
-            package_id: 1000,
-            package_size: 4,
+            packageId: 1000,
+            packageSize: 4,
           },
         ],
       }),
@@ -347,19 +347,19 @@ describe("as a cart", () => {
     const { cart } = toCart(
       onlyOlder({
         kind: "open",
-        to_location_id: 10,
+        toLocationId: 10,
         lines: [
           {
-            item_id: 101,
+            itemId: 101,
             quantity: "305",
-            package_id: 1001,
-            open_package_key: KEY,
+            packageId: 1001,
+            openPackageKey: KEY,
           },
           {
-            item_id: 101,
+            itemId: 101,
             quantity: "305",
-            package_id: 1001,
-            open_package_key: OTHER_KEY,
+            packageId: 1001,
+            openPackageKey: OTHER_KEY,
           },
         ],
       }),
@@ -373,7 +373,7 @@ describe("as a cart", () => {
 
   test("a report, or no kind, keeps the cart's; places and names gone from the catalogue are cleared", () => {
     const { cart } = toCart(
-      onlyOlder({ kind: "report", volunteer_id: 99, from_location_id: 98 }),
+      onlyOlder({ kind: "report", volunteerId: 99, fromLocationId: 98 }),
       CATALOGUE,
       { ...freshCart(), kind: "install", volunteerId: 2 },
     );
@@ -519,14 +519,14 @@ describe("line by line", () => {
   });
 
   /** The catalogue, naming the radio's box retired with none left, 1004
-   * (Item.retired_packages). */
+   * (Item.retiredPackages). */
   const NAMED = {
     ...CATALOGUE,
     items: CATALOGUE.items.map((item) =>
       item.id === 100
         ? {
             ...item,
-            retired_packages: [{ id: 1004, name: "Old box", size: "2.000" }],
+            retiredPackages: [{ id: 1004, name: "Old box", size: "2.000" }],
           }
         : item,
     ),
@@ -535,14 +535,14 @@ describe("line by line", () => {
   test("a package no longer offered is named where the catalogue names it, never put back", () => {
     const save = onlyOlder({
       lines: [
-        { item_id: 100, quantity: "4", package_id: 1004 },
+        { itemId: 100, quantity: "4", packageId: 1004 },
         // Counted at the size saved, not the size named now.
-        { item_id: 100, quantity: "9", package_id: 1004, package_size: 3 },
+        { itemId: 100, quantity: "9", packageId: 1004, packageSize: 3 },
         // Not whole ones of it: by its amount, as before.
-        { item_id: 100, quantity: "3", package_id: 1004 },
+        { itemId: 100, quantity: "3", packageId: 1004 },
         // Not named at all: by its amount, as before.
-        { item_id: 100, quantity: "4", package_id: 1005 },
-        { item_id: 100, quantity: "8", package_id: 1000 },
+        { itemId: 100, quantity: "4", packageId: 1005 },
+        { itemId: 100, quantity: "8", packageId: 1000 },
       ],
     });
     const { cart, parts, gaps } = toCart(save, NAMED);
@@ -574,14 +574,14 @@ describe("line by line", () => {
     const { gaps } = toCart(
       onlyOlder({
         lines: [
-          { item_id: 103, quantity: "2", open_package_key: OTHER_KEY },
-          { item_id: 101, quantity: "3", open_package_key: OTHER_KEY },
-          { item_id: 101, quantity: "4", open_package_key: KEY },
+          { itemId: 103, quantity: "2", openPackageKey: OTHER_KEY },
+          { itemId: 101, quantity: "3", openPackageKey: OTHER_KEY },
+          { itemId: 101, quantity: "4", openPackageKey: KEY },
         ],
       }),
       CATALOGUE,
     );
-    // Retired with none left, so not offered: named from retired_items.
+    // Retired with none left, so not offered: named from retiredItems.
     expect(gaps).toEqual([
       `NanoStation M5: ${RESCAN}`,
       `Cat6 cable: ${RESCAN}`,
@@ -599,12 +599,12 @@ describe("line by line", () => {
   });
 
   test.each([
-    ["a package no longer offered", { package_id: 1004 }],
-    ["a package resized since", { package_id: 1000, package_size: 2 }],
-    ["a take from an open package", { open_package_key: OTHER_KEY }],
+    ["a package no longer offered", { packageId: 1004 }],
+    ["a package resized since", { packageId: 1000, packageSize: 2 }],
+    ["a take from an open package", { openPackageKey: OTHER_KEY }],
   ])("one holding only %s has nothing to put back", (_name, line) => {
     const { cart, parts } = toCart(
-      onlyOlder({ lines: [{ item_id: 100, quantity: "4", ...line }] }),
+      onlyOlder({ lines: [{ itemId: 100, quantity: "4", ...line }] }),
       CATALOGUE,
     );
     expect(cart.lines).toEqual([]);
@@ -618,26 +618,26 @@ describe("put back without a tap", () => {
   });
 
   test.each([
-    ["a line unread", { lines: [{ item_id: 101, quantity: "lots" }] }],
+    ["a line unread", { lines: [{ itemId: 101, quantity: "lots" }] }],
     ["its lines unread", { lines: "many" }],
     ["nothing to put back", { lines: [] }],
-    ["a report", { used_up: [OTHER_KEY] }],
+    ["a report", { usedUp: [OTHER_KEY] }],
     [
       "a take from an open package",
-      { lines: [{ item_id: 101, quantity: "2", open_package_key: OTHER_KEY }] },
+      { lines: [{ itemId: 101, quantity: "2", openPackageKey: OTHER_KEY }] },
     ],
     [
       "a package resized",
       {
         lines: [
-          { item_id: 100, quantity: "4", package_id: 1000, package_size: 2 },
+          { itemId: 100, quantity: "4", packageId: 1000, packageSize: 2 },
         ],
       },
     ],
-    ["an item retired, none left", { lines: [{ item_id: 103, quantity: 1 }] }],
+    ["an item retired, none left", { lines: [{ itemId: 103, quantity: 1 }] }],
     [
       "a package gone, which would go back loose",
-      { lines: [{ item_id: 100, quantity: "4", package_id: 1003 }] },
+      { lines: [{ itemId: 100, quantity: "4", packageId: 1003 }] },
     ],
   ])("one with %s does not", (_name, body) => {
     expect(goesBackWhole(onlyOlder(body), CATALOGUE)).toBe(false);
@@ -674,7 +674,7 @@ describe("put back without a tap", () => {
     ],
   ])("one with %s does not", (_name, retire) => {
     const retired = { ...CATALOGUE, items: CATALOGUE.items.map(retire) };
-    const body = { lines: [{ item_id: 100, quantity: "4", package_id: 1000 }] };
+    const body = { lines: [{ itemId: 100, quantity: "4", packageId: 1000 }] };
     expect(goesBackWhole(onlyOlder(body), CATALOGUE)).toBe(true);
     expect(goesBackWhole(onlyOlder(body), retired)).toBe(false);
   });
@@ -682,7 +682,7 @@ describe("put back without a tap", () => {
 
 test("an item retired with none left is named, with its packages, never offered", () => {
   const older = onlyOlder({
-    lines: [{ item_id: 103, quantity: "4", package_id: 1003 }],
+    lines: [{ itemId: 103, quantity: "4", packageId: 1003 }],
   });
   expect(toCart(older, withRetired(CATALOGUE)).cart.lines).toEqual([
     { itemId: 103, packages: { 1003: "2" }, loose: "", typed: true },

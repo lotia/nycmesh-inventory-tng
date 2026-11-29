@@ -30,7 +30,7 @@ from helpers.rows import history
 
 
 def whoami(device: RegisteredDevice) -> dict[str, int]:
-    return {"device_id": device.id}
+    return {"deviceId": device.id}
 
 
 @pytest.fixture
@@ -234,7 +234,7 @@ def test_good_codes_do_not_use_up_the_limit(session: Session) -> None:
 def test_the_request_line_carries_the_device(
     client: TestClient, phrase: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    device_id = client.post("/api/devices", json={"code": phrase}).json()["device_id"]
+    device_id = client.post("/api/devices", json={"code": phrase}).json()["deviceId"]
     configure_logging(
         Settings(database_url="postgresql://db/x", logging=LogConfig(format="json"))
     )
@@ -247,7 +247,7 @@ def test_the_request_line_carries_the_device(
 def test_last_seen_is_not_history(
     client: TestClient, session: Session, phrase: str
 ) -> None:
-    device_id = client.post("/api/devices", json={"code": phrase}).json()["device_id"]
+    device_id = client.post("/api/devices", json={"code": phrase}).json()["deviceId"]
     device = session.get_one(Device, device_id)
     device.last_seen_at = datetime.now(UTC) - timedelta(days=2)
     session.flush()
@@ -281,7 +281,7 @@ def test_revoking_a_device_refuses_its_next_request(
     client: TestClient, session: Session, phrase: str
 ) -> None:
     """The cookie alone is never enough: the row is read on every request."""
-    device_id = client.post("/api/devices", json={"code": phrase}).json()["device_id"]
+    device_id = client.post("/api/devices", json={"code": phrase}).json()["deviceId"]
     assert client.get("/api/whoami").status_code == HTTPStatus.OK
     assert devices.revoke_device(session, device_id)
     response = client.get("/api/whoami")
@@ -294,7 +294,7 @@ def test_revoking_a_device_refuses_its_next_request(
 def test_revoking_a_code_leaves_its_devices_registered(
     client: TestClient, session: Session, phrase: str
 ) -> None:
-    device_id = client.post("/api/devices", json={"code": phrase}).json()["device_id"]
+    device_id = client.post("/api/devices", json={"code": phrase}).json()["deviceId"]
     device = session.get(Device, device_id)
     assert device is not None
     assert devices.revoke_code(session, device.registration_code_id)

@@ -77,9 +77,9 @@ describe("builds", () => {
       "with its other fields renamed, and one added",
       {
         reason: "build_too_old",
-        sent_build: TOO_OLD.build,
-        oldest_build: 20261112,
-        what_to_do: null,
+        sentBuild: TOO_OLD.build,
+        oldestBuild: 20261112,
+        whatToDo: null,
         added: { anything: [1] },
       },
     ],

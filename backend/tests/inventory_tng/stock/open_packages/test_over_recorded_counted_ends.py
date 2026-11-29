@@ -28,6 +28,7 @@ from inventory_tng.stock.open_packages import (
 )
 from inventory_tng.stock.paths import COUNTS
 
+from helpers.api_json import as_sent
 from helpers.markup import box_values, read, text, words_on
 from helpers.over_recorded import (
     PAGE,
@@ -339,7 +340,10 @@ def test_only_a_report_after_the_batch_that_moved_it_whole_puts_it_right(
     assert check.arrived_count_id is None
     # Reported again at the van, after the move: that report puts it right.
     later = report(spools, length(made, "280")) | {"from_location_id": spools.van.id}
-    assert registered_client.post(URL, json=later).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(later)).status_code
+        == HTTPStatus.CREATED
+    )
     session.refresh(made)
     assert made.length_reported_in_id is not None
     assert made.length_reported_in_id > moved

@@ -47,6 +47,7 @@ from inventory_tng.scan.batch import record
 from inventory_tng.scan.batch_schemas import Batch
 from inventory_tng.volunteers import volunteers
 
+from helpers.api_json import as_sent
 from helpers.databases import migrated_engine, new_database
 from helpers.stock import Place, raise_check, received, retire, write
 
@@ -184,14 +185,16 @@ def open_a_box(session: Session, volunteer_id: int) -> None:
         "open_package_key": str(key),
     }
     batch = Batch.model_validate(
-        {
-            "key": key,
-            "kind": "open",
-            "volunteer_id": volunteer_id,
-            "from_location_id": shelf.id,
-            "to_location_id": shelf.id,
-            "lines": [opening],
-        }
+        as_sent(
+            {
+                "key": key,
+                "kind": "open",
+                "volunteer_id": volunteer_id,
+                "from_location_id": shelf.id,
+                "to_location_id": shelf.id,
+                "lines": [opening],
+            }
+        )
     )
     record(session, batch, device_id=None)
 

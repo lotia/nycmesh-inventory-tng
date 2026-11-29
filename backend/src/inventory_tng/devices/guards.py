@@ -13,10 +13,10 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyCookie
 from opentelemetry import metrics
-from pydantic import BaseModel
 from sqlalchemy import select
 
 from inventory_tng.core import request_logging
+from inventory_tng.core.api_schemas import ApiReply
 from inventory_tng.core.db.sessions import DbSession, record_last_seen
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.devices.devices import (
@@ -43,7 +43,7 @@ meter = metrics.get_meter(__name__)
 def refused(event: str, *, reason: Refusal, **fields: Unpack[Fields]) -> None: ...
 
 
-class DeviceRefusedReply(BaseModel):
+class DeviceRefusedReply(ApiReply):
     reason: Refusal
 
 

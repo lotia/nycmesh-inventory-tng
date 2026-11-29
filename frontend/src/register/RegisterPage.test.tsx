@@ -4,7 +4,7 @@ import { BUILD } from "../shared/build";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { Outbox, STORAGE_KEY } from "../shared/outbox";
-import { REFUSALS } from "../shared/registration";
+import { refusalMessage } from "../shared/registration";
 import { answering, deferred, json } from "../testing/fetch";
 import {
   BATCHES_WAITING,
@@ -20,7 +20,7 @@ function openAt(path: string) {
 
 const phrase = () => screen.getByLabelText<HTMLInputElement>(say(PHRASE));
 const button = () => screen.getByRole<HTMLButtonElement>("button");
-const registered = () => json({ device_id: 4 }, HTTP_STATUS.created);
+const registered = () => json({ deviceId: 4 }, HTTP_STATUS.created);
 
 test("the QR code's link fills in the phrase, and nothing is sent until asked", () => {
   const { api, sent } = answering(registered);
@@ -116,7 +116,7 @@ test("a refusal is explained, and the phrase stays to correct", async () => {
   render(<RegisterPage api={api} />);
   fireEvent.submit(button());
   expect((await screen.findByRole("alert")).textContent).toBe(
-    say(REFUSALS.used_up),
+    say(refusalMessage("used_up")),
   );
   expect(phrase().value).toBe("x");
   expect(window.location.search).toBe("?code=x");
@@ -172,7 +172,7 @@ test("trying again clears the last refusal while it waits", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
   second.resolve(json({ reason: "expired" }, HTTP_STATUS.badRequest));
   expect((await screen.findByRole("alert")).textContent).toBe(
-    say(REFUSALS.expired),
+    say(refusalMessage("expired")),
   );
 });
 
@@ -199,16 +199,16 @@ test.each([
 test("registering sends the batches that waited for it", async () => {
   const { api, sent } = answering((request) =>
     new URL(request.url).pathname === "/api/devices"
-      ? json({ device_id: 4 }, HTTP_STATUS.created)
-      : json({ transaction_id: 12 }, HTTP_STATUS.created),
+      ? json({ deviceId: 4 }, HTTP_STATUS.created)
+      : json({ transactionId: 12 }, HTTP_STATUS.created),
   );
   const waiting = {
     body: {
       key: "0b6c4c5e-7d1a-4c55-9f4e-2f4a8d3c1b2a",
       kind: "receipt",
-      volunteer_id: 1,
-      to_location_id: 2,
-      lines: [{ item_id: 5, quantity: "1", unit: "each" }],
+      volunteerId: 1,
+      toLocationId: 2,
+      lines: [{ itemId: 5, quantity: "1", unit: "each" }],
     },
     summary: { from: null, to: "Hub" },
     queuedAt: 1,

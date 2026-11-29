@@ -191,7 +191,7 @@ export async function record(page: Page): Promise<Response> {
   const response = await saving;
   // Refused, it has no transaction to wait for: said now, not timed out.
   expect(response.ok()).toBe(true);
-  const saved = (await response.json()).transaction_id as number;
+  const saved = (await response.json()).transactionId as number;
   await expect(
     page.getByText(`Recorded (transaction ${saved}).`),
   ).toBeVisible();

@@ -28,10 +28,10 @@ import structlog
 from limits import RateLimitItem
 from limits.storage import MovingWindowSupport, Storage
 from limits.strategies import MovingWindowRateLimiter
-from pydantic import BaseModel
 from sqlalchemy import Connection, Engine, delete, exc, func, select, text
 from sqlalchemy.orm import Session
 
+from inventory_tng.core.api_schemas import ApiReply
 from inventory_tng.core.db.errors import PoolTimeoutError
 from inventory_tng.core.db.sessions import database_of
 from inventory_tng.models.core import RateLimit
@@ -153,7 +153,7 @@ def refund(session: Session, item: RateLimitItem, *identifiers: str) -> None:
 
 # The JSON reply to a request refused by a rate limit, which the endpoints
 # with one declare.
-class RateLimitedReply(BaseModel):
+class RateLimitedReply(ApiReply):
     reason: Literal["rate_limited"]
 
 

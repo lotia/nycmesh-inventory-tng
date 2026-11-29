@@ -9,7 +9,7 @@ export const json = (body: unknown, status: number): Response =>
 
 /** The batch endpoint saving a batch as this transaction. */
 export const saved = (transactionId = 77): Response =>
-  json({ transaction_id: transactionId }, HTTP_STATUS.created);
+  json({ transactionId: transactionId }, HTTP_STATUS.created);
 
 /** The batch endpoint's answer to a batch from a build too old. */
 export const TOO_OLD = {
@@ -53,20 +53,20 @@ export const keyReused = (
     {
       reason: "key_reused",
       recorded: {
-        transaction_id: 1,
+        transactionId: 1,
         kind: "move",
-        volunteer_id: 1,
-        from_location_id: 10,
-        to_location_id: 12,
-        install_number: null,
+        volunteerId: 1,
+        fromLocationId: 10,
+        toLocationId: 12,
+        installNumber: null,
         lines: lines.map((line) => ({
-          package_id: null,
-          package_size: null,
-          open_package_key: null,
+          packageId: null,
+          packageSize: null,
+          openPackageKey: null,
           whole: null,
           ...line,
         })),
-        used_up: [],
+        usedUp: [],
         lengths: [],
         ...recorded,
       },

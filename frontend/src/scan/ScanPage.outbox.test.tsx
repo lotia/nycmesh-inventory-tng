@@ -8,7 +8,7 @@ import {
   NO_ANSWER,
   NOT_RECORDED,
   OFFLINE,
-  PROBLEMS,
+  problemWords,
 } from "../shared/outbox-notes";
 import { SETTLE_MS } from "../shared/settling";
 import { CATALOGUE } from "../testing/catalogue";
@@ -59,7 +59,7 @@ describe("the batches listed in the outbox", () => {
       (_, element) =>
         element?.classList.contains("alert") === true &&
         element.textContent ===
-          `Not recorded.Line 2: ${say(PROBLEMS.not_whole)}`,
+          `Not recorded.Line 2: ${problemWords("not_whole")}`,
     );
     // Only say(NOT_RECORDED) in bold; in what follows, the line's number
     // the page wrote in italic (Ali, inventory-tng-93z); each problem on a
@@ -68,7 +68,7 @@ describe("the batches listed in the outbox", () => {
       note,
       say(NOT_RECORDED),
       ["2"],
-      [`Line 2: ${say(PROBLEMS.not_whole)}`],
+      [`Line 2: ${problemWords("not_whole")}`],
     );
     const entry = note.closest("li") as HTMLElement;
     // Numbered as the problems name them.
@@ -84,7 +84,7 @@ describe("the batches listed in the outbox", () => {
     // Saved, then queued again under its key by a tab of an older build,
     // changed, and refused as the key was used.
     const batch = (quantity: string) =>
-      moveBody({ key: KEY, lines: [{ item_id: 101, quantity, unit: "m" }] });
+      moveBody({ key: KEY, lines: [{ itemId: 101, quantity, unit: "m" }] });
     storeOutbox([
       outboxEntry({
         body: batch("1"),

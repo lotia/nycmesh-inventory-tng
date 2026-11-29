@@ -136,7 +136,7 @@ export function Finder({
                   item.retired ? say(RETIRED) : null,
                   item.category,
                   item.manufacturer,
-                  item.part_number,
+                  item.partNumber,
                 ]
                   .filter(Boolean)
                   .join(" · ")}

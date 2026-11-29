@@ -141,34 +141,34 @@ export interface components {
        * @enum {string}
        */
       kind: "move" | "receipt" | "install" | "open" | "report";
-      /** Volunteer Id */
-      volunteer_id: number;
-      /** From Location Id */
-      from_location_id?: number | null;
-      /** To Location Id */
-      to_location_id?: number | null;
-      /** Install Number */
-      install_number?: number | null;
+      /** Volunteerid */
+      volunteerId: number;
+      /** Fromlocationid */
+      fromLocationId?: number | null;
+      /** Tolocationid */
+      toLocationId?: number | null;
+      /** Installnumber */
+      installNumber?: number | null;
       /**
        * Lines
        * @description One line per item and package (or loose): a batch naming one on more than one line is refused, 422 with type repeated on each of those lines. None only in a report.
        */
       lines: components["schemas"]["Line"][];
       /**
-       * Used Up
+       * Usedup
        * @description Keys of open packages the volunteer says are used up, for an administrator to confirm (docs/decisions/0020): with a cut that took all they showed, or alone, in a report.
        */
-      used_up?: string[] | null;
+      usedUp?: string[] | null;
       /**
        * Lengths
        * @description What the volunteer says is really on open packages, by key, for an administrator to check (docs/decisions/0020): with a cut, or alone, in a report. Never an adjustment.
        */
       lengths?: components["schemas"]["LengthReport"][] | null;
       /**
-       * Changed From
+       * Changedfrom
        * @description The lines this batch held when its cart was put back under its key, before the volunteer changed it: what it holds less of than these, and than another batch recorded under the key, the volunteer took off, kept for an administrator when this batch is refused (409 key_reused). Compared with nothing else: a batch sent again with other lines here is the same batch.
        */
-      changed_from?: components["schemas"]["Line"][] | null;
+      changedFrom?: components["schemas"]["Line"][] | null;
     };
     /**
      * BatchProblem
@@ -283,8 +283,8 @@ export interface components {
        * @enum {string}
        */
       decoder: "native" | "ponyfill" | "none";
-      /** Open Seconds */
-      open_seconds?: number | null;
+      /** Openseconds */
+      openSeconds?: number | null;
       /** Seconds */
       seconds: number;
       labels: components["schemas"]["LabelsRead"];
@@ -311,15 +311,15 @@ export interface components {
       items: components["schemas"]["ItemEntry"][];
       /** Labels */
       labels: components["schemas"]["LabelEntry"][];
-      /** Open Packages */
-      open_packages: components["schemas"]["OpenPackageEntry"][];
-      /** Retired Items */
-      retired_items: components["schemas"]["RetiredItem"][];
+      /** Openpackages */
+      openPackages: components["schemas"]["OpenPackageEntry"][];
+      /** Retireditems */
+      retiredItems: components["schemas"]["RetiredItem"][];
       /**
-       * Reading Rules
+       * Readingrules
        * @default []
        */
-      reading_rules: components["schemas"]["ReadingRuleEntry"][];
+      readingRules: components["schemas"]["ReadingRuleEntry"][];
       /**
        * Saved
        * @default []
@@ -388,20 +388,20 @@ export interface components {
       category: string;
       /** Manufacturer */
       manufacturer: string | null;
-      /** Part Number */
-      part_number: string | null;
-      /** Old Code */
-      old_code: string | null;
-      /** Search Text */
-      search_text: string;
+      /** Partnumber */
+      partNumber: string | null;
+      /** Oldcode */
+      oldCode: string | null;
+      /** Searchtext */
+      searchText: string;
       /** Aliases */
       aliases: string[];
       /** Packages */
       packages: components["schemas"]["PackageEntry"][];
       /** Retired */
       retired: boolean;
-      /** Retired Packages */
-      retired_packages: components["schemas"]["RetiredPackage"][];
+      /** Retiredpackages */
+      retiredPackages: components["schemas"]["RetiredPackage"][];
     };
     /** KeyReusedReply */
     KeyReusedReply: {
@@ -420,12 +420,12 @@ export interface components {
     LabelEntry: {
       /** Code */
       code: string;
-      /** Item Id */
-      item_id: number | null;
-      /** Package Id */
-      package_id: number | null;
-      /** Location Id */
-      location_id: number | null;
+      /** Itemid */
+      itemId: number | null;
+      /** Packageid */
+      packageId: number | null;
+      /** Locationid */
+      locationId: number | null;
     };
     /**
      * LabelsRead
@@ -449,10 +449,10 @@ export interface components {
      */
     LengthReport: {
       /**
-       * Open Package Key
+       * Openpackagekey
        * Format: uuid
        */
-      open_package_key: string;
+      openPackageKey: string;
       /** Left */
       left: number | string;
       /**
@@ -463,25 +463,25 @@ export interface components {
     };
     /** Line */
     Line: {
-      /** Item Id */
-      item_id: number;
+      /** Itemid */
+      itemId: number;
       /** Quantity */
       quantity: number | string;
       /**
-       * Package Id
+       * Packageid
        * @description Sealed packages of this package of the item, kept sealed (docs/decisions/0020): `quantity` is a whole number of them, in units. None: loose units. An opening's lines name the package opened.
        */
-      package_id?: number | null;
+      packageId?: number | null;
       /**
-       * Package Size
-       * @description Required when `package_id` is given, and only allowed then: the size, in the item's unit, the package was counted in, from the catalogue. Left out with `package_id`, it is refused as package_size_required; given without, as package_size_without_package. A line of a package resized since is refused (package_resized), never counted in the new size.
+       * Packagesize
+       * @description Required when `packageId` is given, and only allowed then: the size, in the item's unit, the package was counted in, from the catalogue. Left out with `packageId`, it is refused as package_size_required; given without, as package_size_without_package. A line of a package resized since is refused (package_resized), never counted in the new size.
        */
-      package_size?: number | string | null;
+      packageSize?: number | string | null;
       /**
-       * Open Package Key
+       * Openpackagekey
        * @description An opening's: the key of the open package made, if its item tracks opened packages, made by the page so a later line can name it. One package a line, then. Any other line's: the open package it is taken from, cut loose, or moved whole.
        */
-      open_package_key?: string | null;
+      openPackageKey?: string | null;
       /**
        * Whole
        * @description A move's line taken from an open package: all that is left on it, `quantity`, moves with it, and it stays open there.
@@ -512,8 +512,8 @@ export interface components {
       name: string;
       /** Kind */
       kind: string;
-      /** Parent Id */
-      parent_id: number | null;
+      /** Parentid */
+      parentId: number | null;
     };
     /**
      * OlderStorage
@@ -558,23 +558,23 @@ export interface components {
        * Format: uuid
        */
       key: string;
-      /** Item Id */
-      item_id: number;
-      /** Package Id */
-      package_id: number;
-      /** Package Name */
-      package_name: string;
-      /** Location Id */
-      location_id: number;
+      /** Itemid */
+      itemId: number;
+      /** Packageid */
+      packageId: number;
+      /** Packagename */
+      packageName: string;
+      /** Locationid */
+      locationId: number;
       /**
-       * Opened At
+       * Openedat
        * Format: date-time
        */
-      opened_at: string;
+      openedAt: string;
       /** Left */
       left: string;
-      /** Short Below */
-      short_below: string | null;
+      /** Shortbelow */
+      shortBelow: string | null;
     };
     /**
      * OtherSeparator
@@ -633,12 +633,12 @@ export interface components {
       name: string;
       /** Size */
       size: string;
-      /** Track Opened */
-      track_opened: boolean;
+      /** Trackopened */
+      trackOpened: boolean;
       /** Retired */
       retired: boolean;
-      /** Short Below */
-      short_below: string | null;
+      /** Shortbelow */
+      shortBelow: string | null;
       /** Sealed */
       sealed: components["schemas"]["SealedAt"][];
     };
@@ -688,25 +688,25 @@ export interface components {
      *     (Batch), with its id.
      */
     RecordedBatch: {
-      /** Transaction Id */
-      transaction_id: number;
+      /** Transactionid */
+      transactionId: number;
       /**
        * Kind
        * @enum {string}
        */
       kind: "move" | "receipt" | "install" | "open" | "report";
-      /** Volunteer Id */
-      volunteer_id: number;
-      /** From Location Id */
-      from_location_id: number | null;
-      /** To Location Id */
-      to_location_id: number | null;
-      /** Install Number */
-      install_number: number | null;
+      /** Volunteerid */
+      volunteerId: number;
+      /** Fromlocationid */
+      fromLocationId: number | null;
+      /** Tolocationid */
+      toLocationId: number | null;
+      /** Installnumber */
+      installNumber: number | null;
       /** Lines */
       lines: components["schemas"]["RecordedLine"][];
-      /** Used Up */
-      used_up: string[];
+      /** Usedup */
+      usedUp: string[];
       /** Lengths */
       lengths: components["schemas"]["RecordedLength"][];
     };
@@ -716,10 +716,10 @@ export interface components {
      */
     RecordedLength: {
       /**
-       * Open Package Key
+       * Openpackagekey
        * Format: uuid
        */
-      open_package_key: string;
+      openPackageKey: string;
       /** Left */
       left: string;
       /** Unit */
@@ -731,16 +731,16 @@ export interface components {
      *     sends one (Line), so the scan page compares it with what it sent.
      */
     RecordedLine: {
-      /** Item Id */
-      item_id: number;
+      /** Itemid */
+      itemId: number;
       /** Quantity */
       quantity: string;
-      /** Package Id */
-      package_id: number | null;
-      /** Package Size */
-      package_size: string | null;
-      /** Open Package Key */
-      open_package_key: string | null;
+      /** Packageid */
+      packageId: number | null;
+      /** Packagesize */
+      packageSize: string | null;
+      /** Openpackagekey */
+      openPackageKey: string | null;
       /** Whole */
       whole: boolean | null;
       /** Unit */
@@ -748,8 +748,8 @@ export interface components {
     };
     /** Registered */
     Registered: {
-      /** Device Id */
-      device_id: number;
+      /** Deviceid */
+      deviceId: number;
     };
     /** Registration */
     Registration: {
@@ -826,8 +826,8 @@ export interface components {
     };
     /** Saved */
     Saved: {
-      /** Transaction Id */
-      transaction_id: number;
+      /** Transactionid */
+      transactionId: number;
     };
     /** ScanToSave */
     ScanToSave: {
@@ -841,8 +841,8 @@ export interface components {
     };
     /** SealedAt */
     SealedAt: {
-      /** Location Id */
-      location_id: number;
+      /** Locationid */
+      locationId: number;
       /** Count */
       count: number;
     };
@@ -852,8 +852,8 @@ export interface components {
      *     (models.site_settings.ScanSettings).
      */
     Settings: {
-      /** Name Check Minutes */
-      name_check_minutes: number;
+      /** Namecheckminutes */
+      nameCheckMinutes: number;
     };
     /**
      * SizeProblem

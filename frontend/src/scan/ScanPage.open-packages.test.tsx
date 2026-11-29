@@ -24,7 +24,7 @@ describe("open packages", () => {
   async function cableWith(...opens: ReturnType<typeof openSpool>[]) {
     const { api } = server(saved, {
       ...CATALOGUE,
-      open_packages: opens,
+      openPackages: opens,
     });
     open(api);
     await ready();
@@ -119,7 +119,7 @@ describe("open packages", () => {
   });
 
   test("a cut leaving less than the package's short length ticks the box", async () => {
-    await cableWith(openSpool({ short_below: "15.000" }));
+    await cableWith(openSpool({ shortBelow: "15.000" }));
     fireEvent.input(screen.getByLabelText(CUT), { target: { value: "110" } });
     expect(ticked()).toBe(true);
     expect(note()).toBe(
@@ -139,14 +139,14 @@ describe("open packages", () => {
         id: 9,
         key: "33333333-3333-4333-8333-333333333333",
         left: "40.000",
-        opened_at: "2026-11-05T10:00:00Z",
+        openedAt: "2026-11-05T10:00:00Z",
       }),
       openSpool(),
       openSpool({
         id: 7,
         key: "44444444-4444-4444-8444-444444444444",
         left: "40.000",
-        opened_at: "2026-11-04T10:00:00Z",
+        openedAt: "2026-11-04T10:00:00Z",
       }),
     );
     const cards = screen.getAllByRole("group", { name: /^Spool open/ });
@@ -192,14 +192,14 @@ describe("open packages", () => {
         id: 9,
         key: "33333333-3333-4333-8333-333333333333",
         left: "10.000",
-        short_below: "15.000",
+        shortBelow: "15.000",
       }),
-      openSpool({ short_below: "15.000" }),
+      openSpool({ shortBelow: "15.000" }),
       openSpool({
         id: 7,
         key: "44444444-4444-4444-8444-444444444444",
         left: "40.000",
-        short_below: "15.000",
+        shortBelow: "15.000",
       }),
     );
     expect(
@@ -216,15 +216,15 @@ describe("open packages", () => {
         id: 6,
         key: "22222222-2222-4222-8222-222222222222",
         left: "0",
-        short_below: "15.000",
+        shortBelow: "15.000",
       }),
       openSpool({
         id: 9,
         key: "33333333-3333-4333-8333-333333333333",
         left: "10.000",
-        short_below: "15.000",
+        shortBelow: "15.000",
       }),
-      openSpool({ short_below: "15.000" }),
+      openSpool({ shortBelow: "15.000" }),
     );
     const cards = screen.getAllByRole("group", { name: /^Spool open/ });
     const flagged = cards.map(
@@ -252,7 +252,7 @@ describe("open packages", () => {
     // A retired spool with none sealed left is not among the cable's
     // packages, but its open one is still taken from (inventory-tng-4w4).
     await cableWith(
-      openSpool({ package_id: 1009, package_name: "Old reel", left: "40.000" }),
+      openSpool({ packageId: 1009, packageName: "Old reel", left: "40.000" }),
     );
     expect(
       screen.getByRole("group", { name: /^Old reel open opened 2026-11-03/ }),
@@ -323,12 +323,12 @@ describe("open packages", () => {
                   id: 1002,
                   name: "Old crate",
                   size: "8",
-                  track_opened: false,
+                  trackOpened: false,
                   retired: true,
-                  short_below: null,
+                  shortBelow: null,
                   sealed: [
-                    { location_id: 10, count: 1 },
-                    { location_id: 12, count: 1 },
+                    { locationId: 10, count: 1 },
+                    { locationId: 12, count: 1 },
                   ],
                 },
               ],

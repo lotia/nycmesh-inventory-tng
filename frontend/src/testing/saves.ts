@@ -37,10 +37,10 @@ export function moveBody(fields: Partial<Body> = {}): Body {
   return {
     key: KEY,
     kind: "move",
-    volunteer_id: 1,
-    from_location_id: 10,
-    to_location_id: 12,
-    lines: [{ item_id: 100, quantity: "8", unit: "each", package_id: 1000 }],
+    volunteerId: 1,
+    fromLocationId: 10,
+    toLocationId: 12,
+    lines: [{ itemId: 100, quantity: "8", unit: "each", packageId: 1000 }],
     ...fields,
   };
 }
@@ -71,7 +71,7 @@ export function storeOutbox(entries: unknown[], build = BUILD) {
 
 /** A save of `body` in the list builds before v4 kept, with only what this
  * build needs to read one: the body, waiting. Older builds kept more
- * (queuedAt, what, install_number and others, scan/older-builds.ts says
+ * (queuedAt, what, installNumber and others, scan/older-builds.ts says
  * which): a test adds those its own data holds. Any field given replaces
  * the default or is added. */
 export function olderSave(body: object, fields: Record<string, unknown> = {}) {
@@ -84,7 +84,7 @@ export function olderMove(fields: Record<string, unknown> = {}, body = {}) {
   return olderSave(
     moveBody({
       key: KEY,
-      lines: [{ item_id: 101, quantity: "2", unit: "m" }],
+      lines: [{ itemId: 101, quantity: "2", unit: "m" }],
       ...body,
     }),
     {
@@ -129,18 +129,18 @@ export function onlyOlderCart(fields: Record<string, unknown> = {}): Older {
 export function mixedOlder(): Older {
   return onlyOlder({
     lines: [
-      { item_id: 100, quantity: "4", unit: "each", package_id: 1004 },
-      { item_id: 101, quantity: "12", unit: "m", open_package_key: OTHER_KEY },
+      { itemId: 100, quantity: "4", unit: "each", packageId: 1004 },
+      { itemId: 101, quantity: "12", unit: "m", openPackageKey: OTHER_KEY },
       {
-        item_id: 100,
+        itemId: 100,
         quantity: "4",
         unit: "each",
-        package_id: 1000,
-        package_size: 2,
+        packageId: 1000,
+        packageSize: 2,
       },
-      { item_id: 100, quantity: "8", unit: "each", package_id: 1000 },
+      { itemId: 100, quantity: "8", unit: "each", packageId: 1000 },
     ],
-    used_up: [OTHER_KEY],
+    usedUp: [OTHER_KEY],
   });
 }
 

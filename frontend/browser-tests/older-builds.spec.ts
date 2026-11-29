@@ -66,9 +66,9 @@ async function leave(page: Page, ...saves: unknown[][]) {
       body: {
         key: crypto.randomUUID(),
         kind: "move",
-        volunteer_id: volunteerId,
-        from_location_id: fromId,
-        to_location_id: toId,
+        volunteerId: volunteerId,
+        fromLocationId: fromId,
+        toLocationId: toId,
         lines,
       },
       what: "Move: 1 item",
@@ -98,9 +98,9 @@ test("a save an older build left goes back in the cart, whole without a tap, and
   await page.goto("/scan");
   const { volunteerId, fromId, toId } = await leave(
     page,
-    [{ item_id: itemId, quantity: "2" }],
+    [{ itemId: itemId, quantity: "2" }],
     // A line no build wrote: not whole, so it waits for a tap.
-    [{ item_id: itemId, quantity: "3" }, { quantity: "1" }],
+    [{ itemId: itemId, quantity: "3" }, { quantity: "1" }],
   );
   await page.reload();
 
@@ -127,17 +127,17 @@ test("a save an older build left goes back in the cart, whole without a tap, and
   ).toBeLessThanOrEqual(0);
   expect(await save(page)).toMatchObject({
     kind: "move",
-    volunteer_id: volunteerId,
-    from_location_id: fromId,
-    to_location_id: toId,
-    lines: [{ item_id: itemId, quantity: "2" }],
+    volunteerId: volunteerId,
+    fromLocationId: fromId,
+    toLocationId: toId,
+    lines: [{ itemId: itemId, quantity: "2" }],
   });
 
   await listing.getByRole("button", { name: "Add to cart" }).click();
   await expect(listing).toHaveCount(0);
   await expect(page.getByText(PUT_BACK)).toBeVisible();
   expect(await save(page)).toMatchObject({
-    lines: [{ item_id: itemId, quantity: "3" }],
+    lines: [{ itemId: itemId, quantity: "3" }],
   });
   expect(
     await page.evaluate(() => localStorage.getItem("inventory.outbox.v3")),
@@ -165,12 +165,12 @@ test("a save's package retired since is named, never offered, and goes by its li
   ).toBeVisible();
   await page.goto("/scan");
   await leave(page, [
-    { item_id: itemId, quantity: "610", package_id: packageId },
-    { item_id: itemId, quantity: "3" },
+    { itemId: itemId, quantity: "610", packageId: packageId },
+    { itemId: itemId, quantity: "3" },
   ]);
   await page.reload();
 
-  // Named from the catalogue (retired_packages), in bold, without "Sorry."
+  // Named from the catalogue (retiredPackages), in bold, without "Sorry."
   await expect(listing.getByText(`${cable}: 2 × ${BOX}`)).toBeVisible();
   const note = listing.locator(".alert", {
     hasText: "This item has been retired.",
@@ -198,8 +198,8 @@ async function leaveOfRetiredItem(page: Page) {
   await page.goto("/scan");
   await leave(
     page,
-    [{ item_id: itemId, quantity: "2" }],
-    [{ item_id: itemId, quantity: "3" }],
+    [{ itemId: itemId, quantity: "2" }],
+    [{ itemId: itemId, quantity: "3" }],
   );
   await page.reload();
   return cable;
@@ -250,7 +250,7 @@ test("saves of an item retired since go by their line's Discard, or by their own
  * transaction the older tab saved. */
 async function leaveSaved(page: Page, itemId: number) {
   // The server takes no line without the unit it was shown in (scan/batch.py).
-  await leave(page, [{ item_id: itemId, quantity: "2", unit: "m" }]);
+  await leave(page, [{ itemId: itemId, quantity: "2", unit: "m" }]);
   const [left] = JSON.parse(
     (await page.evaluate(() => localStorage.getItem("inventory.outbox.v3"))) ??
       "[]",
@@ -261,7 +261,7 @@ async function leaveSaved(page: Page, itemId: number) {
   expect(first.status()).toBe(HTTP_STATUS.created);
   await page.reload();
   await expect(page.getByText(PUT_BACK)).toBeVisible();
-  return (await first.json()).transaction_id as number;
+  return (await first.json()).transactionId as number;
 }
 
 /** The batch endpoint's next answer of `status`. */
@@ -293,7 +293,7 @@ test("a save an older build's tab saved meanwhile is saved once, under its key; 
   const saved = await leaveSaved(page, itemId);
   const replayed = await record(page);
   expect(replayed.status()).toBe(HTTP_STATUS.ok);
-  expect(await replayed.json()).toEqual({ transaction_id: saved });
+  expect(await replayed.json()).toEqual({ transactionId: saved });
 
   const first = await leaveSaved(page, itemId);
   await page.getByLabel(/^Loose/).fill("3");
@@ -336,7 +336,7 @@ test("a save an older build's tab saved meanwhile is saved once, under its key; 
   const before = await entry.boundingBox();
   const difference = await save(page);
   expect(difference.lines).toEqual([
-    expect.objectContaining({ item_id: itemId, quantity: "1" }),
+    expect.objectContaining({ itemId: itemId, quantity: "1" }),
   ]);
   // Recorded, its words are hidden, keeping their room, so Dismiss below
   // them does not move (Ali, 2026-11-19, inventory-tng-2lad).
@@ -432,8 +432,8 @@ test("a cart this build filled, which its tab recorded as a newer build took it 
   await page.getByLabel(/^Loose/).fill("2");
   // Left under an older key, as a newer build finds it once out.
   const key = await page.evaluate(() => {
-    const kept = localStorage.getItem("inventory.cart.v2") ?? "";
-    localStorage.removeItem("inventory.cart.v2");
+    const kept = localStorage.getItem("inventory.cart.v3") ?? "";
+    localStorage.removeItem("inventory.cart.v3");
     localStorage.setItem("inventory.cart.v1", kept);
     return JSON.parse(kept).batchKey as string;
   });
@@ -443,20 +443,20 @@ test("a cart this build filled, which its tab recorded as a newer build took it 
     data: {
       key,
       kind: "move",
-      volunteer_id: volunteerId,
-      from_location_id: fromId,
-      to_location_id: toId,
-      lines: [{ item_id: itemId, quantity: "2", unit: "m" }],
+      volunteerId: volunteerId,
+      fromLocationId: fromId,
+      toLocationId: toId,
+      lines: [{ itemId: itemId, quantity: "2", unit: "m" }],
     },
   });
   expect(first.status()).toBe(HTTP_STATUS.created);
-  const saved = (await first.json()).transaction_id as number;
+  const saved = (await first.json()).transactionId as number;
   await page.reload();
   await expect(page.getByText(PUT_BACK)).toBeVisible();
   const response = await record(page);
   expect(response.request().postDataJSON().key).toBe(key);
   expect(response.status()).toBe(HTTP_STATUS.ok);
-  expect(await response.json()).toEqual({ transaction_id: saved });
+  expect(await response.json()).toEqual({ transactionId: saved });
 });
 
 // What only a real browser shows: a double tap as a finger makes it, its
@@ -472,9 +472,9 @@ test("a double tap on a line's Discard discards that line only, and focuses the 
   await page.goto("/scan");
   const open = crypto.randomUUID();
   await leave(page, [
-    { item_id: itemId, quantity: "3", open_package_key: open },
-    { item_id: itemId, quantity: "5", open_package_key: open },
-    { item_id: itemId, quantity: "7", open_package_key: open },
+    { itemId: itemId, quantity: "3", openPackageKey: open },
+    { itemId: itemId, quantity: "5", openPackageKey: open },
+    { itemId: itemId, quantity: "7", openPackageKey: open },
   ]);
   await page.reload();
 
@@ -512,8 +512,8 @@ test("a double tap on a Discard that takes its entry away leaves the next entry,
   // Two entries alike, so the second's line comes up under the finger.
   await leave(
     page,
-    [{ item_id: itemId, quantity: "3", open_package_key: crypto.randomUUID() }],
-    [{ item_id: itemId, quantity: "5", open_package_key: crypto.randomUUID() }],
+    [{ itemId: itemId, quantity: "3", openPackageKey: crypto.randomUUID() }],
+    [{ itemId: itemId, quantity: "5", openPackageKey: crypto.randomUUID() }],
   );
   await page.reload();
 
@@ -539,7 +539,7 @@ test("a double tap on a Discard that takes the last entry away leaves the form b
   const itemId = itemIdOf(page);
   await page.goto("/scan");
   await leave(page, [
-    { item_id: itemId, quantity: "3", open_package_key: crypto.randomUUID() },
+    { itemId: itemId, quantity: "3", openPackageKey: crypto.randomUUID() },
   ]);
   await page.reload();
 

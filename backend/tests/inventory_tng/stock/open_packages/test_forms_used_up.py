@@ -23,6 +23,7 @@ from inventory_tng.stock.ledger import (
 )
 from inventory_tng.stock.open_packages import open_packages, used_up_routes
 
+from helpers.api_json import as_sent
 from helpers.markup import button, forms, links, read, text, words_on
 from helpers.package_forms import quantities_by_form
 from helpers.rows import add
@@ -37,12 +38,15 @@ def test_a_cut_reports_its_open_package_used_up_and_it_is_offered_no_more(
 ) -> None:
     made = spools.opened()
     batch = spools.place.batch(lines=[cut(made, "305")], used_up=[str(made.key)])
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
+    assert (
+        registered_client.post(URL, json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
+    )
+    assert registered_client.post(URL, json=as_sent(batch)).status_code == HTTPStatus.OK
     session.refresh(made)
     assert made.reported_by_volunteer_id == spools.place.volunteer.id
     assert made.reported_at is not None
-    listed = registered_client.get("/api/catalogue").json()["open_packages"]
+    listed = registered_client.get("/api/catalogue").json()["openPackages"]
     assert made.id not in [entry["id"] for entry in listed]
     # Its metres stay in stock: no adjustment is written.
     assert not session.scalars(
@@ -80,10 +84,10 @@ def test_a_batch_sent_again_with_other_reports_is_refused(
         return batch | {"used_up": [str(keys[mark]) for mark in marks]}
 
     assert (
-        registered_client.post(URL, json=reporting(first)).status_code
+        registered_client.post(URL, json=as_sent(reporting(first))).status_code
         == HTTPStatus.CREATED
     )
-    response = registered_client.post(URL, json=reporting(again))
+    response = registered_client.post(URL, json=as_sent(reporting(again)))
     assert (response.status_code, response.json()["reason"]) == (
         HTTPStatus.CONFLICT,
         "key_reused",
@@ -95,13 +99,13 @@ def test_a_batch_sent_again_with_its_reports_in_another_order_is_replayed(
 ) -> None:
     one, two = spools.opened(), spools.opened()
     first = report(spools, used_up=[one.key, two.key])
-    saved = registered_client.post(URL, json=first)
+    saved = registered_client.post(URL, json=as_sent(first))
     assert saved.status_code == HTTPStatus.CREATED
     again = first | {"used_up": [str(two.key), str(one.key)]}
-    replayed = registered_client.post(URL, json=again)
+    replayed = registered_client.post(URL, json=as_sent(again))
     assert (replayed.status_code, replayed.json()) == (HTTPStatus.OK, saved.json())
     # Kept as sent.
-    written = session.get_one(LedgerTransaction, saved.json()["transaction_id"])
+    written = session.get_one(LedgerTransaction, saved.json()["transactionId"])
     assert written.used_up == [one.key, two.key]
 
 
@@ -114,11 +118,11 @@ def test_a_report_sent_again_after_it_was_cleared_is_replayed(
     """What the batch said, not what became of its package since."""
     made = spools.opened()
     sent = report(spools, used_up=[made.key])
-    saved = registered_client.post(URL, json=sent)
+    saved = registered_client.post(URL, json=as_sent(sent))
     assert saved.status_code == HTTPStatus.CREATED
     cleared = admin_client.post(f"{USED_UP}/{made.id}/clear")
     assert cleared.status_code == HTTPStatus.SEE_OTHER
-    replayed = registered_client.post(URL, json=sent)
+    replayed = registered_client.post(URL, json=as_sent(sent))
     assert (replayed.status_code, replayed.json()) == (HTTPStatus.OK, saved.json())
     # Replayed, not reported again.
     session.refresh(made)
@@ -131,9 +135,9 @@ def test_a_report_of_one_reported_already_sent_again_is_replayed(
     """Reported by someone else first, so this batch reported nothing."""
     made = reported(session, spools)
     sent = report(spools, used_up=[made.key])
-    saved = registered_client.post(URL, json=sent)
+    saved = registered_client.post(URL, json=as_sent(sent))
     assert saved.status_code == HTTPStatus.CREATED
-    replayed = registered_client.post(URL, json=sent)
+    replayed = registered_client.post(URL, json=as_sent(sent))
     assert (replayed.status_code, replayed.json()) == (HTTPStatus.OK, saved.json())
 
 
@@ -142,16 +146,19 @@ def test_the_button_reports_one_alone(
 ) -> None:
     made = spools.opened()
     sent = report(spools, used_up=[made.key])
-    response = registered_client.post(URL, json=sent)
+    response = registered_client.post(URL, json=as_sent(sent))
     assert response.status_code == HTTPStatus.CREATED
-    written = session.get_one(LedgerTransaction, response.json()["transaction_id"])
+    written = session.get_one(LedgerTransaction, response.json()["transactionId"])
     assert (written.kind, written.from_location_id) == ("report", spools.store.id)
     session.refresh(made)
     reported_at = made.reported_at
     assert reported_at is not None
     # Reported again, by another batch: as it was.
     again = sent | {"key": str(uuid.uuid4())}
-    assert registered_client.post(URL, json=again).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(again)).status_code
+        == HTTPStatus.CREATED
+    )
     session.refresh(made)
     assert made.reported_at == reported_at
 
@@ -160,17 +167,17 @@ def test_a_report_that_cannot_be_is_refused(
     registered_client: TestClient, spools: Spools
 ) -> None:
     unknown = report(spools, used_up=[uuid.uuid4()])
-    response = registered_client.post(URL, json=unknown)
+    response = registered_client.post(URL, json=as_sent(unknown))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
-        (["used_up", 0], "not_found")
+        (["usedUp", 0], "not_found")
     ]
     made = spools.opened()
     twice = report(spools, used_up=[made.key, made.key])
-    response = registered_client.post(URL, json=twice)
+    response = registered_client.post(URL, json=as_sent(twice))
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
-        (["used_up", 0], "repeated"),
-        (["used_up", 1], "repeated"),
+        (["usedUp", 0], "repeated"),
+        (["usedUp", 1], "repeated"),
     ]
     for batch in (
         spools.place.batch(kind="report", to_location_id=None, lines=[]),
@@ -180,7 +187,7 @@ def test_a_report_that_cannot_be_is_refused(
         ),
     ):
         assert (
-            registered_client.post(URL, json=batch).status_code
+            registered_client.post(URL, json=as_sent(batch)).status_code
             == HTTPStatus.UNPROCESSABLE_CONTENT
         )
 
@@ -192,7 +199,7 @@ def test_a_report_names_what_is_where_it_is_said_and_not_moving(
     key = str(made.key)
 
     def refused(batch: dict[str, object]) -> list[object]:
-        response = registered_client.post(URL, json=batch)
+        response = registered_client.post(URL, json=as_sent(batch))
         assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
         return [(p["loc"][1:], p["type"]) for p in response.json()["detail"]]
 
@@ -203,9 +210,9 @@ def test_a_report_names_what_is_where_it_is_said_and_not_moving(
         lines=[],
         used_up=[key],
     )
-    assert refused(elsewhere) == [(["used_up", 0], "open_package_elsewhere")]
+    assert refused(elsewhere) == [(["usedUp", 0], "open_package_elsewhere")]
     moving = spools.place.batch(lines=[cut(made, "305", whole=True)], used_up=[key])
-    assert refused(moving) == [(["used_up", 0], "moved_whole")]
+    assert refused(moving) == [(["usedUp", 0], "moved_whole")]
     receipt = spools.place.batch(
         kind="receipt",
         from_location_id=None,
@@ -213,7 +220,7 @@ def test_a_report_names_what_is_where_it_is_said_and_not_moving(
         used_up=[key],
     )
     assert (
-        registered_client.post(URL, json=receipt).status_code
+        registered_client.post(URL, json=as_sent(receipt)).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
 
@@ -372,7 +379,7 @@ def test_a_report_cleared_is_offered_again(
     admin_client.post(f"{USED_UP}/{made.id}/clear")
     session.refresh(made)
     assert (made.reported_at, made.closed_at) == (None, None)
-    listed = registered_client.get("/api/catalogue").json()["open_packages"]
+    listed = registered_client.get("/api/catalogue").json()["openPackages"]
     assert made.id in [entry["id"] for entry in listed]
 
 

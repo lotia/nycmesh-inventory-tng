@@ -29,6 +29,7 @@ from inventory_tng.stock.open_packages import (
 )
 from inventory_tng.web import formatting
 
+from helpers.api_json import as_sent
 from helpers.markup import box_values, forms, links, read, text, unit_beside, words_on
 from helpers.query_counts import counting
 from helpers.rows import add, tag
@@ -70,7 +71,7 @@ def test_the_check_page_hints_at_the_printed_length(
     spools: Spools,
 ) -> None:
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
     page = admin_client.get(LENGTHS).text
     assert str(formatting.PRINTED_LENGTH) in words_on(page)
     described = read(page).one("input", name="left").attrs["aria-describedby"]
@@ -104,7 +105,7 @@ def test_the_check_page_writes_lengths_ungrouped_in_its_separator(
     2026-11-24, inventory-tng-ua04). The Set button's length follows the
     box in the browser (frontend/src/admin/hints.ts)."""
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "1234.5")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "1234.5"))))
     for language, written in (("en", "1234.5"), ("de", "1234,5")):
         page = admin_client.get(LENGTHS, headers={"Accept-Language": language})
         assert f"said {written} m is on it" in words_on(page.text), language
@@ -118,9 +119,12 @@ def test_a_volunteer_reports_what_is_on_it_and_nothing_moves(
 ) -> None:
     made = spools.opened()
     batch = report(spools, length(made, "250.5"))
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
+    )
     # Sent again, as sent: the same transaction.
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
+    assert registered_client.post(URL, json=as_sent(batch)).status_code == HTTPStatus.OK
     session.refresh(made)
     assert made.length_reported == Decimal("250.5")
     assert made.length_reported_by_volunteer_id == spools.place.volunteer.id
@@ -129,10 +133,16 @@ def test_a_volunteer_reports_what_is_on_it_and_nothing_moves(
     assert left_on(session, made) == 305
     # Sent again with another figure: refused as the key reused.
     other = batch | {"lengths": [length(made, "200")]}
-    assert registered_client.post(URL, json=other).status_code == HTTPStatus.CONFLICT
+    assert (
+        registered_client.post(URL, json=as_sent(other)).status_code
+        == HTTPStatus.CONFLICT
+    )
     # Or in another unit (inventory-tng-fs50).
     in_ft = batch | {"lengths": [length(made, "250.5", "ft")]}
-    assert registered_client.post(URL, json=in_ft).status_code == HTTPStatus.CONFLICT
+    assert (
+        registered_client.post(URL, json=as_sent(in_ft)).status_code
+        == HTTPStatus.CONFLICT
+    )
 
 
 def test_a_resend_of_a_report_kept_without_its_unit_is_refused(
@@ -146,10 +156,15 @@ def test_a_resend_of_a_report_kept_without_its_unit_is_refused(
     as_kept = {"open_package_key": str(made.key), "left": "250.5"}
     with monkeypatch.context() as earlier:
         earlier.setattr(scan_batch, "_lengths_as_kept", lambda _: [as_kept])
-        assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
-    resent = registered_client.post(URL, json=batch)
+        assert (
+            registered_client.post(URL, json=as_sent(batch)).status_code
+            == HTTPStatus.CREATED
+        )
+    resent = registered_client.post(URL, json=as_sent(batch))
     assert resent.status_code == HTTPStatus.CONFLICT
-    assert resent.json()["recorded"]["lengths"] == [as_kept | {"unit": ""}]
+    assert resent.json()["recorded"]["lengths"] == [
+        {"openPackageKey": str(made.key), "left": "250.5", "unit": ""}
+    ]
 
 
 def test_a_report_rides_with_a_cut(
@@ -157,7 +172,10 @@ def test_a_report_rides_with_a_cut(
 ) -> None:
     made = spools.opened()
     batch = spools.place.batch(lines=[cut(made, "310")], lengths=[length(made, "12")])
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
+    )
     session.refresh(made)
     assert (made.length_reported, made.below_zero_at is not None) == (12, True)
 
@@ -168,21 +186,21 @@ def test_a_report_that_cannot_be_is_refused(
     made = spools.opened()
 
     def refused(batch: dict[str, object]) -> list[tuple[list[object], str]]:
-        response = registered_client.post(URL, json=batch)
+        response = registered_client.post(URL, json=as_sent(batch))
         assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
         return [(p["loc"][1:], p["type"]) for p in response.json()["detail"]]
 
     nobody = {"open_package_key": str(uuid.uuid4()), "left": "1", "unit": "m"}
     assert refused(report(spools, nobody)) == [
-        (["lengths", 0, "open_package_key"], "not_found")
+        (["lengths", 0, "openPackageKey"], "not_found")
     ]
     assert refused(report(spools, length(made, "1"), length(made, "2"))) == [
-        (["lengths", 0, "open_package_key"], "repeated"),
-        (["lengths", 1, "open_package_key"], "repeated"),
+        (["lengths", 0, "openPackageKey"], "repeated"),
+        (["lengths", 1, "openPackageKey"], "repeated"),
     ]
     elsewhere = report(spools, length(made, "1")) | {"from_location_id": spools.van.id}
     assert refused(elsewhere) == [
-        (["lengths", 0, "open_package_key"], "open_package_elsewhere")
+        (["lengths", 0, "openPackageKey"], "open_package_elsewhere")
     ]
     # Only from where it is: never a receipt; never less than nothing.
     receipt = spools.place.batch(
@@ -192,7 +210,7 @@ def test_a_report_that_cannot_be_is_refused(
     empty = spools.place.batch(kind="report", to_location_id=None, lines=[])
     for batch in (receipt, negative, empty):
         assert (
-            registered_client.post(URL, json=batch).status_code
+            registered_client.post(URL, json=as_sent(batch)).status_code
             == HTTPStatus.UNPROCESSABLE_CONTENT
         )
 
@@ -203,7 +221,7 @@ def test_a_cut_below_zero_raises_a_check_once(
     made = spools.opened()
     assert (
         registered_client.post(
-            URL, json=spools.place.batch(lines=[cut(made, "305")])
+            URL, json=as_sent(spools.place.batch(lines=[cut(made, "305")]))
         ).status_code
         == HTTPStatus.CREATED
     )
@@ -211,12 +229,18 @@ def test_a_cut_below_zero_raises_a_check_once(
     # Nothing left is not less than nothing.
     assert made.below_zero_at is None
     below = spools.place.batch(lines=[cut(made, "5")])
-    assert registered_client.post(URL, json=below).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(below)).status_code
+        == HTTPStatus.CREATED
+    )
     session.refresh(made)
     raised = made.below_zero_at
     assert raised is not None
     again = spools.place.batch(lines=[cut(made, "5")])
-    assert registered_client.post(URL, json=again).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(again)).status_code
+        == HTTPStatus.CREATED
+    )
     session.refresh(made)
     assert made.below_zero_at == raised
 
@@ -228,8 +252,10 @@ def test_needs_your_action_lists_lengths_to_check(
     spools: Spools,
 ) -> None:
     reported, below = spools.opened(), spools.opened()
-    registered_client.post(URL, json=report(spools, length(reported, "250")))
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(below, "310")]))
+    registered_client.post(URL, json=as_sent(report(spools, length(reported, "250"))))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(below, "310")]))
+    )
     home = admin_client.get("/admin").text
     assert "Needs your action (2)" in home
     assert str(length_checks_routes.KINDS[0].title) in home
@@ -257,7 +283,7 @@ def test_set_counts_it_at_what_it_really_has(
     spools: Spools,
 ) -> None:
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
     form = set_form(session, made, "260")
     done = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
@@ -284,7 +310,9 @@ def test_set_finds_what_was_more_than_it_showed(
     spools: Spools,
 ) -> None:
     made = spools.opened()
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "310")]))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "310")]))
+    )
     form = set_form(session, made, "3")
     admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert left_on(session, made) == 3
@@ -299,9 +327,11 @@ def test_set_keeps_a_cut_since_the_report(
     """The reported figure is set against what it showed at the report, so
     a cut since stays (inventory-tng-b1z)."""
     made, other = spools.opened(), spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "10")]))
-    registered_client.post(URL, json=report(spools, length(other, "100")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "10")]))
+    )
+    registered_client.post(URL, json=as_sent(report(spools, length(other, "100"))))
     done = admin_client.post(
         LENGTHS,
         data={"open_package": ticked(session, made, other), "do": "set"},
@@ -323,7 +353,7 @@ def test_leave_it_and_what_is_refused(
     spools: Spools,
 ) -> None:
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
     only = f"?item={spools.cable.id}"
     for bad in ({"left": "x"}, {"left": ""}):
         refused = admin_client.post(f"{LENGTHS}/{made.id}/set{only}", data=bad)
@@ -359,7 +389,9 @@ def test_bulk_set_passes_over_one_nobody_said_a_length_of(
     spools: Spools,
 ) -> None:
     made = spools.opened()
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "310")]))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "310")]))
+    )
     done = admin_client.post(
         LENGTHS, data={"open_package": ticked(session, made), "do": "set"}
     )
@@ -395,9 +427,9 @@ def test_a_report_since_the_page_was_shown_is_not_settled_unseen(
     spools: Spools,
 ) -> None:
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
     form = set_form(session, made, "250")
-    registered_client.post(URL, json=report(spools, length(made, "5")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "5"))))
     for path, sent in (("leave", {"seen": form["seen"]}), ("set", form)):
         done = admin_client.post(f"{LENGTHS}/{made.id}/{path}", data=sent)
         assert done.headers["location"] == f"{LENGTHS}?notice=length_unchanged"
@@ -412,8 +444,10 @@ def test_each_kind_has_its_page(
     spools: Spools,
 ) -> None:
     reported, below = spools.opened(), spools.opened()
-    registered_client.post(URL, json=report(spools, length(reported, "250")))
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(below, "310")]))
+    registered_client.post(URL, json=as_sent(report(spools, length(reported, "250"))))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(below, "310")]))
+    )
     only = f"?item={spools.cable.id}"
     said = text(admin_client.get(f"{LENGTHS}/reported{only}"))
     assert "said 250 m is on it" in said
@@ -435,7 +469,7 @@ def test_a_count_leaves_a_check_to_be_answered_but_a_close_ends_it(
     """The count form shows what the records say, not the report: one left
     as it was says nothing of it. Closed, nobody checks it."""
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
     store = spools.store.id
     count = count_form_at(admin_client, store) | {f"opened_{made.id}": "305"}
     assert (
@@ -459,7 +493,10 @@ def test_one_reported_used_up_is_not_also_below_zero(
     """Its shortfall shows on the confirm page's line."""
     made = spools.opened()
     over = spools.place.batch(lines=[cut(made, "310")], used_up=[str(made.key)])
-    assert registered_client.post(URL, json=over).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(over)).status_code
+        == HTTPStatus.CREATED
+    )
     home = text(admin_client.get("/admin"))
     assert "Needs your action (1)" in home
     assert str(length_checks_routes.KINDS[1].title) not in home
@@ -476,11 +513,15 @@ def test_needs_your_action_reads_the_waiting_open_packages_once(
     used_up, reported, below = spools.opened(), spools.opened(), spools.opened()
     registered_client.post(
         URL,
-        json=spools.place.batch(lines=[cut(used_up, "1")], used_up=[str(used_up.key)]),
+        json=as_sent(
+            spools.place.batch(lines=[cut(used_up, "1")], used_up=[str(used_up.key)])
+        ),
     )
     lengths = report(spools, length(reported, "250"), length(used_up, "200"))
-    registered_client.post(URL, json=lengths)
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(below, "310")]))
+    registered_client.post(URL, json=as_sent(lengths))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(below, "310")]))
+    )
     with counting(session) as sent:
         home = read(admin_client.get("/admin").text).text
     assert "Needs your action (4)" in home
@@ -502,7 +543,9 @@ def test_answers_go_back_to_the_page_they_came_from(
     spools: Spools,
 ) -> None:
     made = spools.opened()
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "310")]))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "310")]))
+    )
     below = f"{LENGTHS}/below-zero"
     done = admin_client.post(
         f"{LENGTHS}/{made.id}/leave",
@@ -520,7 +563,7 @@ def test_a_length_of_an_item_counted_each_is_whole(
 ) -> None:
     spools = Spools(session, cable_unit="each")
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
     form = set_form(session, made, "2.5")
     done = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert done.headers["location"] == f"{LENGTHS}?notice=length_bad"
@@ -534,7 +577,7 @@ def test_what_is_in_an_open_box_of_pieces_is_whole(
     spools = Spools(session, cable_unit="each")
     made = spools.opened()
     response = registered_client.post(
-        URL, json=report(spools, length(made, "2.5", "each"))
+        URL, json=as_sent(report(spools, length(made, "2.5", "each")))
     )
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
@@ -542,7 +585,9 @@ def test_what_is_in_an_open_box_of_pieces_is_whole(
     ]
     session.refresh(made)
     assert made.length_reported is None
-    said = registered_client.post(URL, json=report(spools, length(made, "300", "each")))
+    said = registered_client.post(
+        URL, json=as_sent(report(spools, length(made, "300", "each")))
+    )
     assert said.status_code == HTTPStatus.CREATED
     # The check page words it for pieces too, with the number keypad.
     page = admin_client.get(LENGTHS)
@@ -638,9 +683,13 @@ def test_set_moves_it_by_what_it_was_off_so_cuts_since_stay(
     or one under way as the page was read, stays as saved
     (inventory-tng-b1z)."""
     made = spools.opened()
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "310")]))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "310")]))
+    )
     form = set_form(session, made, "3")
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "1")]))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "1")]))
+    )
     # A form that does not say what it showed, or when: nothing to set it
     # against.
     for field, stale in (
@@ -673,12 +722,14 @@ def test_the_page_locks_nothing(
     that it reads alike for one package or eleven is test_query_counts'."""
     for whole in (False, True):
         made = spools.opened()
-        registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "1")]))
-        registered_client.post(URL, json=report(spools, length(made, "250")))
+        registered_client.post(
+            URL, json=as_sent(spools.place.batch(lines=[cut(made, "1")]))
+        )
+        registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
         if whole:
             # Moved whole to the van: a place more to read.
             moved = cut(made, "304") | {"whole": True}
-            registered_client.post(URL, json=spools.place.batch(lines=[moved]))
+            registered_client.post(URL, json=as_sent(spools.place.batch(lines=[moved])))
     at_van = select(OpenPackage).where(OpenPackage.location_id == spools.van.id)
     assert session.scalars(at_van).first() is not None
     with counting(session) as sent:
@@ -701,8 +752,10 @@ def test_a_figure_other_than_the_volunteers_is_set_against_the_page(
     """The volunteer's figure is set against what it showed at the report;
     one the administrator measured, against what the page showed."""
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "10")]))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "10")]))
+    )
     form = set_form(session, made, "240")
     done = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
@@ -717,8 +770,10 @@ def test_a_set_that_leaves_it_below_zero_asks_again(
 ) -> None:
     """Cuts since took more than it really had: still wrong, asked about."""
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "300")]))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "300")]))
+    )
     done = admin_client.post(
         LENGTHS, data={"open_package": ticked(session, made), "do": "set"}
     )
@@ -737,7 +792,7 @@ def test_a_count_since_the_report_is_not_taken_off_twice(
     """A count since the report put it right already: the report's figure
     is set against what it showed after that count, not before it."""
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
     counter = new_admin_id(session)
     counts.count_open_package(
         session, uuid.uuid4(), counter, made, Decimal(250), Decimal(305)
@@ -816,9 +871,11 @@ def test_recent_cuts_leave_out_a_move_of_it_whole(
     registered_client: TestClient, session: Session, spools: Spools
 ) -> None:
     made = spools.opened()
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "5")]))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "5")]))
+    )
     moved = cut(made, "300") | {"whole": True}
-    registered_client.post(URL, json=spools.place.batch(lines=[moved]))
+    registered_client.post(URL, json=as_sent(spools.place.batch(lines=[moved])))
     found = length_checks_routes.recent_cuts(session, [made.id])[made.id]
     assert [each.quantity for each in found] == [5]
 
@@ -830,7 +887,9 @@ def test_recent_cuts_leave_out_what_was_left_made_loose(
     close_unfollowed): a page that read the package as open just before
     shows only the cut, never the loosen kind, which has no words."""
     made = spools.opened()
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "5")]))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "5")]))
+    )
     spools.cable.track_opened = False
     session.flush()
     admin_id = new_admin_id(session)
@@ -855,8 +914,10 @@ def test_the_volunteers_figure_typed_is_set_against_the_report(
     """The box filled with what the volunteer said: set against what it
     showed at the report, so a cut since stays, whatever the page showed."""
     made = spools.opened()
-    registered_client.post(URL, json=report(spools, length(made, "250")))
-    registered_client.post(URL, json=spools.place.batch(lines=[cut(made, "10")]))
+    registered_client.post(URL, json=as_sent(report(spools, length(made, "250"))))
+    registered_client.post(
+        URL, json=as_sent(spools.place.batch(lines=[cut(made, "10")]))
+    )
     form = set_form(session, made, "250") | {"showed": "", "as_of": ""}
     done = admin_client.post(f"{LENGTHS}/{made.id}/set", data=form)
     assert done.headers["location"] == f"{LENGTHS}?notice=length_set"
@@ -873,7 +934,7 @@ def test_those_to_check_sort_and_come_in_pages(
     first, second = spools.opened(), spools.opened()
     spools.move(Entry(spools.cable.id, Decimal(100), Form(open_package_id=second.id)))
     registered_client.post(
-        URL, json=report(spools, length(first, "250"), length(second, "150"))
+        URL, json=as_sent(report(spools, length(first, "250"), length(second, "150")))
     )
 
     def listed(path: str = LENGTHS, **query: str) -> list[int]:
@@ -905,7 +966,7 @@ def test_an_answer_comes_back_to_the_checks_as_they_were(
     first, second = spools.opened(), spools.opened()
     spools.move(Entry(spools.cable.id, Decimal(100), Form(open_package_id=second.id)))
     registered_client.post(
-        URL, json=report(spools, length(first, "250"), length(second, "150"))
+        URL, json=as_sent(report(spools, length(first, "250"), length(second, "150")))
     )
     reported = f"{LENGTHS}/reported"
     view = f"item={spools.cable.id}&sort=shows&order=desc&per=25&page=2"

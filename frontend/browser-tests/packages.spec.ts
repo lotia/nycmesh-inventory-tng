@@ -30,10 +30,10 @@ test("a package counted on the scan page is saved sealed", async ({ page }) => {
   expect(response.status()).toBe(HTTP_STATUS.created);
   expect(response.request().postDataJSON().lines).toEqual([
     {
-      item_id: expect.any(Number),
+      itemId: expect.any(Number),
       quantity: String(BOX_METRES),
-      package_id: expect.any(Number),
-      package_size: String(BOX_METRES),
+      packageId: expect.any(Number),
+      packageSize: String(BOX_METRES),
       unit: "m",
     },
   ]);
@@ -48,16 +48,16 @@ test("the same opening recorded twice is one transaction, said by no note (inven
   await page.getByLabel(BOX_LABEL).fill("2");
   await page.getByLabel(/^Loose/).fill("");
   const left = await page.evaluate(
-    () => localStorage.getItem("inventory.cart.v2") ?? "",
+    () => localStorage.getItem("inventory.cart.v3") ?? "",
   );
   const first = await record(page);
   expect(first.status()).toBe(HTTP_STATUS.created);
-  const { transaction_id: recorded } = await first.json();
+  const { transactionId: recorded } = await first.json();
   // The same cart again, from a tab whose outbox never held it: its
   // emptying not kept, and its outbox lost.
   await page.evaluate((cart) => {
-    localStorage.setItem("inventory.cart.v2", cart);
-    localStorage.removeItem("inventory.outbox.v5");
+    localStorage.setItem("inventory.cart.v3", cart);
+    localStorage.removeItem("inventory.outbox.v6");
   }, left);
   await page.reload();
   const again = await record(page);
@@ -65,7 +65,7 @@ test("the same opening recorded twice is one transaction, said by no note (inven
     first.request().postDataJSON(),
   );
   expect(again.status()).toBe(HTTP_STATUS.ok);
-  expect(await again.json()).toEqual({ transaction_id: recorded });
+  expect(await again.json()).toEqual({ transactionId: recorded });
   await expect(page.getByText(/Scan again/)).toHaveCount(0);
 });
 
@@ -81,10 +81,10 @@ test("a package opened on the scan page is saved as an opening", async ({
   expect(response.status()).toBe(HTTP_STATUS.created);
   const body = response.request().postDataJSON();
   expect(body.kind).toBe("open");
-  expect(body.from_location_id).toBe(body.to_location_id);
+  expect(body.fromLocationId).toBe(body.toLocationId);
   // The cable is followed once opened: the box is an open one now,
   // to cut from (inventory-tng-8i4.133.4).
-  const key = body.lines[0].open_package_key;
+  const key = body.lines[0].openPackageKey;
   expect(key).toEqual(expect.any(String));
   await page.goto("/scan");
   await fillMove(page, cable);
@@ -104,9 +104,9 @@ test("a package opened on the scan page is saved as an opening", async ({
   expect(cut.status()).toBe(HTTP_STATUS.created);
   expect(cut.request().postDataJSON().lines).toEqual([
     {
-      item_id: expect.any(Number),
+      itemId: expect.any(Number),
       quantity: "20",
-      open_package_key: key,
+      openPackageKey: key,
       unit: "m",
     },
   ]);
@@ -122,7 +122,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   expect(report.request().postDataJSON()).toMatchObject({
     kind: "report",
     lines: [],
-    used_up: [key],
+    usedUp: [key],
   });
 });
 

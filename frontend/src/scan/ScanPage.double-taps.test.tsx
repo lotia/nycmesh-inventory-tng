@@ -164,7 +164,7 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
   test("All of it, ticked on a line whose unit changed: the words saying so go, and the tick keeps focus", async () => {
     const { api } = server(saved, {
       ...CATALOGUE,
-      open_packages: [openSpool()],
+      openPackages: [openSpool()],
     });
     storeCart({
       ...FILLED,

@@ -15,6 +15,7 @@ from inventory_tng.models.stock import OpenPackage
 from inventory_tng.scan import batch_schemas
 from inventory_tng.stock.open_packages import open_packages
 
+from helpers.api_json import as_sent
 from helpers.package_forms import quantities_by_form
 from helpers.sign_in import new_admin_id
 from helpers.stock import URL, Spools, cut, opened_line, opening, sealed_line
@@ -27,8 +28,11 @@ def test_a_package_opened_and_followed_is_made_once(
 ) -> None:
     line = opened_line(spools)
     batch = opening(spools, line)
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
+    assert (
+        registered_client.post(URL, json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
+    )
+    assert registered_client.post(URL, json=as_sent(batch)).status_code == HTTPStatus.OK
     made = session.scalars(
         select(OpenPackage).where(
             OpenPackage.key == uuid.UUID(str(line["open_package_key"]))
@@ -40,19 +44,19 @@ def test_a_package_opened_and_followed_is_made_once(
         (store, spool, None): 305,
         (store, None, made.id): 305,
     }
-    listed = registered_client.get("/api/catalogue").json()["open_packages"]
+    listed = registered_client.get("/api/catalogue").json()["openPackages"]
     mine = [entry for entry in listed if entry["id"] == made.id]
     assert mine == [
         {
             "id": made.id,
             "key": str(made.key),
-            "item_id": spools.cable.id,
-            "package_id": spool,
-            "package_name": spools.spool.name,
-            "location_id": store,
-            "opened_at": mine[0]["opened_at"],
+            "itemId": spools.cable.id,
+            "packageId": spool,
+            "packageName": spools.spool.name,
+            "locationId": store,
+            "openedAt": mine[0]["openedAt"],
             "left": "305.000",
-            "short_below": None,
+            "shortBelow": None,
         }
     ]
     package = next(
@@ -61,7 +65,7 @@ def test_a_package_opened_and_followed_is_made_once(
         if item["id"] == spools.cable.id
         for pack in item["packages"]
     )
-    assert package["track_opened"] is True
+    assert package["trackOpened"] is True
 
 
 def test_a_package_its_item_does_not_follow_opens_loose(
@@ -70,7 +74,10 @@ def test_a_package_its_item_does_not_follow_opens_loose(
     """Whatever key the page sent: the server's setting decides."""
     spools = Spools(session, tracked=False)
     batch = opening(spools, opened_line(spools, quantity="610"))
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
+    )
     store = spools.store.id
     assert quantities_by_form(session, spools.cable) == {(store, None, None): 610}
 
@@ -79,8 +86,11 @@ def test_an_opening_without_a_key_makes_one_from_the_batch(
     registered_client: TestClient, session: Session, spools: Spools
 ) -> None:
     batch = opening(spools, sealed_line(spools, "305"))
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
+    assert (
+        registered_client.post(URL, json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
+    )
+    assert registered_client.post(URL, json=as_sent(batch)).status_code == HTTPStatus.OK
     made = session.scalars(
         select(OpenPackage).where(OpenPackage.item_id == spools.cable.id)
     ).all()
@@ -91,7 +101,7 @@ def test_a_followed_package_opens_one_a_line(
     registered_client: TestClient, spools: Spools
 ) -> None:
     batch = opening(spools, opened_line(spools, quantity="610"))
-    response = registered_client.post(URL, json=batch)
+    response = registered_client.post(URL, json=as_sent(batch))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
         (["lines", 0, "quantity"], "one_package")
@@ -106,8 +116,11 @@ def test_packages_the_page_thought_loose_open_one_each(
     keys made from the batch's, and sent again, is found written."""
     batch = opening(spools, sealed_line(spools, "610"))
     with capture_logs() as logs:
-        assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
+        assert (
+            registered_client.post(URL, json=as_sent(batch)).status_code
+            == HTTPStatus.CREATED
+        )
+    assert registered_client.post(URL, json=as_sent(batch)).status_code == HTTPStatus.OK
     made = session.scalars(
         select(OpenPackage)
         .where(OpenPackage.item_id == spools.cable.id)
@@ -128,11 +141,15 @@ def test_packages_the_page_thought_loose_open_one_each(
     for quantity in ("305", "305000000"):
         other = batch | {"lines": [sealed_line(spools, quantity)]}
         assert (
-            registered_client.post(URL, json=other).status_code == HTTPStatus.CONFLICT
+            registered_client.post(URL, json=as_sent(other)).status_code
+            == HTTPStatus.CONFLICT
         )
     # And one of a package there is none of.
     gone = batch | {"lines": [sealed_line(spools, "610") | {"package_id": 999999}]}
-    assert registered_client.post(URL, json=gone).status_code == HTTPStatus.CONFLICT
+    assert (
+        registered_client.post(URL, json=as_sent(gone)).status_code
+        == HTTPStatus.CONFLICT
+    )
 
 
 def test_an_opening_written_loose_is_found_after_tracking_is_turned_on(
@@ -140,10 +157,13 @@ def test_an_opening_written_loose_is_found_after_tracking_is_turned_on(
 ) -> None:
     spools = Spools(session, tracked=False)
     batch = opening(spools, sealed_line(spools, "610"))
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
+    )
     spools.cable.track_opened = True
     session.flush()
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
+    assert registered_client.post(URL, json=as_sent(batch)).status_code == HTTPStatus.OK
     assert quantities_by_form(session, spools.cable) == {
         (spools.store.id, None, None): 610
     }
@@ -154,7 +174,7 @@ def test_an_opening_of_more_packages_than_lines_is_refused(
 ) -> None:
     monkeypatch.setattr(batch_schemas, "LINES_MAX", 1)
     batch = opening(spools, sealed_line(spools, "610"))
-    response = registered_client.post(URL, json=batch)
+    response = registered_client.post(URL, json=as_sent(batch))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
         (["lines", 0, "quantity"], "one_package")
@@ -165,7 +185,7 @@ def test_an_opening_of_part_of_a_package_is_refused(
     registered_client: TestClient, spools: Spools
 ) -> None:
     batch = opening(spools, sealed_line(spools, "400"))
-    response = registered_client.post(URL, json=batch)
+    response = registered_client.post(URL, json=as_sent(batch))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
         (["lines", 0, "quantity"], "not_whole_packages")
@@ -186,11 +206,11 @@ def test_an_opening_that_cannot_be_is_refused(
             ]
         },
     ):
-        response = registered_client.post(URL, json=batch | change)
+        response = registered_client.post(URL, json=as_sent(batch | change))
         assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT, change
     same = spools.place.batch(to_location_id=spools.store.id)
     assert (
-        registered_client.post(URL, json=same).status_code
+        registered_client.post(URL, json=as_sent(same)).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
 
@@ -200,7 +220,7 @@ def test_only_an_opening_names_an_open_package_key(
 ) -> None:
     batch = spools.place.batch(lines=[opened_line(spools)])
     assert (
-        registered_client.post(URL, json=batch).status_code
+        registered_client.post(URL, json=as_sent(batch)).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
 
@@ -210,16 +230,16 @@ def test_an_opening_the_server_cannot_take_is_refused_saying_why(
 ) -> None:
     """Never a 500, which the outbox would send again and again."""
     gone = opening(spools, opened_line(spools, package_id=999999))
-    response = registered_client.post(URL, json=gone)
+    response = registered_client.post(URL, json=as_sent(gone))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
-        (["lines", 0, "package_id"], "not_found")
+        (["lines", 0, "packageId"], "not_found")
     ]
     # A key used for another place: a rule only the write can see.
     key = uuid.uuid4()
     open_packages.make(session, key, spools.spool.id, spools.van.id)
     reused = opening(spools, opened_line(spools, open_package_key=str(key)))
-    response = registered_client.post(URL, json=reused)
+    response = registered_client.post(URL, json=as_sent(reused))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert response.json()["detail"][0]["type"] == "refused"
 
@@ -231,8 +251,11 @@ def test_packages_the_page_thought_followed_open_loose_together(
     become one loose line, and sent again, are found written."""
     spools = Spools(session, tracked=False)
     batch = opening(spools, opened_line(spools), opened_line(spools))
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.CREATED
-    assert registered_client.post(URL, json=batch).status_code == HTTPStatus.OK
+    assert (
+        registered_client.post(URL, json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
+    )
+    assert registered_client.post(URL, json=as_sent(batch)).status_code == HTTPStatus.OK
     store = spools.store.id
     assert quantities_by_form(session, spools.cable) == {(store, None, None): 610}
 
@@ -246,12 +269,20 @@ def test_cut_from_an_open_package_or_moved_whole_by_its_key(
     made = spools.opened()
     store, van = spools.store.id, spools.van.id
     cutting = spools.place.batch(lines=[cut(made, "20")])
-    assert registered_client.post(URL, json=cutting).status_code == HTTPStatus.CREATED
-    assert registered_client.post(URL, json=cutting).status_code == HTTPStatus.OK
+    assert (
+        registered_client.post(URL, json=as_sent(cutting)).status_code
+        == HTTPStatus.CREATED
+    )
+    assert (
+        registered_client.post(URL, json=as_sent(cutting)).status_code == HTTPStatus.OK
+    )
     assert quantities_by_form(session, spools.cable)[(store, None, made.id)] == 285
     assert quantities_by_form(session, spools.cable)[(van, None, None)] == 20
     whole = spools.place.batch(lines=[cut(made, "285", whole=True)])
-    assert registered_client.post(URL, json=whole).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(whole)).status_code
+        == HTTPStatus.CREATED
+    )
     session.refresh(made)
     assert made.location_id == van
     assert quantities_by_form(session, spools.cable)[(van, None, made.id)] == 285
@@ -262,7 +293,10 @@ def test_cut_from_an_open_package_or_moved_whole_by_its_key(
         to_location_id=None,
         lines=[cut(made, "30")],
     )
-    assert registered_client.post(URL, json=install).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(install)).status_code
+        == HTTPStatus.CREATED
+    )
     assert quantities_by_form(session, spools.cable)[(van, None, made.id)] == 255
 
 
@@ -273,13 +307,13 @@ def test_taking_from_an_open_package_is_refused_saying_why(
     van = spools.van.id
 
     def refused(batch: dict[str, object]) -> list[tuple[list[object], str]]:
-        response = registered_client.post(URL, json=batch)
+        response = registered_client.post(URL, json=as_sent(batch))
         assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
         return [(p["loc"][1:], p["type"]) for p in response.json()["detail"]]
 
     unknown = cut(made, "1", open_package_key=str(uuid.uuid4()))
     assert refused(spools.place.batch(lines=[unknown])) == [
-        (["lines", 0, "open_package_key"], "not_found")
+        (["lines", 0, "openPackageKey"], "not_found")
     ]
     assert refused(spools.place.batch(lines=[cut(made, "5", whole=True)])) == [
         (["lines", 0, "quantity"], "open_package_whole")
@@ -288,13 +322,13 @@ def test_taking_from_an_open_package_is_refused_saying_why(
         from_location_id=van, to_location_id=spools.store.id, lines=[cut(made, "1")]
     )
     assert refused(elsewhere) == [
-        (["lines", 0, "open_package_key"], "open_package_elsewhere")
+        (["lines", 0, "openPackageKey"], "open_package_elsewhere")
     ]
     closer = new_admin_id(session)
     made.closed_at, made.closed_by_admin_id = datetime.now(UTC), closer
     session.flush()
     assert refused(spools.place.batch(lines=[cut(made, "1")])) == [
-        (["lines", 0, "open_package_key"], "open_package_closed")
+        (["lines", 0, "openPackageKey"], "open_package_closed")
     ]
 
 
@@ -325,7 +359,7 @@ def test_a_line_taken_from_an_open_package_that_cannot_be_is_refused(
         ),
     ):
         assert (
-            registered_client.post(URL, json=batch).status_code
+            registered_client.post(URL, json=as_sent(batch)).status_code
             == HTTPStatus.UNPROCESSABLE_CONTENT
         )
 
@@ -335,14 +369,14 @@ def test_an_open_package_named_on_two_lines_is_refused_as_twice(
 ) -> None:
     made = spools.opened()
     both = spools.place.batch(lines=[cut(made, "305", whole=True), cut(made, "20")])
-    response = registered_client.post(URL, json=both)
+    response = registered_client.post(URL, json=as_sent(both))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert [(p["loc"][1:], p["type"]) for p in response.json()["detail"]] == [
-        (["lines", 0, "open_package_key"], "repeated"),
-        (["lines", 1, "open_package_key"], "repeated"),
+        (["lines", 0, "openPackageKey"], "repeated"),
+        (["lines", 1, "openPackageKey"], "repeated"),
     ]
     whole_opening = opening(spools, opened_line(spools, whole=True))
     assert (
-        registered_client.post(URL, json=whole_opening).status_code
+        registered_client.post(URL, json=as_sent(whole_opening)).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )

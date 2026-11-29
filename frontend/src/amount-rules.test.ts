@@ -22,8 +22,8 @@ describe("what a unit says of amounts, as the server says it", () => {
 
   test.each(shared.short_ends)(
     "$left left, short below $short_below",
-    ({ left, short_below, short }) => {
-      expect(isShortEnd(sent(left), short_below)).toBe(short);
+    ({ left, short_below: shortBelow, short }) => {
+      expect(isShortEnd(sent(left), shortBelow)).toBe(short);
     },
   );
 });

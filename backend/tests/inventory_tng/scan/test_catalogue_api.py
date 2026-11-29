@@ -123,7 +123,7 @@ def test_holds_whats_current(registered_client: TestClient, rows: Rows) -> None:
         "id": rows.shelf.id,
         "name": rows.shelf.name,
         "kind": "area",
-        "parent_id": rows.store.id,
+        "parentId": rows.store.id,
     }
     assert rows.store.id in locations
     assert rows.closed.id not in locations
@@ -140,24 +140,24 @@ def test_holds_whats_current(registered_client: TestClient, rows: Rows) -> None:
             "id": rows.box.id,
             "name": "Box",
             "size": 50,
-            "track_opened": False,
+            "trackOpened": False,
             "retired": False,
             "sealed": [],
-            "short_below": None,
+            "shortBelow": None,
         },
         {
             "id": rows.spool.id,
             "name": "Spool",
             "size": 300,
-            "track_opened": False,
+            "trackOpened": False,
             "retired": False,
             "sealed": [],
-            "short_below": None,
+            "shortBelow": None,
         },
     ]
     # In any case: a tag ending as a number and a unit does (3f), is
     # searched as that unit (3F).
-    searched = cable.pop("search_text")
+    searched = cable.pop("searchText")
     assert searched.lower() == f"{rows.cable.search_text} Cables {mark}".lower()
     assert cable == {
         "id": rows.cable.id,
@@ -165,23 +165,23 @@ def test_holds_whats_current(registered_client: TestClient, rows: Rows) -> None:
         "unit": "m",
         "category": f"Cables {mark}",
         "manufacturer": "Ubiquiti",
-        "part_number": rows.cable.part_number,
-        "old_code": rows.cable.old_code,
+        "partNumber": rows.cable.part_number,
+        "oldCode": rows.cable.old_code,
         "retired": False,
         "aliases": [],
         # Named only, for what an older build left (inventory-tng-0su), its
         # size as read in its item's unit, to thousandths.
-        "retired_packages": [{"id": rows.reel.id, "name": "Reel", "size": "1.000"}],
+        "retiredPackages": [{"id": rows.reel.id, "name": "Reel", "size": "1.000"}],
     }
 
     labels = {label["code"]: label for label in reply["labels"]}
     assert labels[rows.label.code] == {
         "code": rows.label.code,
-        "item_id": rows.cable.id,
-        "package_id": rows.spool.id,
-        "location_id": None,
+        "itemId": rows.cable.id,
+        "packageId": rows.spool.id,
+        "locationId": None,
     }
-    assert labels[rows.shelf_label.code]["location_id"] == rows.shelf.id
+    assert labels[rows.shelf_label.code]["locationId"] == rows.shelf.id
     assert rows.revoked.code not in labels
     for label in rows.on_retired:
         assert label.code not in labels
@@ -211,7 +211,7 @@ def test_an_item_is_found_by_its_folded_text_but_shown_by_its_name(
     )
     # In any case, as a tag's end may be read as a unit (3f, 3F).
     expected = f"Cafe {mark} Lodz O-{mark}  Cables {mark}"
-    assert entry["search_text"].lower() == expected.lower()
+    assert entry["searchText"].lower() == expected.lower()
 
 
 def test_an_item_is_found_by_its_current_aliases(
@@ -232,11 +232,11 @@ def test_an_item_is_found_by_its_current_aliases(
         f"Cat6 cable {mark} Tough Cable {mark} O-wire {mark} Ohm-wire {mark}"
         f" Cables {mark}"
     )
-    assert entry["search_text"].lower().split() == expected.lower().split()
+    assert entry["searchText"].lower().split() == expected.lower().split()
 
 
 def test_holds_the_scan_settings(registered_client: TestClient) -> None:
-    assert registered_client.get(URL).json()["settings"] == {"name_check_minutes": 15}
+    assert registered_client.get(URL).json()["settings"] == {"nameCheckMinutes": 15}
 
 
 @pytest.mark.usefixtures("rows")
@@ -274,7 +274,7 @@ def test_a_retired_item_stays_while_it_has_stock(
     # named, for what an older build left (inventory-tng-3c0).
     assert items[place.item.id]["retired"] is True
     assert place.cable.id not in items
-    gone = by_id(reply["retired_items"])
+    gone = by_id(reply["retiredItems"])
     assert place.item.id not in gone
     assert gone[place.cable.id] == {
         "id": place.cable.id,
@@ -292,7 +292,7 @@ def test_a_retired_item_stays_while_it_has_stock(
     )
     reply = registered_client.get(URL).json()
     assert place.item.id not in by_id(reply["items"])
-    (radio,) = [each for each in reply["retired_items"] if each["id"] == place.item.id]
+    (radio,) = [each for each in reply["retiredItems"] if each["id"] == place.item.id]
     assert radio["name"] == place.item.name
 
 
@@ -336,7 +336,7 @@ def test_a_retired_package_stays_while_some_are_sealed(
 
     assert sent()[spools.spool.id]["retired"] is True
     cable = by_id(registered_client.get(URL).json()["items"])[spools.cable.id]
-    assert cable["retired_packages"] == []
+    assert cable["retiredPackages"] == []
     # One opened: the other is still sealed, and its open one is sent too.
     opened = spools.opened()
     assert spools.spool.id in sent()
@@ -348,12 +348,12 @@ def test_a_retired_package_stays_while_some_are_sealed(
     )
     assert spools.spool.id not in sent()
     cable = by_id(registered_client.get(URL).json()["items"])[spools.cable.id]
-    assert [each["id"] for each in cable["retired_packages"]] == [spools.spool.id]
+    assert [each["id"] for each in cable["retiredPackages"]] == [spools.spool.id]
     # Its open one is still sent, with its package's name, which the page
     # no longer has (inventory-tng-4w4).
     reply = registered_client.get(URL).json()
-    [entry] = [each for each in reply["open_packages"] if each["id"] == opened.id]
-    assert entry["package_name"] == spools.spool.name
+    [entry] = [each for each in reply["openPackages"] if each["id"] == opened.id]
+    assert entry["packageName"] == spools.spool.name
 
 
 def test_a_package_says_where_some_are_sealed(
@@ -368,7 +368,7 @@ def test_a_package_says_where_some_are_sealed(
     def sealed() -> dict[int, int]:
         items = by_id(registered_client.get(URL).json()["items"])
         found = by_id(items[spools.cable.id]["packages"])[spools.spool.id]["sealed"]
-        return {each["location_id"]: each["count"] for each in found}
+        return {each["locationId"]: each["count"] for each in found}
 
     assert sealed() == {store: 2}
     spools.move(Entry(spools.cable.id, Decimal(305), spools.sealed, spools.sealed))

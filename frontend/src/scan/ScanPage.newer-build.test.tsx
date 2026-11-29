@@ -290,7 +290,7 @@ describe("a newer build", () => {
       olderSave(
         moveBody({
           lines: [
-            { item_id: 100, quantity: "4", unit: "each", package_id: 1000 },
+            { itemId: 100, quantity: "4", unit: "each", packageId: 1000 },
           ],
         }),
         { queuedAt: 1_700_000_000_000 },

@@ -92,10 +92,10 @@ describe("what an older build left", () => {
 
   /** A line of `n` boxes of radios, which goes back whole. */
   const radios = (n: number) => ({
-    item_id: 100,
+    itemId: 100,
     quantity: String(n * 4),
     unit: "each",
-    package_id: 1000,
+    packageId: 1000,
   });
 
   test("a package no longer offered is told, listed and put back, and never saved as something else", async () => {
@@ -105,7 +105,7 @@ describe("what an older build left", () => {
       KEY,
       AT,
       [
-        { item_id: 100, quantity: "4", unit: "each", package_id: 1004 },
+        { itemId: 100, quantity: "4", unit: "each", packageId: 1004 },
         radios(1),
       ],
     ]);
@@ -122,9 +122,9 @@ describe("what an older build left", () => {
     // Not 4 loose.
     expect(outbox.entries.value[0]?.body.lines).toEqual([
       {
-        item_id: 100,
-        package_id: 1000,
-        package_size: "4",
+        itemId: 100,
+        packageId: 1000,
+        packageSize: "4",
         quantity: "4",
         unit: "each",
       },
@@ -149,14 +149,14 @@ describe("what an older build left", () => {
 
   test("a package no longer offered is named from the catalogue, and never offered", async () => {
     // The radio's box 1004, retired with none sealed left, as the
-    // catalogue names it (retired_packages).
+    // catalogue names it (retiredPackages).
     const named = {
       ...CATALOGUE,
       items: CATALOGUE.items.map((item) =>
         item.id === 100
           ? {
               ...item,
-              retired_packages: [{ id: 1004, name: "Old box", size: "4.000" }],
+              retiredPackages: [{ id: 1004, name: "Old box", size: "4.000" }],
             }
           : item,
       ),
@@ -165,7 +165,7 @@ describe("what an older build left", () => {
       KEY,
       AT,
       [
-        { item_id: 100, quantity: "8", unit: "each", package_id: 1004 },
+        { itemId: 100, quantity: "8", unit: "each", packageId: 1004 },
         radios(1),
       ],
     ]);
@@ -240,14 +240,14 @@ describe("what an older build left", () => {
     JSON.stringify(
       (
         body.lines as {
-          item_id: number;
+          itemId: number;
           quantity: string;
-          package_id?: number;
+          packageId?: number;
         }[]
       ).map((line) => [
-        line.item_id,
+        line.itemId,
         Number(line.quantity),
-        line.package_id ?? null,
+        line.packageId ?? null,
       ]),
     );
 
@@ -273,7 +273,7 @@ describe("what an older build left", () => {
       }
       const transaction = [...written.keys()].indexOf(body.key) + 1;
       if (linesOf({ lines: first }) === linesOf(body)) {
-        return json({ transaction_id: transaction }, HTTP_STATUS.ok);
+        return json({ transactionId: transaction }, HTTP_STATUS.ok);
       }
       await held;
       if (!saying) {
@@ -281,7 +281,7 @@ describe("what an older build left", () => {
       }
       return keyReused(
         first.map((line) => ({ ...line, quantity: `${line.quantity}.000` })),
-        { transaction_id: transaction },
+        { transactionId: transaction },
       );
     });
   }
@@ -426,7 +426,7 @@ describe("what an older build left", () => {
     return heading.closest("li") as HTMLElement;
   }
 
-  const boxed = (n: number) => ({ ...radios(n), package_size: "4" });
+  const boxed = (n: number) => ({ ...radios(n), packageSize: "4" });
 
   /** The innermost element in `entry` whose text, its counts in italic
    * apart, is `text`. */
@@ -506,12 +506,12 @@ describe("what an older build left", () => {
     const record = vi.spyOn(telemetry, "record");
     record.mockClear();
     const move = (lines: Body["lines"]) =>
-      moveBody({ key: KEY, install_number: null, lines });
+      moveBody({ key: KEY, installNumber: null, lines });
     const refused = (n: number) =>
       outboxEntry({
         queuedAt: AT + n,
         // Put back from what was recorded, then changed.
-        body: { ...move([boxed(n)]), changed_from: [boxed(1)] },
+        body: { ...move([boxed(n)]), changedFrom: [boxed(1)] },
         state: "refused",
         reason: {
           code: "recorded_elsewhere",
@@ -814,7 +814,7 @@ describe("what an older build left", () => {
       KEY,
       AT,
       [
-        { item_id: 103, quantity: "4", unit: "each", package_id: 1003 },
+        { itemId: 103, quantity: "4", unit: "each", packageId: 1003 },
         radios(1),
       ],
     ]);
@@ -845,9 +845,9 @@ describe("what an older build left", () => {
     await vi.waitFor(() => expect(saves(sent)).toHaveLength(1));
     expect(outbox.entries.value[0]?.body.lines).toEqual([
       {
-        item_id: 100,
-        package_id: 1000,
-        package_size: "4",
+        itemId: 100,
+        packageId: 1000,
+        packageSize: "4",
         quantity: "4",
         unit: "each",
       },
@@ -859,7 +859,7 @@ describe("what an older build left", () => {
       KEY,
       AT,
       [
-        { item_id: 103, quantity: "4", unit: "each", package_id: 1003 },
+        { itemId: 103, quantity: "4", unit: "each", packageId: 1003 },
         radios(1),
       ],
     ]);

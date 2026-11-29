@@ -10,7 +10,7 @@ import * as v from "valibot";
 /** A row's id. */
 export const id = v.pipe(v.number(), v.integer());
 
-export const Registered = v.object({ device_id: id });
+export const Registered = v.object({ deviceId: id });
 
 export const CodeRefusedReply = v.object({
   reason: v.picklist(["unknown", "expired", "used_up", "revoked"]),
@@ -25,11 +25,11 @@ export const DeviceRefusedReply = v.object({
 /** A line of the transaction recorded under a batch's key, as a batch
  * sends one (backend scan/batch_schemas.RecordedLine). */
 export const RecordedLine = v.object({
-  item_id: id,
+  itemId: id,
   quantity: v.string(),
-  package_id: v.nullable(id),
-  package_size: v.nullable(v.string()),
-  open_package_key: v.nullable(v.pipe(v.string(), v.uuid())),
+  packageId: v.nullable(id),
+  packageSize: v.nullable(v.string()),
+  openPackageKey: v.nullable(v.pipe(v.string(), v.uuid())),
   whole: v.nullable(v.boolean()),
   /** The unit it was recorded in. */
   unit: v.string(),
@@ -38,17 +38,17 @@ export const RecordedLine = v.object({
 /** The transaction recorded under a batch's key, as a batch sends one,
  * with its id (backend scan/batch_schemas.RecordedBatch). */
 export const RecordedBatch = v.object({
-  transaction_id: id,
+  transactionId: id,
   kind: v.picklist(["move", "receipt", "install", "open", "report"]),
-  volunteer_id: id,
-  from_location_id: v.nullable(id),
-  to_location_id: v.nullable(id),
-  install_number: v.nullable(id),
+  volunteerId: id,
+  fromLocationId: v.nullable(id),
+  toLocationId: v.nullable(id),
+  installNumber: v.nullable(id),
   lines: v.array(RecordedLine),
-  used_up: v.array(v.pipe(v.string(), v.uuid())),
+  usedUp: v.array(v.pipe(v.string(), v.uuid())),
   lengths: v.array(
     v.object({
-      open_package_key: v.pipe(v.string(), v.uuid()),
+      openPackageKey: v.pipe(v.string(), v.uuid()),
       left: v.string(),
       unit: v.string(),
     }),
@@ -72,7 +72,7 @@ export const BuildTooOldReply = v.looseObject({
   reason: v.literal("build_too_old"),
 });
 
-export const Saved = v.object({ transaction_id: id });
+export const Saved = v.object({ transactionId: id });
 
 /** FastAPI's 422, and the ledger's, which has the same shape: only the parts
  * the pages read are checked, where and of what kind, never the words
@@ -92,7 +92,7 @@ export const LocationEntry = v.object({
   id,
   name: v.string(),
   kind: v.string(),
-  parent_id: v.nullable(id),
+  parentId: v.nullable(id),
 });
 
 export const PackageEntry = v.object({
@@ -100,15 +100,15 @@ export const PackageEntry = v.object({
   name: v.string(),
   size: v.string(),
   // Opening one makes an open package, followed, rather than loose units.
-  track_opened: v.boolean(),
+  trackOpened: v.boolean(),
   // Retired, with sealed ones left: taken, never received.
   retired: v.boolean(),
   // Too short to use, if set (OpenPackageEntry).
-  short_below: v.nullable(v.string()),
+  shortBelow: v.nullable(v.string()),
   // The places with some sealed, and how many: where opening its item
   // opens it.
   sealed: v.array(
-    v.object({ location_id: id, count: v.pipe(id, v.minValue(1)) }),
+    v.object({ locationId: id, count: v.pipe(id, v.minValue(1)) }),
   ),
 });
 
@@ -116,16 +116,16 @@ export const PackageEntry = v.object({
 export const OpenPackageEntry = v.object({
   id,
   key: v.pipe(v.string(), v.uuid()),
-  item_id: id,
-  package_id: id,
+  itemId: id,
+  packageId: id,
   // Its package's name: a retired one may no longer be in the catalogue.
-  package_name: v.string(),
-  location_id: id,
-  opened_at: v.string(),
+  packageName: v.string(),
+  locationId: id,
+  openedAt: v.string(),
   // What is left on it, in the item's unit.
   left: v.string(),
   // Its package's too-short-to-use length, if set.
-  short_below: v.nullable(v.string()),
+  shortBelow: v.nullable(v.string()),
 });
 
 /** A retired package with none sealed left: named, for what an older
@@ -142,17 +142,17 @@ export const ItemEntry = v.object({
   unit: v.string(),
   category: v.string(),
   manufacturer: v.nullable(v.string()),
-  part_number: v.nullable(v.string()),
-  old_code: v.nullable(v.string()),
+  partNumber: v.nullable(v.string()),
+  oldCode: v.nullable(v.string()),
   // What it is found by, folded by the server: matched, never shown.
-  search_text: v.string(),
+  searchText: v.string(),
   // Other names it is found by, as spelt: matched, never shown.
   aliases: v.array(v.string()),
   packages: v.array(PackageEntry),
   // Retired, with stock left: it may be taken, never received.
   retired: v.boolean(),
   // Its retired packages with none sealed left: named, never offered.
-  retired_packages: v.array(RetiredPackage),
+  retiredPackages: v.array(RetiredPackage),
 });
 
 /** A retired item with none left: named, for what an older build left,
@@ -166,24 +166,24 @@ export const RetiredItem = v.object({
 
 export const LabelEntry = v.object({
   code: v.string(),
-  item_id: v.nullable(id),
-  package_id: v.nullable(id),
-  location_id: v.nullable(id),
+  itemId: v.nullable(id),
+  packageId: v.nullable(id),
+  locationId: v.nullable(id),
 });
 
 export const Catalogue = v.object({
-  settings: v.object({ name_check_minutes: v.pipe(id, v.minValue(0)) }),
+  settings: v.object({ nameCheckMinutes: v.pipe(id, v.minValue(0)) }),
   volunteers: v.array(VolunteerEntry),
   locations: v.array(LocationEntry),
   items: v.array(ItemEntry),
   labels: v.array(LabelEntry),
-  open_packages: v.array(OpenPackageEntry),
-  retired_items: v.array(RetiredItem),
+  openPackages: v.array(OpenPackageEntry),
+  retiredItems: v.array(RetiredItem),
   // Of the batch keys asked about, those saved, which the rest shows.
   saved: v.array(v.pipe(v.string(), v.uuid())),
   // How a number and its unit as typed read (units/units.Rules): its symbol, or
   // null, no unit.
-  reading_rules: v.array(
+  readingRules: v.array(
     v.object({ token: v.string(), reading: v.nullable(v.string()) }),
   ),
 });

@@ -36,6 +36,7 @@ from inventory_tng.stock.open_packages import open_packages, over_recorded
 from inventory_tng.stock.paths import COUNTS
 from inventory_tng.web.navigation import retired_holding
 
+from helpers.api_json import as_sent
 from helpers.concurrency import Committed
 from helpers.markup import Element, hidden_fields, read
 from helpers.rows import add, item_fields, tag
@@ -179,7 +180,7 @@ def received(
 
 def write(session: Session, place: Place, **fields: object) -> LedgerTransaction:
     return record(
-        session, Batch.model_validate(place.batch(**fields)), device_id=None
+        session, Batch.model_validate(as_sent(place.batch(**fields))), device_id=None
     ).transaction
 
 

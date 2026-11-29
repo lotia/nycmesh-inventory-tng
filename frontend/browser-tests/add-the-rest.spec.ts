@@ -70,6 +70,6 @@ test("a save refused for a line goes back without it, saying why, and the rest i
   await expect(entry.getByText(WITHOUT_REFUSED)).toHaveCount(0);
   const recorded = await record(page);
   expect(recorded.request().postDataJSON().lines).toEqual([
-    expect.objectContaining({ item_id: looseId, quantity: "1" }),
+    expect.objectContaining({ itemId: looseId, quantity: "1" }),
   ]);
 });

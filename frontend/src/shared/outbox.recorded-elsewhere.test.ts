@@ -21,16 +21,16 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
   /** The server's 409 for a key whose transaction 41, from location 1 to
    * 2, held `lines`. */
   const recordedReply = (
-    lines = [{ item_id: 5, quantity: "3.000", unit: "each" }],
+    lines = [{ itemId: 5, quantity: "3.000", unit: "each" }],
   ) =>
     keyReused(lines, {
-      transaction_id: 41,
-      from_location_id: 1,
-      to_location_id: 2,
+      transactionId: 41,
+      fromLocationId: 1,
+      toLocationId: 2,
     });
 
   const changed = () =>
-    draft({ lines: [{ item_id: 5, quantity: "4", unit: "each" }] });
+    draft({ lines: [{ itemId: 5, quantity: "4", unit: "each" }] });
 
   test("a cart's batch refused for its key keeps what the server says was recorded", async () => {
     const { api } = answering(() => recordedReply());
@@ -46,22 +46,22 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
         batch: {
           key,
           kind: "move",
-          volunteer_id: 1,
-          from_location_id: 1,
-          to_location_id: 2,
-          install_number: null,
+          volunteerId: 1,
+          fromLocationId: 1,
+          toLocationId: 2,
+          installNumber: null,
           lines: [
             {
-              item_id: 5,
+              itemId: 5,
               quantity: "3.000",
               unit: "each",
-              package_id: null,
-              package_size: null,
-              open_package_key: null,
+              packageId: null,
+              packageSize: null,
+              openPackageKey: null,
               whole: null,
             },
           ],
-          used_up: [],
+          usedUp: [],
           lengths: [],
         },
       },
@@ -106,7 +106,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
     expect(asked.key).toBe(key);
     // Changed from what was recorded here: what it took off is the
     // volunteer's, for the server to keep (inventory-tng-0gg review).
-    expect(asked.changed_from).toEqual(draft().lines);
+    expect(asked.changedFrom).toEqual(draft().lines);
     expect(second(outbox)).toMatchObject({
       state: "refused",
       transactionId: null,
@@ -192,7 +192,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
     const outbox = new Outbox(api);
     const key = uuid();
     outbox.queue(
-      draft({ changed_from: [{ item_id: 5, quantity: "9", unit: "each" }] }),
+      draft({ changedFrom: [{ itemId: 5, quantity: "9", unit: "each" }] }),
       named("a"),
       key,
     );
@@ -203,7 +203,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
 
   test("one asked about that is the same as recorded is dropped", async () => {
     const { outbox } = await askedAbout(() =>
-      json({ transaction_id: 41 }, HTTP_STATUS.ok),
+      json({ transactionId: 41 }, HTTP_STATUS.ok),
     );
     await vi.waitFor(() => expect(outbox.entries.value).toHaveLength(1));
     expect(states(outbox)).toEqual(["saved"]);

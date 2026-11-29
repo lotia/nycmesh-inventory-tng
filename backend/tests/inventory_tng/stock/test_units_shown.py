@@ -52,6 +52,7 @@ from inventory_tng.web.forms import (
     use_separator,
 )
 
+from helpers.api_json import as_sent
 from helpers.items import NOW
 from helpers.markup import alerts_on, box_values, hidden_fields, problem, text
 from helpers.over_recorded import adjustments, checks, counted, moved_whole
@@ -106,17 +107,20 @@ def test_a_batch_line_shown_in_m_saved_after_a_switch_to_ft_is_refused(
         lines=[line],
     )
     to_feet(session, place.cable)
-    response = registered_client.post(URL, json=receipt)
+    response = registered_client.post(URL, json=as_sent(receipt))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert problems_of(response) == [(["lines", 0, "unit"], "unit_changed")]
     assert expected(session, place.store.id) == {}
     # Saying no unit, it is refused as the schema says; shown in ft, saved.
     unsaid = {"item_id": place.cable.id, "quantity": "50"}
-    response = registered_client.post(URL, json=receipt | {"lines": [unsaid]})
+    response = registered_client.post(URL, json=as_sent(receipt | {"lines": [unsaid]}))
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert response.json()["detail"][0]["loc"] == ["body", "lines", 0, "unit"]
     again = receipt | {"key": str(uuid.uuid4()), "lines": [{**line, "unit": "ft"}]}
-    assert registered_client.post(URL, json=again).status_code == HTTPStatus.CREATED
+    assert (
+        registered_client.post(URL, json=as_sent(again)).status_code
+        == HTTPStatus.CREATED
+    )
 
 
 def test_a_batch_line_shown_whole_in_each_is_read_in_each(
@@ -134,13 +138,13 @@ def test_a_batch_line_shown_whole_in_each_is_read_in_each(
     )
     place.cable.unit = "each"
     session.flush()
-    response = registered_client.post(URL, json=receipt)
+    response = registered_client.post(URL, json=as_sent(receipt))
     assert problems_of(response) == [(["lines", 0, "unit"], "unit_changed")]
     # Typed as each, now in m: a part of one is still said.
     place.cable.unit = "m"
     session.flush()
     as_each = receipt | {"lines": [line | {"unit": "each"}]}
-    response = registered_client.post(URL, json=as_each)
+    response = registered_client.post(URL, json=as_sent(as_each))
     assert problems_of(response) == [
         (["lines", 0, "unit"], "unit_changed"),
         (["lines", 0, "quantity"], "not_whole"),
@@ -166,8 +170,8 @@ def test_a_batch_line_of_a_box_of_ten_saved_once_it_holds_twelve_is_refused(
         lines=[line],
     )
     resized_to_twelve(session, box)
-    response = registered_client.post(URL, json=receipt)
-    assert problems_of(response) == [(["lines", 0, "package_size"], "package_resized")]
+    response = registered_client.post(URL, json=as_sent(receipt))
+    assert problems_of(response) == [(["lines", 0, "packageSize"], "package_resized")]
     assert quantities_by_form(session, place.item) == {}
 
 
@@ -199,11 +203,11 @@ def test_a_line_scanned_from_a_label_revoked_since_is_refused_once_corrected(
     assert labels.revoke(session, label.id, NOW)
     if resized:
         items.save_package(session, spool, "Spool", Decimal(300), seen=None)
-        refused = (["lines", 0, "package_size"], "package_resized")
+        refused = (["lines", 0, "packageSize"], "package_resized")
     else:
         items.save(session, place.cable, item_fields(place.cable, unit="ft"), seen=None)
         refused = (["lines", 0, "unit"], "unit_changed")
-    response = registered_client.post(URL, json=receipt)
+    response = registered_client.post(URL, json=as_sent(receipt))
     assert problems_of(response) == [refused]
     assert quantities_by_form(session, place.cable) == {}
 

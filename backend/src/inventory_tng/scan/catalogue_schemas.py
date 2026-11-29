@@ -4,10 +4,12 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict, Field
+
+from inventory_tng.core.api_schemas import ApiReply
 
 
-class Entry(BaseModel):
+class Entry(ApiReply):
     """Read straight from a row's attributes."""
 
     model_config = ConfigDict(from_attributes=True)
@@ -25,7 +27,7 @@ class LocationEntry(Entry):
     parent_id: int | None
 
 
-class SealedAt(BaseModel):
+class SealedAt(ApiReply):
     location_id: int
     # Whole packages.
     count: int
@@ -75,13 +77,13 @@ class OpenPackageEntry(Entry):
     short_below: Decimal | None
 
 
-class RetiredPackage(BaseModel):
+class RetiredPackage(ApiReply):
     id: int
     name: str
     size: Decimal
 
 
-class ItemEntry(BaseModel):
+class ItemEntry(ApiReply):
     id: int
     name: str
     unit: str
@@ -104,7 +106,7 @@ class ItemEntry(BaseModel):
     retired_packages: list[RetiredPackage]
 
 
-class RetiredItem(BaseModel):
+class RetiredItem(ApiReply):
     """A retired item with no stock left: named, never offered."""
 
     id: int
@@ -129,7 +131,7 @@ class Settings(Entry):
     name_check_minutes: int
 
 
-class ReadingRuleEntry(BaseModel):
+class ReadingRuleEntry(ApiReply):
     """A reading rule (models.catalogue.ReadingRule): a unit as typed after a
     number (units/units.rule_key), and what it reads as, by its symbol as
     searches spell it (str(units/units.Reading)), or null: no unit. The page
@@ -140,7 +142,7 @@ class ReadingRuleEntry(BaseModel):
     reading: str | None
 
 
-class Catalogue(BaseModel):
+class Catalogue(ApiReply):
     settings: Settings
     volunteers: list[VolunteerEntry]
     locations: list[LocationEntry]
@@ -149,8 +151,8 @@ class Catalogue(BaseModel):
     open_packages: list[OpenPackageEntry]
     retired_items: list[RetiredItem]
     # Optional, so a page of the build before reads the reply as it did.
-    reading_rules: list[ReadingRuleEntry] = []
+    reading_rules: list[ReadingRuleEntry] = Field(default=[])
     # Of the batch keys the page asked about, those saved: what the rest of
     # the reply shows already (with_saved), so the page takes off only what
     # the others moved (inventory-tng-jlc).
-    saved: list[uuid.UUID] = []
+    saved: list[uuid.UUID] = Field(default=[])

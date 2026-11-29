@@ -20,14 +20,14 @@ import {
 import { afterCut, cutOf, usedUpOf } from "./offered";
 
 describe("an open package's card", () => {
-  const open = { left: 120_000, short_below: "15" };
+  const open = { left: 120_000, shortBelow: "15" };
 
   test("what a cut leaves, and why nothing usable would be", () => {
     expect(afterCut(open, 20_000)).toEqual({ after: 100_000, ending: null });
     expect(afterCut(open, 110_000)).toEqual({ after: 10_000, ending: "short" });
     expect(afterCut(open, 120_000)).toEqual({ after: 0, ending: "used" });
     expect(afterCut(open, 121_000)).toEqual({ after: -1000, ending: "over" });
-    expect(afterCut({ ...open, short_below: null }, 110_000).ending).toBe(null);
+    expect(afterCut({ ...open, shortBelow: null }, 110_000).ending).toBe(null);
   });
 
   test("used up follows the cut until the volunteer says", () => {
@@ -72,9 +72,9 @@ function cardOf(
 ) {
   const open = openAt(1, left, {
     key: "11111111-1111-4111-8111-111111111111",
-    item_id: item.id,
-    package_id: item.packages[0]?.id ?? 0,
-    package_name: item.packages[0]?.name ?? "",
+    itemId: item.id,
+    packageId: item.packages[0]?.id ?? 0,
+    packageName: item.packages[0]?.name ?? "",
   });
   return (
     <OpenPackageCard
@@ -213,9 +213,9 @@ describe("an open box of 500 connectors, followed", () => {
         id: 1002,
         name: "Box of 500",
         size: "500.000",
-        track_opened: true,
+        trackOpened: true,
         retired: false,
-        short_below: null,
+        shortBelow: null,
         sealed: [],
       },
     ],
@@ -285,10 +285,10 @@ describe("an open box of 500 connectors, followed", () => {
     render(
       <OpenPackageCard
         open={openAt(1, 30_000, {
-          item_id: connectors.id,
-          package_id: 1002,
-          package_name: "Box of 500",
-          short_below: "50.000",
+          itemId: connectors.id,
+          packageId: 1002,
+          packageName: "Box of 500",
+          shortBelow: "50.000",
         })}
         item={connectors}
         taken={{ amount: "", whole: false }}

@@ -23,7 +23,7 @@ import { freshCart, storeCart } from "./cart";
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
 
-const IDLE = CATALOGUE.settings.name_check_minutes * MINUTE_MS;
+const IDLE = CATALOGUE.settings.nameCheckMinutes * MINUTE_MS;
 
 /** A cart that was last used this long ago, by Ada. */
 const usedAgo = (ms: number) =>
@@ -216,7 +216,7 @@ describe("whose name it is", () => {
   test("a page left open never asks when administrators set 0", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     usedAgo(0);
-    const never = { ...CATALOGUE, settings: { name_check_minutes: 0 } };
+    const never = { ...CATALOGUE, settings: { nameCheckMinutes: 0 } };
     open(answering(() => json(never, HTTP_STATUS.ok)).api);
     await ready();
     await vi.advanceTimersByTimeAsync(IDLE + 60_000);

@@ -375,13 +375,13 @@
             "enum": ["move", "receipt", "install", "open", "report"],
             "title": "Kind"
           },
-          "volunteer_id": {
+          "volunteerId": {
             "type": "integer",
             "maximum": 2147483647.0,
             "exclusiveMinimum": 0.0,
-            "title": "Volunteer Id"
+            "title": "Volunteerid"
           },
-          "from_location_id": {
+          "fromLocationId": {
             "anyOf": [
               {
                 "type": "integer",
@@ -392,9 +392,9 @@
                 "type": "null"
               }
             ],
-            "title": "From Location Id"
+            "title": "Fromlocationid"
           },
-          "to_location_id": {
+          "toLocationId": {
             "anyOf": [
               {
                 "type": "integer",
@@ -405,9 +405,9 @@
                 "type": "null"
               }
             ],
-            "title": "To Location Id"
+            "title": "Tolocationid"
           },
-          "install_number": {
+          "installNumber": {
             "anyOf": [
               {
                 "type": "integer",
@@ -418,7 +418,7 @@
                 "type": "null"
               }
             ],
-            "title": "Install Number"
+            "title": "Installnumber"
           },
           "lines": {
             "items": {
@@ -429,7 +429,7 @@
             "title": "Lines",
             "description": "One line per item and package (or loose): a batch naming one on more than one line is refused, 422 with type repeated on each of those lines. None only in a report."
           },
-          "used_up": {
+          "usedUp": {
             "anyOf": [
               {
                 "items": {
@@ -443,7 +443,7 @@
                 "type": "null"
               }
             ],
-            "title": "Used Up",
+            "title": "Usedup",
             "description": "Keys of open packages the volunteer says are used up, for an administrator to confirm (docs/decisions/0020): with a cut that took all they showed, or alone, in a report."
           },
           "lengths": {
@@ -462,7 +462,7 @@
             "title": "Lengths",
             "description": "What the volunteer says is really on open packages, by key, for an administrator to check (docs/decisions/0020): with a cut, or alone, in a report. Never an adjustment."
           },
-          "changed_from": {
+          "changedFrom": {
             "anyOf": [
               {
                 "items": {
@@ -475,12 +475,12 @@
                 "type": "null"
               }
             ],
-            "title": "Changed From",
+            "title": "Changedfrom",
             "description": "The lines this batch held when its cart was put back under its key, before the volunteer changed it: what it holds less of than these, and than another batch recorded under the key, the volunteer took off, kept for an administrator when this batch is refused (409 key_reused). Compared with nothing else: a batch sent again with other lines here is the same batch."
           }
         },
         "type": "object",
-        "required": ["key", "kind", "volunteer_id", "lines"],
+        "required": ["key", "kind", "volunteerId", "lines"],
         "title": "Batch"
       },
       "BatchProblem": {
@@ -646,7 +646,7 @@
             "enum": ["native", "ponyfill", "none"],
             "title": "Decoder"
           },
-          "open_seconds": {
+          "openSeconds": {
             "anyOf": [
               {
                 "type": "number",
@@ -657,7 +657,7 @@
                 "type": "null"
               }
             ],
-            "title": "Open Seconds"
+            "title": "Openseconds"
           },
           "seconds": {
             "type": "number",
@@ -722,26 +722,26 @@
             "type": "array",
             "title": "Labels"
           },
-          "open_packages": {
+          "openPackages": {
             "items": {
               "$ref": "#/components/schemas/OpenPackageEntry"
             },
             "type": "array",
-            "title": "Open Packages"
+            "title": "Openpackages"
           },
-          "retired_items": {
+          "retiredItems": {
             "items": {
               "$ref": "#/components/schemas/RetiredItem"
             },
             "type": "array",
-            "title": "Retired Items"
+            "title": "Retireditems"
           },
-          "reading_rules": {
+          "readingRules": {
             "items": {
               "$ref": "#/components/schemas/ReadingRuleEntry"
             },
             "type": "array",
-            "title": "Reading Rules",
+            "title": "Readingrules",
             "default": []
           },
           "saved": {
@@ -761,8 +761,8 @@
           "locations",
           "items",
           "labels",
-          "open_packages",
-          "retired_items"
+          "openPackages",
+          "retiredItems"
         ],
         "title": "Catalogue"
       },
@@ -874,7 +874,7 @@
             ],
             "title": "Manufacturer"
           },
-          "part_number": {
+          "partNumber": {
             "anyOf": [
               {
                 "type": "string"
@@ -883,9 +883,9 @@
                 "type": "null"
               }
             ],
-            "title": "Part Number"
+            "title": "Partnumber"
           },
-          "old_code": {
+          "oldCode": {
             "anyOf": [
               {
                 "type": "string"
@@ -894,11 +894,11 @@
                 "type": "null"
               }
             ],
-            "title": "Old Code"
+            "title": "Oldcode"
           },
-          "search_text": {
+          "searchText": {
             "type": "string",
-            "title": "Search Text"
+            "title": "Searchtext"
           },
           "aliases": {
             "items": {
@@ -918,12 +918,12 @@
             "type": "boolean",
             "title": "Retired"
           },
-          "retired_packages": {
+          "retiredPackages": {
             "items": {
               "$ref": "#/components/schemas/RetiredPackage"
             },
             "type": "array",
-            "title": "Retired Packages"
+            "title": "Retiredpackages"
           }
         },
         "type": "object",
@@ -933,13 +933,13 @@
           "unit",
           "category",
           "manufacturer",
-          "part_number",
-          "old_code",
-          "search_text",
+          "partNumber",
+          "oldCode",
+          "searchText",
           "aliases",
           "packages",
           "retired",
-          "retired_packages"
+          "retiredPackages"
         ],
         "title": "ItemEntry"
       },
@@ -972,7 +972,7 @@
             "type": "string",
             "title": "Code"
           },
-          "item_id": {
+          "itemId": {
             "anyOf": [
               {
                 "type": "integer"
@@ -981,9 +981,9 @@
                 "type": "null"
               }
             ],
-            "title": "Item Id"
+            "title": "Itemid"
           },
-          "package_id": {
+          "packageId": {
             "anyOf": [
               {
                 "type": "integer"
@@ -992,9 +992,9 @@
                 "type": "null"
               }
             ],
-            "title": "Package Id"
+            "title": "Packageid"
           },
-          "location_id": {
+          "locationId": {
             "anyOf": [
               {
                 "type": "integer"
@@ -1003,11 +1003,11 @@
                 "type": "null"
               }
             ],
-            "title": "Location Id"
+            "title": "Locationid"
           }
         },
         "type": "object",
-        "required": ["code", "item_id", "package_id", "location_id"],
+        "required": ["code", "itemId", "packageId", "locationId"],
         "title": "LabelEntry",
         "description": "A printed code, and the one thing it names."
       },
@@ -1046,10 +1046,10 @@
       },
       "LengthReport": {
         "properties": {
-          "open_package_key": {
+          "openPackageKey": {
             "type": "string",
             "format": "uuid",
-            "title": "Open Package Key"
+            "title": "Openpackagekey"
           },
           "left": {
             "anyOf": [
@@ -1072,17 +1072,17 @@
           }
         },
         "type": "object",
-        "required": ["open_package_key", "left", "unit"],
+        "required": ["openPackageKey", "left", "unit"],
         "title": "LengthReport",
         "description": "What a volunteer says is really on an open package, for an\nadministrator to check (docs/decisions/0020, 2026-11-12)."
       },
       "Line": {
         "properties": {
-          "item_id": {
+          "itemId": {
             "type": "integer",
             "maximum": 2147483647.0,
             "exclusiveMinimum": 0.0,
-            "title": "Item Id"
+            "title": "Itemid"
           },
           "quantity": {
             "anyOf": [
@@ -1096,7 +1096,7 @@
             ],
             "title": "Quantity"
           },
-          "package_id": {
+          "packageId": {
             "anyOf": [
               {
                 "type": "integer",
@@ -1107,10 +1107,10 @@
                 "type": "null"
               }
             ],
-            "title": "Package Id",
+            "title": "Packageid",
             "description": "Sealed packages of this package of the item, kept sealed (docs/decisions/0020): `quantity` is a whole number of them, in units. None: loose units. An opening's lines name the package opened."
           },
-          "package_size": {
+          "packageSize": {
             "anyOf": [
               {
                 "type": "number",
@@ -1123,10 +1123,10 @@
                 "type": "null"
               }
             ],
-            "title": "Package Size",
-            "description": "Required when `package_id` is given, and only allowed then: the size, in the item's unit, the package was counted in, from the catalogue. Left out with `package_id`, it is refused as package_size_required; given without, as package_size_without_package. A line of a package resized since is refused (package_resized), never counted in the new size."
+            "title": "Packagesize",
+            "description": "Required when `packageId` is given, and only allowed then: the size, in the item's unit, the package was counted in, from the catalogue. Left out with `packageId`, it is refused as package_size_required; given without, as package_size_without_package. A line of a package resized since is refused (package_resized), never counted in the new size."
           },
-          "open_package_key": {
+          "openPackageKey": {
             "anyOf": [
               {
                 "type": "string",
@@ -1136,7 +1136,7 @@
                 "type": "null"
               }
             ],
-            "title": "Open Package Key",
+            "title": "Openpackagekey",
             "description": "An opening's: the key of the open package made, if its item tracks opened packages, made by the page so a later line can name it. One package a line, then. Any other line's: the open package it is taken from, cut loose, or moved whole."
           },
           "whole": {
@@ -1160,7 +1160,7 @@
           }
         },
         "type": "object",
-        "required": ["item_id", "quantity", "unit"],
+        "required": ["itemId", "quantity", "unit"],
         "title": "Line"
       },
       "LineRemoved": {
@@ -1191,7 +1191,7 @@
             "type": "string",
             "title": "Kind"
           },
-          "parent_id": {
+          "parentId": {
             "anyOf": [
               {
                 "type": "integer"
@@ -1200,11 +1200,11 @@
                 "type": "null"
               }
             ],
-            "title": "Parent Id"
+            "title": "Parentid"
           }
         },
         "type": "object",
-        "required": ["id", "name", "kind", "parent_id"],
+        "required": ["id", "name", "kind", "parentId"],
         "title": "LocationEntry"
       },
       "OlderStorage": {
@@ -1249,32 +1249,32 @@
             "format": "uuid",
             "title": "Key"
           },
-          "item_id": {
+          "itemId": {
             "type": "integer",
-            "title": "Item Id"
+            "title": "Itemid"
           },
-          "package_id": {
+          "packageId": {
             "type": "integer",
-            "title": "Package Id"
+            "title": "Packageid"
           },
-          "package_name": {
+          "packageName": {
             "type": "string",
-            "title": "Package Name"
+            "title": "Packagename"
           },
-          "location_id": {
+          "locationId": {
             "type": "integer",
-            "title": "Location Id"
+            "title": "Locationid"
           },
-          "opened_at": {
+          "openedAt": {
             "type": "string",
             "format": "date-time",
-            "title": "Opened At"
+            "title": "Openedat"
           },
           "left": {
             "type": "string",
             "title": "Left"
           },
-          "short_below": {
+          "shortBelow": {
             "anyOf": [
               {
                 "type": "string"
@@ -1283,20 +1283,20 @@
                 "type": "null"
               }
             ],
-            "title": "Short Below"
+            "title": "Shortbelow"
           }
         },
         "type": "object",
         "required": [
           "id",
           "key",
-          "item_id",
-          "package_id",
-          "package_name",
-          "location_id",
-          "opened_at",
+          "itemId",
+          "packageId",
+          "packageName",
+          "locationId",
+          "openedAt",
           "left",
-          "short_below"
+          "shortBelow"
         ],
         "title": "OpenPackageEntry",
         "description": "A package opened and followed, not reported used up: one a cart can\ntake from where it is."
@@ -1371,15 +1371,15 @@
             "type": "string",
             "title": "Size"
           },
-          "track_opened": {
+          "trackOpened": {
             "type": "boolean",
-            "title": "Track Opened"
+            "title": "Trackopened"
           },
           "retired": {
             "type": "boolean",
             "title": "Retired"
           },
-          "short_below": {
+          "shortBelow": {
             "anyOf": [
               {
                 "type": "string"
@@ -1388,7 +1388,7 @@
                 "type": "null"
               }
             ],
-            "title": "Short Below"
+            "title": "Shortbelow"
           },
           "sealed": {
             "items": {
@@ -1403,9 +1403,9 @@
           "id",
           "name",
           "size",
-          "track_opened",
+          "trackOpened",
           "retired",
-          "short_below",
+          "shortBelow",
           "sealed"
         ],
         "title": "PackageEntry"
@@ -1470,20 +1470,20 @@
       },
       "RecordedBatch": {
         "properties": {
-          "transaction_id": {
+          "transactionId": {
             "type": "integer",
-            "title": "Transaction Id"
+            "title": "Transactionid"
           },
           "kind": {
             "type": "string",
             "enum": ["move", "receipt", "install", "open", "report"],
             "title": "Kind"
           },
-          "volunteer_id": {
+          "volunteerId": {
             "type": "integer",
-            "title": "Volunteer Id"
+            "title": "Volunteerid"
           },
-          "from_location_id": {
+          "fromLocationId": {
             "anyOf": [
               {
                 "type": "integer"
@@ -1492,9 +1492,9 @@
                 "type": "null"
               }
             ],
-            "title": "From Location Id"
+            "title": "Fromlocationid"
           },
-          "to_location_id": {
+          "toLocationId": {
             "anyOf": [
               {
                 "type": "integer"
@@ -1503,9 +1503,9 @@
                 "type": "null"
               }
             ],
-            "title": "To Location Id"
+            "title": "Tolocationid"
           },
-          "install_number": {
+          "installNumber": {
             "anyOf": [
               {
                 "type": "integer"
@@ -1514,7 +1514,7 @@
                 "type": "null"
               }
             ],
-            "title": "Install Number"
+            "title": "Installnumber"
           },
           "lines": {
             "items": {
@@ -1523,13 +1523,13 @@
             "type": "array",
             "title": "Lines"
           },
-          "used_up": {
+          "usedUp": {
             "items": {
               "type": "string",
               "format": "uuid"
             },
             "type": "array",
-            "title": "Used Up"
+            "title": "Usedup"
           },
           "lengths": {
             "items": {
@@ -1541,14 +1541,14 @@
         },
         "type": "object",
         "required": [
-          "transaction_id",
+          "transactionId",
           "kind",
-          "volunteer_id",
-          "from_location_id",
-          "to_location_id",
-          "install_number",
+          "volunteerId",
+          "fromLocationId",
+          "toLocationId",
+          "installNumber",
           "lines",
-          "used_up",
+          "usedUp",
           "lengths"
         ],
         "title": "RecordedBatch",
@@ -1556,10 +1556,10 @@
       },
       "RecordedLength": {
         "properties": {
-          "open_package_key": {
+          "openPackageKey": {
             "type": "string",
             "format": "uuid",
-            "title": "Open Package Key"
+            "title": "Openpackagekey"
           },
           "left": {
             "type": "string",
@@ -1571,21 +1571,21 @@
           }
         },
         "type": "object",
-        "required": ["open_package_key", "left", "unit"],
+        "required": ["openPackageKey", "left", "unit"],
         "title": "RecordedLength",
         "description": "A report of what is on an open package, as recorded (LengthReport)."
       },
       "RecordedLine": {
         "properties": {
-          "item_id": {
+          "itemId": {
             "type": "integer",
-            "title": "Item Id"
+            "title": "Itemid"
           },
           "quantity": {
             "type": "string",
             "title": "Quantity"
           },
-          "package_id": {
+          "packageId": {
             "anyOf": [
               {
                 "type": "integer"
@@ -1594,9 +1594,9 @@
                 "type": "null"
               }
             ],
-            "title": "Package Id"
+            "title": "Packageid"
           },
-          "package_size": {
+          "packageSize": {
             "anyOf": [
               {
                 "type": "string"
@@ -1605,9 +1605,9 @@
                 "type": "null"
               }
             ],
-            "title": "Package Size"
+            "title": "Packagesize"
           },
-          "open_package_key": {
+          "openPackageKey": {
             "anyOf": [
               {
                 "type": "string",
@@ -1617,7 +1617,7 @@
                 "type": "null"
               }
             ],
-            "title": "Open Package Key"
+            "title": "Openpackagekey"
           },
           "whole": {
             "anyOf": [
@@ -1637,11 +1637,11 @@
         },
         "type": "object",
         "required": [
-          "item_id",
+          "itemId",
           "quantity",
-          "package_id",
-          "package_size",
-          "open_package_key",
+          "packageId",
+          "packageSize",
+          "openPackageKey",
           "whole",
           "unit"
         ],
@@ -1650,13 +1650,13 @@
       },
       "Registered": {
         "properties": {
-          "device_id": {
+          "deviceId": {
             "type": "integer",
-            "title": "Device Id"
+            "title": "Deviceid"
           }
         },
         "type": "object",
-        "required": ["device_id"],
+        "required": ["deviceId"],
         "title": "Registered"
       },
       "Registration": {
@@ -1825,13 +1825,13 @@
       },
       "Saved": {
         "properties": {
-          "transaction_id": {
+          "transactionId": {
             "type": "integer",
-            "title": "Transaction Id"
+            "title": "Transactionid"
           }
         },
         "type": "object",
-        "required": ["transaction_id"],
+        "required": ["transactionId"],
         "title": "Saved"
       },
       "ScanToSave": {
@@ -1855,9 +1855,9 @@
       },
       "SealedAt": {
         "properties": {
-          "location_id": {
+          "locationId": {
             "type": "integer",
-            "title": "Location Id"
+            "title": "Locationid"
           },
           "count": {
             "type": "integer",
@@ -1865,18 +1865,18 @@
           }
         },
         "type": "object",
-        "required": ["location_id", "count"],
+        "required": ["locationId", "count"],
         "title": "SealedAt"
       },
       "Settings": {
         "properties": {
-          "name_check_minutes": {
+          "nameCheckMinutes": {
             "type": "integer",
-            "title": "Name Check Minutes"
+            "title": "Namecheckminutes"
           }
         },
         "type": "object",
-        "required": ["name_check_minutes"],
+        "required": ["nameCheckMinutes"],
         "title": "Settings",
         "description": "How the page behaves, as administrators set it\n(models.site_settings.ScanSettings)."
       },

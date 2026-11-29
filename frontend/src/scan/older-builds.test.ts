@@ -64,16 +64,16 @@ describe("reading what older builds left", () => {
         { queuedAt: "yesterday", what: 5, extra: { deep: [1] } },
         {
           kind: "teleport",
-          volunteer_id: "Ada",
-          install_number: 7,
+          volunteerId: "Ada",
+          installNumber: 7,
           // A number, as v1 kept it; a line with no item; one from a
           // later version, with fields this build never knew.
           lines: [
-            { item_id: 100, quantity: 3 },
+            { itemId: 100, quantity: 3 },
             { quantity: "1" },
-            { item_id: 101, quantity: "1.5", colour: "blue" },
+            { itemId: 101, quantity: "1.5", colour: "blue" },
           ],
-          used_up: [OTHER_KEY],
+          usedUp: [OTHER_KEY],
         },
       ),
       "not a save",
@@ -95,20 +95,20 @@ describe("reading what older builds left", () => {
         refused: null,
         lines: [
           {
-            item_id: 100,
+            itemId: 100,
             quantity: 3,
-            package_id: null,
-            package_size: null,
-            open_package_key: null,
+            packageId: null,
+            packageSize: null,
+            openPackageKey: null,
             unit: null,
           },
           null,
           {
-            item_id: 101,
+            itemId: 101,
             quantity: "1.5",
-            package_id: null,
-            package_size: null,
-            open_package_key: null,
+            packageId: null,
+            packageSize: null,
+            openPackageKey: null,
             unit: null,
           },
         ],
@@ -136,7 +136,7 @@ describe("reading what older builds left", () => {
 
   test("a save held back as too old is listed from this build's key, whose rest are the outbox's", () => {
     const build = "2026-11-12T10:00:00.000Z";
-    keep("inventory.outbox.v5", {
+    keep("inventory.outbox.v6", {
       build,
       entries: [
         olderMove({ state: "too_old", build }, { key: OTHER_KEY }),
@@ -149,7 +149,7 @@ describe("reading what older builds left", () => {
       ],
     });
     expect(listed()).toEqual([
-      { key: "inventory.outbox.v5", batch: OTHER_KEY, refused: null },
+      { key: "inventory.outbox.v6", batch: OTHER_KEY, refused: null },
     ]);
   });
 
@@ -168,11 +168,11 @@ describe("reading what older builds left", () => {
   });
 
   test("this build's own keys are not older", () => {
-    keep("inventory.outbox.v5", {
+    keep("inventory.outbox.v6", {
       build: "x",
       entries: [olderMove({ build: "x" })],
     });
-    keep("inventory.cart.v2", {
+    keep("inventory.cart.v3", {
       ...freshCart(),
       lines: [{ itemId: 100, packages: {}, loose: "1" }],
     });
@@ -181,6 +181,20 @@ describe("reading what older builds left", () => {
 });
 
 describe("tidying on load", () => {
+  test("saves kept by the API's snake_case names, as v1 to v5 kept them, are dropped (Ali, 2026-11-28)", () => {
+    // As v5 wrote it: its names in a string, as no code here spells them.
+    localStorage.setItem(
+      "inventory.outbox.v5",
+      `{"build": "2026-11-12T10:00:00.000Z", "entries": [{"state": "waiting",
+        "queuedAt": 1700000000000, "body": {"key": "${KEY}", "kind": "move",
+        "volunteer_id": 9, "from_location_id": 1, "to_location_id": 2,
+        "lines": [{"item_id": 101, "quantity": "2", "unit": "m"}]}}]}`,
+    );
+    expect(readOlder()).toEqual([]);
+    tidyOlder();
+    expect(localStorage.getItem("inventory.outbox.v5")).toBeNull();
+  });
+
   test("older keys with nothing to list go", () => {
     keep("inventory.outbox.v3", [olderMove({ state: "saved" })]);
     keepOlderCart();
@@ -231,9 +245,9 @@ describe("tidying on load", () => {
       build: "x",
       entries: [olderMove({ state: "saved", build: "x" })],
     });
-    localStorage.setItem("inventory.outbox.v5", kept);
+    localStorage.setItem("inventory.outbox.v6", kept);
     tidyOlder();
-    expect(localStorage.getItem("inventory.outbox.v5")).toBe(kept);
+    expect(localStorage.getItem("inventory.outbox.v6")).toBe(kept);
   });
 
   test("text no build wrote is left alone", () => {
@@ -281,7 +295,7 @@ describe("removing one", () => {
   test("one held back under this build's key goes from it, which stays with the rest", () => {
     const build = "2026-11-12T10:00:00.000Z";
     const waiting = olderMove({ build }, { key: OTHER_KEY });
-    keep("inventory.outbox.v5", {
+    keep("inventory.outbox.v6", {
       build,
       entries: [olderMove({ state: "too_old", build }), waiting],
     });
@@ -289,16 +303,16 @@ describe("removing one", () => {
     expect(removeOlder(save as Older)).toBe("done");
     expect(readOlder()).toEqual([]);
     expect(
-      JSON.parse(localStorage.getItem("inventory.outbox.v5") ?? ""),
+      JSON.parse(localStorage.getItem("inventory.outbox.v6") ?? ""),
     ).toEqual({ build, entries: [waiting] });
     // Its last: the key is still the outbox's.
-    keep("inventory.outbox.v5", {
+    keep("inventory.outbox.v6", {
       build,
       entries: [olderMove({ state: "too_old", build })],
     });
     expect(removeOlder(firstOlder())).toBe("done");
     expect(
-      JSON.parse(localStorage.getItem("inventory.outbox.v5") ?? ""),
+      JSON.parse(localStorage.getItem("inventory.outbox.v6") ?? ""),
     ).toEqual({ build, entries: [] });
   });
 
@@ -452,13 +466,13 @@ describe("line by line", () => {
       { state: "refused", note: "Not recorded. Line 1: no." },
       {
         lines: [
-          { item_id: 100, quantity: "4", package_id: 1004 },
-          { item_id: 101, quantity: "12", open_package_key: OTHER_KEY },
-          { item_id: 100, quantity: "8", package_id: 1000, package_size: 4 },
-          { item_id: 999, quantity: "5" },
-          { item_id: "unreadable" },
+          { itemId: 100, quantity: "4", packageId: 1004 },
+          { itemId: 101, quantity: "12", openPackageKey: OTHER_KEY },
+          { itemId: 100, quantity: "8", packageId: 1000, packageSize: 4 },
+          { itemId: 999, quantity: "5" },
+          { itemId: "unreadable" },
         ],
-        used_up: [OTHER_KEY],
+        usedUp: [OTHER_KEY],
       },
     );
     // Numbered by item, as a 422 names its lines; one gone, with how much
@@ -488,7 +502,7 @@ describe("line by line", () => {
     const again = firstOlder();
     const report = toCart(again, CATALOGUE).parts.at(-1);
     expect(dropPart(again, report?.drop ?? [], CATALOGUE)).toBe("done");
-    expect(stored()[0].body.used_up).toEqual([]);
+    expect(stored()[0].body.usedUp).toEqual([]);
     expect(stored()[0].body.key).toBe(KEY);
   });
 
@@ -503,8 +517,8 @@ describe("line by line", () => {
           {},
           {
             lines: [
-              { item_id: 100, quantity: "4", package_id: 1004 },
-              { item_id: 101, quantity: "2" },
+              { itemId: 100, quantity: "4", packageId: 1004 },
+              { itemId: 101, quantity: "2" },
             ],
           },
         ),
@@ -517,15 +531,15 @@ describe("line by line", () => {
       build,
       entries: [
         other,
-        olderMove({}, { lines: [{ item_id: 101, quantity: "2" }] }),
+        olderMove({}, { lines: [{ itemId: 101, quantity: "2" }] }),
       ],
     });
-    const lost = onlyOlder({ lines: "many", used_up: [KEY, OTHER_KEY] });
+    const lost = onlyOlder({ lines: "many", usedUp: [KEY, OTHER_KEY] });
     const [report] = toCart(lost, CATALOGUE).parts;
     expect(dropPart(lost, report?.drop ?? [], CATALOGUE)).toBe("done");
     expect(stored()[0].body).toMatchObject({
       lines: "many",
-      used_up: [OTHER_KEY],
+      usedUp: [OTHER_KEY],
     });
   });
 
@@ -549,9 +563,9 @@ describe("line by line", () => {
   test("an item's lines that go back are discarded together", () => {
     const older = onlyOlder({
       lines: [
-        { item_id: 100, quantity: "4", package_id: 1000 },
-        { item_id: 101, quantity: "2" },
-        { item_id: 100, quantity: "1" },
+        { itemId: 100, quantity: "4", packageId: 1000 },
+        { itemId: 101, quantity: "2" },
+        { itemId: 100, quantity: "1" },
       ],
     });
     const { parts } = toCart(older, CATALOGUE);
@@ -560,7 +574,7 @@ describe("line by line", () => {
       "Cat6 cable: 2 m",
     ]);
     expect(dropPart(older, parts[0]?.drop ?? [], CATALOGUE)).toBe("done");
-    expect(stored()[0].body.lines).toEqual([{ item_id: 101, quantity: "2" }]);
+    expect(stored()[0].body.lines).toEqual([{ itemId: 101, quantity: "2" }]);
   });
 
   test("of an older cart's line, only that part goes, and the line once it holds nothing", () => {
@@ -601,7 +615,7 @@ describe("line by line", () => {
 
   test("the last line listed discarded takes the save, or the cart, with it", () => {
     const older = onlyOlder({
-      lines: [{ item_id: 100, quantity: "4", package_id: 1004 }],
+      lines: [{ itemId: 100, quantity: "4", packageId: 1004 }],
     });
     const { parts } = toCart(older, CATALOGUE);
     expect(parts).toHaveLength(1);
@@ -618,13 +632,13 @@ describe("line by line", () => {
   });
 
   test.each([
-    ["could not be read", [{ item_id: 100, quantity: "lots" }]],
-    ["could not be read at all", [{ item_id: "lots" }]],
+    ["could not be read", [{ itemId: 100, quantity: "lots" }]],
+    ["could not be read at all", [{ itemId: "lots" }]],
   ])(
     "one with lines that %s stays, saying so, once its last line listed is discarded",
     (_name, unread) => {
       const older = onlyOlder({
-        lines: [{ item_id: 100, quantity: "4", package_id: 1004 }, ...unread],
+        lines: [{ itemId: 100, quantity: "4", packageId: 1004 }, ...unread],
       });
       const [gone] = toCart(older, CATALOGUE).parts;
       expect(dropPart(older, gone?.drop ?? [], CATALOGUE)).toBe("done");
@@ -638,17 +652,17 @@ describe("line by line", () => {
   );
 
   test("one whose lines are lost stays, saying so, once its last report is discarded", () => {
-    const older = onlyOlder({ lines: "many", used_up: [KEY] });
+    const older = onlyOlder({ lines: "many", usedUp: [KEY] });
     const [report] = toCart(older, CATALOGUE).parts;
     expect(dropPart(older, report?.drop ?? [], CATALOGUE)).toBe("done");
-    expect(stored()[0].body).toMatchObject({ lines: "many", used_up: [] });
+    expect(stored()[0].body).toMatchObject({ lines: "many", usedUp: [] });
   });
 
   test("an item retired since is listed as named, and goes back once discarded", () => {
     const older = onlyOlder({
       lines: [
-        { item_id: 103, quantity: "4", package_id: 1003 },
-        { item_id: 100, quantity: "4", package_id: 1000 },
+        { itemId: 103, quantity: "4", packageId: 1003 },
+        { itemId: 100, quantity: "4", packageId: 1000 },
       ],
     });
     const named = withRetired(CATALOGUE);

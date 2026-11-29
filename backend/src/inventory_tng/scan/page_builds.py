@@ -25,8 +25,9 @@ import structlog
 from fastapi import FastAPI, Header, Request, Response
 from fastapi.responses import JSONResponse
 from opentelemetry import metrics
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from inventory_tng.core.api_schemas import ApiReply
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.web.frontend_bundle import BUILD_ID
 
@@ -60,7 +61,7 @@ WHAT_TO_DO: Final = (
 )
 
 
-class BuildTooOldReply(BaseModel):
+class BuildTooOldReply(ApiReply):
     """A batch from a build of the scan page older than this server takes:
     not checked, nor saved."""
 

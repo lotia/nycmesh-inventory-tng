@@ -112,14 +112,22 @@ export const INSECURE = {
 
 /** What the volunteer is told for each way the report says the camera
  * was refused, so the two never disagree. */
-const REFUSALS: Record<Refused, Refusal> = {
-  not_allowed: NOT_ALLOWED,
-  in_use: IN_USE,
-  decoder_failed: NO_DECODER,
-  not_found: NO_CAMERA,
-  other: NOT_OPENED,
-  insecure: INSECURE,
-};
+function refusalOf(refused: Refused): Refusal {
+  switch (refused) {
+    case "not_allowed":
+      return NOT_ALLOWED;
+    case "in_use":
+      return IN_USE;
+    case "decoder_failed":
+      return NO_DECODER;
+    case "not_found":
+      return NO_CAMERA;
+    case "other":
+      return NOT_OPENED;
+    case "insecure":
+      return INSECURE;
+  }
+}
 
 /** What a code read did, in words for the volunteer, what its label
  * named, for the report, refused, the cart line it is about, if any
@@ -308,7 +316,7 @@ export function Scanner({
         }
         const outcome = outcomeOf(error);
         report.refused(outcome);
-        refused.value = REFUSALS[outcome];
+        refused.value = refusalOf(outcome);
       },
     );
     // Reported as the page is hidden or left, which may be the last of it.

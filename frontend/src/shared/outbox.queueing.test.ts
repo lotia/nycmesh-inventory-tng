@@ -72,7 +72,7 @@ describe("queueing", () => {
     // Filled again by a tab that had not heard, and changed there.
     expect(
       outbox.queue(
-        draft({ lines: [{ item_id: 6, quantity: "1", unit: "each" }] }),
+        draft({ lines: [{ itemId: 6, quantity: "1", unit: "each" }] }),
         named("b"),
         key,
       ),
@@ -108,7 +108,7 @@ describe("queueing", () => {
     outbox.queue(draft(), named("a"), key);
     // Refused at once, listed under a key of its own, never read back yet.
     outbox.queue(
-      draft({ lines: [{ item_id: 6, quantity: "1", unit: "each" }] }),
+      draft({ lines: [{ itemId: 6, quantity: "1", unit: "each" }] }),
       named("b"),
       key,
     );
@@ -126,7 +126,7 @@ describe("queueing", () => {
     const first = entry({ body: { ...draft(), key }, putBack: true });
     const changed = entry({
       body: {
-        ...draft({ lines: [{ item_id: 6, quantity: "1", unit: "each" }] }),
+        ...draft({ lines: [{ itemId: 6, quantity: "1", unit: "each" }] }),
         key,
       },
       summary: named("b"),
@@ -159,7 +159,7 @@ describe("queueing", () => {
     const changed = (quantity: string, what: string): Entry =>
       entry({
         body: {
-          ...draft({ lines: [{ item_id: 6, quantity, unit: "each" }] }),
+          ...draft({ lines: [{ itemId: 6, quantity, unit: "each" }] }),
           key,
         },
         summary: named(what),
@@ -197,7 +197,7 @@ describe("queueing", () => {
     // Fixed in the cart, whose emptying was not kept, and recorded again.
     reply = saved(41);
     outbox.queue(
-      draft({ lines: [{ item_id: 6, quantity: "1", unit: "each" }] }),
+      draft({ lines: [{ itemId: 6, quantity: "1", unit: "each" }] }),
       named("b"),
       key,
     );

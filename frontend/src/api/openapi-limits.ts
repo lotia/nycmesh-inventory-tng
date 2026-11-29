@@ -83,7 +83,7 @@ export function shared(name: string, ...bounds: number[]): number {
 /** Each limit the pages check, by the name limits.ts gives it, read from
  * every field the pages check against it. */
 export const LIMITS = {
-  INSTALL_NUMBER_MAX: bound("Batch", "install_number", "maximum"),
+  INSTALL_NUMBER_MAX: bound("Batch", "installNumber", "maximum"),
   LINES_MAX: bound("Batch", "lines", "maxItems"),
   KEYS_ASKED_MAX: catalogueBound("key", "maxItems"),
   SECONDS_MAX: shared(
@@ -91,7 +91,7 @@ export const LIMITS = {
     bound("ScanToSave", "seconds", "maximum"),
     bound("CameraSession", "seconds", "maximum"),
   ),
-  OPEN_SECONDS_MAX: bound("CameraSession", "open_seconds", "maximum"),
+  OPEN_SECONDS_MAX: bound("CameraSession", "openSeconds", "maximum"),
   // Every kind of label, one added to the API included.
   LABELS_MAX: shared(
     "LABELS_MAX",

@@ -246,7 +246,7 @@ def test_the_catalogue_sends_names_as_shown(
     registered_client: TestClient, session: Session, cables: Category
 ) -> None:
     """Items', packages' and retired ones', for the scan page to show; it
-    searches search_text, which keeps them as typed."""
+    searches searchText, which keeps them as typed."""
     mark = tag()
     now = datetime.now(UTC)
     item = add(session, Item(name=f"Box {mark} 1,000ft", category_id=cables.id))
@@ -262,11 +262,11 @@ def test_the_catalogue_sends_names_as_shown(
     (entry,) = [each for each in reply["items"] if each["id"] == item.id]
     assert entry["name"] == f"Box {mark} 1000{NB}ft"
     assert [p["name"] for p in entry["packages"]] == [f"Reel 5{NB}M spool"]
-    assert [p["name"] for p in entry["retired_packages"]] == [f"Old 2{NB}ft"]
-    (retired,) = [each for each in reply["retired_items"] if each["id"] == gone.id]
+    assert [p["name"] for p in entry["retiredPackages"]] == [f"Old 2{NB}ft"]
+    (retired,) = [each for each in reply["retiredItems"] if each["id"] == gone.id]
     assert retired["name"] == f"Gone {mark} 3{NB}ft"
     assert [p["name"] for p in retired["packages"]] == [f"Bag 4{NB}ft"]
-    assert f"Box {mark} 1,000ft" in entry["search_text"]
+    assert f"Box {mark} 1,000ft" in entry["searchText"]
     assert session.scalars(select(Item.name).where(Item.id == item.id)).one() == (
         f"Box {mark} 1,000ft"
     )

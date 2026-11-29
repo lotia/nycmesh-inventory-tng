@@ -57,7 +57,7 @@ describe("units, as the server reads them", () => {
       ...CATALOGUE,
       // With no folded text from the server, so only the page's own
       // folding finds it.
-      items: [{ ...cable, id: 103, name, search_text: "" }],
+      items: [{ ...cable, id: 103, name, searchText: "" }],
     });
     const finds = (name: string, typed: string) =>
       search(named(name), typed).map((item) => item.name);
@@ -85,8 +85,8 @@ describe("units, as the server reads them", () => {
   test("the catalogue's reading rules read a unit before the table", () => {
     const ruled = (reading: string | null) => ({
       ...CATALOGUE,
-      items: [{ ...cable, id: 104, name: "Box 10g", search_text: "" }],
-      reading_rules: [{ token: "g", reading }],
+      items: [{ ...cable, id: 104, name: "Box 10g", searchText: "" }],
+      readingRules: [{ token: "g", reading }],
     });
     const finds = (reading: string | null, typed: string) =>
       search(ruled(reading), typed).map((item) => item.id);
@@ -102,7 +102,7 @@ describe("units, as the server reads them", () => {
   test("what was found before units were read still is (Ali, 2026-11-15)", () => {
     const named = (name: string, aliases: string[] = []) => ({
       ...CATALOGUE,
-      items: [{ ...cable, id: 105, name, aliases, search_text: "" }],
+      items: [{ ...cable, id: 105, name, aliases, searchText: "" }],
     });
     const finds = (name: string, typed: string, aliases?: string[]) =>
       search(named(name, aliases), typed).map((item) => item.id);
@@ -135,7 +135,7 @@ describe("units, as the server reads them", () => {
         ...cable,
         id: 106 + at,
         name,
-        search_text: "",
+        searchText: "",
       })),
     });
     const finds = (typed: string, ...names: string[]) =>
@@ -172,9 +172,9 @@ describe("units, as the server reads them", () => {
           ...cable,
           id: 104,
           name: "Cable",
-          old_code: "B-12",
+          oldCode: "B-12",
           category: "Volts",
-          search_text: "Cable B-12 Volts",
+          searchText: "Cable B-12 Volts",
         },
       ],
     };

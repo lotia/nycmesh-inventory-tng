@@ -41,35 +41,35 @@ export function indexOf(catalogue: Catalogue): Index {
     for (
       let at: typeof location | undefined = location;
       at !== undefined && names.length < 10;
-      at = at.parent_id === null ? undefined : byId.get(at.parent_id)
+      at = at.parentId === null ? undefined : byId.get(at.parentId)
     ) {
       names.unshift(at.name);
     }
     places.set(location.id, names.join(" › "));
   }
   const rules: Rules = new Map(
-    catalogue.reading_rules.map((rule) => [rule.token, rule.reading]),
+    catalogue.readingRules.map((rule) => [rule.token, rule.reading]),
   );
   // Labels after old codes, so a label wins if the two ever clash.
   const codes: Index["codes"] = new Map();
   for (const item of catalogue.items) {
-    if (item.old_code !== null) {
-      codes.set(item.old_code.toUpperCase(), { kind: "item", itemId: item.id });
+    if (item.oldCode !== null) {
+      codes.set(item.oldCode.toUpperCase(), { kind: "item", itemId: item.id });
     }
   }
   for (const label of catalogue.labels) {
     const code = label.code.toUpperCase();
-    if (label.location_id !== null) {
-      codes.set(code, { kind: "place", locationId: label.location_id });
-    } else if (label.item_id !== null) {
+    if (label.locationId !== null) {
+      codes.set(code, { kind: "place", locationId: label.locationId });
+    } else if (label.itemId !== null) {
       codes.set(
         code,
-        label.package_id === null
-          ? { kind: "item", itemId: label.item_id }
+        label.packageId === null
+          ? { kind: "item", itemId: label.itemId }
           : {
               kind: "item",
-              itemId: label.item_id,
-              packageId: label.package_id,
+              itemId: label.itemId,
+              packageId: label.packageId,
             },
       );
     }
@@ -94,12 +94,12 @@ export function indexOf(catalogue: Catalogue): Index {
           ...[
             item.name,
             item.manufacturer,
-            item.part_number,
-            item.old_code,
+            item.partNumber,
+            item.oldCode,
             item.category,
             ...item.aliases,
           ].flatMap((field) => bares(field ?? "", rules)),
-          item.search_text.toLowerCase(),
+          item.searchText.toLowerCase(),
         ]
           .filter(Boolean)
           .join(" "),

@@ -35,6 +35,17 @@ def now() -> Schema:
     return snapshot()
 
 
+@pytest.fixture
+def ignoring(now: Schema) -> Schema:
+    """The batch as it is, but each model ignoring a field it does not name,
+    where it refuses one: so a change that refuses one, or a field gone,
+    is measured against a model that took it."""
+    loose = copy.deepcopy(now)
+    for model in loose["models"].values():
+        model.pop("additionalProperties", None)
+    return loose
+
+
 def test_the_batch_accepts_all_it_did(now: Schema) -> None:
     """Rules inside validators are not in the schema, so not seen here
     (CONTRIBUTING.md, The scan page)."""
@@ -68,8 +79,8 @@ Change = Callable[[Schema], object]
 # Each change, and what is said of it: a line for each way.
 TIGHTENINGS: Final[dict[str, tuple[Change, str]]] = {
     "a field required": (
-        lambda s: s["models"]["Batch"]["required"].append("to_location_id"),
-        "batch.to_location_id: now required",
+        lambda s: s["models"]["Batch"]["required"].append("toLocationId"),
+        "batch.toLocationId: now required",
     ),
     "a new field required": (
         lambda s: (
@@ -79,16 +90,16 @@ TIGHTENINGS: Final[dict[str, tuple[Change, str]]] = {
         "batch.lines[].note: now required",
     ),
     "a lowest number raised": (
-        lambda s: field(s, "Batch", "volunteer_id").update(exclusiveMinimum=10),
-        "batch.volunteer_id: lowest 10 refused, was 0.0 refused",
+        lambda s: field(s, "Batch", "volunteerId").update(exclusiveMinimum=10),
+        "batch.volunteerId: lowest 10 refused, was 0.0 refused",
     ),
     "the lowest number refused": (
         lambda s: first(field(s, "LengthReport", "left")).update(exclusiveMinimum=0),
         "batch.lengths[].left: lowest 0 refused, was 0.0 taken",
     ),
     "a highest number lowered": (
-        lambda s: field(s, "Batch", "volunteer_id").update(maximum=1000),
-        "batch.volunteer_id: highest 1000 taken, was 2147483647.0 taken",
+        lambda s: field(s, "Batch", "volunteerId").update(maximum=1000),
+        "batch.volunteerId: highest 1000 taken, was 2147483647.0 taken",
     ),
     "a highest number new": (
         lambda s: first(field(s, "Line", "quantity")).update(maximum=1000),
@@ -136,9 +147,9 @@ TIGHTENINGS: Final[dict[str, tuple[Change, str]]] = {
     ),
     "null no longer taken": (
         lambda s: s["models"]["Batch"]["properties"].update(
-            from_location_id=first(field(s, "Batch", "from_location_id"))
+            fromLocationId=first(field(s, "Batch", "fromLocationId"))
         ),
-        "batch.from_location_id: no longer takes null",
+        "batch.fromLocationId: no longer takes null",
     ),
     "a type narrowed": (
         lambda s: first(field(s, "Line", "quantity")).update(type="integer"),
@@ -166,8 +177,8 @@ TIGHTENINGS: Final[dict[str, tuple[Change, str]]] = {
         ),
     ),
     "repeats refused": (
-        lambda s: first(field(s, "Batch", "used_up")).update(uniqueItems=True),
-        "batch.used_up: uniqueItems now",
+        lambda s: first(field(s, "Batch", "usedUp")).update(uniqueItems=True),
+        "batch.usedUp: uniqueItems now",
     ),
     "a keyword not read here": (
         lambda s: field(s, "Batch", "kind").update(**{"not": {"const": "move"}}),
@@ -186,8 +197,8 @@ TIGHTENINGS: Final[dict[str, tuple[Change, str]]] = {
         "batch.lines: maxItems 100, was 500",
     ),
     "a list of types narrowed": (
-        lambda s: field(s, "Batch", "volunteer_id").update(type=["null"]),
-        "batch.volunteer_id: now only null, was integer",
+        lambda s: field(s, "Batch", "volunteerId").update(type=["null"]),
+        "batch.volunteerId: now only null, was integer",
     ),
     "a field gone, others taken only as one kind": (
         lambda s: (
@@ -201,21 +212,21 @@ TIGHTENINGS: Final[dict[str, tuple[Change, str]]] = {
         ),
     ),
     "a model it names changed": (
-        lambda s: s["models"]["LengthReport"]["properties"]["open_package_key"].update(
+        lambda s: s["models"]["LengthReport"]["properties"]["openPackageKey"].update(
             maxLength=36
         ),
-        "batch.lengths[].open_package_key: maxLength 36, was None",
+        "batch.lengths[].openPackageKey: maxLength 36, was None",
     ),
 }
 
 
 @pytest.mark.parametrize(("change", "said"), TIGHTENINGS.values(), ids=TIGHTENINGS)
 def test_each_way_of_accepting_less_is_found(
-    now: Schema, change: Change, said: str
+    ignoring: Schema, change: Change, said: str
 ) -> None:
-    changed = copy.deepcopy(now)
+    changed = copy.deepcopy(ignoring)
     change(changed)
-    assert "\n".join(tightenings(now, changed)) == said
+    assert "\n".join(tightenings(ignoring, changed)) == said
 
 
 LOOSENINGS: Final[dict[str, Change]] = {
@@ -239,12 +250,12 @@ LOOSENINGS: Final[dict[str, Change]] = {
         }
     ),
     "more lines": lambda s: field(s, "Batch", "lines").update(maxItems=1000),
-    "a limit gone": lambda s: field(s, "Batch", "volunteer_id").pop("maximum"),
-    "a lower number taken": lambda s: field(s, "Batch", "volunteer_id").update(
+    "a limit gone": lambda s: field(s, "Batch", "volunteerId").pop("maximum"),
+    "a lower number taken": lambda s: field(s, "Batch", "volunteerId").update(
         exclusiveMinimum=-1
     ),
     "an enum value new": lambda s: field(s, "Batch", "kind")["enum"].append("lend"),
-    "null taken": lambda s: field(s, "Batch", "volunteer_id").update(
+    "null taken": lambda s: field(s, "Batch", "volunteerId").update(
         type=["integer", "null"]
     ),
     "a list of types as alternatives": lambda s: s["parameters"][0].update(
@@ -253,7 +264,7 @@ LOOSENINGS: Final[dict[str, Change]] = {
     "one alternative, alone": lambda s: field(s, "Batch", "lines").update(
         anyOf=[{"maxItems": 600}]
     ),
-    "a whole number now any": lambda s: field(s, "Batch", "volunteer_id").update(
+    "a whole number now any": lambda s: field(s, "Batch", "volunteerId").update(
         type="number"
     ),
     "a format gone": lambda s: field(s, "Batch", "key").pop("format"),
@@ -265,11 +276,11 @@ LOOSENINGS: Final[dict[str, Change]] = {
 
 
 @pytest.mark.parametrize("change", LOOSENINGS.values(), ids=LOOSENINGS)
-def test_accepting_more_is_not_accepting_less(now: Schema, change: Change) -> None:
-    changed = copy.deepcopy(now)
+def test_accepting_more_is_not_accepting_less(ignoring: Schema, change: Change) -> None:
+    changed = copy.deepcopy(ignoring)
     change(changed)
-    assert changed != now
-    assert tightenings(now, changed) == []
+    assert changed != ignoring
+    assert tightenings(ignoring, changed) == []
 
 
 def test_a_model_naming_itself_is_compared_once() -> None:

@@ -37,7 +37,7 @@ describe("what a session reports", () => {
         kind: "camera_session",
         outcome: "opened",
         decoder: "ponyfill",
-        open_seconds: 1.5,
+        openSeconds: 1.5,
         seconds: 61.5,
         labels: { item: 2, package: 1, place: 1, unknown: 1 },
       },
@@ -128,7 +128,7 @@ describe("what a session reports", () => {
     report.opened("native");
     report.closed();
     expect(sent).toEqual([
-      expect.objectContaining({ open_seconds: 0, seconds: 0 }),
+      expect.objectContaining({ openSeconds: 0, seconds: 0 }),
     ]);
   });
 
@@ -143,7 +143,7 @@ describe("what a session reports", () => {
     report.closed();
     expect(sent).toEqual([
       expect.objectContaining({
-        open_seconds: OPEN_SECONDS_MAX,
+        openSeconds: OPEN_SECONDS_MAX,
         seconds: SECONDS_MAX,
         labels: { ...NONE, unknown: LABELS_MAX },
       }),

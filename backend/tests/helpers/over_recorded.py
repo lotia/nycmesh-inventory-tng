@@ -22,6 +22,7 @@ from inventory_tng.stock.ledger import Form
 from inventory_tng.stock.open_packages import over_recorded
 from inventory_tng.stock.queries import item_moved
 
+from helpers.api_json import as_sent
 from helpers.markup import Element, read
 from helpers.stock import (
     URL,
@@ -61,8 +62,10 @@ def recorded_then_changed(
     """`first` recorded, then sent again changed under its key, as a page
     sends a cart put back with `first`'s lines (changed_from, unless
     `changed` says otherwise): the 409."""
-    assert client.post(URL, json=first).status_code == HTTPStatus.CREATED
-    response = client.post(URL, json=first | {"changed_from": first["lines"]} | changed)
+    assert client.post(URL, json=as_sent(first)).status_code == HTTPStatus.CREATED
+    response = client.post(
+        URL, json=as_sent(first | {"changed_from": first["lines"]} | changed)
+    )
     assert response.status_code == HTTPStatus.CONFLICT
     return response.json()
 

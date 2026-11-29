@@ -7,7 +7,7 @@ import { type Api, makeApi } from "../api/client";
 import { Field } from "../shared/Field";
 import { say } from "../shared/i18n";
 import { type Outbox, sharedOutbox } from "../shared/outbox";
-import { type Outcome, REFUSALS, register } from "../shared/registration";
+import { type Outcome, refusalMessage, register } from "../shared/registration";
 import { focusAndIgnoreTaps } from "../shared/settling";
 
 /** The query parameter a registration code's QR link carries it in. */
@@ -40,7 +40,7 @@ function problem(outcome: Outcome | null): MessageDescriptor | null {
     return null;
   }
   return outcome.kind === "refused"
-    ? REFUSALS[outcome.reason]
+    ? refusalMessage(outcome.reason)
     : PROBLEMS[outcome.kind];
 }
 

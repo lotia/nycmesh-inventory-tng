@@ -19,6 +19,7 @@ from inventory_tng.models.stock import OverRecorded
 from inventory_tng.stock.ledger import LOOSE, Entry, Form, insert_transaction
 from inventory_tng.stock.open_packages import open_packages, over_recorded
 
+from helpers.api_json import as_sent
 from helpers.items import unit_answered
 from helpers.over_recorded import (
     adjustment_units,
@@ -61,10 +62,10 @@ def _sent_again_after_ft(
 ) -> None:
     """`first` recorded in m, the item changed to ft, then `first` sent
     again with `lines` under its key: its check is raised in m."""
-    assert client.post(URL, json=first).status_code == HTTPStatus.CREATED
+    assert client.post(URL, json=as_sent(first)).status_code == HTTPStatus.CREATED
     _to_ft(admin_client, item, **fields)
     again = first | {"changed_from": first["lines"], "lines": lines}
-    assert client.post(URL, json=again).status_code == HTTPStatus.CONFLICT
+    assert client.post(URL, json=as_sent(again)).status_code == HTTPStatus.CONFLICT
     assert [check.unit for check in checks(session)] == ["m"]
 
 
@@ -111,13 +112,13 @@ def _spools_sent_again_in_ft(
     cable = Spools(session)
     cable.receive(uuid.uuid4(), spools=18)
     first = cable.place.batch(lines=[sealed_line(cable, "6100")])
-    assert client.post(URL, json=first).status_code == HTTPStatus.CREATED
+    assert client.post(URL, json=as_sent(first)).status_code == HTTPStatus.CREATED
     _to_ft(admin_client, cable.cable, track_opened="on")
     in_ft = sealed_line(cable, str(Decimal("1000.656") * spools)) | {
         "package_size": "1000.656"
     }
     again = first | {"changed_from": first["lines"], "lines": [in_ft]}
-    assert client.post(URL, json=again).status_code == HTTPStatus.CONFLICT
+    assert client.post(URL, json=as_sent(again)).status_code == HTTPStatus.CONFLICT
     return checks(session)
 
 

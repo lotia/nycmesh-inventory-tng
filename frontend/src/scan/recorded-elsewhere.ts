@@ -8,7 +8,7 @@
  * cannot, as the open package may have changed since. What it holds less
  * of was recorded, and only an administrator can correct the ledger
  * (docs/decisions/0003): the server keeps that for one
- * (stock/open_packages/over_recorded.py), as it refused the save.
+ * (stock/openPackages/over_recorded.py), as it refused the save.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -79,16 +79,16 @@ export const NEW = msg`{name}: {amount}, new`;
 export const MORE = msg`{name}: {amount} more`;
 /** A report the save makes that was not recorded. */
 export const REPORT_NEW: Record<ReportKind, MessageDescriptor> = {
-  used_up: msg`Open package said used up, new`,
+  usedUp: msg`Open package said used up, new`,
   lengths: msg`What is on an open package, new`,
 };
 
 /** A line's form, to tell lines of one item apart. */
 function formOf(line: Line, kind: Body["kind"]): string {
-  const open = line.open_package_key ?? null;
+  const open = line.openPackageKey ?? null;
   return JSON.stringify([
-    line.item_id,
-    line.package_id ?? null,
+    line.itemId,
+    line.packageId ?? null,
     // An opening's open package is made from the cart's key, so the same
     // package opened is the same line; anyone else's is taken from.
     open,
@@ -98,11 +98,11 @@ function formOf(line: Line, kind: Body["kind"]): string {
 
 /** The place and kind stock moved by: what else differs moves nothing. */
 const movedBy = (body: Body) =>
-  JSON.stringify([body.kind, body.from_location_id, body.to_location_id]);
+  JSON.stringify([body.kind, body.fromLocationId, body.toLocationId]);
 
 /**
  * Each line the volunteer changed in `mine` since its cart was put back
- * (changed_from), as it differs from `recorded`, by item and form: in
+ * (changedFrom), as it differs from `recorded`, by item and form: in
  * mine's order, then those only recorded. What differs otherwise is the
  * other tab's change, not the volunteer's: so with nothing it was changed
  * from (a batch from before another tab's change), none. It took off what
@@ -112,7 +112,7 @@ const movedBy = (body: Body) =>
  * (scan/batch.py, _more_written).
  */
 export function differences(recorded: Body, mine: Body): Difference[] {
-  const from = mine.changed_from;
+  const from = mine.changedFrom;
   if (from === undefined || from === null) {
     return [];
   }
@@ -155,14 +155,14 @@ export function differences(recorded: Body, mine: Body): Difference[] {
 /** The reports `mine` makes that `recorded` did not: said of an open
  * package, they never go back. */
 export function reportsAdded(recorded: Body, mine: Body): ReportKind[] {
-  const usedUp = new Set(recorded.used_up ?? []);
+  const usedUp = new Set(recorded.usedUp ?? []);
   const lengths = new Set(
     (recorded.lengths ?? []).map((each) => JSON.stringify(each)),
   );
   return [
-    ...(mine.used_up ?? [])
+    ...(mine.usedUp ?? [])
       .filter((key) => !usedUp.has(key))
-      .map(() => "used_up" as const),
+      .map(() => "usedUp" as const),
     ...(mine.lengths ?? [])
       .filter((each) => !lengths.has(JSON.stringify(each)))
       .map(() => "lengths" as const),
@@ -179,18 +179,18 @@ class Namer {
 
   /** An item's name, as it is, never in italic. */
   name(line: Line): Said {
-    return [{ quoted: nameOf(this.items.get(line.item_id)) }];
+    return [{ quoted: nameOf(this.items.get(line.itemId)) }];
   }
 
   /** The package a line counts, and its size in thousandths, if whole
    * ones of it are `amount`. */
   private packageOf(line: Line, amount: number) {
     const pack = this.items
-      .get(line.item_id)
-      ?.packages.find((each) => each.id === line.package_id);
+      .get(line.itemId)
+      ?.packages.find((each) => each.id === line.packageId);
     const n = wholePackages(
       amount,
-      thousandths(String(line.package_size ?? pack?.size ?? "")),
+      thousandths(String(line.packageSize ?? pack?.size ?? "")),
     );
     return pack !== undefined && n !== null ? { name: pack.name, n } : null;
   }
@@ -249,7 +249,7 @@ export function recordedLines(
 
 function reportsOf(body: Body): ReportKind[] {
   return [
-    ...(body.used_up ?? []).map(() => "used_up" as const),
+    ...(body.usedUp ?? []).map(() => "usedUp" as const),
     ...(body.lengths ?? []).map(() => "lengths" as const),
   ];
 }
@@ -320,10 +320,10 @@ export function differenceOf(recorded: Body, mine: Body): Body | null {
       changed > 0 && !fromOpen(line, kind)
         ? [
             {
-              item_id: line.item_id,
+              itemId: line.itemId,
               quantity: decimal(changed),
-              package_id: line.package_id ?? null,
-              package_size: line.package_size ?? null,
+              packageId: line.packageId ?? null,
+              packageSize: line.packageSize ?? null,
               unit: line.unit,
             },
           ]
@@ -332,7 +332,7 @@ export function differenceOf(recorded: Body, mine: Body): Body | null {
   if (lines.length === 0) {
     return null;
   }
-  const { used_up: _, lengths: __, key, changed_from: ___, ...header } = mine;
+  const { usedUp: _, lengths: __, key, changedFrom: ___, ...header } = mine;
   return {
     ...header,
     key: uuidFrom(`difference ${batchId(mine)}`, key),

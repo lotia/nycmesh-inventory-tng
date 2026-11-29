@@ -13,7 +13,6 @@ import {
 import { keep, storeOutbox } from "../testing/saves";
 import { Builds } from "./build";
 import { HTTP_STATUS } from "./http-status";
-import { say } from "./i18n";
 import {
   Entry,
   Kept,
@@ -22,7 +21,7 @@ import {
   SAVED_MAX,
   STORAGE_KEY,
 } from "./outbox";
-import { PROBLEMS } from "./outbox-notes";
+import { problemWords } from "./outbox-notes";
 
 describe("storage", () => {
   test("waiting batches outlive the page", async () => {
@@ -35,16 +34,16 @@ describe("storage", () => {
   });
 
   test("a batch's sealed packages are kept and sent with their size; an older page's lines too", async () => {
-    // An older page's lines have no package_id: the server takes them loose.
+    // An older page's lines have no packageId: the server takes them loose.
     const lines = [
       {
-        item_id: 5,
+        itemId: 5,
         quantity: "305",
         unit: "each",
-        package_id: 9,
-        package_size: "305",
+        packageId: 9,
+        packageSize: "305",
       },
-      { item_id: 6, quantity: "3", unit: "each" },
+      { itemId: 6, quantity: "3", unit: "each" },
     ];
     const waiting = entry({ body: { ...entry().body, lines } });
     store(waiting);
@@ -59,15 +58,13 @@ describe("storage", () => {
     // Kept by a build from before sizes were sent (inventory-tng-1p8): the
     // server refuses it, and the volunteer is told which line, not left
     // with a batch dropped unseen.
-    const lines = [
-      { item_id: 5, quantity: "305", unit: "each", package_id: 9 },
-    ];
+    const lines = [{ itemId: 5, quantity: "305", unit: "each", packageId: 9 }];
     store(entry({ body: { ...entry().body, lines } }));
     const detail = [
       {
         type: "package_size_required",
-        loc: ["body", "lines", 0, "package_size"],
-        msg: "package_size is required when package_id is given: the size, in the item's unit, the package was counted in, from the catalogue",
+        loc: ["body", "lines", 0, "packageSize"],
+        msg: "packageSize is required when packageId is given: the size, in the item's unit, the package was counted in, from the catalogue",
       },
     ];
     const { api, sent } = answering(() =>
@@ -86,8 +83,8 @@ describe("storage", () => {
     const detail = [
       {
         type: "package_size_without_package",
-        loc: ["body", "lines", 0, "package_size"],
-        msg: "package_size is only allowed with package_id",
+        loc: ["body", "lines", 0, "packageSize"],
+        msg: "packageSize is only allowed with packageId",
       },
     ];
     store(entry());
@@ -100,9 +97,9 @@ describe("storage", () => {
     );
   });
 
-  test("another refusal of a line's package_size is worded by its kind", async () => {
+  test("another refusal of a line's packageSize is worded by its kind", async () => {
     const detail = [
-      { type: "package_resized", loc: ["body", "lines", 0, "package_size"] },
+      { type: "package_resized", loc: ["body", "lines", 0, "packageSize"] },
     ];
     store(entry());
     const outbox = new Outbox(
@@ -110,7 +107,7 @@ describe("storage", () => {
     );
     await outbox.send();
     expect(reasonSaid(outbox)).toBe(
-      `Not recorded. Line 1: ${say(PROBLEMS.package_resized)}`,
+      `Not recorded. Line 1: ${problemWords("package_resized")}`,
     );
   });
 
@@ -192,36 +189,36 @@ describe("storage", () => {
         .filter((path) => !droppedAsBefore.includes(path))
         .sort(),
     }).toEqual({
-      "inventory.outbox.v5": [
+      "inventory.outbox.v6": [
         "body",
-        "body.changed_from",
-        "body.changed_from.item_id",
-        "body.changed_from.open_package_key",
-        "body.changed_from.package_id",
-        "body.changed_from.package_size",
-        "body.changed_from.quantity",
-        "body.changed_from.unit",
-        "body.changed_from.whole",
-        "body.from_location_id",
-        "body.install_number",
+        "body.changedFrom",
+        "body.changedFrom.itemId",
+        "body.changedFrom.openPackageKey",
+        "body.changedFrom.packageId",
+        "body.changedFrom.packageSize",
+        "body.changedFrom.quantity",
+        "body.changedFrom.unit",
+        "body.changedFrom.whole",
+        "body.fromLocationId",
+        "body.installNumber",
         "body.key",
         "body.kind",
         "body.kind = move | receipt | install | open | report",
         "body.lengths",
         "body.lengths.left",
-        "body.lengths.open_package_key",
+        "body.lengths.openPackageKey",
         "body.lengths.unit",
         "body.lines",
-        "body.lines.item_id",
-        "body.lines.open_package_key",
-        "body.lines.package_id",
-        "body.lines.package_size",
+        "body.lines.itemId",
+        "body.lines.openPackageKey",
+        "body.lines.packageId",
+        "body.lines.packageSize",
         "body.lines.quantity",
         "body.lines.unit",
         "body.lines.whole",
-        "body.to_location_id",
-        "body.used_up",
-        "body.volunteer_id",
+        "body.toLocationId",
+        "body.usedUp",
+        "body.volunteerId",
         "build",
         "dismissed",
         "dismissed = true",
@@ -251,37 +248,37 @@ describe("storage", () => {
         "reason.problems.names",
         "reason.problems.names.n",
         "reason.problems.names.of",
-        "reason.problems.names.of = line | used_up | lengths",
+        "reason.problems.names.of = line | usedUp | lengths",
         "reason.recorded",
         "reason.recorded.batch",
-        "reason.recorded.batch.changed_from",
-        "reason.recorded.batch.changed_from.item_id",
-        "reason.recorded.batch.changed_from.open_package_key",
-        "reason.recorded.batch.changed_from.package_id",
-        "reason.recorded.batch.changed_from.package_size",
-        "reason.recorded.batch.changed_from.quantity",
-        "reason.recorded.batch.changed_from.unit",
-        "reason.recorded.batch.changed_from.whole",
-        "reason.recorded.batch.from_location_id",
-        "reason.recorded.batch.install_number",
+        "reason.recorded.batch.changedFrom",
+        "reason.recorded.batch.changedFrom.itemId",
+        "reason.recorded.batch.changedFrom.openPackageKey",
+        "reason.recorded.batch.changedFrom.packageId",
+        "reason.recorded.batch.changedFrom.packageSize",
+        "reason.recorded.batch.changedFrom.quantity",
+        "reason.recorded.batch.changedFrom.unit",
+        "reason.recorded.batch.changedFrom.whole",
+        "reason.recorded.batch.fromLocationId",
+        "reason.recorded.batch.installNumber",
         "reason.recorded.batch.key",
         "reason.recorded.batch.kind",
         "reason.recorded.batch.kind = move | receipt | install | open | report",
         "reason.recorded.batch.lengths",
         "reason.recorded.batch.lengths.left",
-        "reason.recorded.batch.lengths.open_package_key",
+        "reason.recorded.batch.lengths.openPackageKey",
         "reason.recorded.batch.lengths.unit",
         "reason.recorded.batch.lines",
-        "reason.recorded.batch.lines.item_id",
-        "reason.recorded.batch.lines.open_package_key",
-        "reason.recorded.batch.lines.package_id",
-        "reason.recorded.batch.lines.package_size",
+        "reason.recorded.batch.lines.itemId",
+        "reason.recorded.batch.lines.openPackageKey",
+        "reason.recorded.batch.lines.packageId",
+        "reason.recorded.batch.lines.packageSize",
         "reason.recorded.batch.lines.quantity",
         "reason.recorded.batch.lines.unit",
         "reason.recorded.batch.lines.whole",
-        "reason.recorded.batch.to_location_id",
-        "reason.recorded.batch.used_up",
-        "reason.recorded.batch.volunteer_id",
+        "reason.recorded.batch.toLocationId",
+        "reason.recorded.batch.usedUp",
+        "reason.recorded.batch.volunteerId",
         "reason.recorded.by",
         "reason.recorded.by = here | elsewhere",
         "reason.recorded.transactionId",

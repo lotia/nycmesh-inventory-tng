@@ -2,7 +2,7 @@
  * What the page says of a batch in the outbox (outbox.ts): why it was
  * refused, or why it waits, in words made anew from the code kept
  * (noteOf), so in the language spoken when it is shown; each problem a 422
- * names (PROBLEMS); and the heading over what another tab recorded
+ * names (problemWords); and the heading over what another tab recorded
  * (recordedHeading).
  */
 import type { MessageDescriptor } from "@lingui/core";
@@ -27,34 +27,61 @@ export type ProblemKind =
   | Schemas["BatchProblem"]["type"]
   | Schemas["SizeProblem"]["type"];
 
-const isProblem = (kind: string): kind is ProblemKind =>
-  Object.hasOwn(PROBLEMS, kind);
-
 /** Each kind of problem in words: the server sends kinds, never words
- * (Ali, inventory-tng-oic, 2026-11-15). Typed by the schema, so a kind new
- * on the server fails the type check until it has words here. A line's
- * package_size refused, as a build from before sizes were sent kept its
- * lines (inventory-tng-1p8), is in FastAPI's own 422, whose words are for
- * whoever writes a client: these are for the volunteer. */
-export const PROBLEMS: Record<ProblemKind, MessageDescriptor> = {
-  not_found: msg`There is no such row`,
-  not_whole: msg`This item is counted in whole units`,
-  not_whole_packages: msg`Whole packages only`,
-  one_package: msg`Open one package a line: it is followed until used up`,
-  open_package_closed: msg`That open package was closed as used up: take from another`,
-  open_package_elsewhere: msg`That open package is at another place now`,
-  open_package_whole: msg`Moving an open package whole takes all that is left on it, which changed: load the page again`,
-  moved_whole: msg`That open package moves whole, still open: it is not used up`,
-  package_resized: msg`This package's size changed since the page loaded: load the page again, and count it again`,
-  unit_changed: msg`This item's unit changed since the page loaded: load the page again, and count it again`,
-  refused: msg`The inventory's rules refuse this as sent: it changed since the page loaded. Load the page again, and do it again`,
-  retired: msg`This item is retired: what is left may be taken, never received`,
-  retired_package: msg`This package is retired: what is left may be taken, never received`,
-  retired_package_none_left: msg`This package is retired, and the inventory has none left sealed. Ask an administrator to count it.`,
-  repeated: msg`This item, in this package or loose, is on another line too: put it on one line`,
-  package_size_required: msg`A line of a package says the size it was counted in: load the page again, and count it again`,
-  package_size_without_package: msg`A loose line says a package's size: load the page again, and count it again`,
-};
+ * (Ali, inventory-tng-oic, 2026-11-15); one this build has none for,
+ * NOT_ACCEPTED. Typed by the schema, so a kind new on the server fails the
+ * type check until it has words here. A line's packageSize refused, as a
+ * build from before sizes were sent kept its lines (inventory-tng-1p8), is
+ * in FastAPI's own 422, whose words are for whoever writes a client: these
+ * are for the volunteer. */
+function problemMessage(kind: string): MessageDescriptor {
+  // Read as a kind the schema names, so the cases are checked against it.
+  const named = kind as ProblemKind;
+  switch (named) {
+    case "not_found":
+      return msg`There is no such row`;
+    case "not_whole":
+      return msg`This item is counted in whole units`;
+    case "not_whole_packages":
+      return msg`Whole packages only`;
+    case "one_package":
+      return msg`Open one package a line: it is followed until used up`;
+    case "open_package_closed":
+      return msg`That open package was closed as used up: take from another`;
+    case "open_package_elsewhere":
+      return msg`That open package is at another place now`;
+    case "open_package_whole":
+      return msg`Moving an open package whole takes all that is left on it, which changed: load the page again`;
+    case "moved_whole":
+      return msg`That open package moves whole, still open: it is not used up`;
+    case "package_resized":
+      return msg`This package's size changed since the page loaded: load the page again, and count it again`;
+    case "unit_changed":
+      return msg`This item's unit changed since the page loaded: load the page again, and count it again`;
+    case "refused":
+      return msg`The inventory's rules refuse this as sent: it changed since the page loaded. Load the page again, and do it again`;
+    case "retired":
+      return msg`This item is retired: what is left may be taken, never received`;
+    case "retired_package":
+      return msg`This package is retired: what is left may be taken, never received`;
+    case "retired_package_none_left":
+      return msg`This package is retired, and the inventory has none left sealed. Ask an administrator to count it.`;
+    case "repeated":
+      return msg`This item, in this package or loose, is on another line too: put it on one line`;
+    case "package_size_required":
+      return msg`A line of a package says the size it was counted in: load the page again, and count it again`;
+    case "package_size_without_package":
+      return msg`A loose line says a package's size: load the page again, and count it again`;
+    default:
+      return unnamed(named);
+  }
+}
+
+/** A problem's kind no case names: never, to the type checker, so
+ * problemMessage names every kind the schema has. */
+function unnamed(_kind: never): MessageDescriptor {
+  return NOT_ACCEPTED;
+}
 
 /** Words for an alert: a string is the page's own, its numbers counts it
  * wrote, shown in italic; `{ quoted }` is words it did not write, such as
@@ -130,7 +157,7 @@ export const NOT_ACCEPTED = msg`Not accepted`;
 export const ON_LINE = msg`Line {n}: {why}`;
 /** A problem with the report it names, numbered among those of its kind. */
 const ON_REPORT: Record<ReportKind, MessageDescriptor> = {
-  used_up: msg`Open package said used up, {n}: {why}`,
+  usedUp: msg`Open package said used up, {n}: {why}`,
   lengths: msg`What is on an open package, {n}: {why}`,
 };
 
@@ -202,5 +229,5 @@ function problemSaid(
 /** Why, for a problem of `kind`: the page's words for it, or, for one it
  * has none for, NOT_ACCEPTED. */
 export function problemWords(kind: string): string {
-  return say(isProblem(kind) ? PROBLEMS[kind] : NOT_ACCEPTED);
+  return say(problemMessage(kind));
 }

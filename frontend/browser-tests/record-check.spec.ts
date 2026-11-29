@@ -57,6 +57,6 @@ test("an amount typed in a unit changed since is asked for again at Record, and 
   await page.getByLabel("How many ft").fill("40");
   const response = await record(page);
   expect(response.request().postDataJSON().lines).toEqual([
-    expect.objectContaining({ item_id: itemId, quantity: "40", unit: "ft" }),
+    expect.objectContaining({ itemId: itemId, quantity: "40", unit: "ft" }),
   ]);
 });

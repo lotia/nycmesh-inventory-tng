@@ -66,8 +66,8 @@ export function sealedCounts(
   for (const item of catalogue.items) {
     for (const pack of item.packages) {
       packs.set(pack.id, { size: sent(pack.size), unit: item.unit });
-      for (const { location_id, count } of pack.sealed) {
-        add(pack.id, location_id, count);
+      for (const { locationId, count } of pack.sealed) {
+        add(pack.id, locationId, count);
       }
     }
   }
@@ -75,7 +75,7 @@ export function sealedCounts(
     for (const line of body.lines) {
       // A line from an open package moves no sealed one; nor is one of a
       // package the catalogue has no more counted.
-      const packageId = line.package_id;
+      const packageId = line.packageId;
       const taken = fromOpen(line, body.kind);
       const pack = packageId == null ? undefined : packs.get(packageId);
       // Read as stored, which another build may have written: one
@@ -93,9 +93,9 @@ export function sealedCounts(
       // Rounded up, as the catalogue counts a part of one
       // (scan/catalogue_api.py).
       const n = Math.ceil(quantity / pack.size);
-      add(packageId, body.from_location_id, -n);
+      add(packageId, body.fromLocationId, -n);
       if (body.kind !== "open") {
-        add(packageId, body.to_location_id, n);
+        add(packageId, body.toLocationId, n);
       }
     }
   }
@@ -113,8 +113,8 @@ export function refusedAsCounted(
   unit: string,
 ): boolean {
   return (
-    line.package_size == null ||
-    thousandths(String(line.package_size)) !== size ||
+    line.packageSize == null ||
+    thousandths(String(line.packageSize)) !== size ||
     line.unit !== unit
   );
 }

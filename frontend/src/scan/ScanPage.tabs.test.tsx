@@ -145,10 +145,10 @@ describe("other tabs and a changing catalogue", () => {
     await screen.findByText(/^Recorded \(/);
     const body = await saves(sent)[0]?.json();
     expect(body.lines).toContainEqual({
-      item_id: 100,
+      itemId: 100,
       quantity: "8",
-      package_id: 1000,
-      package_size: "8",
+      packageId: 1000,
+      packageSize: "8",
       unit: "each",
     });
   });

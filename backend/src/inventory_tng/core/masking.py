@@ -179,7 +179,7 @@ class Masker:
         if isinstance(value, Mapping):
             return self.fields(value, redact=redact)
         if isinstance(value, BaseModel):
-            return self.fields(value.model_dump(), redact=redact)
+            return self.fields(value.model_dump(by_alias=False), redact=redact)
         if dataclasses.is_dataclass(value) and not isinstance(value, type):
             return self.fields(dataclasses.asdict(value), redact=redact)
         if isinstance(value, (list, tuple)):

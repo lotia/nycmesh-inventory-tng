@@ -18,22 +18,22 @@ const OPEN = "5d0c2f1e-7a7b-4f43-9c1a-2b3c4d5e6f70";
 
 /** A move from the hub to the van holding `lines`. */
 function move(lines: Body["lines"], fields: Partial<Body> = {}): Body {
-  return moveBody({ install_number: null, lines, ...fields });
+  return moveBody({ installNumber: null, lines, ...fields });
 }
 
 const boxes = (n: number) => ({
-  item_id: 100,
+  itemId: 100,
   quantity: `${4 * n}.000`,
   unit: "each",
-  package_id: 1000,
-  package_size: "4",
+  packageId: 1000,
+  packageSize: "4",
 });
 const metres = (n: number) => ({
-  item_id: 101,
+  itemId: 101,
   quantity: String(n),
   unit: "m",
 });
-const cut = (n: number) => ({ ...metres(n), open_package_key: OPEN });
+const cut = (n: number) => ({ ...metres(n), openPackageKey: OPEN });
 
 const recorded = (batch: Body): Recorded => ({
   by: "elsewhere",
@@ -44,7 +44,7 @@ const recorded = (batch: Body): Recorded => ({
 /** `mine`, as a cart put back with what `was` holds, then changed, sends
  * it, unless it says what it was changed from. */
 const putBack = (was: Body, mine: Body): Body => ({
-  changed_from: was.lines,
+  changedFrom: was.lines,
   ...mine,
 });
 
@@ -73,7 +73,7 @@ describe("what differs", () => {
       "LiteBeam 5AC: removed / Recorded 2 × Box, you removed it. An administrator will correct it.",
     ]);
     expect(
-      shown(move([]), move([{ item_id: 100, quantity: "1", unit: "each" }])),
+      shown(move([]), move([{ itemId: 100, quantity: "1", unit: "each" }])),
     ).toEqual(["LiteBeam 5AC: 1, new"]);
   });
 
@@ -97,7 +97,7 @@ describe("what differs", () => {
     const was = move([metres(5)]);
     const changed = differences(
       was,
-      putBack(was, move([metres(5)], { to_location_id: 11 })),
+      putBack(was, move([metres(5)], { toLocationId: 11 })),
     );
     expect(changed.map(({ recorded, mine }) => [recorded, mine])).toEqual([
       [0, 5000],
@@ -108,19 +108,19 @@ describe("what differs", () => {
   test("another volunteer alone moves nothing otherwise", () => {
     const was = move([metres(5)]);
     expect(
-      differences(was, putBack(was, move([metres(5)], { volunteer_id: 2 }))),
+      differences(was, putBack(was, move([metres(5)], { volunteerId: 2 }))),
     ).toEqual([]);
   });
 
   test("a report it makes anew is said, and never goes back", () => {
-    const said = move([], { kind: "report", to_location_id: null });
+    const said = move([], { kind: "report", toLocationId: null });
     expect(
-      reportsAdded(said, { ...said, used_up: [OPEN], lengths: null }),
-    ).toEqual(["used_up"]);
+      reportsAdded(said, { ...said, usedUp: [OPEN], lengths: null }),
+    ).toEqual(["usedUp"]);
     expect(
       shown(said, {
         ...said,
-        lengths: [{ open_package_key: OPEN, left: "12", unit: "m" }],
+        lengths: [{ openPackageKey: OPEN, left: "12", unit: "m" }],
       }),
     ).toEqual([
       "What is on an open package, new / Can't add these items. Please rescan.",
@@ -128,7 +128,7 @@ describe("what differs", () => {
   });
 
   test("a length said again as it was is no change; a quantity it cannot read counts as none", () => {
-    const length = { open_package_key: OPEN, left: "12", unit: "m" };
+    const length = { openPackageKey: OPEN, left: "12", unit: "m" };
     const said = move([], { kind: "report", lengths: [length] });
     expect(reportsAdded(said, { ...said, lengths: [length] })).toEqual([]);
     expect(recordedLines(recorded(said), CATALOGUE).map(wordsOf)).toEqual([
@@ -177,16 +177,16 @@ describe("what differs", () => {
   test("an opening recorded, and a move sent, each line said of its own batch", () => {
     const opened = {
       ...boxes(1),
-      open_package_key: OPEN,
+      openPackageKey: OPEN,
     };
-    const opening = move([opened], { kind: "open", to_location_id: 10 });
+    const opening = move([opened], { kind: "open", toLocationId: 10 });
     expect(
       shown(opening, move([metres(1)])).map((said) => said.split(" / ")[0]),
     ).toEqual(["Cat6 cable: 1 m, new", "LiteBeam 5AC: removed"]);
   });
 
   test("what was recorded, line by line, then its reports", () => {
-    const was = recorded(move([boxes(2), cut(3)], { used_up: [OPEN] }));
+    const was = recorded(move([boxes(2), cut(3)], { usedUp: [OPEN] }));
     expect(recordedLines(was, CATALOGUE).map(wordsOf)).toEqual([
       "LiteBeam 5AC: 2 × Box",
       "Cat6 cable: 3 m from an open package",
@@ -209,27 +209,27 @@ describe("what differs", () => {
 describe("the difference", () => {
   test("only what it adds, not from an open package, under a new key, as the save was", () => {
     const mine = move([boxes(3), metres(10), cut(3)], {
-      used_up: [OPEN],
-      volunteer_id: 2,
+      usedUp: [OPEN],
+      volunteerId: 2,
     });
     const was = move([boxes(1), metres(12)]);
     const difference = differenceOf(was, putBack(was, mine));
     expect(difference).toMatchObject({
       kind: "move",
-      volunteer_id: 2,
-      from_location_id: 10,
-      to_location_id: 12,
+      volunteerId: 2,
+      fromLocationId: 10,
+      toLocationId: 12,
       lines: [
         {
-          item_id: 100,
+          itemId: 100,
           quantity: "8",
           unit: "each",
-          package_id: 1000,
-          package_size: "4",
+          packageId: 1000,
+          packageSize: "4",
         },
       ],
     });
-    expect(difference).not.toHaveProperty("used_up");
+    expect(difference).not.toHaveProperty("usedUp");
     expect(difference?.key).not.toBe(KEY);
     // Made from the save's key: added again, it is the same batch.
     expect(differenceOf(was, putBack(was, mine))?.key).toBe(difference?.key);

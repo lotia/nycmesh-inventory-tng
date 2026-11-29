@@ -1,12 +1,21 @@
 import { describe, expect, test } from "vitest";
 import { answering, json } from "../testing/fetch";
 import { HTTP_STATUS } from "./http-status";
-import { REFUSALS, register } from "./registration";
+import { say } from "./i18n";
+import { refusalMessage, register } from "./registration";
+
+const REASONS = [
+  "unknown",
+  "expired",
+  "used_up",
+  "revoked",
+  "rate_limited",
+] as const;
 
 describe("register", () => {
   test("posts the phrase as JSON to /api/devices", async () => {
     const { api, sent } = answering(() =>
-      json({ device_id: 7 }, HTTP_STATUS.created),
+      json({ deviceId: 7 }, HTTP_STATUS.created),
     );
     expect(await register(api, "a-b-c-d-e")).toEqual({
       kind: "registered",
@@ -19,17 +28,19 @@ describe("register", () => {
     expect(await request?.json()).toEqual({ code: "a-b-c-d-e" });
   });
 
-  test.each(Object.keys(REFUSALS))(
-    "a refusal for %s says why",
-    async (reason) => {
-      const status =
-        reason === "rate_limited"
-          ? HTTP_STATUS.tooManyRequests
-          : HTTP_STATUS.badRequest;
-      const { api } = answering(() => json({ reason }, status));
-      expect(await register(api, "x")).toEqual({ kind: "refused", reason });
-    },
-  );
+  test.each(REASONS)("a refusal for %s says why", async (reason) => {
+    const status =
+      reason === "rate_limited"
+        ? HTTP_STATUS.tooManyRequests
+        : HTTP_STATUS.badRequest;
+    const { api } = answering(() => json({ reason }, status));
+    expect(await register(api, "x")).toEqual({ kind: "refused", reason });
+  });
+
+  test("each refusal has words of its own", () => {
+    const words = REASONS.map((reason) => say(refusalMessage(reason)));
+    expect(new Set(words).size).toBe(REASONS.length);
+  });
 
   test("a 503 from the database is worth trying again", async () => {
     const { api } = answering(() =>
@@ -88,11 +99,11 @@ describe("register", () => {
     ],
     [
       "a success without a device",
-      () => json({ device_id: "7" }, HTTP_STATUS.created),
+      () => json({ deviceId: "7" }, HTTP_STATUS.created),
     ],
     [
       "a status nobody declared",
-      () => json({ device_id: 7 }, HTTP_STATUS.imATeapot),
+      () => json({ deviceId: 7 }, HTTP_STATUS.imATeapot),
     ],
   ])("%s is a failure, not a crash", async (_name, reply) => {
     const { api } = answering(reply);
@@ -103,7 +114,7 @@ describe("register", () => {
     "a blank phrase (%j) is not sent",
     async (typed) => {
       const { api, sent } = answering(() =>
-        json({ device_id: 1 }, HTTP_STATUS.created),
+        json({ deviceId: 1 }, HTTP_STATUS.created),
       );
       expect(await register(api, typed)).toEqual({ kind: "blank" });
       expect(sent).toEqual([]);

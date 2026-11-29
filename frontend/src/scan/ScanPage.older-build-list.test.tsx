@@ -159,30 +159,30 @@ describe("what an older build left", () => {
   test("each kind, and what the catalogue no longer has, are told plainly", async () => {
     const save = (key: string, body: object, fields = {}) =>
       olderSave(
-        { key, volunteer_id: 99, lines: [], ...body },
+        { key, volunteerId: 99, lines: [], ...body },
         { queuedAt: null, ...fields },
       );
     keep("inventory.outbox.v3", [
-      save("a", { kind: "report", from_location_id: 10, used_up: [KEY] }),
+      save("a", { kind: "report", fromLocationId: 10, usedUp: [KEY] }),
       save("b", {
         kind: "open",
-        from_location_id: 10,
-        to_location_id: 10,
-        lines: [{ item_id: 101, quantity: "305", package_id: 1001 }],
+        fromLocationId: 10,
+        toLocationId: 10,
+        lines: [{ itemId: 101, quantity: "305", packageId: 1001 }],
         // Not whole, so listed, not put in the cart.
-        used_up: [KEY],
+        usedUp: [KEY],
       }),
       save("c", {
         kind: "receipt",
-        to_location_id: 98,
+        toLocationId: 98,
         lines: [
-          { item_id: 100, quantity: "4", package_id: 1000 },
-          { item_id: 100, quantity: "3" },
-          { item_id: 101, quantity: "0" },
-          { item_id: 999, quantity: "1" },
+          { itemId: 100, quantity: "4", packageId: 1000 },
+          { itemId: 100, quantity: "3" },
+          { itemId: 101, quantity: "0" },
+          { itemId: 999, quantity: "1" },
         ],
       }),
-      save("d", { kind: "install", install_number: 77 }, { state: "refused" }),
+      save("d", { kind: "install", installNumber: 77 }, { state: "refused" }),
     ]);
     open();
     await ready();
@@ -216,7 +216,7 @@ describe("what an older build left", () => {
       olderSave({
         key: KEY,
         kind: "teleport",
-        lines: [{ item_id: 102, quantity: "1" }],
+        lines: [{ itemId: 102, quantity: "1" }],
       }),
     ]);
     open();
@@ -421,9 +421,9 @@ describe("what an older build left", () => {
     await vi.waitFor(() => expect(saves(sent)).toHaveLength(1));
     expect(outbox.entries.value[0]?.body).toMatchObject({
       kind: "move",
-      from_location_id: 10,
-      to_location_id: 12,
-      lines: [{ item_id: 100, package_id: 1000, quantity: "8" }],
+      fromLocationId: 10,
+      toLocationId: 12,
+      lines: [{ itemId: 100, packageId: 1000, quantity: "8" }],
     });
     // Under its key, which an older build's tab may have saved meanwhile.
     expect(outbox.entries.value[0]?.body.key).toBe(KEY);
@@ -435,7 +435,7 @@ describe("what an older build left", () => {
     leaveSave(
       {},
       {
-        lines: [{ item_id: 101, quantity: "3", open_package_key: KEY }],
+        lines: [{ itemId: 101, quantity: "3", openPackageKey: KEY }],
       },
     );
     open();
@@ -494,8 +494,8 @@ describe("what an older build left", () => {
       {},
       {
         lines: [
-          { item_id: 101, quantity: "3", open_package_key: KEY },
-          { item_id: 101, quantity: "5", open_package_key: KEY },
+          { itemId: 101, quantity: "3", openPackageKey: KEY },
+          { itemId: 101, quantity: "5", openPackageKey: KEY },
         ],
       },
     );
@@ -518,10 +518,10 @@ describe("what an older build left", () => {
       {},
       {
         lines: [
-          { item_id: 101, quantity: "3", open_package_key: KEY },
-          { item_id: 101, quantity: "5", open_package_key: KEY },
-          { item_id: 101, quantity: "7", open_package_key: KEY },
-          { item_id: 100, quantity: "8", package_id: 1000 },
+          { itemId: 101, quantity: "3", openPackageKey: KEY },
+          { itemId: 101, quantity: "5", openPackageKey: KEY },
+          { itemId: 101, quantity: "7", openPackageKey: KEY },
+          { itemId: 100, quantity: "8", packageId: 1000 },
         ],
       },
     );
@@ -595,8 +595,8 @@ describe("what an older build left", () => {
       {},
       {
         lines: [
-          { item_id: 101, quantity: "3", open_package_key: KEY },
-          { item_id: "lots" },
+          { itemId: 101, quantity: "3", openPackageKey: KEY },
+          { itemId: "lots" },
         ],
       },
     );
@@ -664,9 +664,9 @@ describe("what an older build left", () => {
     await vi.waitFor(() => expect(saves(sent)).toHaveLength(1));
     expect(outbox.entries.value[0]?.body.lines).toEqual([
       {
-        item_id: 100,
-        package_id: 1000,
-        package_size: "4",
+        itemId: 100,
+        packageId: 1000,
+        packageSize: "4",
         quantity: "8",
         unit: "each",
       },
@@ -708,9 +708,7 @@ describe("what an older build left", () => {
         return olderSave(
           moveBody({
             key,
-            lines: [
-              { item_id: 101, quantity, unit: "m", open_package_key: key },
-            ],
+            lines: [{ itemId: 101, quantity, unit: "m", openPackageKey: key }],
           }),
           { queuedAt: AT + n },
         );
@@ -780,10 +778,10 @@ describe("what an older build left", () => {
       localStorage.getItem("inventory.outbox.v3") ?? "[]",
     );
     first.body.lines.unshift({
-      item_id: 100,
+      itemId: 100,
       quantity: "8",
       unit: "each",
-      package_id: 1000,
+      packageId: 1000,
     });
     keep("inventory.outbox.v3", [first, second]);
     open();
@@ -925,7 +923,7 @@ describe("what an older build left", () => {
         await screen.findByText(ADDED_BACK);
       },
       // The entry fills a cart too, with radios beside its line.
-      [{ item_id: 100, quantity: "8", unit: "each", package_id: 1000 }],
+      [{ itemId: 100, quantity: "8", unit: "each", packageId: 1000 }],
     );
   });
 
@@ -1051,14 +1049,14 @@ describe("what an older build left", () => {
   test.each([
     [
       "nothing of it goes back",
-      [{ item_id: 101, quantity: "3", open_package_key: KEY }],
+      [{ itemId: 101, quantity: "3", openPackageKey: KEY }],
       say(ADD_TO_CART),
     ],
     [
       "it holds an item retired since",
       [
-        { item_id: 100, quantity: "8", package_id: 1000 },
-        { item_id: 103, quantity: "4", package_id: 1003 },
+        { itemId: 100, quantity: "8", packageId: 1000 },
+        { itemId: 103, quantity: "4", packageId: 1003 },
       ],
       say(CANNOT_ADD),
     ],

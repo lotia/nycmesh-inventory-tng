@@ -62,6 +62,7 @@ from inventory_tng.web import security_headers
 from inventory_tng.web.form_problems import Problem, count_shown
 from inventory_tng.web.forms import CHANGED, RETIRED
 
+from helpers.api_json import as_sent
 from helpers.apps import on_session
 from helpers.csp_reports import SHAPES
 from helpers.devices import new_device
@@ -906,7 +907,10 @@ def test_counts_length_checks_set_as_counts(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     said = report(spools, length(reported, "250"))
-    assert client.post("/api/transactions", json=said).status_code == HTTPStatus.CREATED
+    assert (
+        client.post("/api/transactions", json=as_sent(said)).status_code
+        == HTTPStatus.CREATED
+    )
     client.cookies.clear()
     _, key = new_admin(session)
     sign_in_with(client, key=key)
@@ -974,14 +978,15 @@ def test_counts_lines_recorded_more_than_moved_corrected_as_adjustments(
     client.cookies.set(devices.COOKIE, token)
     first = place.batch()
     assert (
-        client.post("/api/transactions", json=first).status_code == HTTPStatus.CREATED
+        client.post("/api/transactions", json=as_sent(first)).status_code
+        == HTTPStatus.CREATED
     )
     changed = first | {
         "lines": [{"item_id": place.item.id, "quantity": "1", "unit": place.item.unit}],
         "changed_from": first["lines"],
     }
     assert (
-        client.post("/api/transactions", json=changed).status_code
+        client.post("/api/transactions", json=as_sent(changed)).status_code
         == HTTPStatus.CONFLICT
     )
     client.cookies.clear()
@@ -1007,7 +1012,7 @@ def test_counts_batches_at_a_retired_place_by_side(
     out = {"from_location_id": place.van.id, "to_location_id": place.store.id}
     for batch in (place.batch(), place.batch(**out)):
         assert (
-            client.post("/api/transactions", json=batch).status_code
+            client.post("/api/transactions", json=as_sent(batch)).status_code
             == HTTPStatus.CREATED
         )
     client.cookies.clear()
@@ -1030,12 +1035,16 @@ def test_counts_batches_written_replayed_and_refused(
     client.cookies.set(devices.COOKIE, token)
     batch = place.batch()
     assert (
-        client.post("/api/transactions", json=batch).status_code == HTTPStatus.CREATED
+        client.post("/api/transactions", json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
     )
-    assert client.post("/api/transactions", json=batch).status_code == HTTPStatus.OK
+    assert (
+        client.post("/api/transactions", json=as_sent(batch)).status_code
+        == HTTPStatus.OK
+    )
     unknown = place.batch(lines=[{"item_id": 999999, "quantity": "1", "unit": "each"}])
     assert (
-        client.post("/api/transactions", json=unknown).status_code
+        client.post("/api/transactions", json=as_sent(unknown)).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
     box = add(session, ItemPackage(item_id=place.cable.id, name="Box", size=25))
@@ -1047,14 +1056,14 @@ def test_counts_batches_written_replayed_and_refused(
     }
     stale = place.batch(lines=[resized | {"package_size": "50"}])
     assert (
-        client.post("/api/transactions", json=stale).status_code
+        client.post("/api/transactions", json=as_sent(stale)).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
     # Only a unit behind: a page behind the catalogue too, not invalid.
     other_unit = {"item_id": place.cable.id, "quantity": "50", "unit": "ft"}
     behind = place.batch(lines=[other_unit])
     assert (
-        client.post("/api/transactions", json=behind).status_code
+        client.post("/api/transactions", json=as_sent(behind)).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
     client.cookies.clear()
@@ -1101,7 +1110,9 @@ def test_counts_saves_shown_in_a_unit_or_size_changed_since(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     assert (
-        client.post("/api/transactions", json=receipt | {"lines": lines}).status_code
+        client.post(
+            "/api/transactions", json=as_sent(receipt | {"lines": lines})
+        ).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
     client.cookies.clear()
@@ -1167,7 +1178,7 @@ def test_counts_a_length_reported_in_a_unit_changed_since(
     client.cookies.set(devices.COOKIE, token)
     batch = report(spools, length(made, "50", "m"))
     assert (
-        client.post("/api/transactions", json=batch).status_code
+        client.post("/api/transactions", json=as_sent(batch)).status_code
         == HTTPStatus.UNPROCESSABLE_CONTENT
     )
     assert added(reader, shown_otherwise, before) == {
@@ -1353,7 +1364,7 @@ def test_counts_batches_from_a_build_too_old(
     client.cookies.set(devices.COOKIE, token)
     response = client.post(
         "/api/transactions",
-        json=Place(session).batch(),
+        json=as_sent(Place(session).batch()),
         headers={page_builds.HEADER: "2026-11-12T09:00:00.000Z"},
     )
     client.cookies.clear()
@@ -1372,7 +1383,7 @@ def test_counts_a_take_of_a_retired_package_none_left_as_invalid(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     batch = spools.place.batch(lines=[sealed_line(spools, "305")])
-    response = client.post("/api/transactions", json=batch)
+    response = client.post("/api/transactions", json=as_sent(batch))
     client.cookies.clear()
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     added_now = added(reader, "inventory.transactions.refused", before)
@@ -1406,7 +1417,8 @@ def test_counts_packages_opened_by_what_they_became(
         ],
     )
     assert (
-        client.post("/api/transactions", json=opening).status_code == HTTPStatus.CREATED
+        client.post("/api/transactions", json=as_sent(opening)).status_code
+        == HTTPStatus.CREATED
     )
     client.cookies.clear()
     assert counted(reader, "inventory.packages.opened")[(("into", "open"),)] == 1
@@ -1418,10 +1430,14 @@ def test_counts_packages_opened_by_what_they_became(
     whole = five | {"quantity": "300", "whole": True}
     # The cut asked whether it is used up, and was told so.
     used = spools.place.batch(lines=[five], used_up=[str(made.key)])
-    assert client.post("/api/transactions", json=used).status_code == HTTPStatus.CREATED
+    assert (
+        client.post("/api/transactions", json=as_sent(used)).status_code
+        == HTTPStatus.CREATED
+    )
     batch = spools.place.batch(lines=[whole])
     assert (
-        client.post("/api/transactions", json=batch).status_code == HTTPStatus.CREATED
+        client.post("/api/transactions", json=as_sent(batch)).status_code
+        == HTTPStatus.CREATED
     )
     client.cookies.clear()
     taken = counted(reader, "inventory.open_packages.taken")
@@ -1877,7 +1893,7 @@ def test_records_each_event_a_page_reports(
     client, _, reader, _ = rolled_back
     before = reading(reader, metric).get(attributes, 0)
     assert (
-        client.post("/api/telemetry", json={"events": [event]}).status_code
+        client.post("/api/telemetry", json=as_sent({"events": [event]})).status_code
         == HTTPStatus.NO_CONTENT
     )
     assert reading(reader, metric)[attributes] == before + 1
@@ -1913,7 +1929,9 @@ def test_records_a_camera_session(rolled_back: Recorded) -> None:
         "seconds": 3,
         "labels": {"item": 0, "package": 0, "place": 0, "unknown": 0},
     }
-    answer = client.post("/api/telemetry", json={"events": [CAMERA_SESSION, refused]})
+    answer = client.post(
+        "/api/telemetry", json=as_sent({"events": [CAMERA_SESSION, refused]})
+    )
     assert answer.status_code == HTTPStatus.NO_CONTENT
     opened = (("decoder", "ponyfill"), ("outcome", "opened"))
     not_allowed = (("decoder", "none"), ("outcome", "not_allowed"))
@@ -1943,7 +1961,7 @@ def test_web_vitals_are_recorded_in_buckets_that_fit_them(
     """Buckets that fit the values, not the SDK's own from 5 up."""
     client, _, reader, _ = rolled_back
     assert (
-        client.post("/api/telemetry", json={"events": [LCP, CLS]}).status_code
+        client.post("/api/telemetry", json=as_sent({"events": [LCP, CLS]})).status_code
         == HTTPStatus.NO_CONTENT
     )
     bounds = {
@@ -2062,10 +2080,14 @@ def test_counts_length_checks_raised_and_settled(
     _, token = new_device(session)
     client.cookies.set(devices.COOKIE, token)
     said = report(spools, length(reported, "250"), length(closing, "250"))
-    assert client.post("/api/transactions", json=said).status_code == HTTPStatus.CREATED
+    assert (
+        client.post("/api/transactions", json=as_sent(said)).status_code
+        == HTTPStatus.CREATED
+    )
     below = spools.place.batch(lines=[cut(cut_from, "310")])
     assert (
-        client.post("/api/transactions", json=below).status_code == HTTPStatus.CREATED
+        client.post("/api/transactions", json=as_sent(below)).status_code
+        == HTTPStatus.CREATED
     )
     client.cookies.clear()
     assert added(reader, "inventory.open_packages.length_checks.raised", raised) == {
@@ -2109,7 +2131,8 @@ def test_counts_lines_recorded_more_than_moved_raised_and_settled(
         ]
     )
     assert (
-        client.post("/api/transactions", json=first).status_code == HTTPStatus.CREATED
+        client.post("/api/transactions", json=as_sent(first)).status_code
+        == HTTPStatus.CREATED
     )
     # As a page sends a cart put back with first's lines, changed.
     changed = first | {
@@ -2117,7 +2140,7 @@ def test_counts_lines_recorded_more_than_moved_raised_and_settled(
         "changed_from": first["lines"],
     }
     assert (
-        client.post("/api/transactions", json=changed).status_code
+        client.post("/api/transactions", json=as_sent(changed)).status_code
         == HTTPStatus.CONFLICT
     )
     client.cookies.clear()
@@ -2150,14 +2173,15 @@ def test_counts_lines_recorded_more_than_moved_settled_by_counts(
     client.cookies.set(devices.COOKIE, token)
     first = place.batch()
     assert (
-        client.post("/api/transactions", json=first).status_code == HTTPStatus.CREATED
+        client.post("/api/transactions", json=as_sent(first)).status_code
+        == HTTPStatus.CREATED
     )
     changed = first | {
         "lines": [{"item_id": place.item.id, "quantity": "1", "unit": place.item.unit}],
         "changed_from": first["lines"],
     }
     assert (
-        client.post("/api/transactions", json=changed).status_code
+        client.post("/api/transactions", json=as_sent(changed)).status_code
         == HTTPStatus.CONFLICT
     )
     client.cookies.clear()
@@ -2269,14 +2293,15 @@ def test_counts_places_brought_back_to_correct_one(
     client.cookies.set(devices.COOKIE, token)
     first = place.batch()
     assert (
-        client.post("/api/transactions", json=first).status_code == HTTPStatus.CREATED
+        client.post("/api/transactions", json=as_sent(first)).status_code
+        == HTTPStatus.CREATED
     )
     changed = first | {
         "lines": [{"item_id": place.item.id, "quantity": "1", "unit": place.item.unit}],
         "changed_from": first["lines"],
     }
     assert (
-        client.post("/api/transactions", json=changed).status_code
+        client.post("/api/transactions", json=as_sent(changed)).status_code
         == HTTPStatus.CONFLICT
     )
     client.cookies.clear()
@@ -2327,7 +2352,7 @@ def test_counts_policy_and_page_reports_refused_by_reason(
         == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
     )
     monkeypatch.setattr(page_telemetry_api, "over_limit", lambda *_: True)
-    sent = client.post("/api/telemetry", json={"events": [CAMERA_SESSION]})
+    sent = client.post("/api/telemetry", json=as_sent({"events": [CAMERA_SESSION]}))
     assert sent.status_code == HTTPStatus.TOO_MANY_REQUESTS
     assert csp() == {(("reason", "not_a_report_type"),): 1}
     assert page() == {(("reason", "rate_limited"),): 1}
