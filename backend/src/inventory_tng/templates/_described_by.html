@@ -7,9 +7,12 @@ problem's, which may differ from the box's own name. `said_by`, for a box
 refused under its own name by a problem said beside another box, as
 Password again by Password's when they differ: that box's name. `sent`,
 false when the page's problems are another form's, so the box is never
-refused (inventory-tng-gjuq). Imported with context, for `problems`. -#}
-{% macro described_by(name, described=[], labelled=false, sent=true, said_by=none) -%}
-{%- set refused = problems.get(name) if sent else none -%}
-{%- set ids = ([(said_by or name) ~ "-problem"] if refused and not labelled else []) + described -%}
+refused (inventory-tng-gjuq). `refused_by`, the id of a problem outside
+`problems` that refuses the box, as held-back: said first, labelled or
+not. Imported with context, for `problems`. -#}
+{% macro described_by(name, described=[], labelled=false, sent=true, said_by=none, refused_by=none) -%}
+{%- set refused = refused_by or (problems.get(name) if sent else none) -%}
+{%- set first = [refused_by] if refused_by else [(said_by or name) ~ "-problem"] if refused and not labelled else [] -%}
+{%- set ids = first + described -%}
 {%- if ids %} aria-describedby="{{ ids | join(' ') }}"{% endif %}{% if refused %} aria-invalid="true"{% endif -%}
 {%- endmacro %}

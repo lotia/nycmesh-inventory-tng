@@ -2,6 +2,7 @@
 {% from "_table.html" import table %}
 {% from "stock/_retired.html" import retired %}
 {% from "_described_by.html" import described_by with context %}
+{% from "_amount_box.html" import amount_box with context %}
 {% from "_listing.html" import filter_form, sizes, sort_heading, pager, unfiltered_or %}
 {% block main %}
 <section id="count">
@@ -44,8 +45,7 @@
       {% with name = "item_id" %}{% include "_field_problem.html" %}{% endwith %}
     </label>
     <label>{% trans %}How much{% endtrans %}
-      <span class="with-unit"><input name="amount" inputmode="decimal" value="{{ values.get('amount', '') }}" required{{ described_by("amount", ["unit-amount"], labelled=true) }}>
-        <span id="unit-amount" aria-hidden="true" data-unit-of="item_id"></span></span>
+      {% call amount_box("amount", "", "decimal", values.get('amount', ''), unit_of="item_id", labelled=true) %}required{% endcall %}
       {% with name = "amount" %}{% include "_field_problem.html" %}{% endwith %}
     </label>
     <fieldset>

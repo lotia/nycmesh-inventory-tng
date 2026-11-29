@@ -52,6 +52,18 @@ def outside(path: Path, check: Check, allowed: Allowed) -> list[int]:
     return [line for line in check(tree, path) if line not in inside]
 
 
+# A Jinja comment, which a template check reads past.
+JINJA_COMMENT: Final = re.compile(r"{#.*?#}", re.DOTALL)
+
+
+def template_markup(path: Path) -> str:
+    """The template at `path` with its comments blanked, keeping their
+    newlines so a match's line number is still its line in the file."""
+    return JINJA_COMMENT.sub(
+        lambda found: "\n" * found[0].count("\n"), path.read_text()
+    )
+
+
 def modules() -> list[Path]:
     """Every module of the app."""
     return sorted(SOURCE.rglob("*.py"))

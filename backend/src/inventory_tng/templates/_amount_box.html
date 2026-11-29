@@ -1,0 +1,21 @@
+{% from "_described_by.html" import described_by with context %}
+{#- An amount's box with its unit right after it, hidden from its name and
+in its description (decision 0019, Amounts; inventory-tng-to5s). Every
+amount box is written by this macro, so the unit's id is spelled once
+(tests/codebase/test_amount_boxes_shared.py). `unit` is its words, as
+"m" or "sealed"; `unit_of`, a select whose picked option's data-unit
+fills them in the browser (frontend/src/admin/hints.ts). Its id is
+unit-<key>, `key` being the box's name unless several boxes share it.
+`unit_said`, false for a sealed row, whose label says "sealed" already
+(inventory-tng-mdvz). `problem`, `described`, `labelled` and `sent` are
+described_by's, as is `refused_by`; `problem` defaults to the box's name.
+A call block adds the box's other attributes, as required or
+data-adds-to. Imported with context, for described_by. -#}
+{% macro amount_box(name, unit, inputmode, value, key=none, unit_of=none, unit_said=true, problem=none, described=[], labelled=false, sent=true, refused_by=none) -%}
+{%- set unit_id = "unit-" ~ (key or name) -%}
+{%- set heard = [unit_id] if unit_said else [] -%}
+<span class="with-unit"><input name="{{ name }}" inputmode="{{ inputmode }}" value="{{ value }}"
+  {%- set extra = caller() | trim if caller is defined else "" %}{% if extra %} {{ extra }}{% endif %}
+  {{- described_by(problem or name, heard + described, labelled=labelled, sent=sent, refused_by=refused_by) }}>
+  <span id="{{ unit_id }}" aria-hidden="true"{% if unit_of %} data-unit-of="{{ unit_of }}"{% endif %}>{{ unit }}</span></span>
+{%- endmacro %}

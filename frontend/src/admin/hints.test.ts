@@ -116,7 +116,7 @@ test("what a field held shows once it is changed, and hides back", () => {
   // Described by it only while shown, after its unit (inventory-tng-suqp).
   document.body.innerHTML = `
     <input id="count-3" value="305" data-was="305" aria-describedby="unit-count-3">
-    <span id="unit-count-3">m</span>
+    <span id="unit-count-3" aria-hidden="true">m</span>
     <p id="count-3-was" hidden>Was 305 m</p>
     <input id="lonely" value="1" data-was="1">`;
   followWas(document);
@@ -153,7 +153,7 @@ test("a field sent back changed loses its was words once put back", () => {
 function sentCount() {
   document.body.innerHTML = `
     <input id="count-3" value="305" data-was="305" aria-describedby="unit-count-3">
-    <span id="unit-count-3">m</span>
+    <span id="unit-count-3" aria-hidden="true">m</span>
     <p id="count-3-was" hidden>Was 305 m</p>`;
   return {
     field: document.getElementById("count-3") as HTMLInputElement,
@@ -247,7 +247,7 @@ test("How much takes the keypad of the item picked, its own for none", () => {
       <option value="">Pick one</option>
       <option value="1" data-unit="each">Radio (each)</option>
     </select>
-    <input name="amount" inputmode="decimal" aria-describedby="unit-amount"><span id="unit-amount" data-unit-of="item_id"></span>`;
+    <input name="amount" inputmode="decimal" aria-describedby="unit-amount"><span id="unit-amount" aria-hidden="true" data-unit-of="item_id"></span>`;
   followUnits(document);
   const box = document.querySelector("input") as HTMLInputElement;
   pick("1");

@@ -899,6 +899,11 @@ utilities. When you style a page:
   when values are given; the item page's `form_sent_back`), and only that
   form's boxes are marked. Codebase tests refuse a box left unmarked, and
   a template guessing the form from what `values` holds.
+- Write each box for an amount with the `amount_box` macro
+  (`_amount_box.html`): its unit right after it, hidden from its name and
+  in its description (docs/decisions/0019, Amounts), marked as
+  `described_by` marks it. A call block adds the box's other attributes.
+  A codebase test refuses a unit written by hand.
 - A page that prints a QR code puts a `.printable` in its `main`: the
   `print_controls` macro (`_print_controls.html`: the paper and a Print
   button), then a `.print-sheet` for each page, what prints

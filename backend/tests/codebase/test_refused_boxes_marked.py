@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Final
 
-from helpers.source import TEMPLATES
+from helpers.source import TEMPLATES, template_markup
 
 # Exact markup on purpose: the rule is about how the templates write
 # their boxes, which a rendered page cannot show for every branch.
@@ -29,7 +29,6 @@ PROBLEM_SHOWN: Final = re.compile(r'_field_problem\.html|class="problem"')
 DESCRIBES_PROBLEM: Final = re.compile(r'aria-describedby="[^"]*-problem\b')
 # A variable set from described_by, as {% set refused = described_by(...) %}.
 SET_FROM: Final = re.compile(r"{%-?\s*set\s+(\w+)\s*=\s*described_by\(")
-COMMENT: Final = re.compile(r"{#.*?#}", re.DOTALL)
 
 
 def tag_at(source: str, start: int) -> str:
@@ -58,7 +57,7 @@ def unmarked(path: Path) -> list[str]:
     """Each box in `path` refused unmarked: one in a label showing a
     problem that never calls described_by, or one describing a problem by
     hand without aria-invalid."""
-    source = COMMENT.sub(lambda found: "\n" * found[0].count("\n"), path.read_text())
+    source = template_markup(path)
     variables = set(SET_FROM.findall(source))
     found: list[str] = []
 

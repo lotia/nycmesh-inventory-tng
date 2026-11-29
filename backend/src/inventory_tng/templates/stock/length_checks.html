@@ -1,6 +1,7 @@
 {% extends "admin_base.html" %}
 {% from "_table.html" import table %}
 {% from "_listing.html" import sizes, sort_heading, pager, only_one %}
+{% from "_amount_box.html" import amount_box with context %}
 {% block main %}
 <p class="hint">{% trans %}What these open packages show may be wrong: a volunteer said
 what is really on one, or a save took one below zero. Set it to what it
@@ -38,11 +39,8 @@ stays.{% endtrans %}</p>
         <input type="hidden" name="as_of" value="{{ moment }}">
         <input type="hidden" name="page" value="{{ all_path }}">
         {% set hint = shown.unit | printed_length %}
-        {#- Its unit right after it, and in its description, not its name
-        (decision 0019, Amounts; inventory-tng-0mor). #}
         <label>{% trans %}Really on it{% endtrans %}
-          <span class="with-unit"><input name="left" id="left-{{ row.id }}" inputmode="{{ shown.unit | keyboard }}" value="{{ row.length_reported | box_amount(decimal) if row.length_reported is not none else '' }}" aria-describedby="unit-left-{{ row.id }}{% if hint %} hint-{{ row.id }}{% endif %}">
-            <span id="unit-left-{{ row.id }}" aria-hidden="true">{{ shown.unit }}</span></span></label>
+          {% call amount_box("left", shown.unit, shown.unit | keyboard, row.length_reported | box_amount(decimal) if row.length_reported is not none else '', key="left-" ~ row.id, described=["hint-" ~ row.id] if hint else [], sent=false) %}id="left-{{ row.id }}"{% endcall %}</label>
         {% if hint %}<p class="hint" id="hint-{{ row.id }}">{{ hint }}</p>{% endif %}
         {#- "Set to 40 m", following the box in the browser
         (frontend/src/admin/hints.ts); "Set to it" without, as the box may

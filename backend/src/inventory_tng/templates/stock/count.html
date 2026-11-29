@@ -1,6 +1,7 @@
 {% extends "admin_base.html" %}
 {% from "_table.html" import table %}
 {% from "_described_by.html" import described_by with context %}
+{% from "_amount_box.html" import amount_box with context %}
 {% block main %}
 {#- Under the alert, more: areas emptied and others retired at once
 (stock/counts/gone_areas.py), or a refused count's unit or size changed
@@ -67,9 +68,10 @@ one by its size, an open package closed as none
       <td>{{ row.amount | amount }}{% if not row.sealed %} {{ item.unit }}{% endif %}</td>
       {% if recount %}<td></td>{% endif %}
       {%- set hint = item.unit | printed_length if row.open_id else "" %}
-      <td><span class="with-unit"><input name="{{ field }}" inputmode="{{ item.unit | keyboard(row.sealed) }}" value="{{ values.get(field, row.amount | box_amount(decimal) if row.amount > 0 else '0') }}" aria-label="{% if where %}{{ where }}, {% endif %}{{ item.name_shown }}, {{ row.words }}"{{ described_by(field, ([] if row.sealed else ["unit-" ~ field]) + (["hint-" ~ field] if hint else [])) }}
-        {%- if adds %} data-adds-to="{{ adds }}" data-unset="{{ row.amount | plain_amount }}"{% if row.sealed %} data-per="{{ row.per | plain_amount }}"{% endif %}{% if row.open_id %} data-state="{{ prefix ~ 'state_' ~ row.open_id }}"{% endif %}{% endif %}>
-        <span id="unit-{{ field }}">{{ counted_in(item, row) }}</span></span>
+      <td>{% call amount_box(field, counted_in(item, row), item.unit | keyboard(row.sealed), values.get(field, row.amount | box_amount(decimal) if row.amount > 0 else '0'), unit_said=not row.sealed, described=["hint-" ~ field] if hint else []) -%}
+        aria-label="{% if where %}{{ where }}, {% endif %}{{ item.name_shown }}, {{ row.words }}"
+        {%- if adds %} data-adds-to="{{ adds }}" data-unset="{{ row.amount | plain_amount }}"{% if row.sealed %} data-per="{{ row.per | plain_amount }}"{% endif %}{% if row.open_id %} data-state="{{ prefix ~ 'state_' ~ row.open_id }}"{% endif %}{% endif %}
+        {%- endcall %}
         {% if row.open_id %}
         {% set state_field = prefix ~ "state_" ~ row.open_id %}
         <select name="{{ state_field }}" aria-label="{% if where %}{{ where }}, {% endif %}{% trans item=item.name_shown, form=row.words %}{{ item }}, {{ form }}: is it here?{% endtrans %}">
@@ -92,8 +94,9 @@ one by its size, an open package closed as none
       <td>{% trans came=came | amount, went=went | amount, typed=typed | amount %}{{ came }} in, {{ went }} out; you typed {{ typed }}{% endtrans %}</td>
       {% elif recount %}<td></td>
       {% endif %}
-      <td><span class="with-unit"><input name="{{ field }}" inputmode="{{ item.unit | keyboard }}" value="{{ values.get(field, amount | box_amount(decimal) if amount > 0 else '0') }}"{% if adds %} data-adds-to="{{ adds }}" data-unset="{{ amount | plain_amount }}"{% endif %} aria-label="{% if where %}{#- Translators: %(place)s is a place of any kind, such as a store, a shelf, a bin or a volunteer's home. #}{% trans place=where, item=item.name_shown %}{{ place }}: {{ item }} counted{% endtrans %}{% else %}{% trans item=item.name_shown %}{{ item }} counted{% endtrans %}{% endif %}"{{ described_by(field, ["unit-" ~ field]) }}>
-        <span id="unit-{{ field }}">{{ item.unit }}</span></span>
+      <td>{% call amount_box(field, item.unit, item.unit | keyboard, values.get(field, amount | box_amount(decimal) if amount > 0 else '0')) -%}
+        {%- if adds %}data-adds-to="{{ adds }}" data-unset="{{ amount | plain_amount }}" {% endif %}aria-label="{% if where %}{#- Translators: %(place)s is a place of any kind, such as a store, a shelf, a bin or a volunteer's home. #}{% trans place=where, item=item.name_shown %}{{ place }}: {{ item }} counted{% endtrans %}{% else %}{% trans item=item.name_shown %}{{ item }} counted{% endtrans %}{% endif %}"
+        {%- endcall %}
         {% with name = field %}{% include "_field_problem.html" %}{% endwith %}</td>
     </tr>
     {% endif %}
@@ -154,8 +157,9 @@ one by its size, an open package closed as none
         {% for row in each.rows %}
         {% set name = each.prefix ~ row.field %}
         <label>{% if each.worded %}{{ row.words }}{% else %}{% trans %}How many arrived?{% endtrans %}{{ said }}{% endif %}
-          <span class="with-unit"><input name="{{ name }}" inputmode="{{ each.item.unit | keyboard(row.sealed) }}" value="{{ values.get(name, row.amount | box_amount(decimal)) }}" data-adds-to="{{ moved.adds_to(section.place.id, each.item.id) }}" data-unset="{{ row.amount | plain_amount }}"{% if row.sealed %} data-per="{{ row.per | plain_amount }}"{% endif %}{{ described_by(name, [] if row.sealed else ["unit-" ~ name]) }}>
-          <span id="unit-{{ name }}" aria-hidden="true">{{ counted_in(each.item, row) }}</span></span>
+          {% call amount_box(name, counted_in(each.item, row), each.item.unit | keyboard(row.sealed), values.get(name, row.amount | box_amount(decimal)), unit_said=not row.sealed) -%}
+            data-adds-to="{{ moved.adds_to(section.place.id, each.item.id) }}" data-unset="{{ row.amount | plain_amount }}"{% if row.sealed %} data-per="{{ row.per | plain_amount }}"{% endif %}
+          {%- endcall %}
         </label>
         {% include "_field_problem.html" %}
         {% endfor %}
@@ -215,8 +219,7 @@ one by its size, an open package closed as none
       {% with name = "extra_item_id" %}{% include "_field_problem.html" %}{% endwith %}
     </label>
     <label>{% trans %}How much{% endtrans %}
-      <span class="with-unit"><input name="extra_quantity" inputmode="decimal" value="{{ values.get('extra_quantity', '') }}"{{ described_by("extra_quantity", ["unit-extra_quantity"], labelled=true) }}>
-        <span id="unit-extra_quantity" aria-hidden="true" data-unit-of="extra_item_id"></span></span>
+      {{ amount_box("extra_quantity", "", "decimal", values.get('extra_quantity', ''), unit_of="extra_item_id", labelled=true) }}
       {% with name = "extra_quantity" %}{% include "_field_problem.html" %}{% endwith %}
     </label>
   </fieldset>
@@ -236,8 +239,7 @@ one by its size, an open package closed as none
       {% with name = "found_package_id" %}{% include "_field_problem.html" %}{% endwith %}
     </label>
     <label>{% trans %}Left on it{% endtrans %}
-      <span class="with-unit"><input name="found_left" inputmode="decimal" value="{{ values.get('found_left', '') }}"{{ described_by("found_left", ["unit-found_left"] + (["hint-found_left"] if found_hint else []), labelled=true) }}>
-        <span id="unit-found_left" aria-hidden="true" data-unit-of="found_package_id"></span></span>
+      {{ amount_box("found_left", "", "decimal", values.get('found_left', ''), unit_of="found_package_id", described=["hint-found_left"] if found_hint else [], labelled=true) }}
       {% with name = "found_left" %}{% include "_field_problem.html" %}{% endwith %}
       {#- Any offered of an item in a length: shown, and, in the browser,
       only while one is picked (frontend/src/admin/hints.ts). #}
