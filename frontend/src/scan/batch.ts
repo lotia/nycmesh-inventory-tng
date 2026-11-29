@@ -2,6 +2,7 @@
 import { msg } from "@lingui/core/macro";
 import { v4 as uuid, v5 as uuidFrom } from "uuid";
 import { countedWhole, wholeEnough } from "../amount-rules";
+import { INSTALL_NUMBER_MAX, LINES_MAX } from "../api/limits";
 import { say, sayParts } from "../shared/i18n";
 import type { Draft, Summary } from "../shared/outbox";
 import type { Said } from "../shared/outbox-notes";
@@ -31,13 +32,12 @@ import {
 import { type Offered, takingOffered, usedUpOf } from "./offered";
 import { indexOf } from "./search";
 
-/** The server's limits (scan/batch_schemas.py), checked here too, so a
- * batch it would refuse is never queued and the cart is kept to fix it. */
-const ID_MAX = 2 ** 31 - 1;
-/** numeric(12,3): under a billion units, in thousandths. */
+/** The server's limits are checked here too (api/limits.ts), so a batch
+ * it would refuse is never queued and the cart is kept to fix it. This one
+ * is not in its schema, so it is written again: what numeric(12,3) holds,
+ * under a billion units, in thousandths (backend models/base.py
+ * QUANTITY_MAX). */
 const AMOUNT_MAX = 10 ** 9 * THOUSANDTHS_PER_UNIT;
-/** Lines in a batch (batch_schemas.LINES_MAX): a cart line may be several. */
-const LINES_MAX = 500;
 
 /** Why a cart cannot be recorded yet (toBatch). Those of a line start
  * with its item's name. */
@@ -224,7 +224,10 @@ export function toBatch(
   const install = count(installNumber);
   if (install === null) {
     problems.push([say(INSTALL_DIGITS)]);
-  } else if (installNumber !== "" && (install < 1 || install > ID_MAX)) {
+  } else if (
+    installNumber !== "" &&
+    (install < 1 || install > INSTALL_NUMBER_MAX)
+  ) {
     problems.push([say(INSTALL_RANGE)]);
   }
   const lines: Draft["lines"] = [];

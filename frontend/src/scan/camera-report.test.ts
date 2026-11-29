@@ -1,14 +1,9 @@
 import { describe, expect, test } from "vitest";
+import { LABELS_MAX, OPEN_SECONDS_MAX, SECONDS_MAX } from "../api/limits";
 import { SECOND_MS } from "../shared/durations";
-import { type Event, SECONDS_MAX, Telemetry } from "../shared/telemetry";
+import { type Event, Telemetry } from "../shared/telemetry";
 import { DecoderUnavailable } from "./camera";
-import {
-  CameraReport,
-  LABELS_MAX,
-  labelKind,
-  OPEN_SECONDS_MAX,
-  outcomeOf,
-} from "./camera-report";
+import { CameraReport, labelKind, outcomeOf } from "./camera-report";
 
 /** A report on a clock the test moves, from `start`, and what it sent. */
 function reporting(start = 0) {

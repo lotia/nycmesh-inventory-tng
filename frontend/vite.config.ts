@@ -14,6 +14,7 @@ import { lingui } from "@lingui/vite-plugin";
 import preact from "@preact/preset-vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
+import { LIMITS } from "./src/api/openapi-limits.ts";
 
 // Each page's entry: what the build bundles. admin.ts is the server-rendered
 // pages' script (backend web/frontend_bundle.py).
@@ -70,7 +71,17 @@ export default defineConfig({
       },
     },
   ],
-  define: { __BUILD__: JSON.stringify(BUILD) },
+  define: {
+    __BUILD__: JSON.stringify(BUILD),
+    // The server's limits, read from its schema here so the pages carry
+    // only the numbers, each put in where it is read (src/api/limits.ts).
+    ...Object.fromEntries(
+      Object.entries(LIMITS).map(([name, limit]) => [
+        `__LIMITS__.${name}`,
+        JSON.stringify(limit),
+      ]),
+    ),
+  },
   base: "/static/",
   // No public/ directory: the backend serves only the hashed files Vite
   // writes to assets/, so a file copied as it is would be found by the dev

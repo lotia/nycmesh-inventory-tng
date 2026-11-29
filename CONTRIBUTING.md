@@ -131,6 +131,11 @@ A backend test fails while the schema is out of date, and CI fails while the
 types are. `npm run api` installs the generator from `frontend/tools/openapi/`
 first, which has its own TypeScript (docs/decisions/0010).
 
+The pages check the server's limits as the schema gives them, read as they
+are built (`frontend/src/api/openapi-limits.ts`), so a bound changed on an
+endpoint reaches them once both are regenerated. A limit the schema does not
+carry is a named constant on each side, each naming the other.
+
 ## Local settings
 
 `.env` holds your local settings: this checkout's compose project and

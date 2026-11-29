@@ -1,7 +1,6 @@
 """POST /api/telemetry: what the scan and register pages report about
 themselves (scan/page_telemetry_api.py, frontend/src/shared/telemetry.ts)."""
 
-import re
 from collections.abc import Callable
 from http import HTTPStatus
 from typing import Final
@@ -10,7 +9,6 @@ import pytest
 from fastapi.testclient import TestClient
 from structlog.testing import capture_logs
 
-from inventory_tng.core.local_env import CLONE
 from inventory_tng.core.settings import RateLimits
 from inventory_tng.scan import page_telemetry_api
 
@@ -120,31 +118,3 @@ def test_the_limit_on_reports_is_a_setting(
         client.post(PATH, json={"events": [RETRY]}).status_code
         == HTTPStatus.TOO_MANY_REQUESTS
     )
-
-
-@pytest.mark.clone
-@pytest.mark.parametrize(
-    ("page", "clamp", "event", "field"),
-    [
-        ("shared/telemetry.ts", "SECONDS_MAX", "ScanToSave", "seconds"),
-        ("shared/telemetry.ts", "SECONDS_MAX", "CameraSession", "seconds"),
-        ("scan/camera-report.ts", "OPEN_SECONDS_MAX", "CameraSession", "open_seconds"),
-        ("scan/camera-report.ts", "LABELS_MAX", "LabelsRead", "item"),
-    ],
-)
-def test_the_page_clamps_to_what_is_taken(
-    page: str, clamp: str, event: str, field: str
-) -> None:
-    """The page clamps each number to the bound the schema has, which the
-    generated client types cannot carry: a value past it would have the
-    whole report refused."""
-    source = (CLONE / "frontend" / "src" / page).read_text()
-    clamped = re.search(rf"{clamp} = ([\d_]+);", source)
-    assert clamped is not None
-    model = getattr(page_telemetry_api, event)
-    schema = model.model_json_schema()["properties"][field]
-    # One that may be left out bounds the number in its anyOf.
-    (bound,) = (
-        each["maximum"] for each in schema.get("anyOf", [schema]) if "maximum" in each
-    )
-    assert int(clamped.group(1).replace("_", "")) == bound

@@ -66,11 +66,6 @@ export const PER_HOUR_IN_ALL = Object.values(PER_HOUR).reduce(
   (sum, n) => sum + n,
   0,
 );
-/** The most seconds the backend takes in an event, as scan_to_save's
- * (page_telemetry_api.SECONDS_MAX): an event outside its bounds would have the
- * whole report refused. */
-export const SECONDS_MAX = 86_400;
-
 /** As POST /api/telemetry takes them: its schema is the list. */
 export type Event = Schemas["Report"]["events"][number];
 type Page = Schemas["PageError"]["page"];

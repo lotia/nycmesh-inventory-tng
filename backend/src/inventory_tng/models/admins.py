@@ -33,7 +33,9 @@ from inventory_tng.models.base import (
 
 # How long a username and an authenticator's name may be, in characters,
 # lowest and highest, and an email address at most: what their check
-# constraints hold and admins/accounts.py checks as they are typed.
+# constraints hold and admins/accounts.py checks as they are typed. The
+# browser tests write the longest username again
+# (frontend/browser-tests/menu.spec.ts USERNAME_MAX).
 USERNAME_LENGTH: Final = (1, 64)
 EMAIL_MAX: Final = 254
 AUTHENTICATOR_NAME_LENGTH: Final = (1, 64)

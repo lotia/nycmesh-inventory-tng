@@ -26,7 +26,9 @@ from inventory_tng.core import history  # noqa: F401
 QUANTITY_PRECISION: Final = 12
 QUANTITY_SCALE: Final = 3
 QUANTITY: Final = Numeric(QUANTITY_PRECISION, QUANTITY_SCALE)
-# The largest amount QUANTITY holds: every digit a 9.
+# The largest amount QUANTITY holds: every digit a 9. The schema does not
+# carry it, so the scan page writes it again (frontend scan/batch.ts
+# AMOUNT_MAX).
 QUANTITY_MAX: Final = Decimal(10**QUANTITY_PRECISION - 1).scaleb(-QUANTITY_SCALE)
 # The smallest amount above none QUANTITY holds: one in its last place.
 QUANTITY_STEP: Final = Decimal(1).scaleb(-QUANTITY_SCALE)

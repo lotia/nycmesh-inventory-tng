@@ -3,12 +3,10 @@
  * (keysToAsk), those it does not show (unseen), and the sealed packages at
  * each place as those batches leave them (sealedCounts, by sealedKey).
  */
+import { KEYS_ASKED_MAX } from "../api/limits";
 import { type Draft, type Entry, fromOpen } from "../shared/outbox";
 import { sent, thousandths } from "../shared/quantity";
 import type { Catalogue } from "./cart";
-
-/** Batch keys a catalogue is asked about (scan/catalogue_api.py, KEYS_MAX). */
-export const KEYS_ASKED_MAX = 100;
 
 export function sealedKey(packageId: number, placeId: number): string {
   return `${packageId}@${placeId}`;
@@ -17,8 +15,8 @@ export function sealedKey(packageId: number, placeId: number): string {
 /** A batch in the outbox, as offered and sealedCounts read it. */
 export type Pending = Pick<Entry, "state" | "body" | "queuedAt">;
 
-/** The batch keys a catalogue is asked about (scan/catalogue_api.py,
- * KEYS_MAX): its outbox's saved ones, then those waiting, oldest first. */
+/** The batch keys a catalogue is asked about, KEYS_ASKED_MAX at most: its
+ * outbox's saved ones, then those waiting, oldest first. */
 export function keysToAsk(outbox: readonly Pending[]): string[] {
   const of = (state: string) =>
     outbox.filter((each) => each.state === state).map((each) => each.body.key);

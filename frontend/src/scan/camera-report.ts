@@ -10,8 +10,9 @@
  * own, `resumed`.
  */
 import type { Schemas } from "../api/client";
+import { LABELS_MAX, OPEN_SECONDS_MAX, SECONDS_MAX } from "../api/limits";
 import { SECOND_MS } from "../shared/durations";
-import { SECONDS_MAX, type Telemetry, telemetry } from "../shared/telemetry";
+import { type Telemetry, telemetry } from "../shared/telemetry";
 import { DecoderUnavailable } from "./camera";
 import type { DecoderKind } from "./decoder";
 import type { Scanned } from "./label-codes";
@@ -22,14 +23,6 @@ export type Outcome = CameraSession["outcome"];
  * report sends and the volunteer's words are chosen from (Scanner). */
 export type Refused = Exclude<Outcome, "opened" | "resumed" | "cancelled">;
 export type LabelKind = keyof Schemas["LabelsRead"];
-
-/** The most seconds to open the backend takes
- * (page_telemetry_api.OPEN_SECONDS_MAX): a number past it would have the
- * whole report refused. */
-export const OPEN_SECONDS_MAX = 120;
-/** The most labels of each kind the backend takes
- * (page_telemetry_api.LABELS_MAX), for the same reason. */
-export const LABELS_MAX = 10_000;
 
 /** What a label read names, as counted: a package's own label apart from
  * its item's. */

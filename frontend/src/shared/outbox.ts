@@ -31,6 +31,7 @@ import { signal } from "@preact/signals";
 import { v4 as uuid } from "uuid";
 import * as v from "valibot";
 import { type Api, check, makeApi, type Schemas } from "../api/client";
+import { KEYS_ASKED_MAX } from "../api/limits";
 import {
   BuildTooOldReply,
   DeviceRefusedReply,
@@ -69,9 +70,8 @@ export const REPORT_AFTER = 5;
 const SAVED_KEPT = 10;
 /** Saved batches kept at most, shown by a catalogue or not, so storage
  * never fills when no catalogue is read: half the keys a catalogue is
- * asked about (scan/unseen-batches.ts, KEYS_ASKED_MAX), leaving room for
- * those waiting. */
-export const SAVED_MAX = 50;
+ * asked about (KEYS_ASKED_MAX), leaving room for those waiting. */
+export const SAVED_MAX = Math.floor(KEYS_ASKED_MAX / 2);
 
 /** On the list: all but the saved batches dismissed, and those too old,
  * which scan/older-builds.ts lists. */
