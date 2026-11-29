@@ -6,7 +6,7 @@ import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
-import { CATALOGUE, cable, openSpool } from "../testing/catalogue";
+import { cable, openSpool, testCatalogue } from "../testing/catalogue";
 import { answering, deferred, json, saved } from "../testing/fetch";
 import {
   fillMove,
@@ -18,22 +18,22 @@ import {
   saves,
 } from "../testing/scan-page";
 import { refusingWrites } from "../testing/storage";
-import { ENTER_AGAIN_IN } from "./batch";
+import { enterAgainIn } from "./batch";
 import {
-  CHANGED_BEFORE_RECORD,
-  CHANGED_WHILE_CHECKED,
-  NOT_KEEPING,
-  RECORD,
+  changedBeforeRecord,
+  changedWhileChecked,
+  notKeeping,
+  record,
 } from "./CartForm";
-import { REMOVE, UNIT_CHANGED } from "./CartLine";
+import { removeMessage, unitChangedMessage } from "./CartLine";
 import { STORAGE_KEY as CART_KEY, loadCart, storeCart } from "./cart";
 
 // The camera, stubbed: never opened here.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
 
-const IN_FEET = {
-  ...CATALOGUE,
-  items: CATALOGUE.items.map((item) =>
+const inFeet = {
+  ...testCatalogue,
+  items: testCatalogue.items.map((item) =>
     item.id === cable.id ? { ...item, unit: "ft" } : item,
   ),
 };
@@ -69,14 +69,14 @@ async function recordWaiting() {
   let count = 0;
   const { outbox } = page(() => {
     count += 1;
-    return count === 2 ? later.promise : json(CATALOGUE, HTTP_STATUS.ok);
+    return count === 2 ? later.promise : json(testCatalogue, HTTP_STATUS.ok);
   });
   await fifty();
   save();
   await vi.waitFor(() => expect(count).toBe(2));
   return {
     outbox,
-    answer: () => later.resolve(json(CATALOGUE, HTTP_STATUS.ok)),
+    answer: () => later.resolve(json(testCatalogue, HTTP_STATUS.ok)),
   };
 }
 
@@ -100,7 +100,7 @@ async function changedInAnotherTab(loose: string) {
 async function recordReady() {
   await vi.waitFor(() =>
     expect(
-      (screen.getByRole("button", { name: say(RECORD) }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: say(record) }) as HTMLButtonElement)
         .disabled,
     ).toBe(false),
   );
@@ -114,13 +114,13 @@ async function saidOnly(words: MessageDescriptor) {
 
 describe("Record checks the cart against the catalogue first", () => {
   test("a unit changed since clears what was typed in it, says so beside the box, and queues nothing until typed again", async () => {
-    let shown = CATALOGUE;
+    let shown = testCatalogue;
     const { outbox, sent } = page(() => json(shown, HTTP_STATUS.ok));
     await fifty();
-    shown = IN_FEET;
+    shown = inFeet;
     save();
     await screen.findByText(
-      say(ENTER_AGAIN_IN, { name: cable.name, unit: "ft" }),
+      say(enterAgainIn, { name: cable.name, unit: "ft" }),
     );
     screen.getByText(
       "The unit changed from m to ft. Enter the amount again in ft.",
@@ -135,7 +135,7 @@ describe("Record checks the cart against the catalogue first", () => {
       target: { value: "40" },
     });
     expect(
-      screen.queryByText(say(UNIT_CHANGED, { was: "m", unit: "ft" })),
+      screen.queryByText(say(unitChangedMessage, { was: "m", unit: "ft" })),
     ).toBeNull();
     await saveQueued(outbox, 1);
     expect(outbox.entries.value[0]?.body.lines).toEqual([
@@ -148,7 +148,7 @@ describe("Record checks the cart against the catalogue first", () => {
     const { outbox } = page(() => {
       asked += 1;
       return asked === 1
-        ? json(CATALOGUE, HTTP_STATUS.ok)
+        ? json(testCatalogue, HTTP_STATUS.ok)
         : Promise.reject(new TypeError("Failed to fetch"));
     });
     await fifty();
@@ -167,7 +167,9 @@ describe("Record checks the cart against the catalogue first", () => {
       const { outbox } = page(
         () => {
           asked += 1;
-          return asked === 1 ? json(CATALOGUE, HTTP_STATUS.ok) : later.promise;
+          return asked === 1
+            ? json(testCatalogue, HTTP_STATUS.ok)
+            : later.promise;
         },
         () => deferred().promise,
       );
@@ -180,7 +182,7 @@ describe("Record checks the cart against the catalogue first", () => {
       await vi.advanceTimersByTimeAsync(3_000);
       await vi.waitFor(() => expect(outbox.entries.value).toHaveLength(1));
       // Come later, it changes nothing queued.
-      later.resolve(json(IN_FEET, HTTP_STATUS.ok));
+      later.resolve(json(inFeet, HTTP_STATUS.ok));
       await vi.advanceTimersByTimeAsync(0);
       expect(outbox.entries.value).toHaveLength(1);
       expect(asked).toBe(2);
@@ -190,9 +192,9 @@ describe("Record checks the cart against the catalogue first", () => {
   });
 
   test("checked against one that shows a batch saved since, what that batch took from an open package is not taken twice", async () => {
-    const CUT = "Cut or take from the Spool opened 2026-11-03 (m)";
+    const cut = "Cut or take from the Spool opened 2026-11-03 (m)";
     let shown = {
-      ...CATALOGUE,
+      ...testCatalogue,
       openPackages: [openSpool({ left: "10.000" })],
     };
     const later = deferred();
@@ -204,7 +206,7 @@ describe("Record checks the cart against the catalogue first", () => {
     });
     await ready();
     fillMove();
-    fireEvent.input(screen.getByLabelText(CUT), { target: { value: "8" } });
+    fireEvent.input(screen.getByLabelText(cut), { target: { value: "8" } });
     await saveQueued(outbox, 1);
     await vi.waitFor(() => expect(asked).toBe(3));
     const first = outbox.entries.value[0]?.body.key ?? "";
@@ -215,7 +217,7 @@ describe("Record checks the cart against the catalogue first", () => {
       openPackages: [openSpool({ left: "2.000" })],
     };
     fillMove();
-    fireEvent.input(screen.getByLabelText(CUT), { target: { value: "1" } });
+    fireEvent.input(screen.getByLabelText(cut), { target: { value: "1" } });
     save();
     await vi.waitFor(() =>
       expect(
@@ -237,20 +239,20 @@ describe("Record checks the cart against the catalogue first", () => {
     const { outbox, answer } = await recordWaiting();
     typeLoose("5");
     answer();
-    await saidOnly(CHANGED_WHILE_CHECKED);
+    await saidOnly(changedWhileChecked);
     expect(outbox.entries.value).toEqual([]);
     await saveQueued(outbox, 1);
     expect(outbox.entries.value[0]?.body.lines).toEqual([
       { itemId: cable.id, quantity: "5", unit: "m" },
     ]);
-    expect(screen.queryByText(say(CHANGED_WHILE_CHECKED))).toBeNull();
+    expect(screen.queryByText(say(changedWhileChecked))).toBeNull();
   });
 
   test("a cart changed in another tab while Record waits is not queued, asks for it to be checked, and is recorded once Record is tapped again", async () => {
     const { outbox, answer } = await recordWaiting();
     await changedInAnotherTab("40");
     answer();
-    await saidOnly(CHANGED_BEFORE_RECORD);
+    await saidOnly(changedBeforeRecord);
     expect(outbox.entries.value).toEqual([]);
     await saveQueued(outbox, 1);
     expect(outbox.entries.value[0]?.body.lines).toEqual([
@@ -263,7 +265,7 @@ describe("Record checks the cart against the catalogue first", () => {
     typeLoose("5");
     await changedInAnotherTab("40");
     answer();
-    await saidOnly(CHANGED_BEFORE_RECORD);
+    await saidOnly(changedBeforeRecord);
     expect(outbox.entries.value).toEqual([]);
   });
 
@@ -274,12 +276,12 @@ describe("Record checks the cart against the catalogue first", () => {
     storeCart({ ...loadCart(), usedAt: Date.now() });
     window.dispatchEvent(new StorageEvent("storage", { key: CART_KEY }));
     answer();
-    await saidOnly(CHANGED_WHILE_CHECKED);
+    await saidOnly(changedWhileChecked);
   });
 
   test("a cart emptied while Record waits is not queued, and nothing is said", async () => {
     const { outbox, answer } = await recordWaiting();
-    fireEvent.click(screen.getByRole("button", { name: say(REMOVE) }));
+    fireEvent.click(screen.getByRole("button", { name: say(removeMessage) }));
     answer();
     await recordReady();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -292,9 +294,9 @@ describe("Record checks the cart against the catalogue first", () => {
     typeLoose("5");
     answer();
     await vi.waitFor(() =>
-      expect(screen.getByText(say(CHANGED_WHILE_CHECKED))).not.toBeNull(),
+      expect(screen.getByText(say(changedWhileChecked))).not.toBeNull(),
     );
-    expect(screen.getByText(say(NOT_KEEPING))).not.toBeNull();
+    expect(screen.getByText(say(notKeeping))).not.toBeNull();
     expect(outbox.entries.value).toEqual([]);
   });
 
@@ -313,14 +315,16 @@ describe("Record checks the cart against the catalogue first", () => {
           return Promise.reject(new TypeError("Failed to fetch"));
         }
         // Never asked again, as saved meanwhile, would it be shown.
-        return asked === 1 ? json(CATALOGUE, HTTP_STATUS.ok) : later.promise;
+        return asked === 1
+          ? json(testCatalogue, HTTP_STATUS.ok)
+          : later.promise;
       });
       await fifty();
       // A stale catalogue is asked for again, as a page left open does.
       await vi.advanceTimersByTimeAsync(11 * 60_000);
       await vi.waitFor(() => expect(asked).toBe(2));
       await saveQueued(outbox, 1);
-      refresh.resolve(json(IN_FEET, HTTP_STATUS.ok));
+      refresh.resolve(json(inFeet, HTTP_STATUS.ok));
       await vi.advanceTimersByTimeAsync(0);
       fillMove();
       await screen.findByLabelText("Loose ft");

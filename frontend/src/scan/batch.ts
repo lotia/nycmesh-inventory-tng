@@ -18,14 +18,14 @@ import {
 import {
   type Cart,
   type Catalogue,
-  ITEM_SAYS,
   type Item,
+  itemSays,
   type Packs,
   quantityOf,
   reconcile,
   resized,
-  SIDES,
   separatorWords,
+  sidesByKind,
   takesFromOpen,
   unitChanged,
 } from "./cart";
@@ -41,71 +41,71 @@ const AMOUNT_MAX = 10 ** 9 * THOUSANDTHS_PER_UNIT;
 
 /** Why a cart cannot be recorded yet (toBatch). Those of a line start
  * with its item's name. */
-export const AN_ITEM = msg`An item`;
-export const OPEN_NOW_WHOLE = msg`{name}: enter what is on the open package, in whole units, or leave it blank.`;
-export const OPEN_NOW_DECIMALS = msg`{name}: enter what is on the open package, up to {places} decimals, or leave it blank.`;
-export const TOO_MUCH = msg`{name}: That is more than the inventory can count.`;
-export const PICK_YOUR_NAME = msg`Pick your name.`;
-export const PICK_FROM = msg`Pick where it comes from.`;
-export const PICK_TO = msg`Pick where it goes.`;
-export const SAME_PLACE = msg`From and to must be different places.`;
-export const INSTALL_DIGITS = msg`An install number is digits only.`;
-export const INSTALL_RANGE = msg`That install number is out of range.`;
-export const ITEM_GONE = msg`An item in the cart is no longer in the catalogue. Remove it.`;
-export const RETIRED_NOT_RECEIVED = msg`{name}: retired: taking only, so it can't be received.`;
-export const PACKAGE_RETIRED_NOT_RECEIVED = msg`{name}, {package}: retired: taking only, so it can't be received.`;
-export const ENTER_THE_COUNT = msg`{name}: enter the count`;
-export const ENTER_AGAIN_IN = msg`{name}: enter the amount again in {unit}`;
-export const NOTHING_FROM_OPEN = msg`{name}: Nothing is taken from an open package here.`;
-export const OPEN_WHOLE = msg`{name}: Open whole packages: leave loose empty.`;
-export const ADD_SOMETHING = msg`Add something to the cart.`;
-export const TOO_MUCH_FOR_ONE = msg`That is too much for one batch: record some, then the rest.`;
+export const anItem = msg`An item`;
+export const openNowWhole = msg`{name}: enter what is on the open package, in whole units, or leave it blank.`;
+export const openNowDecimals = msg`{name}: enter what is on the open package, up to {places} decimals, or leave it blank.`;
+export const tooMuch = msg`{name}: That is more than the inventory can count.`;
+export const pickYourName = msg`Pick your name.`;
+export const pickFrom = msg`Pick where it comes from.`;
+export const pickTo = msg`Pick where it goes.`;
+export const samePlace = msg`From and to must be different places.`;
+export const installDigits = msg`An install number is digits only.`;
+export const installRange = msg`That install number is out of range.`;
+export const itemGone = msg`An item in the cart is no longer in the catalogue. Remove it.`;
+export const retiredNotReceived = msg`{name}: retired: taking only, so it can't be received.`;
+export const packageRetiredNotReceived = msg`{name}, {package}: retired: taking only, so it can't be received.`;
+export const enterTheCount = msg`{name}: enter the count`;
+export const enterAgainIn = msg`{name}: enter the amount again in {unit}`;
+export const nothingFromOpen = msg`{name}: Nothing is taken from an open package here.`;
+export const openWhole = msg`{name}: Open whole packages: leave loose empty.`;
+export const addSomething = msg`Add something to the cart.`;
+export const tooMuchForOne = msg`That is too much for one batch: record some, then the rest.`;
 
 /** A batch in words, for the outbox, by what it is (batchWords). */
-export const ITEMS = msg({
+export const items = msg({
   message: "{count, plural, one {# item} other {# items}}",
 });
-export const OPEN_PACKAGES = msg({
+export const openPackages = msg({
   message: "{count, plural, one {# open package} other {# open packages}}",
 });
-export const MOVE = msg({
+export const move = msg({
   comment:
     "{from} and {to} are places of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "Move: {items} from {from} to {to}",
 });
-export const RECEIPT = msg({
+export const receipt = msg({
   comment:
     "{to} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "Receipt: {items} to {to}",
 });
-export const INSTALL = msg({
+export const install = msg({
   comment:
     "{from} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "Install: {items} from {from}",
 });
-export const INSTALL_NUMBERED = msg({
+export const installNumbered = msg({
   comment:
     "{from} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "Install: {items} from {from} for install {number}",
 });
-export const OPENING = msg({
+export const opening = msg({
   comment:
     "{from} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "Opening: {items} at {from}",
 });
-export const REPORT = msg({
+export const report = msg({
   comment:
     "{from} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "Used up: {packages} at {from}",
 });
-export const LENGTHS = msg({
+export const lengthsMessage = msg({
   comment:
     "{from} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "What's on it: {packages} at {from}",
 });
 /** After a batch that takes from open packages, and says of some. */
-export const SAID_USED_UP = msg`({packages} said used up)`;
-export const SAID_LENGTHS = msg`(what is on {packages} said)`;
+export const saidUsedUp = msg`({packages} said used up)`;
+export const saidLengths = msg`(what is on {packages} said)`;
 
 /** The cart as the batch endpoint takes it, less the key the outbox adds,
  * and its places' names for its summary (outbox.Summary). */
@@ -158,7 +158,7 @@ export function toBatch(
   const refused: OtherSeparator[] = [];
   for (const line of cart.lines) {
     const item = index.items.get(line.itemId);
-    const named = item === undefined ? say(AN_ITEM) : { quoted: item.name };
+    const named = item === undefined ? say(anItem) : { quoted: item.name };
     const each = item !== undefined && countedWhole(item.unit);
     for (const [key, { now }] of Object.entries(line.open ?? {})) {
       if (now === undefined || now.trim() === "") {
@@ -169,20 +169,20 @@ export function toBatch(
       if (other !== null) {
         refused.push(other);
         problems.push(
-          sayParts(ITEM_SAYS, { name: named, what: separatorWords(other) }),
+          sayParts(itemSays, { name: named, what: separatorWords(other) }),
         );
       } else if (
         left === null ||
         (item !== undefined && !wholeEnough(item.unit, left))
       ) {
         problems.push(
-          sayParts(each ? OPEN_NOW_WHOLE : OPEN_NOW_DECIMALS, {
+          sayParts(each ? openNowWhole : openNowDecimals, {
             name: named,
             places: AMOUNT_PLACES,
           }),
         );
       } else if (left >= AMOUNT_MAX) {
-        problems.push(sayParts(TOO_MUCH, { name: named }));
+        problems.push(sayParts(tooMuch, { name: named }));
       } else if (item !== undefined) {
         // In the unit it was typed in, as its line's amounts are: one
         // counted in another since is refused (inventory-tng-fs50).
@@ -205,48 +205,48 @@ export function toBatch(
       );
     });
   const kind: Draft["kind"] = reporting ? "report" : cart.kind;
-  const sides = reporting ? { from: true, to: false } : SIDES[cart.kind];
+  const sides = reporting ? { from: true, to: false } : sidesByKind[cart.kind];
   const fromId = sides.from ? cart.fromId : null;
   const toId = sides.to ? cart.toId : null;
   if (cart.volunteerId === null) {
-    problems.push([say(PICK_YOUR_NAME)]);
+    problems.push([say(pickYourName)]);
   }
   if (sides.from && fromId === null) {
-    problems.push([say(PICK_FROM)]);
+    problems.push([say(pickFrom)]);
   }
   if (sides.to && toId === null) {
-    problems.push([say(PICK_TO)]);
+    problems.push([say(pickTo)]);
   }
   if (fromId !== null && fromId === toId) {
-    problems.push([say(SAME_PLACE)]);
+    problems.push([say(samePlace)]);
   }
   const installNumber = kind === "install" ? cart.installNumber.trim() : "";
   const install = count(installNumber);
   if (install === null) {
-    problems.push([say(INSTALL_DIGITS)]);
+    problems.push([say(installDigits)]);
   } else if (
     installNumber !== "" &&
     (install < 1 || install > INSTALL_NUMBER_MAX)
   ) {
-    problems.push([say(INSTALL_RANGE)]);
+    problems.push([say(installRange)]);
   }
   const lines: Draft["lines"] = [];
   for (const line of cart.lines) {
     const item = index.items.get(line.itemId);
     if (item === undefined) {
-      problems.push([say(ITEM_GONE)]);
+      problems.push([say(itemGone)]);
       continue;
     }
     const name = { quoted: item.name };
     if (item.retired && cart.kind === "receipt") {
-      problems.push(sayParts(RETIRED_NOT_RECEIVED, { name }));
+      problems.push(sayParts(retiredNotReceived, { name }));
       continue;
     }
     if (cart.kind === "receipt") {
       for (const pack of item.packages) {
         if (pack.retired && (count(line.packages[pack.id] ?? "") ?? 0) > 0) {
           problems.push(
-            sayParts(PACKAGE_RETIRED_NOT_RECEIVED, {
+            sayParts(packageRetiredNotReceived, {
               name,
               package: { quoted: pack.name },
             }),
@@ -257,13 +257,13 @@ export function toBatch(
     // Cleared as resized (reconcile), it is to be counted again, not
     // left out: saving the rest would record less than was moved.
     if (item.packages.some((pack) => resized(line, pack))) {
-      problems.push(sayParts(ENTER_THE_COUNT, { name }));
+      problems.push(sayParts(enterTheCount, { name }));
       continue;
     }
     // Cleared as typed in another unit (reconcile): typed again in this
     // one, never saved in the old (Ali, 2026-11-23, inventory-tng-h7ua).
     if (unitChanged(line, item)) {
-      problems.push(sayParts(ENTER_AGAIN_IN, { name, unit: item.unit }));
+      problems.push(sayParts(enterAgainIn, { name, unit: item.unit }));
       continue;
     }
     const quantity = quantityOf(line, item);
@@ -272,19 +272,19 @@ export function toBatch(
     // (Ali, 2026-11-23, inventory-tng-57u8).
     const unit = line.unit ?? item.unit;
     if ("problem" in quantity) {
-      problems.push(sayParts(ITEM_SAYS, { name, what: quantity.problem }));
+      problems.push(sayParts(itemSays, { name, what: quantity.problem }));
       if (quantity.refused !== undefined) {
         refused.push(quantity.refused);
       }
     } else if (quantity.amount >= AMOUNT_MAX) {
-      problems.push(sayParts(TOO_MUCH, { name }));
+      problems.push(sayParts(tooMuch, { name }));
     } else if (
       (cart.kind === "open" || cart.kind === "receipt") &&
       quantity.taken.size > 0
     ) {
-      problems.push(sayParts(NOTHING_FROM_OPEN, { name }));
+      problems.push(sayParts(nothingFromOpen, { name }));
     } else if (cart.kind === "open" && quantity.loose > 0) {
-      problems.push(sayParts(OPEN_WHOLE, { name }));
+      problems.push(sayParts(openWhole, { name }));
     } else if (cart.kind === "open" && quantity.amount > 0) {
       lines.push(...openings(item, unit, quantity.sealed, cart.batchKey));
     } else if (quantity.amount > 0) {
@@ -316,10 +316,10 @@ export function toBatch(
     lines.length + usedUp.length + lengths.length === 0 &&
     problems.length === 0
   ) {
-    problems.push([say(ADD_SOMETHING)]);
+    problems.push([say(addSomething)]);
   }
   if (lines.length > LINES_MAX) {
-    problems.push([say(TOO_MUCH_FOR_ONE)]);
+    problems.push([say(tooMuchForOne)]);
   }
   // The volunteer check again only narrows the type; it was reported above.
   if (problems.length > 0 || cart.volunteerId === null) {
@@ -368,14 +368,14 @@ export function batchWords(
 ): string {
   const usedUp = body.usedUp?.length ?? 0;
   const lengths = body.lengths?.length ?? 0;
-  const packages = say(OPEN_PACKAGES, { count: usedUp });
-  const measured = say(OPEN_PACKAGES, { count: lengths });
+  const packages = say(openPackages, { count: usedUp });
+  const measured = say(openPackages, { count: lengths });
   const reporting = body.kind === "report";
   // A report of lengths alone says so; one of used up, as ever.
   const lengthsOnly = reporting && usedUp === 0;
   const number = body.installNumber ?? null;
   const named = {
-    items: say(ITEMS, {
+    items: say(items, {
       count: new Set(body.lines.map((line) => line.itemId)).size,
     }),
     packages: lengthsOnly ? measured : packages,
@@ -384,22 +384,22 @@ export function batchWords(
     number: number === null ? "" : String(number),
   };
   const head = lengthsOnly
-    ? LENGTHS
+    ? lengthsMessage
     : body.kind === "install" && number !== null
-      ? INSTALL_NUMBERED
+      ? installNumbered
       : {
-          move: MOVE,
-          receipt: RECEIPT,
-          install: INSTALL,
-          open: OPENING,
-          report: REPORT,
+          move,
+          receipt,
+          install,
+          open: opening,
+          report,
         }[body.kind];
   const words = [say(head, named)];
   if (usedUp > 0 && !reporting) {
-    words.push(say(SAID_USED_UP, { packages }));
+    words.push(say(saidUsedUp, { packages }));
   }
   if (lengths > 0 && !lengthsOnly) {
-    words.push(say(SAID_LENGTHS, { packages: measured }));
+    words.push(say(saidLengths, { packages: measured }));
   }
   return words.join(" ");
 }

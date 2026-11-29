@@ -26,61 +26,61 @@ import {
  * length (any unit but each), in the words the count page uses
  * (web.formatting.PRINTED_LENGTH, which a backend test keeps the same;
  * inventory-tng-pg7). */
-export const PRINTED_LENGTH = msg`Read the length printed on the cable where it leaves the spool. If it counts up from the start, what's left is the package size minus the mark.`;
+export const printedLength = msg`Read the length printed on the cable where it leaves the spool. If it counts up from the start, what's left is the package size minus the mark.`;
 
 /** The notes when the box follows the cut (Ali, 2026-11-12), by how the
  * cut ends it; an item counted in each says "taking" and "any", in a
  * length "cut" and "cable". Each names the box it ticks, {checkbox}, by
- * its label, NOTHING_USABLE (Ali, 2026-11-24, inventory-tng-uwi3). */
-export const USED_EACH = msg`Taking these uses up the {name}, so “{checkbox}” is ticked. Untick it if any is left. An administrator confirms.`;
-export const USED_CABLE = msg`Your cut uses up the {name}, so “{checkbox}” is ticked. Untick it if cable is left. An administrator confirms.`;
-export const SHORT = msg`This {name} will be unusable after this cut, so “{checkbox}” is ticked. Untick it if you'll keep the short end.`;
-export const SHORT_EACH = msg`After taking these, too few are left in the {name} to use, so “{checkbox}” is ticked. Untick it if you'll keep them.`;
-export const OVER_EACH = msg`You're taking more than the {name} shows, so “{checkbox}” is ticked. It's recorded as you typed it, and an administrator will check the {name}.`;
-export const OVER = msg`Your cut is more than the {name} shows, so “{checkbox}” is ticked. It's recorded as you typed it, and an administrator will check the {name}.`;
+ * its label, nothingUsable (Ali, 2026-11-24, inventory-tng-uwi3). */
+export const usedEach = msg`Taking these uses up the {name}, so “{checkbox}” is ticked. Untick it if any is left. An administrator confirms.`;
+export const usedCable = msg`Your cut uses up the {name}, so “{checkbox}” is ticked. Untick it if cable is left. An administrator confirms.`;
+export const short = msg`This {name} will be unusable after this cut, so “{checkbox}” is ticked. Untick it if you'll keep the short end.`;
+export const shortEach = msg`After taking these, too few are left in the {name} to use, so “{checkbox}” is ticked. Untick it if you'll keep them.`;
+export const overEach = msg`You're taking more than the {name} shows, so “{checkbox}” is ticked. It's recorded as you typed it, and an administrator will check the {name}.`;
+export const over = msg`Your cut is more than the {name} shows, so “{checkbox}” is ticked. It's recorded as you typed it, and an administrator will check the {name}.`;
 
-export const OPEN = msg({ context: "state", message: "open" });
-export const OPENED = msg`opened {date}`;
-export const SHOWS_NOTHING_LEFT = msg`Shows nothing left`;
+export const openMessage = msg({ context: "state", message: "open" });
+export const openedMessage = msg`opened {date}`;
+export const showsNothingLeft = msg`Shows nothing left`;
 /** The flag on a short end's card, by what is on it now (Ali,
- * 2026-11-18, inventory-tng-j5c2); of a box of pieces, TOO_FEW_LEFT (Ali,
+ * 2026-11-18, inventory-tng-j5c2); of a box of pieces, tooFewLeft (Ali,
  * 2026-11-24, inventory-tng-uwi3). */
-export const SHORT_END = msg`Short end`;
-export const TOO_FEW_LEFT = msg`Too few left`;
-export const NOW = msg`Now`;
-/** NOW, for a screen reader, before what is on it now. */
-export const NOW_SAID = msg`Now:`;
-export const AFTER_THIS_CUT = msg`After this cut`;
-/** AFTER_THIS_CUT, for a screen reader, before what is left after it. */
-export const AFTER_THIS_CUT_SAID = msg`After this cut:`;
+export const shortEnd = msg`Short end`;
+export const tooFewLeft = msg`Too few left`;
+export const now = msg`Now`;
+/** `now`, for a screen reader, before what is on it now. */
+export const nowSaid = msg`Now:`;
+export const afterThisCut = msg`After this cut`;
+/** afterThisCut, for a screen reader, before what is left after it. */
+export const afterThisCutSaid = msg`After this cut:`;
 /** What the cut takes past what the package shows. */
-export const AMOUNT_OVER = msg`{amount} {unit} over`;
-export const CUT_OR_TAKE = msg`Cut or take from the {name} opened {date} ({unit})`;
-export const ALL_OF_IT = msg`All of it, moved still open`;
-export const WHATS_ON_NOW = msg`What's on the {name} now ({unit}), if you can tell`;
-export const WHATS_ON_AFTER = msg`What's on the {name} after this cut ({unit}), if you can tell`;
-export const WRONG_LENGTH = msg`Shows the wrong length?`;
-export const NOTHING_USABLE = msg`Nothing usable left on it`;
+export const amountOver = msg`{amount} {unit} over`;
+export const cutOrTake = msg`Cut or take from the {name} opened {date} ({unit})`;
+export const allOfIt = msg`All of it, moved still open`;
+export const whatsOnNow = msg`What's on the {name} now ({unit}), if you can tell`;
+export const whatsOnAfter = msg`What's on the {name} after this cut ({unit}), if you can tell`;
+export const wrongLength = msg`Shows the wrong length?`;
+export const nothingUsable = msg`Nothing usable left on it`;
 
 /** The card of an open package of an item counted each, worded for
  * pieces, not a length (Ali, 2026-11-23, inventory-tng-uwi3): "Now 300
  * left", "After taking 20". */
-export const AMOUNT_LEFT = msg`{amount} left`;
+export const amountLeft = msg`{amount} left`;
 /** The heading over what is left, before anything is typed to take. */
-export const AFTER_TAKING_SOME = msg`After taking`;
-/** AFTER_TAKING_SOME, for a screen reader, before what is left after it. */
-export const AFTER_TAKING_SOME_SAID = msg`After taking:`;
-export const AFTER_TAKING = msg`After taking {amount}`;
-/** AFTER_TAKING, for a screen reader, before what is left after it. */
-export const AFTER_TAKING_SAID = msg`After taking {amount}:`;
-export const PIECES_OVER = msg`{amount} over`;
-export const TAKE = msg`Take from the {name} opened {date}`;
-export const HOW_MANY_NOW = msg`How many are left in the {name} now, if you can tell`;
-export const HOW_MANY_AFTER = msg`How many will be left in the {name} after taking these, if you can tell`;
-export const WRONG_NUMBER = msg`Shows the wrong number left?`;
+export const afterTakingSome = msg`After taking`;
+/** afterTakingSome, for a screen reader, before what is left after it. */
+export const afterTakingSomeSaid = msg`After taking:`;
+export const afterTaking = msg`After taking {amount}`;
+/** afterTaking, for a screen reader, before what is left after it. */
+export const afterTakingSaid = msg`After taking {amount}:`;
+export const piecesOver = msg`{amount} over`;
+export const take = msg`Take from the {name} opened {date}`;
+export const howManyNow = msg`How many are left in the {name} now, if you can tell`;
+export const howManyAfter = msg`How many will be left in the {name} after taking these, if you can tell`;
+export const wrongNumber = msg`Shows the wrong number left?`;
 
 /** Nothing taken yet. */
-export const NOTHING_TAKEN: Taken = { amount: "", whole: false };
+export const nothingTaken: Taken = { amount: "", whole: false };
 
 /** The card's words that differ by how its item is counted: the notes
  * by how the cut ends it, its short end's flag, its boxes' labels and the
@@ -90,41 +90,41 @@ type Words = Record<
   MessageDescriptor
 >;
 
-const PIECES_WORDS: Words = {
-  used: USED_EACH,
-  short: SHORT_EACH,
-  over: OVER_EACH,
-  shortEnd: TOO_FEW_LEFT,
-  take: TAKE,
-  askNow: HOW_MANY_NOW,
-  askAfter: HOW_MANY_AFTER,
-  wrong: WRONG_NUMBER,
+const piecesWords: Words = {
+  used: usedEach,
+  short: shortEach,
+  over: overEach,
+  shortEnd: tooFewLeft,
+  take,
+  askNow: howManyNow,
+  askAfter: howManyAfter,
+  wrong: wrongNumber,
 };
 
-const LENGTH_WORDS: Words = {
-  used: USED_CABLE,
-  short: SHORT,
-  over: OVER,
-  shortEnd: SHORT_END,
-  take: CUT_OR_TAKE,
-  askNow: WHATS_ON_NOW,
-  askAfter: WHATS_ON_AFTER,
-  wrong: WRONG_LENGTH,
+const lengthWords: Words = {
+  used: usedCable,
+  short,
+  over,
+  shortEnd,
+  take: cutOrTake,
+  askNow: whatsOnNow,
+  askAfter: whatsOnAfter,
+  wrong: wrongLength,
 };
 
 /** The card's words for an item in `unit`: pieces, or a length. */
 const wordsFor = (unit: string): Words =>
-  countedWhole(unit) ? PIECES_WORDS : LENGTH_WORDS;
+  countedWhole(unit) ? piecesWords : lengthWords;
 
 /** The note when the box follows the cut (Ali, 2026-11-12). */
 export function endingNote(ending: Ending, name: string, unit: string): string {
-  return say(wordsFor(unit)[ending], { name, checkbox: say(NOTHING_USABLE) });
+  return say(wordsFor(unit)[ending], { name, checkbox: say(nothingUsable) });
 }
 
 /** An amount on it, in words: "300 left" of pieces, else "300 m". */
 function leftWords(left: number, unit: string): string {
   return countedWhole(unit)
-    ? say(AMOUNT_LEFT, { amount: sayAmount(left) })
+    ? say(amountLeft, { amount: sayAmount(left) })
     : `${sayAmount(left)} ${unit}`;
 }
 
@@ -138,8 +138,8 @@ function afterWords(after: number | undefined, unit: string): string {
   }
   const amount = sayAmount(-after);
   return countedWhole(unit)
-    ? say(PIECES_OVER, { amount })
-    : say(AMOUNT_OVER, { amount, unit });
+    ? say(piecesOver, { amount })
+    : say(amountOver, { amount, unit });
 }
 
 /** The heading over what is left after the cut, and what a screen reader
@@ -150,13 +150,13 @@ function afterHeading(
   unit: string,
 ): [string, string] {
   if (!countedWhole(unit)) {
-    return [say(AFTER_THIS_CUT), say(AFTER_THIS_CUT_SAID)];
+    return [say(afterThisCut), say(afterThisCutSaid)];
   }
   if (taking === undefined) {
-    return [say(AFTER_TAKING_SOME), say(AFTER_TAKING_SOME_SAID)];
+    return [say(afterTakingSome), say(afterTakingSomeSaid)];
   }
   const amount = sayAmount(taking);
-  return [say(AFTER_TAKING, { amount }), say(AFTER_TAKING_SAID, { amount })];
+  return [say(afterTaking, { amount }), say(afterTakingSaid, { amount })];
 }
 
 export function OpenPackageCard({
@@ -191,7 +191,7 @@ export function OpenPackageCard({
   const empty = open.left <= 0;
   // One flag at most: a short end has something left.
   const flag = empty
-    ? SHOWS_NOTHING_LEFT
+    ? showsNothingLeft
     : isShortEnd(open.left, open.shortBelow)
       ? words.shortEnd
       : null;
@@ -219,15 +219,15 @@ export function OpenPackageCard({
     >
       <legend class="flex flex-wrap items-center gap-2 px-1">
         <strong>{open.packageName}</strong>
-        <span class="tag">{say(OPEN)}</span>
-        <small>{say(OPENED, { date: opened })}</small>
+        <span class="tag">{say(openMessage)}</span>
+        <small>{say(openedMessage, { date: opened })}</small>
         {flag && <strong class="text-sm uppercase">{say(flag)}</strong>}
       </legend>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <div class="hint">{say(NOW)}</div>
+          <div class="hint">{say(now)}</div>
           <div id={nowId}>
-            <span class="sr-only">{say(NOW_SAID)} </span>
+            <span class="sr-only">{say(nowSaid)} </span>
             {leftWords(open.left, unit)}
           </div>
         </div>
@@ -275,7 +275,7 @@ export function OpenPackageCard({
                 ...(taken.now === undefined ? {} : { now: taken.now }),
                 ...(ticked
                   ? { amount: boxAmount(open.left), whole: true }
-                  : NOTHING_TAKEN),
+                  : nothingTaken),
               });
               if (empty && !ticked) {
                 // Unticked, showing nothing, the box goes and what is
@@ -286,7 +286,7 @@ export function OpenPackageCard({
               }
             }}
           />
-          {say(ALL_OF_IT)}
+          {say(allOfIt)}
         </label>
       )}
       {asking ? (
@@ -310,7 +310,7 @@ export function OpenPackageCard({
               />
               {printed && (
                 <small id={hintId} class="hint">
-                  {say(PRINTED_LENGTH)}
+                  {say(printedLength)}
                 </small>
               )}
             </>
@@ -336,7 +336,7 @@ export function OpenPackageCard({
                 onTake({ ...taken, usedUp: event.currentTarget.checked })
               }
             />
-            {say(NOTHING_USABLE)}
+            {say(nothingUsable)}
           </label>
         )}
         <p aria-live="polite" class={note === "" ? "" : "warning mt-2"}>

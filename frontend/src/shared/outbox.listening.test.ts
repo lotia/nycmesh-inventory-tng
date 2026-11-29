@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { answering, json, saved, TOO_OLD } from "../testing/fetch";
+import { answering, json, saved, tooOld } from "../testing/fetch";
 import {
   draft,
   entry,
@@ -195,7 +195,7 @@ describe("listening", () => {
   test("a batch held back before this tab loaded does not make it too old", async () => {
     // A tab held back while this build was too old...
     const held = new Outbox(
-      answering(() => json(TOO_OLD, HTTP_STATUS.conflict)).api,
+      answering(() => json(tooOld, HTTP_STATUS.conflict)).api,
     );
     held.queue(draft(), named("held"));
     await vi.waitFor(() => expect(held.builds.newer.value).toBe("too_old"));

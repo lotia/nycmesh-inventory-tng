@@ -3,10 +3,10 @@
 import { msg } from "@lingui/core/macro";
 import type { Signal } from "@preact/signals";
 import {
-  MUST_UPGRADE,
-  MUST_UPGRADE_NOT_KEPT,
-  UPDATED,
-  UPGRADE,
+  mustUpgrade,
+  mustUpgradeNotKept,
+  updated,
+  upgrade,
 } from "../shared/build";
 import { say, sayParts } from "../shared/i18n";
 import type { Outbox } from "../shared/outbox";
@@ -17,7 +17,7 @@ import { CAUTION_BOX } from "./Notes";
  * old (UpgradeToSave). */
 export const UPGRADE_BUTTON = "upgrade";
 
-export const UPGRADE_TO_SAVE = msg`Scanner updated. <0>Upgrade</0> to keep saving.`;
+export const upgradeToSave = msg`Scanner updated. <0>Upgrade</0> to keep saving.`;
 
 /**
  * Asks for a reload once a newer build is out (shared/build.ts). While this tab
@@ -63,7 +63,7 @@ export function NewerBuild({
         class="primary"
         onClick={reload}
       >
-        {say(UPGRADE)}
+        {say(upgrade)}
       </button>
     </div>
   );
@@ -74,9 +74,9 @@ export function NewerBuild({
  * (Ali, inventory-tng-0y0u, inventory-tng-sdfg, inventory-tng-xm07). */
 function upgradeWords(holds: boolean, reloadKeepsCart: boolean) {
   if (!reloadKeepsCart) {
-    return MUST_UPGRADE_NOT_KEPT;
+    return mustUpgradeNotKept;
   }
-  return holds ? MUST_UPGRADE : UPDATED;
+  return holds ? mustUpgrade : updated;
 }
 
 /** What the camera's and the item search's status lines say while this
@@ -87,7 +87,7 @@ function upgradeWords(holds: boolean, reloadKeepsCart: boolean) {
 export function UpgradeToSave() {
   return (
     <>
-      {sayParts(UPGRADE_TO_SAVE, {}, [
+      {sayParts(upgradeToSave, {}, [
         (inside) => (
           <a href={`#${UPGRADE_BUTTON}`} onClick={toUpgrade}>
             {inside}

@@ -23,10 +23,10 @@ import {
   storeCart,
 } from "./scan/cart";
 import { OpenPackageCard } from "./scan/OpenPackageCard";
-import { HELD } from "./scan/OutboxList";
+import { heldMessage } from "./scan/OutboxList";
 import { Scanner } from "./scan/Scanner";
 import { ScanPage } from "./scan/ScanPage";
-import { UPGRADE } from "./shared/build";
+import { upgrade } from "./shared/build";
 import { HTTP_STATUS } from "./shared/http-status";
 import { say, speak } from "./shared/i18n";
 import {
@@ -134,7 +134,7 @@ const OPEN = openSpool({
   shortBelow: "15",
 });
 
-const CATALOGUE: Catalogue = {
+const catalogue: Catalogue = {
   settings: { nameCheckMinutes: 15 },
   volunteers: [
     { id: 1, name: "Άδα" },
@@ -170,7 +170,7 @@ function scanPage(status: number = HTTP_STATUS.ok): Outbox {
     new URL(request.url).pathname !== "/api/catalogue"
       ? never.promise
       : status === HTTP_STATUS.ok
-        ? json(CATALOGUE, HTTP_STATUS.ok)
+        ? json(catalogue, HTTP_STATUS.ok)
         : json({ reason: "revoked" }, status),
   );
   const outbox = new Outbox(api);
@@ -276,7 +276,7 @@ function leaveOlder(at: number | null) {
 }
 
 /** Each part covered: what renders it, and the elements it says. */
-const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
+const covered: Record<string, () => Promise<HTMLElement[]>> = {
   "the registration page, a phrase left blank": async () => {
     render(<RegisterPage />);
     fireEvent.submit(screen.getByRole("button"));
@@ -406,7 +406,7 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
     const outbox = await loaded();
     outbox.builds.learn("too_old");
     await screen.findByRole("alert");
-    expect(await screen.findAllByText(say(HELD))).toHaveLength(2);
+    expect(await screen.findAllByText(say(heldMessage))).toHaveLength(2);
     return [document.body];
   },
   "the scan page, too old, the cart not kept": async () => {
@@ -419,7 +419,7 @@ const COVERED: Record<string, () => Promise<HTMLElement[]>> = {
     // A change the browser does not keep.
     fireEvent.click(screen.getAllByRole("radio")[1] as HTMLElement);
     outbox.builds.learn("too_old");
-    await screen.findByRole("button", { name: say(UPGRADE) });
+    await screen.findByRole("button", { name: say(upgrade) });
     return [document.body];
   },
   "the outbox's list, each reason": async () => {
@@ -674,11 +674,11 @@ function said(element: HTMLElement): string[] {
   return [element.textContent ?? "", ...spoken];
 }
 
-test.each(Object.keys(COVERED))(
+test.each(Object.keys(covered))(
   "%s says nothing in plain English",
   async (part) => {
     speak("pseudo", pseudo);
-    const shown = (await COVERED[part]?.()) ?? [];
+    const shown = (await covered[part]?.()) ?? [];
     expect(shown.length).toBeGreaterThan(0);
     const english = shown
       .flatMap(said)

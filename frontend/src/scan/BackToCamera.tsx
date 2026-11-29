@@ -16,7 +16,7 @@ import { say } from "../shared/i18n";
 import { focusAndIgnoreTaps } from "../shared/settling";
 import { telemetry } from "../shared/telemetry";
 
-export const BACK_TO_CAMERA = msg`Back to camera`;
+export const backToCamera = msg`Back to camera`;
 
 /** The class on the page's root while the button may show. */
 export const ROOM = "back-to-camera-room";
@@ -56,7 +56,7 @@ export function BackToCamera({
         telemetry.record({ kind: "back_to_camera" });
       }}
     >
-      {say(BACK_TO_CAMERA)}
+      {say(backToCamera)}
     </button>
   );
 }

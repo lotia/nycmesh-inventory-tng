@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Draft } from "../shared/outbox";
-import { CATALOGUE, openAt, openSpool } from "../testing/catalogue";
+import { openAt, openSpool, testCatalogue } from "../testing/catalogue";
 import { keyed } from "../testing/saves";
 import { offered, offeredAt, takingOffered } from "./offered";
 import { unseen } from "./unseen-batches";
@@ -11,7 +11,7 @@ describe("turning a cart into a batch", () => {
   test("open packages offered: the catalogue's, and as waiting batches leave them", () => {
     const known = openSpool();
     const fresh = "33333333-3333-4333-8333-333333333333";
-    const catalogue = { ...CATALOGUE, openPackages: [known] };
+    const catalogue = { ...testCatalogue, openPackages: [known] };
     const opening: Draft = {
       kind: "open",
       volunteerId: 1,
@@ -175,7 +175,7 @@ describe("turning a cart into a batch", () => {
         },
       ],
     };
-    const [made] = offered(CATALOGUE, [
+    const [made] = offered(testCatalogue, [
       { state: "waiting" as const, body: keyed(opening), queuedAt: 0 },
     ]);
     expect(made?.packageName).toBe("package");
@@ -185,7 +185,7 @@ describe("turning a cart into a batch", () => {
       lines: opening.lines.map(({ packageSize: _, ...line }) => line),
     };
     expect(
-      offered(CATALOGUE, [
+      offered(testCatalogue, [
         { state: "waiting" as const, body: keyed(sizeless), queuedAt: 0 },
       ]),
     ).toEqual([]);
@@ -201,7 +201,7 @@ describe("turning a cart into a batch", () => {
       lines: [],
       usedUp: [key],
     };
-    const catalogue = { ...CATALOGUE, openPackages: [known] };
+    const catalogue = { ...testCatalogue, openPackages: [known] };
     expect(
       offered(catalogue, [
         { state: "waiting" as const, body: keyed(report), queuedAt: 0 },

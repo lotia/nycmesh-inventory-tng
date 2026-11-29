@@ -13,14 +13,14 @@ import type { LIMITS } from "./openapi-limits";
 declare const __LIMITS__: typeof LIMITS;
 
 /** The highest install number a batch takes. */
-export const INSTALL_NUMBER_MAX = __LIMITS__.INSTALL_NUMBER_MAX;
+export const INSTALL_NUMBER_MAX = __LIMITS__.installNumberMax;
 /** Lines in a batch: a cart line may be several. */
-export const LINES_MAX = __LIMITS__.LINES_MAX;
+export const LINES_MAX = __LIMITS__.linesMax;
 /** Batch keys a catalogue is asked about. */
-export const KEYS_ASKED_MAX = __LIMITS__.KEYS_ASKED_MAX;
+export const KEYS_ASKED_MAX = __LIMITS__.keysAskedMax;
 /** The most seconds an event takes, as scan_to_save's. */
-export const SECONDS_MAX = __LIMITS__.SECONDS_MAX;
+export const SECONDS_MAX = __LIMITS__.secondsMax;
 /** The most seconds a camera session takes to open. */
-export const OPEN_SECONDS_MAX = __LIMITS__.OPEN_SECONDS_MAX;
+export const OPEN_SECONDS_MAX = __LIMITS__.openSecondsMax;
 /** The most labels of each kind a camera session counts. */
-export const LABELS_MAX = __LIMITS__.LABELS_MAX;
+export const LABELS_MAX = __LIMITS__.labelsMax;

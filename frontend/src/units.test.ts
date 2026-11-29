@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { bares, search } from "./scan/search";
-import { CATALOGUE, cable } from "./testing/catalogue";
+import { cable, testCatalogue } from "./testing/catalogue";
 import { groups, type Rules, read, respell } from "./units";
 import shared from "./units-vectors.json";
 
@@ -54,7 +54,7 @@ describe("units, as the server reads them", () => {
 
   test("a search finds a unit however it is spelt, after a number", () => {
     const named = (name: string) => ({
-      ...CATALOGUE,
+      ...testCatalogue,
       // With no folded text from the server, so only the page's own
       // folding finds it.
       items: [{ ...cable, id: 103, name, searchText: "" }],
@@ -84,7 +84,7 @@ describe("units, as the server reads them", () => {
 
   test("the catalogue's reading rules read a unit before the table", () => {
     const ruled = (reading: string | null) => ({
-      ...CATALOGUE,
+      ...testCatalogue,
       items: [{ ...cable, id: 104, name: "Box 10g", searchText: "" }],
       readingRules: [{ token: "g", reading }],
     });
@@ -101,7 +101,7 @@ describe("units, as the server reads them", () => {
 
   test("what was found before units were read still is (Ali, 2026-11-15)", () => {
     const named = (name: string, aliases: string[] = []) => ({
-      ...CATALOGUE,
+      ...testCatalogue,
       items: [{ ...cable, id: 105, name, aliases, searchText: "" }],
     });
     const finds = (name: string, typed: string, aliases?: string[]) =>
@@ -130,7 +130,7 @@ describe("units, as the server reads them", () => {
 
   test("a search mixing spellings is matched group by group (Ali, 2026-11-15)", () => {
     const named = (...names: string[]) => ({
-      ...CATALOGUE,
+      ...testCatalogue,
       items: names.map((name, at) => ({
         ...cable,
         id: 106 + at,
@@ -166,7 +166,7 @@ describe("units, as the server reads them", () => {
   test("each field is read alone, as the server folds each", () => {
     // Its old code's number, then its category: never "B-12V".
     const catalogue = {
-      ...CATALOGUE,
+      ...testCatalogue,
       items: [
         {
           ...cable,

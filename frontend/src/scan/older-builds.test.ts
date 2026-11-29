@@ -1,7 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { say } from "../shared/i18n";
-import { KEY_REUSED, noteOf, SOME_NOT_RECORDED } from "../shared/outbox-notes";
-import { CATALOGUE } from "../testing/catalogue";
+import {
+  keyReusedMessage,
+  noteOf,
+  someNotRecorded,
+} from "../shared/outbox-notes";
+import { testCatalogue } from "../testing/catalogue";
 import {
   firstOlder,
   KEY,
@@ -29,7 +33,7 @@ import {
 } from "./older-builds";
 import {
   goesBackWhole,
-  ITEM_RETIRED,
+  itemRetired,
   toCart,
   unreadWords,
   withRetired,
@@ -450,10 +454,12 @@ describe("as a cart", () => {
       code: "key_reused",
       note: noteOf({ code: "key_reused" }),
     });
-    expect(noteOf({ code: "key_reused" })).toEqual({ bold: [say(KEY_REUSED)] });
+    expect(noteOf({ code: "key_reused" })).toEqual({
+      bold: [say(keyReusedMessage)],
+    });
     expect(
       refusedFor({ reason: { code: "recorded_elsewhere" } })?.note,
-    ).toEqual({ bold: [say(SOME_NOT_RECORDED)] });
+    ).toEqual({ bold: [say(someNotRecorded)] });
   });
 });
 
@@ -477,21 +483,21 @@ describe("line by line", () => {
     );
     // Numbered by item, as a 422 names its lines; one gone, with how much
     // (Ali, inventory-tng-93z).
-    expect(linesSaid(refused, CATALOGUE)).toEqual([
+    expect(linesSaid(refused, testCatalogue)).toEqual([
       "1. LiteBeam 5AC: 4",
       "2. Cat6 cable: 12 m from an open package",
       "1. LiteBeam 5AC: 2 × Box",
       "3. An item no longer in the catalogue: 5",
       "Open package said used up",
     ]);
-    expect(linesSaid({ body: "lost" }, CATALOGUE)).toEqual([]);
+    expect(linesSaid({ body: "lost" }, testCatalogue)).toEqual([]);
   });
 
   test("a line discarded goes alone, the save keeping its key and the rest as they were", () => {
     const older = mixedOlder();
-    const { parts } = toCart(older, CATALOGUE);
+    const { parts } = toCart(older, testCatalogue);
     const before = stored();
-    expect(dropPart(older, parts[0]?.drop ?? [], CATALOGUE)).toBe("done");
+    expect(dropPart(older, parts[0]?.drop ?? [], testCatalogue)).toBe("done");
     expect(stored()).toEqual([
       {
         ...before[0],
@@ -500,8 +506,8 @@ describe("line by line", () => {
     ]);
     // The report too, by its place.
     const again = firstOlder();
-    const report = toCart(again, CATALOGUE).parts.at(-1);
-    expect(dropPart(again, report?.drop ?? [], CATALOGUE)).toBe("done");
+    const report = toCart(again, testCatalogue).parts.at(-1);
+    expect(dropPart(again, report?.drop ?? [], testCatalogue)).toBe("done");
     expect(stored()[0].body.usedUp).toEqual([]);
     expect(stored()[0].body.key).toBe(KEY);
   });
@@ -525,8 +531,8 @@ describe("line by line", () => {
       ],
     });
     const older = readOlder()[1] as Older;
-    const [gone] = toCart(older, CATALOGUE).parts;
-    expect(dropPart(older, gone?.drop ?? [], CATALOGUE)).toBe("done");
+    const [gone] = toCart(older, testCatalogue).parts;
+    expect(dropPart(older, gone?.drop ?? [], testCatalogue)).toBe("done");
     expect(stored()).toEqual({
       build,
       entries: [
@@ -535,8 +541,8 @@ describe("line by line", () => {
       ],
     });
     const lost = onlyOlder({ lines: "many", usedUp: [KEY, OTHER_KEY] });
-    const [report] = toCart(lost, CATALOGUE).parts;
-    expect(dropPart(lost, report?.drop ?? [], CATALOGUE)).toBe("done");
+    const [report] = toCart(lost, testCatalogue).parts;
+    expect(dropPart(lost, report?.drop ?? [], testCatalogue)).toBe("done");
     expect(stored()[0].body).toMatchObject({
       lines: "many",
       usedUp: [OTHER_KEY],
@@ -551,10 +557,10 @@ describe("line by line", () => {
       open: { [KEY]: { amount: "3" }, [OTHER_KEY]: { usedUp: true } },
     };
     const older = onlyOlderCart({ lines: [line] });
-    const taken = toCart(older, CATALOGUE).parts.find(
+    const taken = toCart(older, testCatalogue).parts.find(
       (part) => part.words === "Cat6 cable: 3 m from an open package",
     );
-    expect(dropPart(older, taken?.drop ?? [], CATALOGUE)).toBe("done");
+    expect(dropPart(older, taken?.drop ?? [], testCatalogue)).toBe("done");
     expect(stored("inventory.cart.v1").lines).toEqual([
       { ...line, open: { [OTHER_KEY]: { usedUp: true } } },
     ]);
@@ -568,12 +574,12 @@ describe("line by line", () => {
         { itemId: 100, quantity: "1" },
       ],
     });
-    const { parts } = toCart(older, CATALOGUE);
+    const { parts } = toCart(older, testCatalogue);
     expect(parts.map((part) => part.words)).toEqual([
       "LiteBeam 5AC: 1 × Box, 1 loose",
       "Cat6 cable: 2 m",
     ]);
-    expect(dropPart(older, parts[0]?.drop ?? [], CATALOGUE)).toBe("done");
+    expect(dropPart(older, parts[0]?.drop ?? [], testCatalogue)).toBe("done");
     expect(stored()[0].body.lines).toEqual([{ itemId: 101, quantity: "2" }]);
   });
 
@@ -585,9 +591,9 @@ describe("line by line", () => {
       picked: 4,
     };
     const listedCart = onlyOlderCart({ lines: [line] });
-    const [back, gone] = toCart(listedCart, CATALOGUE).parts;
-    expect(gone?.note).toBe(say(ITEM_RETIRED));
-    expect(dropPart(listedCart, gone?.drop ?? [], CATALOGUE)).toBe("done");
+    const [back, gone] = toCart(listedCart, testCatalogue).parts;
+    expect(gone?.note).toBe(say(itemRetired));
+    expect(dropPart(listedCart, gone?.drop ?? [], testCatalogue)).toBe("done");
     // No field added that it never had: an older build still reads it.
     expect(stored("inventory.cart.v1").lines).toEqual([
       { ...line, packages: { 1000: "1" } },
@@ -596,9 +602,9 @@ describe("line by line", () => {
       lines: [line, { itemId: 101, packages: {}, loose: "1" }],
     });
     const two = firstOlder();
-    const parts = toCart(two, CATALOGUE).parts;
+    const parts = toCart(two, testCatalogue).parts;
     expect(back?.words).toBe("LiteBeam 5AC: 1 × Box, 3 loose");
-    expect(dropPart(two, parts[0]?.drop ?? [], CATALOGUE)).toBe("done");
+    expect(dropPart(two, parts[0]?.drop ?? [], testCatalogue)).toBe("done");
     // What it held besides was the package gone, still to discard.
     expect(stored("inventory.cart.v1").lines).toEqual([
       { ...line, packages: { 1004: "2" }, loose: "" },
@@ -606,7 +612,11 @@ describe("line by line", () => {
     ]);
     const left = firstOlder();
     expect(
-      dropPart(left, toCart(left, CATALOGUE).parts[0]?.drop ?? [], CATALOGUE),
+      dropPart(
+        left,
+        toCart(left, testCatalogue).parts[0]?.drop ?? [],
+        testCatalogue,
+      ),
     ).toBe("done");
     expect(stored("inventory.cart.v1").lines).toEqual([
       { itemId: 101, packages: {}, loose: "1" },
@@ -617,16 +627,20 @@ describe("line by line", () => {
     const older = onlyOlder({
       lines: [{ itemId: 100, quantity: "4", packageId: 1004 }],
     });
-    const { parts } = toCart(older, CATALOGUE);
+    const { parts } = toCart(older, testCatalogue);
     expect(parts).toHaveLength(1);
-    expect(dropPart(older, parts[0]?.drop ?? [], CATALOGUE)).toBe("done");
+    expect(dropPart(older, parts[0]?.drop ?? [], testCatalogue)).toBe("done");
     expect(localStorage.getItem("inventory.outbox.v3")).toBeNull();
     keepOlderCart({
       lines: [{ itemId: 100, packages: { 1004: "2" }, loose: "" }],
     });
     const cart = firstOlder();
     expect(
-      dropPart(cart, toCart(cart, CATALOGUE).parts[0]?.drop ?? [], CATALOGUE),
+      dropPart(
+        cart,
+        toCart(cart, testCatalogue).parts[0]?.drop ?? [],
+        testCatalogue,
+      ),
     ).toBe("done");
     expect(localStorage.getItem("inventory.cart.v1")).toBeNull();
   });
@@ -640,11 +654,11 @@ describe("line by line", () => {
       const older = onlyOlder({
         lines: [{ itemId: 100, quantity: "4", packageId: 1004 }, ...unread],
       });
-      const [gone] = toCart(older, CATALOGUE).parts;
-      expect(dropPart(older, gone?.drop ?? [], CATALOGUE)).toBe("done");
+      const [gone] = toCart(older, testCatalogue).parts;
+      expect(dropPart(older, gone?.drop ?? [], testCatalogue)).toBe("done");
       expect(stored()[0].body.lines).toEqual(unread);
       const left = firstOlder();
-      expect(toCart(left, CATALOGUE)).toMatchObject({
+      expect(toCart(left, testCatalogue)).toMatchObject({
         lost: unreadWords(1),
         parts: [],
       });
@@ -653,8 +667,8 @@ describe("line by line", () => {
 
   test("one whose lines are lost stays, saying so, once its last report is discarded", () => {
     const older = onlyOlder({ lines: "many", usedUp: [KEY] });
-    const [report] = toCart(older, CATALOGUE).parts;
-    expect(dropPart(older, report?.drop ?? [], CATALOGUE)).toBe("done");
+    const [report] = toCart(older, testCatalogue).parts;
+    expect(dropPart(older, report?.drop ?? [], testCatalogue)).toBe("done");
     expect(stored()[0].body).toMatchObject({ lines: "many", usedUp: [] });
   });
 
@@ -665,24 +679,24 @@ describe("line by line", () => {
         { itemId: 100, quantity: "4", packageId: 1000 },
       ],
     });
-    const named = withRetired(CATALOGUE);
+    const named = withRetired(testCatalogue);
     const [retired] = toCart(older, named).parts;
     expect(retired?.words).toBe("NanoStation M5: 2 × Pair");
-    expect(dropPart(older, retired?.drop ?? [], CATALOGUE)).toBe("done");
-    expect(goesBackWhole(firstOlder(), CATALOGUE)).toBe(true);
+    expect(dropPart(older, retired?.drop ?? [], testCatalogue)).toBe("done");
+    expect(goesBackWhole(firstOlder(), testCatalogue)).toBe(true);
   });
 
   test("one changed meanwhile, or a browser that will not keep the change, keeps it", () => {
     const older = mixedOlder();
-    const { parts } = toCart(older, CATALOGUE);
+    const { parts } = toCart(older, testCatalogue);
     const drop = parts[0]?.drop ?? [];
-    expect(dropPart(older, drop, CATALOGUE, refusing("setItem"))).toBe(
+    expect(dropPart(older, drop, testCatalogue, refusing("setItem"))).toBe(
       "not_kept",
     );
     keep("inventory.outbox.v3", [olderMove({ state: "refused", note: "No." })]);
     const before = stored();
     expect(compared(older)).toBe("changed");
-    expect(dropPart(older, drop, CATALOGUE)).toBe("changed");
+    expect(dropPart(older, drop, testCatalogue)).toBe("changed");
     expect(stored()).toEqual(before);
   });
 
@@ -690,9 +704,9 @@ describe("line by line", () => {
     mixedOlder();
     const store = new OlderStore();
     const [older] = store.listed.value;
-    const { parts } = toCart(older as Older, CATALOGUE);
+    const { parts } = toCart(older as Older, testCatalogue);
     expect(
-      store.dropPart(older as Older, parts[0]?.drop ?? [], CATALOGUE),
+      store.dropPart(older as Older, parts[0]?.drop ?? [], testCatalogue),
     ).toBe("done");
     expect(store.listed.value[0]?.lines).toHaveLength(3);
   });
@@ -707,13 +721,13 @@ describe("put back without a tap", () => {
       olderMove({ queuedAt: 2 }, { key: "older" }),
     ]);
     const listed = readOlder();
-    expect(nextWhole(listed, CATALOGUE)?.batch).toBe("older");
+    expect(nextWhole(listed, testCatalogue)?.batch).toBe("older");
     const tried = new Set(
       listed.filter((each) => each.batch !== "untimed").map(olderId),
     );
-    expect(nextWhole(listed, CATALOGUE, tried)?.batch).toBe("untimed");
+    expect(nextWhole(listed, testCatalogue, tried)?.batch).toBe("untimed");
     expect(
-      nextWhole(listed, CATALOGUE, new Set(listed.map(olderId))),
+      nextWhole(listed, testCatalogue, new Set(listed.map(olderId))),
     ).toBeUndefined();
   });
 });

@@ -9,6 +9,7 @@ import { adminState, baseOf, prepared, SERVERS } from "./prepared";
 
 for (const server of SERVERS) {
   test.describe(server, () => {
+    // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
     test.use({ baseURL: baseOf(server) });
 
     test("sign in and register", async ({ page }) => {

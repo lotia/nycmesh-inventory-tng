@@ -50,15 +50,15 @@ import { type About, useClearedWhenLineChanges } from "./refused-line";
 import { Repeats } from "./repeated-reads";
 import { isTextBox } from "./text-box-focus";
 
-export const CAMERA = msg`Camera`;
-export const STARTING = msg`Starting the camera…`;
-export const POINT = msg`Point the camera at a label.`;
-export const TYPING = msg`Not reading while you type. Tap the picture to scan.`;
-export const TORCH_FAILED = msg`The torch wouldn't switch.`;
-export const DONE = msg`Done`;
-export const TORCH = msg`Torch`;
+export const cameraMessage = msg`Camera`;
+export const starting = msg`Starting the camera…`;
+export const point = msg`Point the camera at a label.`;
+export const typingMessage = msg`Not reading while you type. Tap the picture to scan.`;
+export const torchFailed = msg`The torch wouldn't switch.`;
+export const doneMessage = msg`Done`;
+export const torchMessage = msg`Torch`;
 
-export const RELOAD_PAGE = msg`Reload page`;
+export const reloadPage = msg`Reload page`;
 
 /** Why the camera could not be used, in the cart alerts' form: a bold
  * heading, then a plain hint at what to do, and whether Reload page is
@@ -74,37 +74,37 @@ export type Refusal = {
   | { reload: false; notKept?: MessageDescriptor }
 );
 
-export const NOT_ALLOWED = {
+export const notAllowed = {
   bold: msg`The camera isn't allowed for this page.`,
   plain: msg`Allow it in the browser's settings, then reload the page, or find items in the list.`,
   reload: true,
   notKept: msg`Allow it in the browser's settings. This browser isn't keeping the cart, so record it before you reload the page, or find items in the list.`,
 } satisfies Refusal;
-export const IN_USE = {
+export const inUse = {
   bold: msg`The camera is in use.`,
   plain: msg`Close the other app using it, then reload the page, or find items in the list.`,
   reload: true,
   notKept: msg`Close the other app using it. This browser isn't keeping the cart, so record it before you reload the page, or find items in the list.`,
 } satisfies Refusal;
-export const NO_DECODER = {
+export const noDecoder = {
   bold: msg`The label reader didn't load.`,
   plain: msg`Check the connection, then reload the page.`,
   reload: true,
   notKept: msg`Check the connection. This browser isn't keeping the cart, so record it before you reload the page.`,
 } satisfies Refusal;
-export const NO_CAMERA = {
+export const noCamera = {
   bold: msg`No camera could be found.`,
   plain: msg`Check the device's settings allow this browser to use the camera, then restart the browser, or find items in the list.`,
   reload: false,
   notKept: msg`Check the device's settings allow this browser to use the camera. This browser isn't keeping the cart, so record it before you restart the browser, or find items in the list.`,
 } satisfies Refusal;
-export const NOT_OPENED = {
+export const notOpened = {
   bold: msg`The camera couldn't be opened.`,
   plain: msg`Reload the page to try again, or find items in the list.`,
   reload: true,
   notKept: msg`This browser isn't keeping the cart, so record it before you reload the page, or find items in the list.`,
 } satisfies Refusal;
-export const INSECURE = {
+export const insecure = {
   bold: msg`The camera needs a secure connection.`,
   plain: msg`Ask an administrator for the page's https address, or find items in the list.`,
   reload: false,
@@ -115,17 +115,17 @@ export const INSECURE = {
 function refusalOf(refused: Refused): Refusal {
   switch (refused) {
     case "not_allowed":
-      return NOT_ALLOWED;
+      return notAllowed;
     case "in_use":
-      return IN_USE;
+      return inUse;
     case "decoder_failed":
-      return NO_DECODER;
+      return noDecoder;
     case "not_found":
-      return NO_CAMERA;
+      return noCamera;
     case "other":
-      return NOT_OPENED;
+      return notOpened;
     case "insecure":
-      return INSECURE;
+      return insecure;
   }
 }
 
@@ -192,7 +192,7 @@ export function Scanner({
   );
   // A phrase, or said as shown: the words onCode said; once the line a
   // refusal was about changes, empty (typing's end makes that Point).
-  const said = useSignal<MessageDescriptor | string>(STARTING);
+  const said = useSignal<MessageDescriptor | string>(starting);
   // Set while `said` still stands: true for a refusal; for a question,
   // what stops watching what became of it.
   const standing = useRef<true | (() => void) | undefined>(undefined);
@@ -236,8 +236,8 @@ export function Scanner({
     () =>
       effect(() => {
         typing.value;
-        if (standing.current === undefined && said.peek() !== STARTING) {
-          said.value = POINT;
+        if (standing.current === undefined && said.peek() !== starting) {
+          said.value = point;
         }
       }),
     [],
@@ -269,7 +269,7 @@ export function Scanner({
           return;
         }
         torch.value = session.torch;
-        show(POINT);
+        show(point);
         onPicture(video.current);
         // When reading paused (reads).
         let pausedAt: number | null = null;
@@ -349,7 +349,7 @@ export function Scanner({
 
   return (
     // Focusable, so Back to camera can hand focus here as it goes.
-    <section aria-label={say(CAMERA)} tabIndex={-1}>
+    <section aria-label={say(cameraMessage)} tabIndex={-1}>
       {/* Refused, it shows nothing: hidden, as no Done takes it away. */}
       <video
         class="block max-h-[60vh] w-full rounded bg-black object-cover"
@@ -372,10 +372,10 @@ export function Scanner({
           <StatusLine said={said} typing={typing} tooOld={tooOld} />
           <div class="actions">
             {torch.value !== null && (
-              <Torch turn={torch.value} onFail={() => show(TORCH_FAILED)} />
+              <Torch turn={torch.value} onFail={() => show(torchFailed)} />
             )}
             <button type="button" onClick={onDone}>
-              {say(DONE)}
+              {say(doneMessage)}
             </button>
           </div>
         </>
@@ -392,7 +392,7 @@ export function Scanner({
           {refusal.reload && (
             <div class="actions">
               <button type="button" ref={reloadButton} onClick={reload}>
-                {say(RELOAD_PAGE)}
+                {say(reloadPage)}
               </button>
             </div>
           )}
@@ -415,7 +415,7 @@ function StatusLine({
   typing: ReadonlySignal<boolean>;
   tooOld: ReadonlySignal<boolean>;
 }) {
-  const words = typing.value ? TYPING : said.value;
+  const words = typing.value ? typingMessage : said.value;
   return (
     <p role="status" class="status-line">
       {tooOld.value ? (
@@ -457,7 +457,7 @@ function Torch({
         }
       }}
     >
-      {say(TORCH)}
+      {say(torchMessage)}
     </button>
   );
 }

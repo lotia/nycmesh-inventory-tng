@@ -3,23 +3,23 @@ import { render, screen } from "@testing-library/preact";
 import { expect, test } from "vitest";
 import { messages as english } from "../locales/en.po";
 import { messages as pseudo } from "../locales/pseudo.po";
-import { BATCHES_WAITING, REGISTERED } from "../register/RegisterPage";
-import { ADDED_ONE } from "../scan/CartForm";
-import { ITEM_SAYS } from "../scan/cart";
-import { REGISTER_IT } from "../scan/ScanPage";
+import { batchesWaiting, registeredMessage } from "../register/RegisterPage";
+import { addedOne } from "../scan/CartForm";
+import { itemSays } from "../scan/cart";
+import { registerIt } from "../scan/ScanPage";
 import { say, sayAmount, sayNumber, sayParts, speak } from "./i18n";
 import { takeSeparatorFrom } from "./quantity";
 
 test("the page speaks English, from its catalogue", () => {
   expect(i18n.locale).toBe("en");
-  expect(say(REGISTERED)).toBe("This browser is registered.");
+  expect(say(registeredMessage)).toBe("This browser is registered.");
 });
 
 test("a plural reads the count its placeholder names", () => {
-  expect(say(BATCHES_WAITING, { count: 1 })).toBe(
+  expect(say(batchesWaiting, { count: 1 })).toBe(
     "The batch waiting on this browser is being sent.",
   );
-  expect(say(BATCHES_WAITING, { count: 3 })).toBe(
+  expect(say(batchesWaiting, { count: 3 })).toBe(
     "The 3 batches waiting on this browser are being sent.",
   );
 });
@@ -28,7 +28,7 @@ test("a component that says a phrase renders again when the locale changes", asy
   let shown = 0;
   function Said() {
     shown++;
-    return <p>{say(REGISTERED)}</p>;
+    return <p>{say(registeredMessage)}</p>;
   }
   render(<Said />);
   const before = shown;
@@ -39,10 +39,10 @@ test("a component that says a phrase renders again when the locale changes", asy
 
 test("a component renders again when its locale's catalogue is loaded again", async () => {
   function Said() {
-    return <p>{say(REGISTERED)}</p>;
+    return <p>{say(registeredMessage)}</p>;
   }
   render(<Said />);
-  speak("en", { ...english, [REGISTERED.id]: "Registered again." });
+  speak("en", { ...english, [registeredMessage.id]: "Registered again." });
   expect(await screen.findByText("Registered again.")).not.toBeNull();
 });
 
@@ -51,13 +51,13 @@ test("a component renders again when its locale's catalogue is loaded again", as
 const TYPED = String.raw`A\u0042 \x43 <0>D</0> {e} #`;
 
 test("a value is said exactly as given", () => {
-  expect(say(ADDED_ONE, { item: TYPED })).toBe(`Added one: ${TYPED}.`);
-  expect(say(ADDED_ONE, { item: undefined })).toBe("Added one: .");
+  expect(say(addedOne, { item: TYPED })).toBe(`Added one: ${TYPED}.`);
+  expect(say(addedOne, { item: undefined })).toBe("Added one: .");
 });
 
 test("a value said in parts is put in whole, never read as the phrase's marks", () => {
   const bold = (inside: unknown[]) => ({ bold: inside });
-  expect(sayParts(ITEM_SAYS, { name: TYPED, what: ["2 m"] }, [bold])).toEqual([
+  expect(sayParts(itemSays, { name: TYPED, what: ["2 m"] }, [bold])).toEqual([
     TYPED,
     ": ",
     "2 m",
@@ -66,7 +66,7 @@ test("a value said in parts is put in whole, never read as the phrase's marks", 
 
 test("words marked for no part given keep their place, unmarked", () => {
   // As a translation numbering its marks otherwise would leave them.
-  expect(sayParts(REGISTER_IT, {}).join("")).toBe(
+  expect(sayParts(registerIt, {}).join("")).toBe(
     "Register it, then come back.",
   );
 });
@@ -98,7 +98,7 @@ test("on a comma page a quantity takes its comma, ungrouped", () => {
     expect(sayAmount(1500)).toBe("1,5");
     expect(sayAmount(-1_234_567)).toBe("-1234,567");
     expect(sayNumber(1000)).toBe("1000");
-    expect(say(BATCHES_WAITING, { count: 1500 })).toBe(
+    expect(say(batchesWaiting, { count: 1500 })).toBe(
       "The 1500 batches waiting on this browser are being sent.",
     );
   } finally {
@@ -107,7 +107,7 @@ test("on a comma page a quantity takes its comma, ungrouped", () => {
   }
   expect(sayAmount(1_500_000)).toBe("1500");
   expect(sayAmount(1500)).toBe("1.5");
-  expect(say(BATCHES_WAITING, { count: 1500 })).toBe(
+  expect(say(batchesWaiting, { count: 1500 })).toBe(
     "The 1500 batches waiting on this browser are being sent.",
   );
 });

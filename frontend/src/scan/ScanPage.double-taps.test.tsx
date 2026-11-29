@@ -14,7 +14,7 @@ import { say } from "../shared/i18n";
 import type { Outbox } from "../shared/outbox";
 import { SETTLE_MS } from "../shared/settling";
 import { pass } from "../testing/camera";
-import { CATALOGUE, openSpool } from "../testing/catalogue";
+import { openSpool, testCatalogue } from "../testing/catalogue";
 import { answering, json, saved } from "../testing/fetch";
 import {
   camera,
@@ -27,19 +27,19 @@ import {
   storedCart,
   tap,
 } from "../testing/scan-page";
-import { CART, DISCARD_CART, RECORD, SCAN_WITH_CAMERA } from "./CartForm";
-import { REMOVE, UNIT_CHANGED } from "./CartLine";
-import { type Cart, freshCart, KIND_WORDS, storeCart } from "./cart";
-import { DISCARD, KEEP_IT } from "./Notes";
-import { ALL_OF_IT } from "./OpenPackageCard";
-import { POINT } from "./Scanner";
-import { COULD_NOT_LOAD, SCAN, TRY_AGAIN } from "./ScanPage";
+import { cartMessage, discardCart, record, scanWithCamera } from "./CartForm";
+import { removeMessage, unitChangedMessage } from "./CartLine";
+import { type Cart, freshCart, kindWords, storeCart } from "./cart";
+import { discard, keepItMessage } from "./Notes";
+import { allOfIt } from "./OpenPackageCard";
+import { point } from "./Scanner";
+import { couldNotLoad, scan, tryAgain } from "./ScanPage";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
 
 /** A move by Ada, from the hub to the van, of a radio and a cable. */
-const FILLED: Cart = {
+const filled: Cart = {
   ...freshCart(),
   volunteerId: 1,
   fromId: 10,
@@ -53,10 +53,11 @@ const FILLED: Cart = {
 };
 
 const removeButtons = () =>
-  screen.getAllByRole("button", { name: say(REMOVE) });
+  screen.getAllByRole("button", { name: say(removeMessage) });
 const lineCount = () => storedCart().lines.length;
 const button = (words: string) => screen.getByRole("button", { name: words });
-const cartHeading = () => screen.getByRole("heading", { name: say(CART) });
+const cartHeading = () =>
+  screen.getByRole("heading", { name: say(cartMessage) });
 
 /**
  * That focus is on `focused()`, moved there without scrolling; that the
@@ -107,7 +108,7 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
     focus.mockRestore();
   });
   /** The page open on `cart`, its own focus calls not counted. */
-  async function opened(cart: Cart = FILLED) {
+  async function opened(cart: Cart = filled) {
     storeCart(cart);
     open();
     await ready();
@@ -143,7 +144,7 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
     await opened();
     tap(removeButtons()[0] as HTMLElement);
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
-    const radio = screen.getByLabelText(say(KIND_WORDS.install));
+    const radio = screen.getByLabelText(say(kindWords.install));
     radio.focus();
     focus.mockClear();
     tap(radio);
@@ -163,19 +164,19 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
 
   test("All of it, ticked on a line whose unit changed: the words saying so go, and the tick keeps focus", async () => {
     const { api } = server(saved, {
-      ...CATALOGUE,
+      ...testCatalogue,
       openPackages: [openSpool()],
     });
     storeCart({
-      ...FILLED,
+      ...filled,
       lines: [{ itemId: 101, packages: {}, loose: "", unit: "ft" }],
     });
     open(api);
     await ready();
     const words = () =>
-      screen.queryByText(say(UNIT_CHANGED, { was: "ft", unit: "m" }));
+      screen.queryByText(say(unitChangedMessage, { was: "ft", unit: "m" }));
     expect(words()).not.toBeNull();
-    const whole = screen.getByLabelText(say(ALL_OF_IT));
+    const whole = screen.getByLabelText(say(allOfIt));
     whole.focus();
     tap(whole);
     expect(words()).toBeNull();
@@ -208,8 +209,8 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
     tap(removeButtons()[0] as HTMLElement);
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     camera.state.inView = [];
-    tap(button(say(SCAN_WITH_CAMERA)));
-    await screen.findByText(say(POINT));
+    tap(button(say(scanWithCamera)));
+    await screen.findByText(say(point));
     camera.state.inView = ["B3ZT9W"];
     await pass();
     await screen.findByText("Added one: LiteBeam 5AC.");
@@ -221,13 +222,13 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
 
   test("Discard cart, confirmed: the lines go, and the Cart heading has focus", async () => {
     await opened();
-    tap(button(say(DISCARD_CART)));
+    tap(button(say(discardCart)));
     focus.mockClear();
-    tap(button(say(DISCARD)));
+    tap(button(say(discard)));
     // Record, moved up under the finger, saying nothing is in the cart.
     await expectSecondTapIgnored({
       focused: cartHeading,
-      second: () => button(say(RECORD)),
+      second: () => button(say(record)),
       seen: () => screen.queryAllByRole("alert").length,
       focus,
     });
@@ -235,10 +236,10 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
 
   test("Discard cart: its question comes up under the finger, and Keep it has focus (Ali, 2026-11-27, inventory-tng-0c2z)", async () => {
     await opened();
-    tap(button(say(DISCARD_CART)));
+    tap(button(say(discardCart)));
     await expectSecondTapIgnored({
-      focused: () => button(say(KEEP_IT)),
-      second: () => button(say(DISCARD)),
+      focused: () => button(say(keepItMessage)),
+      second: () => button(say(discard)),
       seen: lineCount,
       focus,
     });
@@ -246,13 +247,13 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
 
   test("Keep it: the question goes, and Discard cart has focus", async () => {
     await opened();
-    tap(button(say(DISCARD_CART)));
+    tap(button(say(discardCart)));
     focus.mockClear();
-    tap(button(say(KEEP_IT)));
+    tap(button(say(keepItMessage)));
     await expectSecondTapIgnored({
-      focused: () => button(say(DISCARD_CART)),
-      second: () => button(say(DISCARD_CART)),
-      seen: () => screen.queryByRole("button", { name: say(KEEP_IT) }),
+      focused: () => button(say(discardCart)),
+      second: () => button(say(discardCart)),
+      seen: () => screen.queryByRole("button", { name: say(keepItMessage) }),
       focus,
     });
   });
@@ -266,7 +267,7 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
     await saveQueued(outbox, 1);
     await expectSecondTapIgnored({
       focused: cartHeading,
-      second: () => button(say(RECORD)),
+      second: () => button(say(record)),
       seen: () => screen.queryAllByRole("alert").length,
       focus,
     });
@@ -295,13 +296,13 @@ describe("a tap that takes away what is above other controls (Ali, 2026-11-27, i
           HTTP_STATUS.serviceUnavailable,
         );
       }
-      return json(CATALOGUE, HTTP_STATUS.ok);
+      return json(testCatalogue, HTTP_STATUS.ok);
     });
     open(api);
-    await screen.findByText(say(COULD_NOT_LOAD));
+    await screen.findByText(say(couldNotLoad));
     focus.mockClear();
-    tap(button(say(TRY_AGAIN)));
-    const heading = screen.getByRole("heading", { name: say(SCAN) });
+    tap(button(say(tryAgain)));
+    const heading = screen.getByRole("heading", { name: say(scan) });
     expect(document.activeElement).toBe(heading);
     expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
     // Whatever moved up under the finger: its tap is ignored (cancelled),

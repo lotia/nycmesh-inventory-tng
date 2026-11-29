@@ -91,4 +91,5 @@ export const replies: [
   Same<Checked<typeof BatchBody>, Schemas["Batch"]>,
 ] = [true, true, true, true, true, true, true, true, true];
 // @ts-expect-error a schema missing a field is caught
+// biome-ignore lint/plugin: a type test, not a constant: tsc reads its type
 export const caught: Same<{ id: number }, Schemas["VolunteerEntry"]> = true;

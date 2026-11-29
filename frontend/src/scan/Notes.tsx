@@ -10,10 +10,10 @@ import { focusAndIgnoreTaps } from "../shared/settling";
 
 /** Puts what the older list or a refused batch offers in an empty cart
  * (Ali, 2026-11-20, inventory-tng-r87e). */
-export const ADD_TO_CART = msg`Add to cart`;
-export const DISCARD = msg`Discard`;
-export const CONFIRM_DISCARD = msg`Confirm discard`;
-export const KEEP_IT = msg`Keep it`;
+export const addToCart = msg`Add to cart`;
+export const discard = msg`Discard`;
+export const confirmDiscard = msg`Confirm discard`;
+export const keepItMessage = msg`Keep it`;
 
 /** A list whose entries are ruled apart: the cart's lines, the outbox. */
 export const RULED_LIST = "list-none p-0 *:border-t *:border-line *:py-3";
@@ -77,7 +77,7 @@ export function ConfirmDiscard({
   }, []);
   return (
     <div class="flex flex-col items-start gap-3">
-      <div role="alert">{say(CONFIRM_DISCARD)}</div>
+      <div role="alert">{say(confirmDiscard)}</div>
       <div class="actions">
         <button
           type="button"
@@ -85,10 +85,10 @@ export function ConfirmDiscard({
           aria-describedby={describedBy}
           onClick={onDiscard}
         >
-          {say(DISCARD)}
+          {say(discard)}
         </button>
         <button type="button" ref={keep} onClick={onKeep}>
-          {say(KEEP_IT)}
+          {say(keepItMessage)}
         </button>
       </div>
     </div>

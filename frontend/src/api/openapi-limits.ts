@@ -80,20 +80,20 @@ export function shared(name: string, ...bounds: number[]): number {
   return first;
 }
 
-/** Each limit the pages check, by the name limits.ts gives it, read from
- * every field the pages check against it. */
+/** Each limit the pages check, by the name limits.ts gives it in
+ * camelCase, read from every field the pages check against it. */
 export const LIMITS = {
-  INSTALL_NUMBER_MAX: bound("Batch", "installNumber", "maximum"),
-  LINES_MAX: bound("Batch", "lines", "maxItems"),
-  KEYS_ASKED_MAX: catalogueBound("key", "maxItems"),
-  SECONDS_MAX: shared(
+  installNumberMax: bound("Batch", "installNumber", "maximum"),
+  linesMax: bound("Batch", "lines", "maxItems"),
+  keysAskedMax: catalogueBound("key", "maxItems"),
+  secondsMax: shared(
     "SECONDS_MAX",
     bound("ScanToSave", "seconds", "maximum"),
     bound("CameraSession", "seconds", "maximum"),
   ),
-  OPEN_SECONDS_MAX: bound("CameraSession", "openSeconds", "maximum"),
+  openSecondsMax: bound("CameraSession", "openSeconds", "maximum"),
   // Every kind of label, one added to the API included.
-  LABELS_MAX: shared(
+  labelsMax: shared(
     "LABELS_MAX",
     ...Object.entries(schemas.LabelsRead?.properties ?? {}).map(
       ([field, described]) =>

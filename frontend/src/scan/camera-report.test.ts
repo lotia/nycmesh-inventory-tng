@@ -19,7 +19,7 @@ function reporting(start = 0) {
   return { report, clock, sent, flushes: () => flushes };
 }
 
-const NONE = { item: 0, package: 0, place: 0, unknown: 0 };
+const none = { item: 0, package: 0, place: 0, unknown: 0 };
 
 describe("what a session reports", () => {
   test("opened, labels read by kind, closed: one report, sent at once", () => {
@@ -56,7 +56,7 @@ describe("what a session reports", () => {
         outcome: "not_allowed",
         decoder: "none",
         seconds: 4,
-        labels: NONE,
+        labels: none,
       },
     ]);
   });
@@ -80,14 +80,14 @@ describe("what a session reports", () => {
       expect.objectContaining({
         outcome: "opened",
         seconds: 10,
-        labels: { ...NONE, item: 1 },
+        labels: { ...none, item: 1 },
       }),
       {
         kind: "camera_session",
         outcome: "resumed",
         decoder: "native",
         seconds: 30,
-        labels: { ...NONE, place: 1 },
+        labels: { ...none, place: 1 },
       },
     ]);
   });
@@ -117,7 +117,7 @@ describe("what a session reports", () => {
         outcome: "cancelled",
         decoder: "none",
         seconds: 0.8,
-        labels: NONE,
+        labels: none,
       },
     ]);
   });
@@ -145,7 +145,7 @@ describe("what a session reports", () => {
       expect.objectContaining({
         openSeconds: OPEN_SECONDS_MAX,
         seconds: SECONDS_MAX,
-        labels: { ...NONE, unknown: LABELS_MAX },
+        labels: { ...none, unknown: LABELS_MAX },
       }),
     ]);
   });

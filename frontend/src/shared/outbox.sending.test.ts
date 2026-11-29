@@ -16,13 +16,13 @@ import { HTTP_STATUS } from "./http-status";
 import { say, speak } from "./i18n";
 import { Outbox, REPORT_AFTER, RETRY_MS, STORAGE_KEY } from "./outbox";
 import {
-  KEY_REUSED,
-  NOT_ACCEPTED,
-  NOT_RECORDED,
-  ON_LINE,
+  keyReusedMessage,
+  notAccepted,
+  notRecorded,
+  onLine,
   problemWords,
-  SOME_NOT_RECORDED,
-  UNAVAILABLE,
+  someNotRecorded,
+  unavailable,
 } from "./outbox-notes";
 import { telemetry } from "./telemetry";
 
@@ -133,7 +133,7 @@ describe("sending again", () => {
     );
     const outbox = new Outbox(api);
     outbox.queue(draft(), named("a"));
-    await vi.waitFor(() => expect(reasonSaid(outbox)).toBe(say(UNAVAILABLE)));
+    await vi.waitFor(() => expect(reasonSaid(outbox)).toBe(say(unavailable)));
   });
 
   test("a revoked device is told to register again", async () => {
@@ -244,7 +244,7 @@ describe("refusals", () => {
     await vi.waitFor(() =>
       expect(states(outbox)).toEqual(["refused", "saved"]),
     );
-    expect(reasonSaid(outbox)).toBe(say(KEY_REUSED));
+    expect(reasonSaid(outbox)).toBe(say(keyReusedMessage));
   });
 
   test("a save put back goes under its key, and refused as reused keeps that another tab recorded it first, not the page's reload words", async () => {
@@ -260,7 +260,7 @@ describe("refusals", () => {
       putBack: true,
       reason: { code: "recorded_elsewhere" },
     });
-    expect(reasonSaid(outbox)).toBe(say(SOME_NOT_RECORDED));
+    expect(reasonSaid(outbox)).toBe(say(someNotRecorded));
     expect((await bodies(sent))[0]).toMatchObject({ key });
   });
 
@@ -327,12 +327,12 @@ describe("refusals", () => {
       outbox.queue(draft(), named("a"));
       await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
       const words = problemWords(kind);
-      expect(words).not.toBe(say(NOT_ACCEPTED));
+      expect(words).not.toBe(say(notAccepted));
       expect(reasonSaid(outbox)).toBe(`Not recorded. Line 1: ${words}`);
       // Kept as its kind, it is worded anew in another language.
       speak("pseudo", pseudo);
       expect(reasonSaid(outbox)).toBe(
-        `${say(NOT_RECORDED)} ${say(ON_LINE, { n: 1, why: problemWords(kind) })}`,
+        `${say(notRecorded)} ${say(onLine, { n: 1, why: problemWords(kind) })}`,
       );
       expect(reasonSaid(outbox)).not.toContain(words);
     },
@@ -346,7 +346,7 @@ describe("refusals", () => {
     outbox.queue(draft(), named("a"));
     await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
     expect(reasonSaid(outbox)).toBe(
-      `Not recorded. Line 1: ${say(NOT_ACCEPTED)}`,
+      `Not recorded. Line 1: ${say(notAccepted)}`,
     );
   });
 

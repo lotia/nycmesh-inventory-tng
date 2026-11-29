@@ -1,6 +1,6 @@
 import { v4 as uuid } from "uuid";
 import { describe, expect, test, vi } from "vitest";
-import { answering, json, keyReused, saved, TOO_OLD } from "../testing/fetch";
+import { answering, json, keyReused, saved, tooOld } from "../testing/fetch";
 import {
   bodies,
   draft,
@@ -15,7 +15,7 @@ import { Builds } from "./build";
 import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
 import { type Entry, Outbox } from "./outbox";
-import { KEY_REUSED, noteOf, SOME_NOT_RECORDED } from "./outbox-notes";
+import { keyReusedMessage, noteOf, someNotRecorded } from "./outbox-notes";
 
 describe("what another tab recorded (inventory-tng-0gg)", () => {
   /** The server's 409 for a key whose transaction 41, from location 1 to
@@ -67,7 +67,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
       },
     });
     // Then it says only that it was not recorded: the list shows the rest.
-    expect(reasonSaid(outbox)).toBe(say(SOME_NOT_RECORDED));
+    expect(reasonSaid(outbox)).toBe(say(someNotRecorded));
   });
 
   test("a keyless batch refused for its key still asks for a report", async () => {
@@ -75,7 +75,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
     const outbox = new Outbox(api);
     outbox.queue(changed(), named("b"));
     await vi.waitFor(() => expect(states(outbox)).toEqual(["refused"]));
-    expect(reasonSaid(outbox)).toBe(say(KEY_REUSED));
+    expect(reasonSaid(outbox)).toBe(say(keyReusedMessage));
   });
 
   /** A cart recorded here (41), then queued again changed, under its key:
@@ -97,7 +97,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
     const { outbox, sent, key } = await askedAbout(() => recordedReply());
     // Until the server says, nothing to scan again.
     expect(noteOf(second(outbox)?.reason ?? { code: "no_answer" })).toEqual({
-      bold: [say(SOME_NOT_RECORDED)],
+      bold: [say(someNotRecorded)],
     });
     await vi.waitFor(() =>
       expect(second(outbox)?.reason).toHaveProperty("recorded"),
@@ -238,7 +238,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
 
   test("one asked about is not answered as too old: this tab is", async () => {
     const { outbox } = await askedAbout(() =>
-      json(TOO_OLD, HTTP_STATUS.conflict),
+      json(tooOld, HTTP_STATUS.conflict),
     );
     await vi.waitFor(() => expect(outbox.builds.newer.value).toBe("too_old"));
     expect(second(outbox)).toMatchObject({
@@ -257,7 +257,7 @@ describe("what another tab recorded (inventory-tng-0gg)", () => {
       putBack: true,
     });
     store(held);
-    const { api, sent } = answering(() => json(TOO_OLD, HTTP_STATUS.conflict));
+    const { api, sent } = answering(() => json(tooOld, HTTP_STATUS.conflict));
     const outbox = new Outbox(api, localStorage, new Builds("newer"));
     await outbox.send();
     expect(sent).toHaveLength(1);

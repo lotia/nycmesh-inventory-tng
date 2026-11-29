@@ -28,19 +28,20 @@ export const SERVERS = ["shared", "crawl"] as const;
 export type Server = (typeof SERVERS)[number];
 
 /** Where each server's folder and port are, set by playwright.config.ts. */
-const ENV: Record<Server, { run: string; port: string }> = {
+const envNames: Record<Server, { run: string; port: string }> = {
   shared: { run: "BROWSER_RUN", port: "BROWSER_PORT" },
   crawl: { run: "BROWSER_CRAWL_RUN", port: "BROWSER_CRAWL_PORT" },
 };
 
 /** A server's folder and port, as the backend reads them. */
-export function serverEnv(server: Server): {
-  BROWSER_RUN: string;
-  BROWSER_PORT: string;
-} {
+export function serverEnv(
+  server: Server,
+): Record<"BROWSER_RUN" | "BROWSER_PORT", string> {
   return {
-    BROWSER_RUN: process.env[ENV[server].run] ?? "",
-    BROWSER_PORT: process.env[ENV[server].port] ?? "",
+    // biome-ignore lint/style/useNamingConvention: an environment variable the backend reads
+    BROWSER_RUN: process.env[envNames[server].run] ?? "",
+    // biome-ignore lint/style/useNamingConvention: an environment variable the backend reads
+    BROWSER_PORT: process.env[envNames[server].port] ?? "",
   };
 }
 

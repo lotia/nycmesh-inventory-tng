@@ -28,6 +28,12 @@
         "noUnusedFunctionParameters": "error",
         "noUnusedImports": "error",
         "noUnusedVariables": "error"
+      },
+      "style": {
+        "useNamingConvention": {
+          "level": "error",
+          "options": { "strictCase": true }
+        }
       }
     }
   },
@@ -39,6 +45,20 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["src/api/generated/**"],
+      "linter": {
+        "rules": { "style": { "useNamingConvention": "off" } }
+      }
+    },
+    {
+      "includes": [
+        "**",
+        "!src/api/generated/**",
+        "!lint/constant-case.cases.ts"
+      ],
+      "plugins": ["./lint/constant-case.grit"]
+    },
     {
       "includes": ["browser-tests/**", "!browser-tests/csp-violations.ts"],
       "linter": {

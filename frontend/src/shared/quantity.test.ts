@@ -15,7 +15,7 @@ import {
 import shared from "./quantity-cases.json";
 
 // The locales the shared cases are written for, by their separator.
-const SEPARATORS: Record<"en" | "de", Separator> = { en: ".", de: "," };
+const separators: Record<"en" | "de", Separator> = { en: ".", de: "," };
 
 describe("a box, as the server reads it", () => {
   test.each(
@@ -27,7 +27,7 @@ describe("a box, as the server reads it", () => {
       })),
     ),
   )("$text in $locale", ({ text, locale, expected }) => {
-    const read = amountTyped(text, SEPARATORS[locale]);
+    const read = amountTyped(text, separators[locale]);
     // toBe, as Object.is, tells -0 from 0.
     expect(read).toBe(
       expected.amount === undefined ? expected.refused : sent(expected.amount),
@@ -45,7 +45,7 @@ describe("a box's refusal of the other separator, as the server counts it", () =
       })),
     ),
   )("$text in $locale", ({ text, locale, refused }) => {
-    const separator = SEPARATORS[locale];
+    const separator = separators[locale];
     expect(otherSeparator(text, separator)).toBe(
       refused === "thousands"
         ? "thousands"

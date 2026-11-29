@@ -34,15 +34,15 @@ import {
   CartStore,
   type Catalogue,
   freshCart,
-  KIND_WORDS,
   type Kind,
+  kindWords,
   looseUnread,
   openingPackage,
   placed,
   placeSides,
   reconcile,
-  SIDES,
   type Side,
+  sidesByKind,
   takesFromOpen,
   unitChanged,
   withLine,
@@ -72,78 +72,78 @@ import {
 import { type Gaps, nameOf, toCart, withRetired } from "./older-to-cart";
 import { differenceOf } from "./recorded-elsewhere";
 import { aboutLine } from "./refused-line";
-import { type Acted, POINT, Scanner } from "./Scanner";
+import { type Acted, point, Scanner } from "./Scanner";
 import { indexOf } from "./search";
 import { useKeptSpaceOf } from "./settling-hooks";
 import { isTextBox, useTextBoxFocused } from "./text-box-focus";
 import { type Removed, removeLine, undone } from "./undo-remove";
 import { sealedCounts, unseen } from "./unseen-batches";
 
-export const NOT_KEEPING = msg`This browser isn't keeping the cart, so a reload will empty it. Free some space or leave private browsing.`;
+export const notKeeping = msg`This browser isn't keeping the cart, so a reload will empty it. Free some space or leave private browsing.`;
 /** What a label or a tap did, said under the camera; a refusal, which
  * adds nothing, also under the item search. The cart's lines are below
  * both. */
-export const NO_PACKAGE_TO_OPEN = msg`{item} comes in no package to open.`;
-export const WHICH_PACKAGE = msg`{item}: type how many of which package to open.`;
-export const ADDED_ONE = msg`Added one: {item}.`;
-export const ADDED_PACKAGE = msg`Added a {package}: {item}.`;
-export const NOT_ADDED = msg`Not added. Fix the incorrect amount below, then scan again.`;
-export const UNKNOWN_LABEL = msg`That label isn't in the inventory ({code}).`;
-export const PLACE_HERE = msg({
+export const noPackageToOpen = msg`{item} comes in no package to open.`;
+export const whichPackage = msg`{item}: type how many of which package to open.`;
+export const addedOne = msg`Added one: {item}.`;
+export const addedPackage = msg`Added a {package}: {item}.`;
+export const notAdded = msg`Not added. Fix the incorrect amount below, then scan again.`;
+export const unknownLabel = msg`That label isn't in the inventory ({code}).`;
+export const placeHere = msg({
   comment:
     "{place} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "{place}: here.",
 });
-export const PLACE_FROM_HERE = msg({
+export const placeFromHere = msg({
   comment:
     "{place} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "{place}: from here.",
 });
-export const PLACE_TO_HERE = msg({
+export const placeToHere = msg({
   comment:
     "{place} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "{place}: to here.",
 });
-export const PLACE_WHICH = msg({
+export const placeWhich = msg({
   comment:
     "{place} is a place of any kind, such as a store, a shelf, a bin or a volunteer's home.",
   message: "{place}: from here, or to here?",
 });
-export const CHANGED_BEFORE_RECORD = msg`The cart was changed in another tab. Check it, then record it again.`;
+export const changedBeforeRecord = msg`The cart was changed in another tab. Check it, then record it again.`;
 /** Said when this tab changed the cart while Record checked it. */
-export const CHANGED_WHILE_CHECKED = msg`The cart changed while it was being checked, so it wasn't recorded. Tap Record again.`;
-export const NOT_SENT = msg`This browser wouldn't keep the cart, so it wasn't sent. Free some space or leave private browsing, then try again.`;
-export const ARE_YOU = msg`Are you {name}? This phone hasn't been used for a while.`;
-export const THATS_ME = msg`That's me`;
-export const NOT_ME = msg`Not me`;
-export const YOUR_NAME = msg`Your name`;
+export const changedWhileChecked = msg`The cart changed while it was being checked, so it wasn't recorded. Tap Record again.`;
+export const notSent = msg`This browser wouldn't keep the cart, so it wasn't sent. Free some space or leave private browsing, then try again.`;
+export const areYou = msg`Are you {name}? This phone hasn't been used for a while.`;
+export const thatsMe = msg`That's me`;
+export const notMe = msg`Not me`;
+export const yourName = msg`Your name`;
 /** The name list's first choice, none picked. */
-export const NO_NAME_PICKED = msg`Pick your name`;
-export const WHAT_IS_HAPPENING = msg`What is happening`;
-export const WHERE = msg`Where`;
-export const FROM = msg({ context: "place", message: "From" });
-export const TO = msg({ context: "place", message: "To" });
-export const INSTALL_NUMBER = msg`MeshDB install number (if you know it)`;
-export const CART = msg`Cart`;
-export const ADDED_BACK = msg`Added back to cart. Review before Record.`;
+export const noNamePicked = msg`Pick your name`;
+export const whatIsHappening = msg`What is happening`;
+export const where = msg`Where`;
+export const from = msg({ context: "place", message: "From" });
+export const to = msg({ context: "place", message: "To" });
+export const installNumber = msg`MeshDB install number (if you know it)`;
+export const cartMessage = msg`Cart`;
+export const addedBack = msg`Added back to cart. Review before Record.`;
 /** Said after Remove: <0>Undo</0> is a button, which puts the line back. */
-export const REMOVED_UNDO = msg({
+export const removedUndo = msg({
   message: "Removed {item}. <0>Undo</0>",
   comment: "After a line is removed from the cart; Undo puts it back.",
 });
-export const NOTHING_IN_CART = msg`Nothing in the cart yet.`;
-export const SCAN_WITH_CAMERA = msg`Scan with the camera`;
-export const SENDING_WHAT = msg`Sending: {what}. A new cart is ready.`;
-export const RECORDING_AS = msg`Recording as {name}.`;
-export const CHANGE = msg`Change`;
-export const RECORD = msg`Record`;
-export const DISCARD_CART = msg`Discard cart`;
-export const PICK_A_PLACE = msg`Pick a place`;
+export const nothingInCart = msg`Nothing in the cart yet.`;
+export const scanWithCamera = msg`Scan with the camera`;
+export const sendingWhat = msg`Sending: {what}. A new cart is ready.`;
+export const recordingAs = msg`Recording as {name}.`;
+export const changeMessage = msg`Change`;
+export const record = msg`Record`;
+export const discardCart = msg`Discard cart`;
+export const pickPlace = msg`Pick a place`;
 
 /** Whether a change to the cart came from a tap on the page (change). */
 type How = { tapped: boolean };
-const TAPPED: How = { tapped: true };
-const NOT_TAPPED: How = { tapped: false };
+const byTap: How = { tapped: true };
+const notByTap: How = { tapped: false };
 /** How long the phone buzzes as a label adds to the cart, in milliseconds:
  * a short one, felt as each is taken. */
 const ADDED_BUZZ_MS = 60;
@@ -282,7 +282,7 @@ export function CartForm({
   /** Say so if a reload would not bring back the cart. */
   function kept(stored: boolean) {
     cartKept.value = stored;
-    problems.value = stored ? [] : [[say(NOT_KEEPING)]];
+    problems.value = stored ? [] : [[say(notKeeping)]];
   }
 
   /** How many of what is said above the lines and Record are shown:
@@ -311,7 +311,7 @@ export function CartForm({
    * a moment, an ignored one focusing what had focus (inventory-tng-r3jx).
    * Not `tapped`, as when picked in a list's picker or read from a label,
    * or typed in a box, no finger is on the page to land again. */
-  function change(next: Cart, { tapped }: How = TAPPED) {
+  function change(next: Cart, { tapped }: How = byTap) {
     const said = saidAbove();
     // Focus is on an HTML or SVG element, either of which takes focus().
     const focused = document.activeElement as HTMLElement | null;
@@ -381,7 +381,7 @@ export function CartForm({
   });
 
   /** Change the cart's `fields`, tapped or not (change). */
-  function set(fields: Partial<Cart>, how: How = TAPPED) {
+  function set(fields: Partial<Cart>, how: How = byTap) {
     change(
       placed(cart.value, { ...cart.value, ...fields }, catalogue, sealed),
       how,
@@ -402,16 +402,16 @@ export function CartForm({
     if (opening && pack === undefined) {
       if (item?.packages.length === 0) {
         return refused(
-          say(NO_PACKAGE_TO_OPEN, { item: item.name }),
+          say(noPackageToOpen, { item: item.name }),
           aboutLine(cart.value, itemId),
         );
       }
-      change(withLine(cart.value, itemId), NOT_TAPPED);
-      return done(say(WHICH_PACKAGE, { item: item?.name }));
+      change(withLine(cart.value, itemId), notByTap);
+      return done(say(whichPackage, { item: item?.name }));
     }
     if (pack === undefined && looseUnread(cart.value, itemId)) {
       // Loose that reads as no amount is left as typed (cart.bumped).
-      return refused(say(NOT_ADDED), aboutLine(cart.value, itemId));
+      return refused(say(notAdded), aboutLine(cart.value, itemId));
     }
     const next = addOne(cart.value, itemId, pack?.id);
     // A package's own label is the volunteer's choice (Line.typed).
@@ -419,12 +419,12 @@ export function CartForm({
       packageId === undefined
         ? next
         : withLineChanged(next, itemId, (line) => ({ ...line, typed: true })),
-      NOT_TAPPED,
+      notByTap,
     );
     return done(
       pack === undefined
-        ? say(ADDED_ONE, { item: item?.name })
-        : say(ADDED_PACKAGE, { package: pack.name, item: item?.name }),
+        ? say(addedOne, { item: item?.name })
+        : say(addedPackage, { package: pack.name, item: item?.name }),
     );
   }
 
@@ -455,7 +455,7 @@ export function CartForm({
     return batch(() => {
       if (read.kind === "unknown") {
         // A stray code leaves a place's question to answer.
-        return refused(say(UNKNOWN_LABEL, { code: read.code }));
+        return refused(say(unknownLabel, { code: read.code }));
       }
       placeRead.value = null;
       placeAnswer.value = null;
@@ -464,13 +464,12 @@ export function CartForm({
         const place = places.get(read.locationId);
         const [only, other] = placeSides(cart.value);
         if (only !== undefined && other === undefined) {
-          placeOn(only, read.locationId, NOT_TAPPED);
-          const here =
-            cart.value.kind === "open" ? PLACE_HERE : PLACE_FROM_HERE;
-          return done(say(only === "from" ? here : PLACE_TO_HERE, { place }));
+          placeOn(only, read.locationId, notByTap);
+          const here = cart.value.kind === "open" ? placeHere : placeFromHere;
+          return done(say(only === "from" ? here : placeToHere, { place }));
         }
         placeRead.value = read.locationId;
-        return done(say(PLACE_WHICH, { place }));
+        return done(say(placeWhich, { place }));
       }
       const added = add(read.itemId, read.packageId);
       // A buzz where the phone has one (not iOS Safari).
@@ -480,7 +479,7 @@ export function CartForm({
   }
 
   /** Fill `side` with the place, tapped or read from its label. */
-  function placeOn(side: Side, locationId: number, how: How = TAPPED) {
+  function placeOn(side: Side, locationId: number, how: How = byTap) {
     set(side === "from" ? { fromId: locationId } : { toId: locationId }, how);
     placeRead.value = null;
   }
@@ -496,10 +495,9 @@ export function CartForm({
     answeredSide.current = side;
     focusInPlace(placeList(side));
     batch(() => {
-      placeAnswer.value = say(
-        side === "from" ? PLACE_FROM_HERE : PLACE_TO_HERE,
-        { place },
-      );
+      placeAnswer.value = say(side === "from" ? placeFromHere : placeToHere, {
+        place,
+      });
       placeOn(side, locationId);
     });
   }
@@ -517,7 +515,7 @@ export function CartForm({
       return undefined;
     }
     return computed(() =>
-      placeRead.value === asked ? null : (placeAnswer.value ?? POINT),
+      placeRead.value === asked ? null : (placeAnswer.value ?? point),
     );
   }
 
@@ -528,7 +526,7 @@ export function CartForm({
     // shows could record it twice, so it shows that cart instead.
     const current = store.forSaving();
     if (current === null) {
-      problems.value = [[say(CHANGED_BEFORE_RECORD)]];
+      problems.value = [[say(changedBeforeRecord)]];
       return null;
     }
     const batch = toBatch(current, against, open);
@@ -570,8 +568,8 @@ export function CartForm({
           [
             say(
               followed.current === followedThen
-                ? CHANGED_WHILE_CHECKED
-                : CHANGED_BEFORE_RECORD,
+                ? changedWhileChecked
+                : changedBeforeRecord,
             ),
           ],
         ];
@@ -592,7 +590,7 @@ export function CartForm({
     const queued = outbox.queue(batch.draft, batch.summary, current.batchKey);
     if (queued === "not_kept") {
       // Nothing was sent, and the cart stays to try again.
-      problems.value = [[say(NOT_SENT)]];
+      problems.value = [[say(notSent)]];
       return;
     }
     if (queued !== "queued") {
@@ -630,7 +628,7 @@ export function CartForm({
     const current = store.forSaving();
     if (current === null || current.revision !== asked) {
       discarding.value = null;
-      problems.value = [[say(CHANGED_BEFORE_DISCARD)]];
+      problems.value = [[say(changedBeforeDiscard)]];
       settle(() => discardButton.current);
       return;
     }
@@ -679,7 +677,7 @@ export function CartForm({
       saved.value = null;
     }
     if (!forget()) {
-      problems.value = [[say(NOT_REMOVED)]];
+      problems.value = [[say(notRemoved)]];
     }
     putBack.value = [...taken, ...gaps];
     return true;
@@ -827,7 +825,7 @@ export function CartForm({
     }
   }, [empty, listed, catalogue, newer]);
 
-  const sides = SIDES[cart.value.kind];
+  const sides = sidesByKind[cart.value.kind];
   const { items, volunteers } = indexOf(catalogue);
   const name =
     cart.value.volunteerId === null
@@ -870,7 +868,7 @@ export function CartForm({
       />
       {checkName.value && name !== undefined ? (
         <div ref={nameCheck.shown} role="alert" class={CAUTION_BOX}>
-          <div>{sayParts(ARE_YOU, { name: <strong>{name}</strong> })}</div>
+          <div>{sayParts(areYou, { name: <strong>{name}</strong> })}</div>
           <div class="actions">
             <button
               type="button"
@@ -880,7 +878,7 @@ export function CartForm({
                 kept(store.touch());
               }}
             >
-              {say(THATS_ME)}
+              {say(thatsMe)}
             </button>
             <button
               type="button"
@@ -889,14 +887,14 @@ export function CartForm({
                 set({ volunteerId: null });
               }}
             >
-              {say(NOT_ME)}
+              {say(notMe)}
             </button>
           </div>
         </div>
       ) : (
         nameCheck.space()
       )}
-      <Field label={say(YOUR_NAME)}>
+      <Field label={say(yourName)}>
         {(id) => (
           <select
             id={id}
@@ -905,11 +903,11 @@ export function CartForm({
             onChange={(event) =>
               set(
                 { volunteerId: idOrNull(event.currentTarget.value) },
-                NOT_TAPPED,
+                notByTap,
               )
             }
           >
-            <option value="">{say(NO_NAME_PICKED)}</option>
+            <option value="">{say(noNamePicked)}</option>
             {catalogue.volunteers.map((volunteer) => (
               <option key={volunteer.id} value={volunteer.id}>
                 {volunteer.name}
@@ -921,8 +919,8 @@ export function CartForm({
 
       {/* Choices close together, each tall enough to tap. */}
       <fieldset class="gap-1">
-        <legend>{say(WHAT_IS_HAPPENING)}</legend>
-        {(Object.entries(KIND_WORDS) as [Kind, MessageDescriptor][]).map(
+        <legend>{say(whatIsHappening)}</legend>
+        {(Object.entries(kindWords) as [Kind, MessageDescriptor][]).map(
           ([kind, words]) => (
             <label key={kind} class="flex items-center gap-2 py-1 font-normal">
               <input
@@ -940,24 +938,24 @@ export function CartForm({
 
       {sides.from && (
         <Place
-          label={say(cart.value.kind === "open" ? WHERE : FROM)}
+          label={say(cart.value.kind === "open" ? where : from)}
           list={fromList}
           catalogue={catalogue}
           value={cart.value.fromId}
-          onPick={(fromId) => set({ fromId }, NOT_TAPPED)}
+          onPick={(fromId) => set({ fromId }, notByTap)}
         />
       )}
       {sides.to && (
         <Place
-          label={say(TO)}
+          label={say(to)}
           list={toList}
           catalogue={catalogue}
           value={cart.value.toId}
-          onPick={(toId) => set({ toId }, NOT_TAPPED)}
+          onPick={(toId) => set({ toId }, notByTap)}
         />
       )}
       {cart.value.kind === "install" && (
-        <Field label={say(INSTALL_NUMBER)}>
+        <Field label={say(installNumber)}>
           {(id) => (
             <input
               id={id}
@@ -1009,7 +1007,7 @@ export function CartForm({
           ref={scanButton}
           onClick={() => (scanning.value = true)}
         >
-          {say(SCAN_WITH_CAMERA)}
+          {say(scanWithCamera)}
         </button>
       )}
       {placeRead.value !== null ? (
@@ -1042,11 +1040,11 @@ export function CartForm({
         reload={reload}
       />
       <h2 ref={cartHeading} tabIndex={-1}>
-        {say(CART)}
+        {say(cartMessage)}
       </h2>
       {putBack.value !== null && (
         <div role="status">
-          <p>{say(ADDED_BACK)}</p>
+          <p>{say(addedBack)}</p>
           {putBack.value.length > 0 && (
             <ul>
               {putBack.value.map((gap, at) => (
@@ -1059,7 +1057,7 @@ export function CartForm({
       {undoable !== null && (
         <p role="status">
           {sayParts(
-            REMOVED_UNDO,
+            removedUndo,
             {
               // Named even if the catalogue names it only as retired, as
               // the older builds' lists do (withRetired).
@@ -1084,7 +1082,7 @@ export function CartForm({
         </p>
       )}
       {cart.value.lines.length === 0 ? (
-        <p>{say(NOTHING_IN_CART)}</p>
+        <p>{say(nothingInCart)}</p>
       ) : (
         <ul class={RULED_LIST}>
           {cart.value.lines.map((line) => {
@@ -1129,19 +1127,19 @@ export function CartForm({
       )}
       {saved.value !== null && (
         <p role="status">
-          {say(SENDING_WHAT, {
+          {say(sendingWhat, {
             what: batchWords(saved.value.draft, saved.value.summary),
           })}
         </p>
       )}
       {name !== undefined && (
         <p>
-          {sayParts(RECORDING_AS, { name: <strong>{name}</strong> })}{" "}
+          {sayParts(recordingAs, { name: <strong>{name}</strong> })}{" "}
           <button
             type="button"
             onClick={() => answerNameCheck({ scroll: true })}
           >
-            {say(CHANGE)}
+            {say(changeMessage)}
           </button>
         </p>
       )}
@@ -1150,7 +1148,7 @@ export function CartForm({
         class="primary w-full text-xl"
         disabled={checking.value}
       >
-        {say(RECORD)}
+        {say(record)}
       </button>
       {!empty &&
         (discarding.value !== null ? (
@@ -1170,7 +1168,7 @@ export function CartForm({
               discarding.value = cart.value.revision;
             }}
           >
-            {say(DISCARD_CART)}
+            {say(discardCart)}
           </button>
         ))}
       {/* Last, as it shows at the bottom of the screen. */}
@@ -1186,9 +1184,9 @@ export function CartForm({
 }
 
 /** One went in the cart, but stays listed (row 22). */
-export const NOT_REMOVED = msg`This item wasn't automatically removed. Record the cart and try to remove.`;
+export const notRemoved = msg`This item wasn't automatically removed. Record the cart and try to remove.`;
 /** Discard cart, confirmed after another tab changed the cart. */
-export const CHANGED_BEFORE_DISCARD = msg`The cart was changed in another tab. Check it, then discard it again.`;
+export const changedBeforeDiscard = msg`The cart was changed in another tab. Check it, then discard it again.`;
 /** From or To, for a place a label named: the side still empty first. */
 function PlaceSides({
   question,
@@ -1209,7 +1207,7 @@ function PlaceSides({
       <div class="actions">
         {sides.map((side) => (
           <button key={side} type="button" onClick={() => onPick(side, place)}>
-            {say(side === "from" ? FROM : TO)}
+            {say(side === "from" ? from : to)}
           </button>
         ))}
       </div>
@@ -1219,7 +1217,7 @@ function PlaceSides({
 
 /** Whether `problem` is the warning that a reload would empty the cart. */
 function isNotKeeping(problem: Said) {
-  return wordsOf(problem) === say(NOT_KEEPING);
+  return wordsOf(problem) === say(notKeeping);
 }
 
 function idOrNull(value: string): number | null {
@@ -1249,7 +1247,7 @@ function Place({
           value={String(value ?? "")}
           onChange={(event) => onPick(idOrNull(event.currentTarget.value))}
         >
-          <option value="">{say(PICK_A_PLACE)}</option>
+          <option value="">{say(pickPlace)}</option>
           {places.map((place) => (
             <option key={place.id} value={place.id}>
               {place.name}

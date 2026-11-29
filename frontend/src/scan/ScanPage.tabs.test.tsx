@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { cart } from "../testing/cart";
-import { CATALOGUE } from "../testing/catalogue";
+import { testCatalogue } from "../testing/catalogue";
 import { answering, json, saved } from "../testing/fetch";
 import {
   expectBold,
@@ -19,7 +19,7 @@ import {
   server,
   tap,
 } from "../testing/scan-page";
-import { NOTHING_IN_CART, TO, YOUR_NAME } from "./CartForm";
+import { nothingInCart, to, yourName } from "./CartForm";
 import { STORAGE_KEY as CART_KEY, freshCart, storeCart } from "./cart";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
@@ -44,7 +44,7 @@ describe("other tabs and a changing catalogue", () => {
   });
 
   test("another tab's amount in a unit this tab does not show is kept, and the catalogue read again", async () => {
-    let catalogue = CATALOGUE;
+    let catalogue = testCatalogue;
     const { api, sent } = answering((request) =>
       isCatalogue(request) ? json(catalogue, HTTP_STATUS.ok) : saved(),
     );
@@ -55,8 +55,8 @@ describe("other tabs and a changing catalogue", () => {
     // An administrator switched the cable to ft; another tab, which read
     // the catalogue since, typed 160 ft.
     catalogue = {
-      ...CATALOGUE,
-      items: CATALOGUE.items.map((item) =>
+      ...testCatalogue,
+      items: testCatalogue.items.map((item) =>
         item.id === 101 ? { ...item, unit: "ft" } : item,
       ),
     };
@@ -82,7 +82,7 @@ describe("other tabs and a changing catalogue", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "changed in another tab",
     );
-    expect(screen.getByText(say(NOTHING_IN_CART))).toBeDefined();
+    expect(screen.getByText(say(nothingInCart))).toBeDefined();
     expect(saves(sent)).toEqual([]);
   });
 
@@ -91,7 +91,7 @@ describe("other tabs and a changing catalogue", () => {
    * once the page has taken the new catalogue. */
   async function resizedWhileCounted() {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    let catalogue = CATALOGUE;
+    let catalogue = testCatalogue;
     const { api, sent } = answering((request) =>
       isCatalogue(request) ? json(catalogue, HTTP_STATUS.ok) : saved(),
     );
@@ -105,8 +105,8 @@ describe("other tabs and a changing catalogue", () => {
     });
     expect(screen.getByText("9 each in all")).toBeDefined();
     catalogue = {
-      ...CATALOGUE,
-      items: CATALOGUE.items.map((item) =>
+      ...testCatalogue,
+      items: testCatalogue.items.map((item) =>
         item.id === 100
           ? {
               ...item,
@@ -137,7 +137,7 @@ describe("other tabs and a changing catalogue", () => {
       ["8"],
     );
     // It stays through other changes.
-    pick(say(TO), "11");
+    pick(say(to), "11");
     expect(screen.getByText(/since this item was added/)).toBeDefined();
     fireEvent.input(count, { target: { value: "1" } });
     expect(screen.queryByText(/since this item was added/)).toBeNull();
@@ -173,7 +173,7 @@ describe("other tabs and a changing catalogue", () => {
     storeCart({ ...freshCart(), volunteerId: 99, toId: 98 });
     open();
     await ready();
-    expect(selected(say(YOUR_NAME))).toBe("");
-    expect(selected(say(TO))).toBe("");
+    expect(selected(say(yourName))).toBe("");
+    expect(selected(say(to))).toBe("");
   });
 });

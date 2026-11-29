@@ -40,6 +40,7 @@ test("twelve fit a page of each paper", async ({ page, browserName }) => {
   await printLabels(page, 13);
   for (const paper of ["US Letter", "A4"]) {
     await page.getByLabel(paper).check();
+    // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pageCount(pdf), paper).toBe(2);
   }

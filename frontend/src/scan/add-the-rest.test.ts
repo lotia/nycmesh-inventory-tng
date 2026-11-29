@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { say } from "../shared/i18n";
 import type { Entry, Problem } from "../shared/outbox";
-import { NOT_ACCEPTED, problemWords } from "../shared/outbox-notes";
-import { CATALOGUE } from "../testing/catalogue";
+import { notAccepted, problemWords } from "../shared/outbox-notes";
+import { testCatalogue } from "../testing/catalogue";
 import { KEY, moveBody, outboxEntry } from "../testing/saves";
-import { restOf, TAKEN_OFF, takenOff } from "./add-the-rest";
+import { restOf, takenOff, takenOffMessage } from "./add-the-rest";
 
 /** Radios in a box and loose (item 100, line 1), cable (101, line 2) and
  * a retired item the catalogue only names (103, line 3). */
@@ -88,14 +88,14 @@ describe("takenOff", () => {
       names: null,
       kind: "not_found",
     });
-    expect(takenOff(entry, CATALOGUE)).toEqual([
-      say(TAKEN_OFF, {
+    expect(takenOff(entry, testCatalogue)).toEqual([
+      say(takenOffMessage, {
         name: "LiteBeam 5AC",
         why: problemWords("retired_package_none_left"),
       }),
-      say(TAKEN_OFF, {
+      say(takenOffMessage, {
         name: "NanoStation M5",
-        why: say(NOT_ACCEPTED),
+        why: say(notAccepted),
       }),
     ]);
   });
@@ -112,7 +112,7 @@ describe("takenOff", () => {
       state: "refused",
       reason: { code: "refused", problems: [onLine(1), onLine(2)] },
     });
-    const [first, second, ...more] = takenOff(entry, CATALOGUE);
+    const [first, second, ...more] = takenOff(entry, testCatalogue);
     expect(more).toEqual([]);
     expect(second).toBe(first);
   });

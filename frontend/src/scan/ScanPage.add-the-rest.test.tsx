@@ -18,17 +18,21 @@ import {
   tap,
   UUID,
 } from "../testing/scan-page";
-import { REST_IN_CART, REST_WITHOUT_REFUSED, TAKEN_OFF } from "./add-the-rest";
-import { ADDED_BACK } from "./CartForm";
-import { ADD_TO_CART } from "./Notes";
-import { CART_NOT_EMPTY } from "./OlderList";
-import { DISMISS } from "./OutboxList";
+import {
+  restInCart,
+  restWithoutRefused,
+  takenOffMessage,
+} from "./add-the-rest";
+import { addedBack } from "./CartForm";
+import { addToCart } from "./Notes";
+import { cartNotEmpty } from "./OlderList";
+import { dismissMessage } from "./OutboxList";
 
 // The camera, faked, as the page imports it.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
 
 const SUMMARY = "Move: 2 items from Hub to Van";
-const RETIRED_NONE_LEFT: Problem = {
+const retiredNoneLeft: Problem = {
   names: { of: "line", n: 1 },
   kind: "retired_package_none_left",
 };
@@ -62,15 +66,15 @@ async function refusedWith(...problems: Problem[]) {
 }
 
 const addTheRest = (entry: HTMLElement) =>
-  within(entry).queryByRole("button", { name: say(ADD_TO_CART) });
+  within(entry).queryByRole("button", { name: say(addToCart) });
 
 test("Add to cart, under a refused batch, puts the other lines in the cart, says each taken off and why, and Record sends them under a key of their own (Ali, 2026-11-20, inventory-tng-clvh)", async () => {
   const record = vi.spyOn(telemetry, "record");
   record.mockClear();
-  const { entry, outbox, sent } = await refusedWith(RETIRED_NONE_LEFT);
+  const { entry, outbox, sent } = await refusedWith(retiredNoneLeft);
   // Just above the button, plain, what it does (Ali, 2026-11-20,
   // inventory-tng-3ukw).
-  const hint = within(entry).getByText(say(REST_WITHOUT_REFUSED));
+  const hint = within(entry).getByText(say(restWithoutRefused));
   expect(hint.closest("strong, .alert, [role=alert]")).toBeNull();
   expect(hint.nextElementSibling).toBe(addTheRest(entry));
   tap(addTheRest(entry) as HTMLElement);
@@ -80,9 +84,9 @@ test("Add to cart, under a refused batch, puts the other lines in the cart, says
   ]);
   expect(cart.batchKey).toMatch(UUID);
   expect(cart.batchKey).not.toBe(KEY);
-  const status = screen.getByText(say(ADDED_BACK)).closest("[role=status]");
+  const status = screen.getByText(say(addedBack)).closest("[role=status]");
   within(status as HTMLElement).getByText(
-    say(TAKEN_OFF, {
+    say(takenOffMessage, {
       name: "LiteBeam 5AC",
       why: problemWords("retired_package_none_left"),
     }),
@@ -90,15 +94,15 @@ test("Add to cart, under a refused batch, puts the other lines in the cart, says
   // Offered no more, nor what it does, and said to be in the cart; the
   // refusal stays listed.
   expect(addTheRest(entry)).toBeNull();
-  expect(within(entry).queryByText(say(REST_WITHOUT_REFUSED))).toBeNull();
-  const inCart = within(entry).getByText(say(REST_IN_CART));
+  expect(within(entry).queryByText(say(restWithoutRefused))).toBeNull();
+  const inCart = within(entry).getByText(say(restInCart));
   // The button keeps its room, unseen, so Dismiss does not rise to where it
   // was for a second tap to land on.
   const room = inCart.nextElementSibling as HTMLElement;
   expect(room.tagName).toBe("BUTTON");
   expect(room.getAttribute("aria-hidden")).toBe("true");
   expect(room.classList.contains("invisible")).toBe(true);
-  within(entry).getByRole("button", { name: say(DISMISS) });
+  within(entry).getByRole("button", { name: say(dismissMessage) });
   expect(outbox.entries.value[0]?.reason).toMatchObject({ added: true });
   expect(
     record.mock.calls.filter(([event]) => event.kind === "rest_put_back"),
@@ -114,22 +118,22 @@ test("Add to cart, under a refused batch, puts the other lines in the cart, says
   // Recorded, the words keep their room, unseen.
   await vi.waitFor(() =>
     expect(
-      within(entry).getByText(say(REST_IN_CART)).getAttribute("aria-hidden"),
+      within(entry).getByText(say(restInCart)).getAttribute("aria-hidden"),
     ).toBe("true"),
   );
 });
 
 test("Add to cart, under a refused batch, takes only an empty cart, saying so, and is offered still", async () => {
-  const { entry } = await refusedWith(RETIRED_NONE_LEFT);
+  const { entry } = await refusedWith(retiredNoneLeft);
   fillMove();
   tap(addTheRest(entry) as HTMLElement);
-  expectBold(within(entry).getByRole("alert"), say(CART_NOT_EMPTY));
+  expectBold(within(entry).getByRole("alert"), say(cartNotEmpty));
   expect(
     storedCart().lines.map((line: { itemId: number }) => line.itemId),
   ).toEqual([101]);
-  expect(screen.queryByText(say(ADDED_BACK))).toBeNull();
+  expect(screen.queryByText(say(addedBack))).toBeNull();
   expect(addTheRest(entry)).not.toBeNull();
-  expect(within(entry).queryByText(say(REST_IN_CART))).toBeNull();
+  expect(within(entry).queryByText(say(restInCart))).toBeNull();
 });
 
 test("each refused batch's Add to cart is described by its batch's words (inventory-tng-zwnj)", async () => {
@@ -150,7 +154,7 @@ test("each refused batch's Add to cart is described by its batch's words (invent
       }),
       summary: { from: "Hub", to },
       state: "refused",
-      reason: { code: "refused", problems: [RETIRED_NONE_LEFT] },
+      reason: { code: "refused", problems: [retiredNoneLeft] },
     });
   storeOutbox([refused("Van", "2"), refused("Shelf", "3")]);
   open(server(() => saved(78)).api);
@@ -159,7 +163,7 @@ test("each refused batch's Add to cart is described by its batch's words (invent
     const words = `Move: 2 items from Hub to ${to}`;
     const entry = screen.getByText(words).closest("li") as HTMLElement;
     const add = screen.getByRole("button", {
-      name: say(ADD_TO_CART),
+      name: say(addToCart),
       description: words,
     });
     expect(entry.contains(add)).toBe(true);
@@ -170,5 +174,5 @@ test("each refused batch's Add to cart is described by its batch's words (invent
 test("a refusal with no rest offers no Add to cart", async () => {
   const { entry } = await refusedWith({ names: null, kind: "not_found" });
   expect(addTheRest(entry)).toBeNull();
-  expect(within(entry).queryByText(say(REST_WITHOUT_REFUSED))).toBeNull();
+  expect(within(entry).queryByText(say(restWithoutRefused))).toBeNull();
 });

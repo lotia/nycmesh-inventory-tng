@@ -22,7 +22,7 @@ export type Outcome =
 
 /** Why this browser cannot save, in words, for every page that is told.
  * Typed by the schema, as refusalMessage is. */
-export const NOT_REGISTERED: Record<
+export const notRegistered: Record<
   Schemas["DeviceRefusedReply"]["reason"],
   MessageDescriptor
 > = {

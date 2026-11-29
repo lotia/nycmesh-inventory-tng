@@ -65,7 +65,7 @@ const cafe: Item = {
   packages: [],
 };
 
-export const CATALOGUE: Catalogue = {
+export const testCatalogue: Catalogue = {
   settings: { nameCheckMinutes: 15 },
   volunteers: [
     { id: 1, name: "Ada" },
@@ -97,9 +97,9 @@ export const CATALOGUE: Catalogue = {
 };
 
 /** The catalogue, and the accented item. */
-export const WITH_CAFE: Catalogue = {
-  ...CATALOGUE,
-  items: [...CATALOGUE.items, cafe],
+export const withCafe: Catalogue = {
+  ...testCatalogue,
+  items: [...testCatalogue.items, cafe],
 };
 
 type OpenPackage = Catalogue["openPackages"][number];

@@ -25,13 +25,13 @@ import {
 } from "../shared/outbox";
 import type { Note, Said } from "../shared/outbox-notes";
 import { decimal, thousandths, wholePackages } from "../shared/quantity";
-import { type Catalogue, ITEM_SAYS, type Item } from "./cart";
+import { type Catalogue, type Item, itemSays } from "./cart";
 import {
-  FROM_OPEN,
+  fromOpenMessage,
   inUnit,
   nameOf,
-  PACKAGES_OF,
-  RESCAN,
+  packagesOf,
+  rescanMessage,
   withRetired,
 } from "./older-to-cart";
 import { indexOf } from "./search";
@@ -56,29 +56,29 @@ export type Difference = {
  * the save holds, or null if it holds none. */
 export function loweredWords(was: Said, now: Said | null): Said {
   return now === null
-    ? sayParts(REMOVED_IT, { was })
-    : sayParts(CHANGED_IT, { was, now });
+    ? sayParts(removedIt, { was })
+    : sayParts(changedIt, { was, now });
 }
 
-export const REMOVED_IT = msg`Recorded {was}, you removed it. An administrator will correct it.`;
-export const CHANGED_IT = msg`Recorded {was}, you changed it to {now}. An administrator will correct it.`;
+export const removedIt = msg`Recorded {was}, you removed it. An administrator will correct it.`;
+export const changedIt = msg`Recorded {was}, you changed it to {now}. An administrator will correct it.`;
 
 /** The button that puts what the save adds in a cart with lines (Ali,
  * inventory-tng-0gg, 2026-11-15, 2). */
-export const ADD_DIFFERENCE = msg`Add these to cart`;
+export const addDifference = msg`Add these to cart`;
 
 /** Beside what the save adds, once it is in the cart (Ali,
  * inventory-tng-0gg, 2026-11-15, 2). */
-export const IN_CART = msg`These are in your cart, waiting to be recorded.`;
+export const inCart = msg`These are in your cart, waiting to be recorded.`;
 
 /** What the save holds otherwise than was recorded, line by line (Ali,
  * inventory-tng-0gg, 1, and 2026-11-15, 7). */
-export const REMOVED = msg`{name}: removed`;
-export const FEWER = msg`{name}: {amount} fewer`;
-export const NEW = msg`{name}: {amount}, new`;
-export const MORE = msg`{name}: {amount} more`;
+export const removedMessage = msg`{name}: removed`;
+export const fewer = msg`{name}: {amount} fewer`;
+export const newMessage = msg`{name}: {amount}, new`;
+export const more = msg`{name}: {amount} more`;
 /** A report the save makes that was not recorded. */
-export const REPORT_NEW: Record<ReportKind, MessageDescriptor> = {
+export const reportNew: Record<ReportKind, MessageDescriptor> = {
   usedUp: msg`Open package said used up, new`,
   lengths: msg`What is on an open package, new`,
 };
@@ -202,11 +202,13 @@ class Namer {
     const said: Said =
       pack === null
         ? [this.inUnit(line, amount)]
-        : sayParts(PACKAGES_OF, {
+        : sayParts(packagesOf, {
             count: sayNumber(pack.n),
             package: { quoted: pack.name },
           });
-    return fromOpen(line, kind) ? sayParts(FROM_OPEN, { amount: said }) : said;
+    return fromOpen(line, kind)
+      ? sayParts(fromOpenMessage, { amount: said })
+      : said;
   }
 
   /** `amount` as the volunteer changed a line to: how many packages, as
@@ -234,7 +236,7 @@ export function recordedLines(
   const { batch } = recorded;
   return [
     ...batch.lines.map((line) =>
-      sayParts(ITEM_SAYS, {
+      sayParts(itemSays, {
         name: named.name(line),
         what: named.amount(
           line,
@@ -259,7 +261,7 @@ function reportsOf(body: Body): ReportKind[] {
  * (inventory-tng-0gg, 1, and 2026-11-15, 7): "LiteBeam 5AC: 1 more",
  * "Cat6 cable: 20 m, new", "RJ45 connectors: 1 × Bag of 50 fewer", or
  * "RJ45 connectors: removed"; under one taken from an open
- * package, or a report, that it cannot go back (RESCAN); under one it holds
+ * package, or a report, that it cannot go back (rescanMessage); under one it holds
  * less of, that an administrator will correct it.
  */
 export function changesShown(
@@ -268,7 +270,7 @@ export function changesShown(
   catalogue: Catalogue,
 ): Shown[] {
   const named = new Namer(catalogue);
-  const rescan: Note = { bold: [say(RESCAN)] };
+  const rescan: Note = { bold: [say(rescanMessage)] };
   const lines = differences(recorded.batch, mine).map(
     ({ line, kind, recorded: was, mine: now, changed }): Shown => {
       const name = named.name(line);
@@ -276,8 +278,8 @@ export function changesShown(
         const removed = now === 0;
         return {
           words: removed
-            ? sayParts(REMOVED, { name })
-            : sayParts(FEWER, {
+            ? sayParts(removedMessage, { name })
+            : sayParts(fewer, {
                 name,
                 amount: named.amount(line, kind, -changed),
               }),
@@ -291,15 +293,18 @@ export function changesShown(
       }
       const words: Said =
         changed === now
-          ? sayParts(NEW, { name, amount: named.amount(line, kind, now) })
-          : sayParts(MORE, { name, amount: named.amount(line, kind, changed) });
+          ? sayParts(newMessage, {
+              name,
+              amount: named.amount(line, kind, now),
+            })
+          : sayParts(more, { name, amount: named.amount(line, kind, changed) });
       return { words, note: fromOpen(line, kind) ? rescan : null };
     },
   );
   return [
     ...lines,
     ...reportsAdded(recorded.batch, mine).map(
-      (each): Shown => ({ words: [say(REPORT_NEW[each])], note: rescan }),
+      (each): Shown => ({ words: [say(reportNew[each])], note: rescan }),
     ),
   ];
 }

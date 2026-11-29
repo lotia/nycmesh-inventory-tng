@@ -3,7 +3,7 @@ import { type Cart, freshCart } from "./cart";
 import { removeLine, undone } from "./undo-remove";
 
 const line = (itemId: number) => ({ itemId, packages: {}, loose: "1" });
-const FILLED: Cart = {
+const filled: Cart = {
   ...freshCart(),
   lines: [line(1), line(2), line(3)],
   startedAt: 5,
@@ -20,22 +20,22 @@ function taken(cart: Cart, itemId: number) {
 
 describe("removeLine and undone", () => {
   test("a line removed goes back where it was", () => {
-    const { next, removed } = taken(FILLED, 2);
+    const { next, removed } = taken(filled, 2);
     expect(next.lines).toEqual([line(1), line(3)]);
-    expect(undone(next, removed).lines).toEqual(FILLED.lines);
+    expect(undone(next, removed).lines).toEqual(filled.lines);
   });
 
   test("the last line put back takes back the key and start the cart had", () => {
-    const { removed } = taken({ ...FILLED, lines: [line(1)] }, 1);
+    const { removed } = taken({ ...filled, lines: [line(1)] }, 1);
     const back = undone({ ...freshCart(), revision: "r" }, removed);
     expect(back).toMatchObject({
       lines: [line(1)],
-      batchKey: FILLED.batchKey,
+      batchKey: filled.batchKey,
       startedAt: 5,
     });
   });
 
   test("an item with no line has nothing to remove", () => {
-    expect(removeLine(FILLED, 9)).toBeNull();
+    expect(removeLine(filled, 9)).toBeNull();
   });
 });

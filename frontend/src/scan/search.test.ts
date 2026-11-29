@@ -1,19 +1,21 @@
 import { describe, expect, test } from "vitest";
-import { CATALOGUE, cable, WITH_CAFE } from "../testing/catalogue";
+import { cable, testCatalogue, withCafe } from "../testing/catalogue";
 import { indexOf, search } from "./search";
 
 describe("finding", () => {
   test("search matches every word, anywhere in an item's details", () => {
-    expect(search(CATALOGUE, "ubiquiti beam").map((i) => i.id)).toEqual([100]);
-    expect(search(CATALOGUE, "CABLES").map((i) => i.id)).toEqual([101]);
-    expect(search(CATALOGUE, "gen2").map((i) => i.id)).toEqual([100]);
-    expect(search(CATALOGUE, "")).toEqual([]);
-    expect(search(CATALOGUE, "radio cable")).toEqual([]);
+    expect(search(testCatalogue, "ubiquiti beam").map((i) => i.id)).toEqual([
+      100,
+    ]);
+    expect(search(testCatalogue, "CABLES").map((i) => i.id)).toEqual([101]);
+    expect(search(testCatalogue, "gen2").map((i) => i.id)).toEqual([100]);
+    expect(search(testCatalogue, "")).toEqual([]);
+    expect(search(testCatalogue, "radio cable")).toEqual([]);
   });
 
   test("search ignores accents, but shows the name as spelt", () => {
     const found = (text: string) =>
-      search(WITH_CAFE, text).map((item) => item.name);
+      search(withCafe, text).map((item) => item.name);
     for (const typed of [
       "cafe",
       "Café",
@@ -36,14 +38,14 @@ describe("finding", () => {
   });
 
   test("search ignores compatibility forms, as an IME or a paste may give them", () => {
-    expect(search(WITH_CAFE, "ｃａｆｅ").map((item) => item.name)).toEqual([
+    expect(search(withCafe, "ｃａｆｅ").map((item) => item.name)).toEqual([
       "Café Łódź patch",
     ]);
     // With no folded text from the server, so only the page's stripping
     // finds it.
     const name = "Ｃａｆé ﬁlter 10µF";
     const odd = {
-      ...CATALOGUE,
+      ...testCatalogue,
       items: [{ ...cable, id: 103, name, searchText: "" }],
     };
     for (const typed of ["cafe", "filter", "ﬁlter", "10µf", "10μF"]) {
@@ -57,7 +59,7 @@ describe("finding", () => {
   test("search finds an item by its aliases, as spelt or folded", () => {
     // With no folded text from the server, so only its aliases find it.
     const known = {
-      ...CATALOGUE,
+      ...testCatalogue,
       items: [
         {
           ...cable,
@@ -77,12 +79,14 @@ describe("finding", () => {
   });
 
   test("a lone accent searches for nothing", () => {
-    expect(search(CATALOGUE, "\u0301")).toEqual([]);
-    expect(search(CATALOGUE, "beam \u0301").map((i) => i.id)).toEqual([100]);
+    expect(search(testCatalogue, "\u0301")).toEqual([]);
+    expect(search(testCatalogue, "beam \u0301").map((i) => i.id)).toEqual([
+      100,
+    ]);
   });
 
   test("search looks through the lookups as worked out for the catalogue", () => {
-    const known = { ...CATALOGUE, items: [...CATALOGUE.items] };
+    const known = { ...testCatalogue, items: [...testCatalogue.items] };
     expect(search(known, "beam").map((i) => i.id)).toEqual([100]);
     // An item the lookups were worked out without has nothing to find.
     known.items.push({ ...cable, id: 103, name: "LiteBeam spare" });
@@ -90,7 +94,7 @@ describe("finding", () => {
   });
 
   test("a place is named with the places it sits in", () => {
-    expect(indexOf(CATALOGUE).places.get(11)).toBe("Hub › Shelf A");
-    expect(indexOf(CATALOGUE).places.get(12)).toBe("Van");
+    expect(indexOf(testCatalogue).places.get(11)).toBe("Hub › Shelf A");
+    expect(indexOf(testCatalogue).places.get(12)).toBe("Van");
   });
 });

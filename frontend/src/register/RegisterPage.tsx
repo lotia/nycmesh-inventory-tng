@@ -13,8 +13,8 @@ import { focusAndIgnoreTaps } from "../shared/settling";
 /** The query parameter a registration code's QR link carries it in. */
 const CODE = "code";
 
-export const REGISTERED = msg`This browser is registered.`;
-export const BATCHES_WAITING = msg({
+export const registeredMessage = msg`This browser is registered.`;
+export const batchesWaiting = msg({
   message:
     "{count, plural, one {The batch waiting on this browser is being sent.} other {The # batches waiting on this browser are being sent.}}",
 });
@@ -22,14 +22,14 @@ export const BATCHES_WAITING = msg({
 /** One for every page, rather than one for each render. */
 const API = makeApi();
 
-export const GO_TO_SCAN = msg`Go to the scan page`;
-export const WHAT_REGISTERING_DOES = msg`Registering lets this browser record in the inventory. It covers only this browser, so use the same one for the scan page. If the QR code opened a browser you don't usually use, open the link in yours.`;
-export const PHRASE = msg`Registration phrase`;
-export const REGISTERING = msg`Registering…`;
-export const REGISTER = msg`Register`;
-export const REGISTER_THIS_DEVICE = msg`Register this device`;
+export const goToScan = msg`Go to the scan page`;
+export const whatRegisteringDoes = msg`Registering lets this browser record in the inventory. It covers only this browser, so use the same one for the scan page. If the QR code opened a browser you don't usually use, open the link in yours.`;
+export const phraseMessage = msg`Registration phrase`;
+export const registering = msg`Registering…`;
+export const registerMessage = msg`Register`;
+export const registerThisDevice = msg`Register this device`;
 
-export const PROBLEMS = {
+export const problems = {
   blank: msg`Enter the phrase you were given.`,
   unavailable: msg`The inventory can't answer just now. Try again in a minute.`,
   failed: msg`Couldn't reach the inventory. Check your connection, then try again.`,
@@ -41,7 +41,7 @@ function problem(outcome: Outcome | null): MessageDescriptor | null {
   }
   return outcome.kind === "refused"
     ? refusalMessage(outcome.reason)
-    : PROBLEMS[outcome.kind];
+    : problems[outcome.kind];
 }
 
 /** Whether `outcome` refuses the phrase as typed, so its box is marked
@@ -109,13 +109,13 @@ export function RegisterPage({
     return (
       <Page>
         <p role="status" ref={registered} tabIndex={-1}>
-          {say(REGISTERED)}
+          {say(registeredMessage)}
         </p>
         {waiting.value > 0 && (
-          <p>{say(BATCHES_WAITING, { count: waiting.value })}</p>
+          <p>{say(batchesWaiting, { count: waiting.value })}</p>
         )}
         <p>
-          <a href="/scan">{say(GO_TO_SCAN)}</a>
+          <a href="/scan">{say(goToScan)}</a>
         </p>
       </Page>
     );
@@ -125,9 +125,9 @@ export function RegisterPage({
   const refused = phraseRefused(outcome.value);
   return (
     <Page>
-      <p>{say(WHAT_REGISTERING_DOES)}</p>
+      <p>{say(whatRegisteringDoes)}</p>
       <form onSubmit={submit}>
-        <Field label={say(PHRASE)}>
+        <Field label={say(phraseMessage)}>
           {(id) => (
             <input
               id={id}
@@ -147,7 +147,7 @@ export function RegisterPage({
           )}
         </Field>
         <button type="submit" class="primary" disabled={sending.value}>
-          {say(sending.value ? REGISTERING : REGISTER)}
+          {say(sending.value ? registering : registerMessage)}
         </button>
       </form>
       {message !== null && (
@@ -162,7 +162,7 @@ export function RegisterPage({
 function Page({ children }: { children: ComponentChildren }) {
   return (
     <main class="volunteer page-width">
-      <h1>{say(REGISTER_THIS_DEVICE)}</h1>
+      <h1>{say(registerThisDevice)}</h1>
       {children}
     </main>
   );

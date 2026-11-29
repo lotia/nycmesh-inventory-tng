@@ -12,27 +12,27 @@ import {
   type Item,
   type Line,
   quantityOf,
-  RETIRED,
   resized,
+  retired,
   unitChanged,
 } from "./cart";
 import { AlertWords } from "./Notes";
-import { NOTHING_TAKEN, OpenPackageCard } from "./OpenPackageCard";
+import { nothingTaken, OpenPackageCard } from "./OpenPackageCard";
 import { type Offered, takingOffered } from "./offered";
 
-export const LINE_GONE = msg`No longer in the catalogue.`;
-export const REMOVE = msg`Remove`;
-export const RESIZED_TO = msg`The package size has changed to {size} since this item was added. Enter the count again.`;
+export const lineGone = msg`No longer in the catalogue.`;
+export const removeMessage = msg`Remove`;
+export const resizedTo = msg`The package size has changed to {size} since this item was added. Enter the count again.`;
 /** Beside a line whose amounts were typed in a unit the item is no longer
  * counted in, and so cleared (Ali, 2026-11-23, inventory-tng-h7ua). */
-export const UNIT_CHANGED = msg`The unit changed from {was} to {unit}. Enter the amount again in {unit}.`;
-export const PACKAGE_COUNT = msg`{package} ({size} {unit})`;
-export const PACKAGE_COUNT_RETIRED = msg`{package} ({size} {unit}), retired: taking only`;
-export const LOOSE_UNITS = msg`Loose units`;
-export const LOOSE_IN = msg`Loose {unit}`;
-export const HOW_MANY = msg`How many`;
-export const HOW_MANY_IN = msg`How many {unit}`;
-export const IN_ALL = msg`{amount} {unit} in all`;
+export const unitChangedMessage = msg`The unit changed from {was} to {unit}. Enter the amount again in {unit}.`;
+export const packageCount = msg`{package} ({size} {unit})`;
+export const packageCountRetired = msg`{package} ({size} {unit}), retired: taking only`;
+export const looseUnits = msg`Loose units`;
+export const looseIn = msg`Loose {unit}`;
+export const howMany = msg`How many`;
+export const howManyIn = msg`How many {unit}`;
+export const inAll = msg`{amount} {unit} in all`;
 
 /** Whether two boxes are the same box of a line. */
 function sameBox(a: Box, b: Box): boolean {
@@ -74,9 +74,9 @@ export function CartLine({
   if (item === undefined) {
     return (
       <li>
-        {say(LINE_GONE)}{" "}
+        {say(lineGone)}{" "}
         <button type="button" ref={removeRef} onClick={onRemove}>
-          {say(REMOVE)}
+          {say(removeMessage)}
         </button>
       </li>
     );
@@ -100,13 +100,15 @@ export function CartLine({
     <li class="flex flex-col gap-2">
       <div>
         <strong>{item.name}</strong>
-        {item.retired && <small> {say(RETIRED)}</small>}
+        {item.retired && <small> {say(retired)}</small>}
       </div>
       {unitChanged(line, item) && (
         <p role="alert">
           <AlertWords
             note={{
-              bold: [say(UNIT_CHANGED, { was: line.unit, unit: item.unit })],
+              bold: [
+                say(unitChangedMessage, { was: line.unit, unit: item.unit }),
+              ],
             }}
           />
         </p>
@@ -117,7 +119,7 @@ export function CartLine({
           open={open}
           item={item}
           moving={moving}
-          taken={line.open?.[open.key] ?? NOTHING_TAKEN}
+          taken={line.open?.[open.key] ?? nothingTaken}
           refusedBy={refusing({ kind: "open", key: open.key })}
           onTake={(next) =>
             onChange({ ...line, open: { ...line.open, [open.key]: next } })
@@ -135,14 +137,14 @@ export function CartLine({
               <p role="alert">
                 <AlertWords
                   note={{
-                    bold: [say(RESIZED_TO, { size })],
+                    bold: [say(resizedTo, { size })],
                   }}
                 />
               </p>
             )}
             <Field
               quiet
-              label={say(pack.retired ? PACKAGE_COUNT_RETIRED : PACKAGE_COUNT, {
+              label={say(pack.retired ? packageCountRetired : packageCount, {
                 package: pack.name,
                 size,
                 unit: item.unit,
@@ -174,8 +176,8 @@ export function CartLine({
         quiet
         label={
           countedWhole(item.unit)
-            ? say(item.packages.length > 0 ? LOOSE_UNITS : HOW_MANY)
-            : say(item.packages.length > 0 ? LOOSE_IN : HOW_MANY_IN, {
+            ? say(item.packages.length > 0 ? looseUnits : howMany)
+            : say(item.packages.length > 0 ? looseIn : howManyIn, {
                 unit: item.unit,
               })
         }
@@ -196,7 +198,7 @@ export function CartLine({
       <div id={sumId}>
         {"problem" in quantity
           ? wordsOf(quantity.problem)
-          : say(IN_ALL, {
+          : say(inAll, {
               amount: sayAmount(quantity.amount),
               unit: item.unit,
             })}
@@ -210,7 +212,7 @@ export function CartLine({
         ref={removeRef}
         onClick={onRemove}
       >
-        {say(REMOVE)}
+        {say(removeMessage)}
       </button>
     </li>
   );

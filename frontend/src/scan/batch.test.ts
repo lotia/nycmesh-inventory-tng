@@ -2,23 +2,23 @@ import { describe, expect, test } from "vitest";
 import { messages as pseudo } from "../locales/pseudo.po";
 import { say, speak } from "../shared/i18n";
 import { cart } from "../testing/cart";
-import { CATALOGUE, cable, openAt, radio } from "../testing/catalogue";
+import { cable, openAt, radio, testCatalogue } from "../testing/catalogue";
 import { saidAsText } from "../testing/said";
 import {
-  ADD_SOMETHING,
+  addSomething,
   batchWords,
-  ENTER_AGAIN_IN,
-  INSTALL_DIGITS,
-  INSTALL_RANGE,
-  ITEM_GONE,
-  ITEMS,
-  MOVE,
-  PICK_FROM,
-  PICK_TO,
-  PICK_YOUR_NAME,
-  SAME_PLACE,
-  TOO_MUCH_FOR_ONE,
+  enterAgainIn,
+  installDigits,
+  installRange,
+  itemGone,
+  items,
+  move,
+  pickFrom,
+  pickTo,
+  pickYourName,
+  samePlace,
   toBatch,
+  tooMuchForOne,
 } from "./batch";
 
 /** A batch with its summary in words, as the outbox says it now. */
@@ -37,7 +37,7 @@ describe("turning a cart into a batch", () => {
         { itemId: 101, packages: {}, loose: "0.25" },
       ],
     };
-    expect(worded(toBatch(full, CATALOGUE))).toEqual({
+    expect(worded(toBatch(full, testCatalogue))).toEqual({
       draft: {
         kind: "move",
         volunteerId: 1,
@@ -61,7 +61,7 @@ describe("turning a cart into a batch", () => {
 
   test("a batch keeps what its words are made from, its places named as they are now, and is worded as it is shown (inventory-tng-ar8)", () => {
     const lines = [{ itemId: 100, packages: {}, loose: "1" }];
-    const batch = toBatch(cart({ lines }), CATALOGUE);
+    const batch = toBatch(cart({ lines }), testCatalogue);
     if (!("summary" in batch)) throw new Error("the cart is recordable");
     expect(batch.summary).toEqual({ from: "Hub", to: "Van" });
     expect(batchWords(batch.draft, batch.summary)).toBe(
@@ -75,7 +75,7 @@ describe("turning a cart into a batch", () => {
     speak("pseudo", pseudo);
     const words = batchWords(batch.draft, batch.summary);
     expect(words).toBe(
-      say(MOVE, { items: say(ITEMS, { count: 1 }), from: "Hub", to: "Van" }),
+      say(move, { items: say(items, { count: 1 }), from: "Hub", to: "Van" }),
     );
     expect(words).not.toContain("Move");
   });
@@ -95,14 +95,14 @@ describe("turning a cart into a batch", () => {
       id: 101 + number,
       name: `Cable ${number}`,
     }));
-    expect(saidAsText(toBatch(many, { ...CATALOGUE, items }))).toEqual({
-      problems: [say(TOO_MUCH_FOR_ONE)],
+    expect(saidAsText(toBatch(many, { ...testCatalogue, items }))).toEqual({
+      problems: [say(tooMuchForOne)],
     });
   });
 
   test("a line that can't be counted is named", () => {
     const lines = [{ itemId: 100, packages: {}, loose: "1.5" }];
-    expect(saidAsText(toBatch(cart({ lines }), CATALOGUE))).toEqual({
+    expect(saidAsText(toBatch(cart({ lines }), testCatalogue))).toEqual({
       problems: ["[LiteBeam 5AC]: Counted in whole units."],
     });
   });
@@ -114,7 +114,7 @@ describe("turning a cart into a batch", () => {
     ];
     const opened = toBatch(
       cart({ kind: "open", lines, fromId: 10 }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(worded(opened)).toMatchObject({
       draft: { kind: "open", fromLocationId: 10, toLocationId: 10 },
@@ -156,7 +156,7 @@ describe("turning a cart into a batch", () => {
     const keysOf = (batchKey: string) => {
       const opened = toBatch(
         cart({ kind: "open", lines, fromId: 10, batchKey }),
-        CATALOGUE,
+        testCatalogue,
       );
       return "draft" in opened
         ? opened.draft.lines.map((line) => line.openPackageKey)
@@ -179,7 +179,7 @@ describe("turning a cart into a batch", () => {
       { itemId: 100, packages: {}, loose: "" },
     ];
     expect(
-      worded(toBatch(cart({ kind: "open", lines, fromId: 10 }), CATALOGUE)),
+      worded(toBatch(cart({ kind: "open", lines, fromId: 10 }), testCatalogue)),
     ).toMatchObject({ what: "Opening: 1 item at Hub" });
   });
 
@@ -197,7 +197,7 @@ describe("turning a cart into a batch", () => {
         },
       },
     ];
-    expect(toBatch(cart({ lines }), CATALOGUE)).toMatchObject({
+    expect(toBatch(cart({ lines }), testCatalogue)).toMatchObject({
       draft: {
         lines: [
           { itemId: 101, quantity: "20", openPackageKey: key },
@@ -213,7 +213,7 @@ describe("turning a cart into a batch", () => {
     // At an install nothing moves whole: it is cut.
     const install = toBatch(
       cart({ kind: "install", lines, fromId: 10 }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect("draft" in install && install.draft.lines[1]).toEqual({
       itemId: 101,
@@ -221,7 +221,7 @@ describe("turning a cart into a batch", () => {
       openPackageKey: other,
       unit: "m",
     });
-    const receipt = toBatch(cart({ kind: "receipt", lines }), CATALOGUE);
+    const receipt = toBatch(cart({ kind: "receipt", lines }), testCatalogue);
     expect(saidAsText(receipt)).toEqual({
       problems: ["[Cat6 cable]: Nothing is taken from an open package here."],
     });
@@ -233,7 +233,7 @@ describe("turning a cart into a batch", () => {
         open: { [key]: { amount: "x", whole: false } },
       },
     ];
-    expect(saidAsText(toBatch(cart({ lines: bad }), CATALOGUE))).toEqual({
+    expect(saidAsText(toBatch(cart({ lines: bad }), testCatalogue))).toEqual({
       problems: [
         "[Cat6 cable]: Enter how much from the open package, up to 3 decimals.",
       ],
@@ -250,14 +250,14 @@ describe("turning a cart into a batch", () => {
         open: { [key]: { amount, whole: false, usedUp: true, ...extra } },
       },
     ];
-    expect(toBatch(cart({ lines: line("120") }), CATALOGUE)).toMatchObject({
+    expect(toBatch(cart({ lines: line("120") }), testCatalogue)).toMatchObject({
       draft: {
         kind: "move",
         lines: [{ itemId: 101, quantity: "120", openPackageKey: key }],
         usedUp: [key],
       },
     });
-    const alone = toBatch(cart({ lines: line("") }), CATALOGUE);
+    const alone = toBatch(cart({ lines: line("") }), testCatalogue);
     expect(worded(alone)).toEqual({
       draft: {
         kind: "report",
@@ -277,18 +277,18 @@ describe("turning a cart into a batch", () => {
         toId: null,
         lines: line(""),
       }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(install).toMatchObject({
       draft: { kind: "report", fromLocationId: 10, usedUp: [key] },
     });
     expect("draft" in install && install.draft.installNumber).toBe(undefined);
     // A move with no To yet: a report needs none.
-    const noTo = toBatch(cart({ toId: null, lines: line("") }), CATALOGUE);
+    const noTo = toBatch(cart({ toId: null, lines: line("") }), testCatalogue);
     expect(noTo).toMatchObject({ draft: { kind: "report" } });
     // With a cut, the words say so.
     expect(
-      worded(toBatch(cart({ lines: line("120") }), CATALOGUE)),
+      worded(toBatch(cart({ lines: line("120") }), testCatalogue)),
     ).toMatchObject({
       what: "Move: 1 item from Hub to Van (1 open package said used up)",
     });
@@ -306,7 +306,10 @@ describe("turning a cart into a batch", () => {
     ];
     expect(
       worded(
-        toBatch(cart({ lines: line({ amount: "20", now: "250" }) }), CATALOGUE),
+        toBatch(
+          cart({ lines: line({ amount: "20", now: "250" }) }),
+          testCatalogue,
+        ),
       ),
     ).toMatchObject({
       draft: {
@@ -316,7 +319,7 @@ describe("turning a cart into a batch", () => {
       what: "Move: 1 item from Hub to Van (what is on 1 open package said)",
     });
     expect(
-      worded(toBatch(cart({ lines: line({ now: "12.5" }) }), CATALOGUE)),
+      worded(toBatch(cart({ lines: line({ now: "12.5" }) }), testCatalogue)),
     ).toEqual({
       draft: {
         kind: "report",
@@ -330,7 +333,10 @@ describe("turning a cart into a batch", () => {
     // With used up too, and the words say both.
     expect(
       worded(
-        toBatch(cart({ lines: line({ now: "0", usedUp: true }) }), CATALOGUE),
+        toBatch(
+          cart({ lines: line({ now: "0", usedUp: true }) }),
+          testCatalogue,
+        ),
       ),
     ).toMatchObject({
       what: "Used up: 1 open package at Hub (what is on 1 open package said)",
@@ -338,13 +344,13 @@ describe("turning a cart into a batch", () => {
     // Its package named as its card shows it, for a refusal to say.
     const offered = [openAt(1, 300_000, { key, packageName: "Spool 305 m" })];
     expect(
-      toBatch(cart({ lines: line({ now: "12" }) }), CATALOGUE, offered),
+      toBatch(cart({ lines: line({ now: "12" }) }), testCatalogue, offered),
     ).toMatchObject({ summary: { boxes: ["Spool 305 m"] } });
     // Blank is no report; not a number is a problem.
     expect(
-      saidAsText(toBatch(cart({ lines: line({ now: " " }) }), CATALOGUE)),
+      saidAsText(toBatch(cart({ lines: line({ now: " " }) }), testCatalogue)),
     ).toEqual({
-      problems: [say(ADD_SOMETHING)],
+      problems: [say(addSomething)],
     });
     // Counted each: whole units only.
     const radioLine = [
@@ -355,13 +361,17 @@ describe("turning a cart into a batch", () => {
         open: { [key]: { amount: "", whole: false, now: "2.5" } },
       },
     ];
-    expect(saidAsText(toBatch(cart({ lines: radioLine }), CATALOGUE))).toEqual({
+    expect(
+      saidAsText(toBatch(cart({ lines: radioLine }), testCatalogue)),
+    ).toEqual({
       problems: [
         "[LiteBeam 5AC]: enter what is on the open package, in whole units, or leave it blank.",
       ],
     });
     expect(
-      saidAsText(toBatch(cart({ lines: line({ now: "lots" }) }), CATALOGUE)),
+      saidAsText(
+        toBatch(cart({ lines: line({ now: "lots" }) }), testCatalogue),
+      ),
     ).toEqual({
       problems: [
         "[Cat6 cable]: enter what is on the open package, up to 3 decimals, or leave it blank.",
@@ -370,7 +380,7 @@ describe("turning a cart into a batch", () => {
     // More than the server takes: said here, not refused with the cut.
     expect(
       saidAsText(
-        toBatch(cart({ lines: line({ now: "1000000000" }) }), CATALOGUE),
+        toBatch(cart({ lines: line({ now: "1000000000" }) }), testCatalogue),
       ),
     ).toEqual({
       problems: ["[Cat6 cable]: That is more than the inventory can count."],
@@ -388,7 +398,7 @@ describe("turning a cart into a batch", () => {
         open: { [key]: { amount: "", whole: false, now: "1,000" } },
       },
     ];
-    const refused = toBatch(cart({ lines }), CATALOGUE);
+    const refused = toBatch(cart({ lines }), testCatalogue);
     expect(saidAsText(refused)).toEqual({
       problems: [
         "[Cat6 cable]: Type thousands without a separator: 1000.",
@@ -399,7 +409,7 @@ describe("turning a cart into a batch", () => {
     // Another refusal is not one of these.
     const other = toBatch(
       cart({ lines: [{ itemId: 101, packages: {}, loose: "x" }] }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(other).toHaveProperty("problems");
     expect(other).not.toHaveProperty("refused");
@@ -422,7 +432,7 @@ describe("turning a cart into a batch", () => {
     const here = openAt(5, 120_000, { key: offeredKey });
     // Offered elsewhere is not offered here.
     const elsewhere = { ...here, key: gone, locationId: 12 };
-    const batch = toBatch(cart({ lines }), CATALOGUE, [here, elsewhere]);
+    const batch = toBatch(cart({ lines }), testCatalogue, [here, elsewhere]);
     expect("draft" in batch && batch.draft.lines).toEqual([
       { itemId: 101, quantity: "5", openPackageKey: offeredKey, unit: "m" },
     ]);
@@ -432,7 +442,7 @@ describe("turning a cart into a batch", () => {
         kind: "receipt",
         lines: lines.map((line) => ({ ...line, loose: "2" })),
       }),
-      CATALOGUE,
+      testCatalogue,
       [here],
     );
     expect("draft" in receipt && receipt.draft.lines).toEqual([
@@ -444,7 +454,7 @@ describe("turning a cart into a batch", () => {
     const all = [
       { ...line, open: { [offeredKey]: { amount: "120", whole: false } } },
     ];
-    expect(toBatch(cart({ lines: all }), CATALOGUE, [here])).toMatchObject({
+    expect(toBatch(cart({ lines: all }), testCatalogue, [here])).toMatchObject({
       draft: { usedUp: [offeredKey] },
     });
     const kept = [
@@ -453,14 +463,16 @@ describe("turning a cart into a batch", () => {
         open: { [offeredKey]: { amount: "120", whole: false, usedUp: false } },
       },
     ];
-    const notSaid = toBatch(cart({ lines: kept }), CATALOGUE, [here]);
+    const notSaid = toBatch(cart({ lines: kept }), testCatalogue, [here]);
     expect("draft" in notSaid && notSaid.draft.usedUp).toBe(undefined);
   });
 
   test("an opening opens whole packages only", () => {
     const lines = [{ itemId: 101, packages: { 1001: "1" }, loose: "3" }];
     expect(
-      saidAsText(toBatch(cart({ kind: "open", lines, fromId: 10 }), CATALOGUE)),
+      saidAsText(
+        toBatch(cart({ kind: "open", lines, fromId: 10 }), testCatalogue),
+      ),
     ).toEqual({
       problems: ["[Cat6 cable]: Open whole packages: leave loose empty."],
     });
@@ -468,7 +480,7 @@ describe("turning a cart into a batch", () => {
 
   test("packages alone send no loose line", () => {
     const lines = [{ itemId: 101, packages: { 1001: "2" }, loose: "" }];
-    expect(toBatch(cart({ lines }), CATALOGUE)).toMatchObject({
+    expect(toBatch(cart({ lines }), testCatalogue)).toMatchObject({
       draft: {
         lines: [
           {
@@ -484,12 +496,12 @@ describe("turning a cart into a batch", () => {
 
   test("a receipt has only a to; an install only a from, and its number", () => {
     const lines = [{ itemId: 100, packages: {}, loose: "1" }];
-    const receipt = toBatch(cart({ kind: "receipt", lines }), CATALOGUE);
+    const receipt = toBatch(cart({ kind: "receipt", lines }), testCatalogue);
     expect(worded(receipt)).toMatchObject({ what: "Receipt: 1 item to Van" });
     expect("draft" in receipt && receipt.draft.fromLocationId).toBe(undefined);
     const install = toBatch(
       cart({ kind: "install", installNumber: " 4242 ", lines, fromId: 11 }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(worded(install)).toMatchObject({
       draft: { fromLocationId: 11, installNumber: 4242 },
@@ -500,8 +512,8 @@ describe("turning a cart into a batch", () => {
 
   test("a retired item can be taken but not received", () => {
     const retired = {
-      ...CATALOGUE,
-      items: CATALOGUE.items.map((item) =>
+      ...testCatalogue,
+      items: testCatalogue.items.map((item) =>
         item.id === 100 ? { ...item, retired: true } : item,
       ),
     };
@@ -520,8 +532,8 @@ describe("turning a cart into a batch", () => {
 
   test("a retired package's sealed stock can be taken but not received", () => {
     const retired = {
-      ...CATALOGUE,
-      items: CATALOGUE.items.map((item) =>
+      ...testCatalogue,
+      items: testCatalogue.items.map((item) =>
         item.id === 100
           ? {
               ...item,
@@ -577,7 +589,7 @@ describe("turning a cart into a batch", () => {
       { itemId: 100, packages: {}, loose: "1" },
       { itemId: 101, packages: { 1001: "" }, loose: "" },
     ];
-    const batch = toBatch(cart({ lines }), CATALOGUE);
+    const batch = toBatch(cart({ lines }), testCatalogue);
     expect("draft" in batch && batch.draft.lines).toEqual([
       { itemId: 100, quantity: "1", unit: "each" },
     ]);
@@ -588,14 +600,17 @@ describe("turning a cart into a batch", () => {
       { itemId: 101, packages: { 1001: "1" }, loose: "50", unit: "m" },
       { itemId: 100, packages: {}, loose: "2" },
     ];
-    const batch = toBatch(cart({ lines }), CATALOGUE);
+    const batch = toBatch(cart({ lines }), testCatalogue);
     expect(
       "draft" in batch && batch.draft.lines.map(({ unit }) => unit),
     ).toEqual(["m", "m", "each"]);
   });
 
   test("a line typed in a unit the item is no longer counted in is not saved until typed again (inventory-tng-h7ua)", () => {
-    const inFeet = { ...CATALOGUE, items: [radio, { ...cable, unit: "ft" }] };
+    const inFeet = {
+      ...testCatalogue,
+      items: [radio, { ...cable, unit: "ft" }],
+    };
     const typed = cart({
       lines: [
         { itemId: 101, packages: { 1001: "1" }, loose: "50", unit: "m" },
@@ -604,11 +619,14 @@ describe("turning a cart into a batch", () => {
     });
     // Not the rest without it: that would record less than was moved.
     expect(saidAsText(toBatch(typed, inFeet))).toEqual({
-      problems: [say(ENTER_AGAIN_IN, { name: `[${cable.name}]`, unit: "ft" })],
+      problems: [say(enterAgainIn, { name: `[${cable.name}]`, unit: "ft" })],
     });
-    const inMetres = { ...CATALOGUE, items: [{ ...radio, unit: "m" }, cable] };
+    const inMetres = {
+      ...testCatalogue,
+      items: [{ ...radio, unit: "m" }, cable],
+    };
     expect(saidAsText(toBatch(typed, inMetres))).toEqual({
-      problems: [say(ENTER_AGAIN_IN, { name: `[${radio.name}]`, unit: "m" })],
+      problems: [say(enterAgainIn, { name: `[${radio.name}]`, unit: "m" })],
     });
     // Typed again, in the new unit, it is saved in it.
     const again = cart({
@@ -635,43 +653,46 @@ describe("turning a cart into a batch", () => {
       });
     const lengths = (batch: ReturnType<typeof toBatch>) =>
       "draft" in batch ? batch.draft.lengths : undefined;
-    expect(lengths(toBatch(said("m"), CATALOGUE))).toEqual([
+    expect(lengths(toBatch(said("m"), testCatalogue))).toEqual([
       { openPackageKey: key, left: "50", unit: "m" },
     ]);
-    const inFeet = { ...CATALOGUE, items: [radio, { ...cable, unit: "ft" }] };
+    const inFeet = {
+      ...testCatalogue,
+      items: [radio, { ...cable, unit: "ft" }],
+    };
     expect(lengths(toBatch(said(), inFeet))).toEqual([
       { openPackageKey: key, left: "50", unit: "ft" },
     ]);
     // Of an item the catalogue no longer has, there is no unit to say:
     // only that it is gone.
-    const gone = { ...CATALOGUE, items: [radio] };
+    const gone = { ...testCatalogue, items: [radio] };
     expect(saidAsText(toBatch(said("m"), gone))).toEqual({
-      problems: [say(ITEM_GONE)],
+      problems: [say(itemGone)],
     });
   });
 
   test("says everything still to do", () => {
     const empty = cart({ volunteerId: null, fromId: null, toId: null });
-    expect(saidAsText(toBatch(empty, CATALOGUE))).toEqual({
-      problems: [say(PICK_YOUR_NAME), say(PICK_FROM), say(PICK_TO)],
+    expect(saidAsText(toBatch(empty, testCatalogue))).toEqual({
+      problems: [say(pickYourName), say(pickFrom), say(pickTo)],
     });
-    expect(saidAsText(toBatch(cart(), CATALOGUE))).toEqual({
-      problems: [say(ADD_SOMETHING)],
+    expect(saidAsText(toBatch(cart(), testCatalogue))).toEqual({
+      problems: [say(addSomething)],
     });
     const same = cart({
       toId: 10,
       lines: [{ itemId: 100, packages: {}, loose: "1" }],
     });
-    expect(saidAsText(toBatch(same, CATALOGUE))).toEqual({
-      problems: [say(SAME_PLACE)],
+    expect(saidAsText(toBatch(same, testCatalogue))).toEqual({
+      problems: [say(samePlace)],
     });
     const bad = cart({
       kind: "install",
       installNumber: "12a",
       lines: [{ itemId: 999, packages: {}, loose: "1" }],
     });
-    expect(saidAsText(toBatch(bad, CATALOGUE))).toEqual({
-      problems: [say(INSTALL_DIGITS), say(ITEM_GONE)],
+    expect(saidAsText(toBatch(bad, testCatalogue))).toEqual({
+      problems: [say(installDigits), say(itemGone)],
     });
   });
 });
@@ -681,10 +702,10 @@ describe("what has changed since the cart was filled", () => {
     const lines = [{ itemId: 100, packages: {}, loose: "1" }];
     expect(
       saidAsText(
-        toBatch(cart({ volunteerId: 99, toId: 98, lines }), CATALOGUE),
+        toBatch(cart({ volunteerId: 99, toId: 98, lines }), testCatalogue),
       ),
     ).toEqual({
-      problems: [say(PICK_YOUR_NAME), say(PICK_TO)],
+      problems: [say(pickYourName), say(pickTo)],
     });
   });
 });
@@ -695,8 +716,8 @@ describe("the server's limits", () => {
     "install number %s is out of range",
     (number) => {
       const install = cart({ kind: "install", installNumber: number, lines });
-      expect(saidAsText(toBatch(install, CATALOGUE))).toEqual({
-        problems: [say(INSTALL_RANGE)],
+      expect(saidAsText(toBatch(install, testCatalogue))).toEqual({
+        problems: [say(installRange)],
       });
     },
   );
@@ -705,7 +726,7 @@ describe("the server's limits", () => {
     const huge = cart({
       lines: [{ itemId: 101, packages: {}, loose: "1000000000" }],
     });
-    expect(saidAsText(toBatch(huge, CATALOGUE))).toEqual({
+    expect(saidAsText(toBatch(huge, testCatalogue))).toEqual({
       problems: ["[Cat6 cable]: That is more than the inventory can count."],
     });
   });

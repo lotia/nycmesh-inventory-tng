@@ -4,7 +4,7 @@ import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
 import { refusalMessage, register } from "./registration";
 
-const REASONS = [
+const reasons = [
   "unknown",
   "expired",
   "used_up",
@@ -28,7 +28,7 @@ describe("register", () => {
     expect(await request?.json()).toEqual({ code: "a-b-c-d-e" });
   });
 
-  test.each(REASONS)("a refusal for %s says why", async (reason) => {
+  test.each(reasons)("a refusal for %s says why", async (reason) => {
     const status =
       reason === "rate_limited"
         ? HTTP_STATUS.tooManyRequests
@@ -38,8 +38,8 @@ describe("register", () => {
   });
 
   test("each refusal has words of its own", () => {
-    const words = REASONS.map((reason) => say(refusalMessage(reason)));
-    expect(new Set(words).size).toBe(REASONS.length);
+    const words = reasons.map((reason) => say(refusalMessage(reason)));
+    expect(new Set(words).size).toBe(reasons.length);
   });
 
   test("a 503 from the database is worth trying again", async () => {

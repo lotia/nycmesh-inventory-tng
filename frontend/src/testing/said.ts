@@ -16,5 +16,5 @@ export function saidAsText<T extends object>(result: T) {
     : result;
 }
 
-/** UPGRADE_TO_SAVE as shown, its link's words in it. */
+/** upgradeToSave as shown, its link's words in it. */
 export const UPGRADE_WORDS = "Scanner updated. Upgrade to keep saving.";

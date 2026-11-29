@@ -5,7 +5,13 @@ import { bound, LIMITS, shared } from "./openapi-limits";
 
 describe("the server's limits", () => {
   test("each read from the schema reaches the pages, by the same name", () => {
-    expect({ ...limits }).toEqual(LIMITS);
+    const camel = (name: string) =>
+      name.toLowerCase().replace(/_(.)/g, (_, letter) => letter.toUpperCase());
+    expect(
+      Object.fromEntries(
+        Object.entries(limits).map(([name, limit]) => [camel(name), limit]),
+      ),
+    ).toEqual(LIMITS);
   });
 
   test("a bound is read from a field's schema, or from its anyOf", () => {

@@ -10,7 +10,7 @@ import { msg } from "@lingui/core/macro";
 import { say } from "../shared/i18n";
 
 /** The list's name, for a screen reader. */
-export const SUGGESTIONS = msg`Suggestions`;
+export const suggestions = msg`Suggestions`;
 
 /** A suggestion, as the backend sends it. */
 export interface Suggestion {
@@ -43,7 +43,7 @@ export function suggest(
   const list = document.createElement("ul");
   list.id = id;
   list.setAttribute("role", "listbox");
-  list.setAttribute("aria-label", say(SUGGESTIONS));
+  list.setAttribute("aria-label", say(suggestions));
   list.className =
     "absolute inset-x-0 top-full z-10 m-0 list-none rounded border border-line bg-page p-0 font-normal shadow-md";
   list.hidden = true;

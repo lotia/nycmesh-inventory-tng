@@ -1,19 +1,19 @@
 /** What an older build left, as the scan page's tests leave it and find
  * it listed (ScanPage.older-build-*.test.tsx). Never bundled. */
 import { screen, within } from "@testing-library/preact";
-import { ADDED_BACK as ADDED_BACK_PHRASE } from "../scan/CartForm";
-import { DISCARD } from "../scan/Notes";
-import { CHECKED_OUT, NOT_KEPT as NOT_KEPT_PHRASE } from "../scan/OlderList";
+import { addedBack as addedBackPhrase } from "../scan/CartForm";
+import { discard } from "../scan/Notes";
+import { checkedOut, notKept as notKeptPhrase } from "../scan/OlderList";
 import { say } from "../shared/i18n";
 import { KEY, keep, keepOlderCart, moveBody, olderSave } from "./saves";
 
 /** The heading of the list of what older builds left. */
-export const HEADING = say(CHECKED_OUT);
+export const HEADING = say(checkedOut);
 /** What the cart says once something an older build left goes in it. */
-export const ADDED_BACK = say(ADDED_BACK_PHRASE);
+export const ADDED_BACK = say(addedBackPhrase);
 /** The browser would not keep the cart: a failure, in bold (Ali,
  * inventory-tng-93z). */
-export const NOT_KEPT = say(NOT_KEPT_PHRASE);
+export const NOT_KEPT = say(notKeptPhrase);
 /** When what the tests leave was kept. */
 export const AT = 1_700_000_000_000;
 
@@ -67,13 +67,13 @@ export const noted =
  * after any of its lines' own; once tapped, the one confirming it. */
 export const lastDiscard = (entry: HTMLElement = listing()) =>
   within(entry)
-    .getAllByRole("button", { name: say(DISCARD) })
+    .getAllByRole("button", { name: say(discard) })
     .at(-1) as HTMLElement;
 /** The Discard of the listed line that says `words`. */
 export const discardOf = (words: string) =>
   within(
     within(listing()).getByText(words).closest("li") as HTMLElement,
-  ).getByRole("button", { name: say(DISCARD) });
+  ).getByRole("button", { name: say(discard) });
 
 /** The cart's boxes of radios, as the field shows them. */
 export const boxes = () =>

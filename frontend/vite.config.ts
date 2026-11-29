@@ -72,6 +72,7 @@ export default defineConfig({
     },
   ],
   define: {
+    // biome-ignore lint/style/useNamingConvention: the global Vite puts in, declared in src/shared/build.ts
     __BUILD__: JSON.stringify(BUILD),
     // The server's limits, read from its schema here so the pages carry
     // only the numbers (src/api/limits.ts): the build puts each in where

@@ -13,7 +13,10 @@ const NAME_MAX = 200;
  * server strips a space. */
 const LONG_LABEL = `${"A label ".repeat(NAME_MAX).slice(0, NAME_MAX - 1)}s`;
 /** Each paper a code prints on, and its page's size in points. */
-const papers = { "US Letter": "612x792", A4: "595x842" };
+const papers = new Map([
+  ["US Letter", "612x792"],
+  ["A4", "595x842"],
+]);
 
 const sheet = (page: Page) =>
   page.locator(".print-sheet").filter({ visible: true });
@@ -50,8 +53,9 @@ function pages(pdf: Buffer): string[] {
 test("the code fits one page of each paper", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium prints to PDF");
   await makeCode(page, LONG_LABEL);
-  for (const [paper, size] of Object.entries(papers)) {
+  for (const [paper, size] of papers) {
     await page.getByLabel(paper).check();
+    // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pages(pdf), paper).toEqual([size]);
   }
@@ -75,8 +79,9 @@ test("four codes made together share a page, two by two", async ({ page }) => {
 test("four codes fit one page of each paper", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium prints to PDF");
   await makeCode(page, LONG_LABEL, undefined, 4);
-  for (const [paper, size] of Object.entries(papers)) {
+  for (const [paper, size] of papers) {
     await page.getByLabel(paper).check();
+    // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pages(pdf), paper).toEqual([size]);
   }

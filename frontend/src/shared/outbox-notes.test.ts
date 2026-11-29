@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { moveBody } from "../testing/saves";
 import { say } from "./i18n";
 import {
-  COUNT_WHOLE_LEFT,
+  countWholeLeft,
   noteOf,
   problemWords,
   recordedHeading,
@@ -61,7 +61,7 @@ describe("a refusal's problems (inventory-tng-61ys)", () => {
         true,
         boxes,
       ).problems;
-    expect(say(COUNT_WHOLE_LEFT, { box: "Box of 500" })).toBe(
+    expect(say(countWholeLeft, { box: "Box of 500" })).toBe(
       "Box of 500: count whole pieces left.",
     );
     const generic = `What is on an open package, 3: ${problemWords("not_whole")}`;

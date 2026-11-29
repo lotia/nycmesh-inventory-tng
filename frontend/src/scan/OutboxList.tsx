@@ -13,17 +13,17 @@ import {
   type Recorded,
 } from "../shared/outbox";
 import {
-  MAKE_CHANGES,
+  makeChanges,
   noteOf,
   recordedHeading,
   wordsOf,
 } from "../shared/outbox-notes";
-import { REST_IN_CART, REST_WITHOUT_REFUSED, restOf } from "./add-the-rest";
+import { restInCart, restOf, restWithoutRefused } from "./add-the-rest";
 import { batchWords } from "./batch";
 import type { Catalogue } from "./cart";
 import {
-  ADD_TO_CART,
   AlertWords,
+  addToCart,
   CAUTION_BOX,
   Counted,
   keyedByWords,
@@ -34,35 +34,35 @@ import {
 import { type NotPut, olderSaid } from "./OlderList";
 import { linesSaid } from "./older-builds";
 import {
-  ADD_DIFFERENCE,
+  addDifference,
   changesShown,
   differenceOf,
-  IN_CART,
+  inCart,
   recordedLines,
 } from "./recorded-elsewhere";
 import { useSettledList } from "./settling-hooks";
 
-export const CARTS_FROM_DEVICE = msg`Carts from this device`;
-export const REGISTER_TO_SEND_WAITING = msg`<0>Register this browser</0> to send what is waiting.`;
-export const RECORDED_IN = msg`Recorded (transaction {transaction}).`;
-export const SENDING = msg`Sending…`;
+export const cartsFromDevice = msg`Carts from this device`;
+export const registerToSendWaiting = msg`<0>Register this browser</0> to send what is waiting.`;
+export const recordedIn = msg`Recorded (transaction {transaction}).`;
+export const sending = msg`Sending…`;
 /** A save waiting while the page is too old to send it (Ali, 2026-11-16,
  * inventory-tng-n7yv): the banner says what to do. */
-export const HELD = msg`Held until you upgrade.`;
-export const DISMISS = msg`Dismiss`;
+export const heldMessage = msg`Held until you upgrade.`;
+export const dismissMessage = msg`Dismiss`;
 
 /**
  * Unseen and not read out, but keeping its room, so what is below does not
  * move under a finger as it comes or goes (Ali, 2026-11-19,
  * inventory-tng-2lad). aria-hidden as well, since jsdom applies no styles.
  */
-const KEEPS_ROOM = { class: "invisible", "aria-hidden": "true" } as const;
+const keepsRoom = { class: "invisible", "aria-hidden": "true" } as const;
 
-/** Where a button was or will be, keeping its room (KEEPS_ROOM). Never
+/** Where a button was or will be, keeping its room (keepsRoom). Never
  * focused nor read out, it needs no description. */
 function ButtonRoom({ label }: { label: MessageDescriptor }) {
   return (
-    <button type="button" tabIndex={-1} {...KEEPS_ROOM}>
+    <button type="button" tabIndex={-1} {...keepsRoom}>
       {say(label)}
     </button>
   );
@@ -100,7 +100,7 @@ export type AddRest = (entry: Entry, rest: Body) => NotPut | null;
  * lists its lines, to compare with what was recorded. One sent under its
  * cart's key and refused as another tab recorded it first shows what that
  * tab recorded and what differs (RecordedElsewhere), or, from a server
- * that does not say, what is left to do (MAKE_CHANGES), as the older
+ * that does not say, what is left to do (makeChanges), as the older
  * list does, while the page refreshes the stock (Ali, inventory-tng-g0e,
  * d; inventory-tng-0gg). One refused (422) whose problems name lines
  * offers Add to cart, for the rest (add-the-rest.ts). A tap that takes an
@@ -173,11 +173,11 @@ export function OutboxList({
   return (
     <section ref={settled.list}>
       <h2 ref={settled.heading} tabIndex={-1}>
-        {say(CARTS_FROM_DEVICE)}
+        {say(cartsFromDevice)}
       </h2>
       {needsRegistering && (
         <p>
-          {sayParts(REGISTER_TO_SEND_WAITING, {}, [
+          {sayParts(registerToSendWaiting, {}, [
             (inside) => <a href="/register">{inside}</a>,
           ])}
         </p>
@@ -202,22 +202,22 @@ export function OutboxList({
               </div>
               {entry.state === "saved" ? (
                 <small>
-                  {say(RECORDED_IN, { transaction: entry.transactionId })}
+                  {say(recordedIn, { transaction: entry.transactionId })}
                 </small>
               ) : held && entry.state === "waiting" ? (
                 // Asked for, an upgrade is no failure: the banner's caution,
                 // not role="alert", as every one is there as the page loads.
-                <div class={CAUTION_BOX}>{say(HELD)}</div>
+                <div class={CAUTION_BOX}>{say(heldMessage)}</div>
               ) : reason === null || reason.code === "must_upgrade" ? (
                 // On its way: a newer build's tab sends one an older build
                 // held back here, under that build, as too old (Outbox).
-                <small>{say(SENDING)}</small>
+                <small>{say(sending)}</small>
               ) : (
                 // Not role="alert": every one is there as the page loads.
                 <NoteSaid note={noteOf(reason, online, entry.summary.boxes)} />
               )}
               {elsewhere !== undefined && elsewhere.recorded === undefined && (
-                <h3>{say(MAKE_CHANGES)}</h3>
+                <h3>{say(makeChanges)}</h3>
               )}
               {lines.length > 0 && (
                 <ul class="list-none p-0">
@@ -244,9 +244,9 @@ export function OutboxList({
               )}
               {rest !== null && (
                 <PutInCart
-                  label={ADD_TO_CART}
-                  hint={REST_WITHOUT_REFUSED}
-                  inCartWords={REST_IN_CART}
+                  label={addToCart}
+                  hint={restWithoutRefused}
+                  inCartWords={restInCart}
                   added={reason?.code === "refused" && reason.added === true}
                   inCart={cartKey === rest.key}
                   describedBy={words}
@@ -266,14 +266,14 @@ export function OutboxList({
               {entry.state === "waiting" ? (
                 // Its room kept while it is sent, so the entry does not grow
                 // as it finishes.
-                <ButtonRoom label={DISMISS} />
+                <ButtonRoom label={dismissMessage} />
               ) : (
                 <button
                   type="button"
                   aria-describedby={words}
                   onClick={tapOn(id, () => outbox.dismiss(entry))}
                 >
-                  {say(DISMISS)}
+                  {say(dismissMessage)}
                 </button>
               )}
             </li>
@@ -329,7 +329,7 @@ function RecordedElsewhere({
       <SaidList said={was} />
       {changes.length > 0 && (
         <>
-          <h3>{say(MAKE_CHANGES)}</h3>
+          <h3>{say(makeChanges)}</h3>
           <ul class="list-none p-0">
             {changes.map(({ words, note }, at) => (
               <li key={changeKeys[at]} class="flex flex-col items-start gap-1">
@@ -344,8 +344,8 @@ function RecordedElsewhere({
       )}
       {difference !== null && (
         <PutInCart
-          label={ADD_DIFFERENCE}
-          inCartWords={IN_CART}
+          label={addDifference}
+          inCartWords={inCart}
           added={added === true}
           inCart={cartKey === difference.key}
           describedBy={describedBy}
@@ -406,7 +406,7 @@ function PutInCart({
   }
   return (
     <>
-      <p {...(inCart ? {} : KEEPS_ROOM)}>{say(inCartWords)}</p>
+      <p {...(inCart ? {} : keepsRoom)}>{say(inCartWords)}</p>
       {hint !== undefined && <ButtonRoom label={label} />}
     </>
   );

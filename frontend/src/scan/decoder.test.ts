@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const library = vi.hoisted(() => ({
   prepare: vi.fn(async () => {}),
-  Ponyfill: class {
+  ponyfill: class {
     constructor(readonly options: { formats: string[] }) {}
     async detect() {
       return [];
@@ -14,7 +14,9 @@ vi.mock("zxing-wasm/reader/zxing_reader.wasm?url", () => ({
   default: "/static/assets/zxing_reader.wasm",
 }));
 vi.mock("barcode-detector/ponyfill", () => ({
-  BarcodeDetector: library.Ponyfill,
+  // biome-ignore lint/style/useNamingConvention: the ponyfill's export, named by barcode-detector
+  BarcodeDetector: library.ponyfill,
+  // biome-ignore lint/style/useNamingConvention: the ponyfill's export, named by barcode-detector
   prepareZXingModule: library.prepare,
 }));
 
@@ -57,7 +59,7 @@ test("else the ponyfill, with its WebAssembly from this origin", async () => {
   browserDetector(["ean_13"]);
   const { qrDetector } = await decoder();
   const { detector, kind } = await qrDetector();
-  expect(detector).toBeInstanceOf(library.Ponyfill);
+  expect(detector).toBeInstanceOf(library.ponyfill);
   expect(kind).toBe("ponyfill");
   const [options] = library.prepare.mock.calls[0] as unknown as [
     {
@@ -84,6 +86,6 @@ test("a ponyfill that failed to load is tried again", async () => {
   library.prepare.mockRejectedValueOnce(new Error("offline"));
   const { qrDetector } = await decoder();
   await expect(qrDetector()).rejects.toThrow("offline");
-  expect((await qrDetector()).detector).toBeInstanceOf(library.Ponyfill);
+  expect((await qrDetector()).detector).toBeInstanceOf(library.ponyfill);
   expect(library.prepare).toHaveBeenCalledTimes(2);
 });

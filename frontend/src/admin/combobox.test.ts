@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HTTP_STATUS } from "../shared/http-status";
 import { type Suggestion, suggest } from "./combobox";
 
-const FOUND: Suggestion[] = [
+const found: Suggestion[] = [
   { name: "LiteBeam 5AC", hint: "Radios", href: "/admin/items?pick=1" },
   { name: "LiteAP", hint: "", href: "/admin/items?pick=2" },
 ];
@@ -19,7 +19,7 @@ beforeEach(() => {
   input = document.querySelector("input") as HTMLInputElement;
   asked = [];
   went = [];
-  answer = async () => new Response(JSON.stringify(FOUND));
+  answer = async () => new Response(JSON.stringify(found));
   suggest(input, {
     fetch: (async (url: URL) => {
       asked.push(url);

@@ -10,7 +10,7 @@ import {
   type Outbox,
   sharedOutbox,
 } from "../shared/outbox";
-import { NOT_REGISTERED } from "../shared/registration";
+import { notRegistered } from "../shared/registration";
 import { focusAndIgnoreTaps } from "../shared/settling";
 import { telemetry } from "../shared/telemetry";
 import { CartForm } from "./CartForm";
@@ -39,12 +39,12 @@ const CATALOGUE_FRESH_MS = 10 * MINUTE_MS;
  */
 const RECORD_CATALOGUE_WAIT_MS = 3_000;
 
-export const SCAN = msg`Scan`;
-export const LOADING = msg`Loading the catalogue…`;
-/** After why this browser cannot record (registration.NOT_REGISTERED). */
-export const REGISTER_IT = msg`<0>Register it</0>, then come back.`;
-export const COULD_NOT_LOAD = msg`Couldn't load the catalogue.`;
-export const TRY_AGAIN = msg`Try again`;
+export const scan = msg`Scan`;
+export const loading = msg`Loading the catalogue…`;
+/** After why this browser cannot record (registration.notRegistered). */
+export const registerIt = msg`<0>Register it</0>, then come back.`;
+export const couldNotLoad = msg`Couldn't load the catalogue.`;
+export const tryAgain = msg`Try again`;
 
 /** The volunteer's page: fill a cart, then Record it, through the outbox. */
 export function ScanPage({
@@ -232,7 +232,7 @@ export function ScanPage({
   return (
     <main class="volunteer page-width">
       <h1 ref={pageHeading} tabIndex={-1}>
-        {say(SCAN)}
+        {say(scan)}
       </h1>
       {/* With the cart, below the camera and the item search (CartForm). */}
       {current.state !== "ready" && (
@@ -243,12 +243,12 @@ export function ScanPage({
           reload={reload}
         />
       )}
-      {current.state === "loading" && <p>{say(LOADING)}</p>}
+      {current.state === "loading" && <p>{say(loading)}</p>}
       {current.state === "unregistered" && (
         <p role="alert">
           <strong>
-            {say(NOT_REGISTERED[current.reason])}{" "}
-            {sayParts(REGISTER_IT, {}, [
+            {say(notRegistered[current.reason])}{" "}
+            {sayParts(registerIt, {}, [
               (inside) => <a href="/register">{inside}</a>,
             ])}
           </strong>
@@ -256,7 +256,7 @@ export function ScanPage({
       )}
       {current.state === "unavailable" && (
         <p role="alert">
-          <strong>{say(COULD_NOT_LOAD)}</strong>{" "}
+          <strong>{say(couldNotLoad)}</strong>{" "}
           <button
             type="button"
             onClick={() => {
@@ -266,7 +266,7 @@ export function ScanPage({
               focusAndIgnoreTaps(document, () => pageHeading.current);
             }}
           >
-            {say(TRY_AGAIN)}
+            {say(tryAgain)}
           </button>
         </p>
       )}

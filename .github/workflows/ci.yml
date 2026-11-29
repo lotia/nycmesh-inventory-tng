@@ -125,6 +125,8 @@ jobs:
       - run: git add --intent-to-add src/api/generated && git diff --exit-code -- src/api/generated
       - run: npm run typecheck
       - run: npm run lint
+      # The GritQL plugin still flags what it should, on this Biome.
+      - run: npm run lint-plugins
       # Held to the floors in vite.config.ts; the report for check-changed-lines.
       - run: npm run coverage
       - uses: actions/upload-artifact@v7.0.2

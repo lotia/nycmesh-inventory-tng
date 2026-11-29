@@ -15,23 +15,23 @@ import {
   storedCart,
   tap,
 } from "../testing/scan-page";
-import { CART, DISCARD_CART, YOUR_NAME } from "./CartForm";
-import { REMOVE } from "./CartLine";
+import { cartMessage, discardCart, yourName } from "./CartForm";
+import { removeMessage } from "./CartLine";
 import {
   STORAGE_KEY as CART_KEY,
   type Cart,
   freshCart,
   storeCart,
 } from "./cart";
-import { DISCARD } from "./Notes";
-import { NO_LONGER_IN_CATALOGUE } from "./older-to-cart";
+import { discard } from "./Notes";
+import { noLongerInCatalogue } from "./older-to-cart";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
 
 /** A move by Ada, from the hub to the van, of a radio counted in boxes
  * and loose, a cable, and an item the catalogue no longer has. */
-const FILLED: Cart = {
+const filled: Cart = {
   ...freshCart(),
   volunteerId: 1,
   fromId: 10,
@@ -55,7 +55,7 @@ const FILLED: Cart = {
 };
 
 /** The cart filled, and the page open on it. */
-async function opened(cart: Cart = FILLED) {
+async function opened(cart: Cart = filled) {
   storeCart(cart);
   const { api, sent } = server();
   open(api);
@@ -64,11 +64,11 @@ async function opened(cart: Cart = FILLED) {
 }
 
 const removeButtons = () =>
-  screen.getAllByRole("button", { name: say(REMOVE) });
+  screen.getAllByRole("button", { name: say(removeMessage) });
 const removeAt = (at: number) => tap(removeButtons()[at] as Element);
 /** The cart changed in another tab, and this tab told. */
 function changedInAnotherTab() {
-  storeCart({ ...FILLED, revision: "theirs" });
+  storeCart({ ...filled, revision: "theirs" });
   window.dispatchEvent(new StorageEvent("storage", { key: CART_KEY }));
 }
 const undoButton = () => screen.queryByRole("button", { name: "Undo" });
@@ -97,15 +97,15 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
     expect(statuses()).toEqual([]);
     // Where it was, with what it held, under the same key.
     const stored = storedCart();
-    expect(stored.lines).toEqual(FILLED.lines);
-    expect(stored.batchKey).toBe(FILLED.batchKey);
+    expect(stored.lines).toEqual(filled.lines);
+    expect(stored.batchKey).toBe(filled.batchKey);
     screen.getByText("3.5 m in all");
     expect(document.activeElement).toBe(removeButtons()[1]);
     expect(removedEvents(record)).toEqual(["line_removed", "removal_undone"]);
   });
 
   test("the last line removed and put back keeps the cart's key and when it was started", async () => {
-    const only = { ...FILLED, lines: FILLED.lines.slice(0, 1) };
+    const only = { ...filled, lines: filled.lines.slice(0, 1) };
     await opened(only);
     removeAt(0);
     expect(storedCart().lines).toEqual([]);
@@ -113,22 +113,22 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
     tap(undoButton() as Element);
     const stored = storedCart();
     expect(stored.lines).toEqual(only.lines);
-    expect(stored.batchKey).toBe(FILLED.batchKey);
-    expect(stored.startedAt).toBe(FILLED.startedAt);
+    expect(stored.batchKey).toBe(filled.batchKey);
+    expect(stored.startedAt).toBe(filled.startedAt);
   });
 
   test("a line whose item has gone is named as gone", async () => {
     await opened();
     removeAt(2);
     expect(status().textContent).toBe(
-      `Removed ${say(NO_LONGER_IN_CATALOGUE)}. Undo`,
+      `Removed ${say(noLongerInCatalogue)}. Undo`,
     );
   });
 
   test("an item retired with none left is named as the catalogue names it", async () => {
     await opened({
-      ...FILLED,
-      lines: [...FILLED.lines, { itemId: 103, packages: {}, loose: "1" }],
+      ...filled,
+      lines: [...filled.lines, { itemId: 103, packages: {}, loose: "1" }],
     });
     removeAt(3);
     expect(status().textContent).toBe("Removed NanoStation M5. Undo");
@@ -139,7 +139,7 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
     [
       "Undo putting nothing back",
       () => {
-        storeCart({ ...FILLED, revision: "theirs" });
+        storeCart({ ...filled, revision: "theirs" });
         tap(undoButton() as Element);
       },
     ],
@@ -152,7 +152,7 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
       drop();
       await vi.waitFor(() => expect(undoButton()).toBeNull());
       expect(document.activeElement).toBe(
-        screen.getByRole("heading", { name: say(CART) }),
+        screen.getByRole("heading", { name: say(cartMessage) }),
       );
     },
   );
@@ -173,12 +173,12 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
         }),
     ],
     ["another line removed", () => removeAt(0)],
-    ["the name changed", () => pick(say(YOUR_NAME), "2")],
+    ["the name changed", () => pick(say(yourName), "2")],
     [
       "the cart discarded",
       () => {
-        tap(screen.getByRole("button", { name: say(DISCARD_CART) }));
-        tap(screen.getByRole("button", { name: say(DISCARD) }));
+        tap(screen.getByRole("button", { name: say(discardCart) }));
+        tap(screen.getByRole("button", { name: say(discard) }));
       },
     ],
     ["the cart recorded", save],
@@ -190,7 +190,7 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
     removeAt(2);
     const offered = () =>
       statuses()[0]?.textContent ===
-      `Removed ${say(NO_LONGER_IN_CATALOGUE)}. Undo`;
+      `Removed ${say(noLongerInCatalogue)}. Undo`;
     expect(offered()).toBe(true);
     change();
     await vi.waitFor(() => expect(offered()).toBe(false));
@@ -200,7 +200,7 @@ describe("Undo after Remove (Ali, inventory-tng-5uy, 2026-11-13)", () => {
   test("Undo after another tab changed the cart, not yet heard, puts nothing back", async () => {
     await opened();
     removeAt(1);
-    const theirs = { ...FILLED, lines: [], revision: "theirs" };
+    const theirs = { ...filled, lines: [], revision: "theirs" };
     storeCart(theirs);
     tap(undoButton() as Element);
     expect(undoButton()).toBeNull();

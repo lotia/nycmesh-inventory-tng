@@ -6,8 +6,11 @@ import { HTTP_STATUS } from "./http-status";
 // Each callback the page gives web-vitals, by the vital it reports.
 const vitals = vi.hoisted(() => new Map<string, (metric: object) => void>());
 vi.mock("web-vitals", () => ({
+  // biome-ignore lint/style/useNamingConvention: web-vitals' export, named by web-vitals
   onLCP: (report: (metric: object) => void) => vitals.set("LCP", report),
+  // biome-ignore lint/style/useNamingConvention: web-vitals' export, named by web-vitals
   onINP: (report: (metric: object) => void) => vitals.set("INP", report),
+  // biome-ignore lint/style/useNamingConvention: web-vitals' export, named by web-vitals
   onCLS: (report: (metric: object) => void) => vitals.set("CLS", report),
 }));
 
@@ -21,7 +24,7 @@ import {
   Telemetry,
 } from "./telemetry";
 
-const RETRY: Event = { kind: "outbox_retry", reason: "no_answer" };
+const retry: Event = { kind: "outbox_retry", reason: "no_answer" };
 
 test("KINDS names every kind of event the server takes, once", () => {
   const { mapping } =
@@ -57,7 +60,7 @@ function kept(): { telemetry: Telemetry; reports: Promise<Event[]>[] } {
 describe("reporting", () => {
   test("nothing is kept or sent before the page starts it", () => {
     const { telemetry, reports } = kept();
-    telemetry.record(RETRY);
+    telemetry.record(retry);
     telemetry.flush();
     expect(reports).toEqual([]);
   });
@@ -66,10 +69,10 @@ describe("reporting", () => {
     const { telemetry, reports } = kept();
     started(telemetry, "scan");
     for (let i = 1; i < FLUSH_AT; i++) {
-      telemetry.record(RETRY);
+      telemetry.record(retry);
     }
     expect(reports).toEqual([]);
-    telemetry.record(RETRY);
+    telemetry.record(retry);
     expect(reports).toHaveLength(1);
     expect(await reports[0]).toHaveLength(FLUSH_AT);
   });
@@ -77,7 +80,7 @@ describe("reporting", () => {
   test("what waits goes when the page is hidden or left", async () => {
     const { telemetry, reports } = kept();
     started(telemetry, "register");
-    telemetry.record(RETRY);
+    telemetry.record(retry);
     // Shown again: nothing goes.
     document.dispatchEvent(new Event("visibilitychange"));
     expect(reports).toEqual([]);
@@ -88,9 +91,9 @@ describe("reporting", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     // Back to the document's own.
     Reflect.deleteProperty(document, "visibilityState");
-    telemetry.record(RETRY);
+    telemetry.record(retry);
     window.dispatchEvent(new Event("pagehide"));
-    expect(await Promise.all(reports)).toEqual([[RETRY], [RETRY]]);
+    expect(await Promise.all(reports)).toEqual([[retry], [retry]]);
   });
 
   test("a page's errors are reported, saying only that one happened", async () => {
@@ -117,7 +120,7 @@ describe("reporting", () => {
         rating: "good",
       },
       { kind: "error", page: "scan", source: "error" },
-      RETRY,
+      retry,
       { kind: "scan_to_save", seconds: 30 },
       { kind: "out_of_date", learned: "server" },
       { kind: "older_storage", held: "cart", action: "found" },
@@ -173,7 +176,7 @@ describe("reporting", () => {
     const error: Event = { kind: "error", page: "scan", source: "error" };
     // Offline all hour: retries use up their share, and only theirs.
     for (let i = 0; i < perHour("outbox_retry") * 3; i++) {
-      telemetry.record(RETRY);
+      telemetry.record(retry);
     }
     telemetry.record(error);
     telemetry.flush();
@@ -185,7 +188,7 @@ describe("reporting", () => {
     expect(await kinds()).toContain("error");
     // An hour on, each kind has its share again.
     now += HOUR_MS;
-    telemetry.record(RETRY);
+    telemetry.record(retry);
     telemetry.flush();
     expect(
       (await kinds()).filter((kind) => kind === "outbox_retry"),
@@ -231,7 +234,7 @@ describe("sending", () => {
     vi.stubGlobal("navigator", { sendBeacon: beacon });
     const telemetry = new Telemetry();
     started(telemetry, "scan");
-    telemetry.record(RETRY);
+    telemetry.record(retry);
     telemetry.flush();
     expect(beacon).toHaveBeenCalledWith(PATH, expect.any(Blob));
   });
@@ -244,7 +247,7 @@ describe("sending", () => {
     vi.stubGlobal("fetch", sent);
     const telemetry = new Telemetry();
     started(telemetry, "scan");
-    telemetry.record(RETRY);
+    telemetry.record(retry);
     telemetry.flush();
     expect(sent).toHaveBeenCalledWith(
       PATH,

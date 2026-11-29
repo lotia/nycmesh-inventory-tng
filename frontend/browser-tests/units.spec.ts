@@ -8,7 +8,7 @@
  * tests check (test_items_routes_units.py, units/test_reading_rules.py).
  *
  * Rules are kept by the unit as typed after a number, for every test at
- * once, so each browser's test reads a unit of its own (UNITS), which no
+ * once, so each browser's test reads a unit of its own (`units`), which no
  * other test's name has, and starts by deleting its unit's rule, if a run
  * before left one (forget).
  */
@@ -20,13 +20,13 @@ import { settled } from "./taps";
 /** A unit the form asks about with no word near it (a data rate, or
  * not), and the data rate it is read as. */
 type Unit = [unit: string, rate: string];
-const CHROMIUM: Unit = ["g", "Gbps"];
+const chromium: Unit = ["g", "Gbps"];
 /** Each browser's own. */
-const UNITS: Record<string, Unit> = {
-  chromium: CHROMIUM,
+const units: Record<string, Unit> = {
+  chromium,
   webkit: ["M", "Mbps"],
 };
-const unitOf = (info: TestInfo): Unit => UNITS[info.project.name] ?? CHROMIUM;
+const unitOf = (info: TestInfo): Unit => units[info.project.name] ?? chromium;
 
 /** Its unit's reading rule deleted, if there is one. */
 async function forget(page: Page, unit: string): Promise<void> {

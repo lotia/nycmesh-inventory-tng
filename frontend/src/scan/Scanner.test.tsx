@@ -13,21 +13,21 @@ import { freshCart, withLine } from "./cart";
 import { aboutLine } from "./refused-line";
 import {
   type Acted,
-  DONE,
-  IN_USE,
-  INSECURE,
-  NO_CAMERA,
-  NO_DECODER,
-  NOT_ALLOWED,
-  NOT_OPENED,
-  POINT,
-  RELOAD_PAGE,
+  doneMessage,
+  insecure,
+  inUse,
+  noCamera,
+  noDecoder,
+  notAllowed,
+  notOpened,
+  point,
   type Refusal,
+  reloadPage,
   Scanner,
-  STARTING,
-  TORCH,
-  TORCH_FAILED,
-  TYPING,
+  starting,
+  torchFailed,
+  torchMessage,
+  typingMessage,
 } from "./Scanner";
 
 // The camera's clock, faked: each test lets as many reads' time pass as it
@@ -98,7 +98,7 @@ test("a label in view is taken once, and said what it did", async () => {
   const { state, open } = camera();
   const onCode = vi.fn((code: string) => said(`Read ${code}.`));
   scanner({ open, onCode });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   state.inView = ["B3ZT9W"];
   await pass();
   await screen.findByText("Read B3ZT9W.");
@@ -112,13 +112,13 @@ test("no label is read while reading is paused, and reading resumes after", asyn
   const onCode = vi.fn((code: string) => said(`Read ${code}.`));
   const onScreen = signal(true);
   scanner({ open, onCode, onScreen });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   onScreen.value = false;
   state.inView = ["B3ZT9W"];
   await pass(3);
   expect(onCode).not.toHaveBeenCalled();
   // The status line keeps its last words.
-  expect(screen.getByRole("status").textContent).toBe(say(POINT));
+  expect(screen.getByRole("status").textContent).toBe(say(point));
   onScreen.value = true;
   await screen.findByText("Read B3ZT9W.");
   expect(onCode).toHaveBeenCalledTimes(1);
@@ -135,11 +135,11 @@ test("while typing, the status line says reading waits, then to point the camera
   act(() => {
     typing.value = true;
   });
-  expect(status.textContent).toBe(say(TYPING));
+  expect(status.textContent).toBe(say(typingMessage));
   act(() => {
     typing.value = false;
   });
-  expect(status.textContent).toBe(say(POINT));
+  expect(status.textContent).toBe(say(point));
 });
 
 test("a refusal or question still standing is said again once typing ends", async () => {
@@ -158,7 +158,7 @@ test("a refusal or question still standing is said again once typing ends", asyn
   act(() => {
     typing.value = true;
   });
-  expect(status.textContent).toBe(say(TYPING));
+  expect(status.textContent).toBe(say(typingMessage));
   act(() => {
     typing.value = false;
   });
@@ -206,7 +206,7 @@ test("a question answered while typing leaves Point once typing ends", async () 
   act(() => {
     typing.value = false;
   });
-  expect(status.textContent).toBe(say(POINT));
+  expect(status.textContent).toBe(say(point));
 });
 
 test("a refusal whose line changes while typing leaves Point once typing ends", async () => {
@@ -230,11 +230,11 @@ test("a refusal whose line changes while typing leaves Point once typing ends", 
   view.rerender(
     scannerOf({ open, onCode, typing, cart: withLine(freshCart(), 1) }),
   );
-  expect(status.textContent).toBe(say(TYPING));
+  expect(status.textContent).toBe(say(typingMessage));
   act(() => {
     typing.value = false;
   });
-  expect(status.textContent).toBe(say(POINT));
+  expect(status.textContent).toBe(say(point));
 });
 
 test("too old, the status line says to upgrade, over typing and what a label did, and no label is read", async () => {
@@ -264,13 +264,13 @@ test("too old, the status line says to upgrade, over typing and what a label did
   act(() => {
     tooOld.value = false;
   });
-  expect(status.textContent).toBe(say(POINT));
+  expect(status.textContent).toBe(say(point));
 });
 
 test("a tap on the picture takes focus from a text box, and from nothing else", async () => {
   const { open } = camera();
   scanner({ open });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   const picture = document.querySelector("video") as HTMLVideoElement;
   const box = document.createElement("input");
   const tick = document.createElement("input");
@@ -294,7 +294,7 @@ test("a label held in view through a pause is not taken again after it", async (
   const onCode = vi.fn((code: string) => said(`Read ${code}.`));
   const onScreen = signal(true);
   scanner({ open, onCode, onScreen });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   state.inView = ["B3ZT9W"];
   await screen.findByText("Read B3ZT9W.");
   onScreen.value = false;
@@ -317,7 +317,7 @@ test("a label read as reading pauses is not taken", async () => {
   const onCode = vi.fn((code: string) => said(`Read ${code}.`));
   const onScreen = signal(true);
   scanner({ open, onCode, onScreen });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   await pass();
   expect(read).toHaveBeenCalledTimes(1);
   onScreen.value = false;
@@ -334,7 +334,7 @@ test("a slow read thrown away as reading pauses counts toward the pause", async 
   const onCode = vi.fn((code: string) => said(`Read ${code}.`));
   const onScreen = signal(true);
   scanner({ open, onCode, onScreen });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   await pass();
   await act(async () => finish(["B3ZT9W"]));
   await screen.findByText("Read B3ZT9W.");
@@ -360,13 +360,13 @@ test("Done stops the camera", async () => {
   const { unmount } = scanner({ open, onDone });
   // There while it starts, too, with the picture shown; what it says
   // then, and while it points, is a status, not an alert.
-  screen.getByRole("button", { name: say(DONE) });
+  screen.getByRole("button", { name: say(doneMessage) });
   expect(document.querySelector("video")?.hidden).toBe(false);
-  expect(screen.getByRole("status").textContent).toBe(say(STARTING));
-  await screen.findByText(say(POINT));
-  expect(screen.getByRole("status").textContent).toBe(say(POINT));
+  expect(screen.getByRole("status").textContent).toBe(say(starting));
+  await screen.findByText(say(point));
+  expect(screen.getByRole("status").textContent).toBe(say(point));
   expect(screen.queryByRole("alert")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: say(DONE) }));
+  fireEvent.click(screen.getByRole("button", { name: say(doneMessage) }));
   expect(onDone).toHaveBeenCalled();
   act(unmount);
   await vi.waitFor(() => expect(state.stopped).toBe(true));
@@ -380,7 +380,7 @@ test("the torch shows where the camera has one, and switches", async () => {
     },
   });
   scanner({ open });
-  const torch = await screen.findByRole("button", { name: say(TORCH) });
+  const torch = await screen.findByRole("button", { name: say(torchMessage) });
   fireEvent.click(torch);
   await vi.waitFor(() =>
     expect(torch.getAttribute("aria-pressed")).toBe("true"),
@@ -391,8 +391,8 @@ test("the torch shows where the camera has one, and switches", async () => {
 
 test("no torch, no button", async () => {
   scanner({ open: camera().open });
-  await screen.findByText(say(POINT));
-  expect(screen.queryByRole("button", { name: say(TORCH) })).toBeNull();
+  await screen.findByText(say(point));
+  expect(screen.queryByRole("button", { name: say(torchMessage) })).toBeNull();
 });
 
 test("a camera closed before it opened is stopped when it does", async () => {
@@ -422,7 +422,7 @@ test("a frame that cannot be read yet is skipped", async () => {
     open: camera({ read }).open,
     onCode: (code) => said(`Read ${code}.`),
   });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   await pass(2);
   await screen.findByText("Read K7QX2M.");
 });
@@ -433,7 +433,7 @@ test("a slow read is waited for, not piled on", async () => {
     open: camera({ read }).open,
     onCode: (code) => said(`Read ${code}.`),
   });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   // Three reads' time, the first still reading: no second is begun.
   await pass(3);
   expect(read).toHaveBeenCalledTimes(1);
@@ -448,15 +448,17 @@ test("a torch that won't switch says so", async () => {
     },
   });
   scanner({ open });
-  fireEvent.click(await screen.findByRole("button", { name: say(TORCH) }));
-  await screen.findByText(say(TORCH_FAILED));
+  fireEvent.click(
+    await screen.findByRole("button", { name: say(torchMessage) }),
+  );
+  await screen.findByText(say(torchFailed));
 });
 
 test("a label read as the camera closes is not taken", async () => {
   const { read, finish } = slowRead();
   const onCode = vi.fn(() => said(""));
   const { unmount } = scanner({ open: camera({ read }).open, onCode });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   await pass();
   expect(read).toHaveBeenCalledTimes(1);
   act(unmount);
@@ -471,7 +473,7 @@ test("a session is reported as the camera closes, with its labels by kind", asyn
   const onCode = (code: string) =>
     said("", code.startsWith("P") ? "place" : "item");
   const { unmount } = scanner({ open, onCode });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   state.inView = ["B3ZT9W", "PL4CE1"];
   await pass();
   expect(sessions()).toEqual([]);
@@ -515,7 +517,7 @@ async function refusedWith(
   expect(screen.queryByRole("status")).toBeNull();
   // No picture to show: the empty video is hidden, not left as a box.
   expect(document.querySelector("video")?.hidden).toBe(true);
-  const reloadButton = screen.queryByRole("button", { name: say(RELOAD_PAGE) });
+  const reloadButton = screen.queryByRole("button", { name: say(reloadPage) });
   // Only Reload page, where offered: no Done.
   expect(screen.queryAllByRole("button")).toEqual(
     reloadButton === null ? [] : [reloadButton],
@@ -530,35 +532,35 @@ async function refusedWith(
 // inventory-tng-0y0u, inventory-tng-xtig). Which error is which outcome
 // is camera-report.test.ts's table (outcomeOf); off HTTPS, which has no
 // such hint, is tested on its own.
-const REFUSED = [
+const refused = [
   [
     new DOMException("no", "NotAllowedError"),
     "not_allowed",
-    NOT_ALLOWED,
-    NOT_ALLOWED.notKept,
+    notAllowed,
+    notAllowed.notKept,
   ],
   [
     new DOMException("busy", "NotReadableError"),
     "in_use",
-    IN_USE,
-    IN_USE.notKept,
+    inUse,
+    inUse.notKept,
   ],
   [
     new DOMException("none", "NotFoundError"),
     "not_found",
-    NO_CAMERA,
-    NO_CAMERA.notKept,
+    noCamera,
+    noCamera.notKept,
   ],
   [
     new DecoderUnavailable("offline"),
     "decoder_failed",
-    NO_DECODER,
-    NO_DECODER.notKept,
+    noDecoder,
+    noDecoder.notKept,
   ],
-  [new Error("?"), "other", NOT_OPENED, NOT_OPENED.notKept],
+  [new Error("?"), "other", notOpened, notOpened.notKept],
 ] as const;
 
-test.each(REFUSED)(
+test.each(refused)(
   "%s: the volunteer is told what the report says",
   async (error, outcome, refusal) => {
     const { sessions, reloadButton } = await refusedWith(error, refusal);
@@ -569,7 +571,7 @@ test.each(REFUSED)(
   },
 );
 
-test.each(REFUSED)(
+test.each(refused)(
   "%s, a reload emptying the cart: the hint says to record it first",
   async (error, _outcome, refusal, hint) => {
     const { reloadButton } = await refusedWith(error, refusal, {
@@ -583,17 +585,17 @@ test.each(REFUSED)(
 test("the hint follows whether a reload keeps the cart", async () => {
   const { rerender } = await refusedWith(
     new DOMException("no", "NotAllowedError"),
-    NOT_ALLOWED,
+    notAllowed,
   );
   const alert = screen.getByRole("alert");
   rerender(false);
   expect(alert.textContent).toBe(
-    `${say(NOT_ALLOWED.bold)} ${say(NOT_ALLOWED.notKept)}`,
+    `${say(notAllowed.bold)} ${say(notAllowed.notKept)}`,
   );
-  screen.getByRole("button", { name: say(RELOAD_PAGE) });
+  screen.getByRole("button", { name: say(reloadPage) });
   rerender(true);
   expect(alert.textContent).toBe(
-    `${say(NOT_ALLOWED.bold)} ${say(NOT_ALLOWED.plain)}`,
+    `${say(notAllowed.bold)} ${say(notAllowed.plain)}`,
   );
 });
 
@@ -602,7 +604,7 @@ test("off HTTPS, the volunteer is told what the report says", async () => {
   try {
     const refused = await refusedWith(
       new TypeError("no mediaDevices"),
-      INSECURE,
+      insecure,
     );
     const { sessions, reloadButton } = refused;
     expect(reloadButton).toBeNull();
@@ -612,7 +614,7 @@ test("off HTTPS, the volunteer is told what the report says", async () => {
     // The https address needs no reload here: the hint stays.
     refused.rerender(false);
     expect(screen.getByRole("alert").textContent).toBe(
-      `${say(INSECURE.bold)} ${say(INSECURE.plain)}`,
+      `${say(insecure.bold)} ${say(insecure.plain)}`,
     );
   } finally {
     vi.unstubAllGlobals();
@@ -622,7 +624,7 @@ test("off HTTPS, the volunteer is told what the report says", async () => {
 test("Reload page takes the focus, and reloads the page", async () => {
   const { reload, reloadButton } = await refusedWith(
     new DOMException("busy", "NotReadableError"),
-    IN_USE,
+    inUse,
   );
   await vi.waitFor(() => expect(document.activeElement).toBe(reloadButton));
   fireEvent.click(reloadButton as HTMLElement);
@@ -630,7 +632,7 @@ test("Reload page takes the focus, and reloads the page", async () => {
 });
 
 test("with no Reload page, the refusal's words take the focus", async () => {
-  await refusedWith(new DOMException("none", "NotFoundError"), NO_CAMERA);
+  await refusedWith(new DOMException("none", "NotFoundError"), noCamera);
   await vi.waitFor(() =>
     expect(document.activeElement).toBe(screen.getByRole("alert")),
   );
@@ -640,7 +642,7 @@ test("Reload page leaves the focus where the volunteer put it", async () => {
   const typing = document.body.appendChild(document.createElement("input"));
   try {
     typing.focus();
-    await refusedWith(new DOMException("busy", "NotReadableError"), IN_USE);
+    await refusedWith(new DOMException("busy", "NotReadableError"), inUse);
     await pass();
     expect(document.activeElement).toBe(typing);
   } finally {
@@ -689,7 +691,7 @@ test("a page hidden or left with the camera open reports it then", async () => {
   const sessions = reported();
   const { open } = camera();
   scanner({ open });
-  await screen.findByText(say(POINT));
+  await screen.findByText(say(point));
   show("hidden");
   window.dispatchEvent(new Event("pagehide"));
   expect(sessions()).toEqual([expect.objectContaining({ outcome: "opened" })]);

@@ -4,7 +4,7 @@ import { MINUTE_MS } from "../shared/durations";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { SETTLE_MS } from "../shared/settling";
-import { CATALOGUE } from "../testing/catalogue";
+import { testCatalogue } from "../testing/catalogue";
 import { answering, json } from "../testing/fetch";
 import {
   expectSpaceBlank,
@@ -17,13 +17,13 @@ import {
   selected,
   server,
 } from "../testing/scan-page";
-import { CHANGE, NOT_ME, THATS_ME, YOUR_NAME } from "./CartForm";
+import { changeMessage, notMe, thatsMe, yourName } from "./CartForm";
 import { freshCart, storeCart } from "./cart";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
 
-const IDLE = CATALOGUE.settings.nameCheckMinutes * MINUTE_MS;
+const IDLE = testCatalogue.settings.nameCheckMinutes * MINUTE_MS;
 
 /** A cart that was last used this long ago, by Ada. */
 const usedAgo = (ms: number) =>
@@ -35,7 +35,7 @@ describe("whose name it is", () => {
     open(api);
     await ready();
     fillMove();
-    pick(say(YOUR_NAME), "2");
+    pick(say(yourName), "2");
     expect(screen.getByText(/Recording as/).textContent).toBe(
       "Recording as Grace. Change",
     );
@@ -63,9 +63,9 @@ describe("whose name it is", () => {
     usedAgo(IDLE + 1000);
     open();
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: say(THATS_ME) }));
+    fireEvent.click(screen.getByRole("button", { name: say(thatsMe) }));
     expect(screen.queryByText(/Are you/)).toBeNull();
-    expect(selected(say(YOUR_NAME))).toBe("1");
+    expect(selected(say(yourName))).toBe("1");
     // And the cart counts as used now, so a reload does not ask again.
     document.body.innerHTML = "";
     open();
@@ -81,7 +81,7 @@ describe("whose name it is", () => {
     save();
     await screen.findByText(/A new cart is ready/);
     await vi.advanceTimersByTimeAsync(IDLE + 60_000);
-    fireEvent.click(await screen.findByRole("button", { name: say(THATS_ME) }));
+    fireEvent.click(await screen.findByRole("button", { name: say(thatsMe) }));
     expect(screen.getByText(/A new cart is ready/)).toBeDefined();
   });
 
@@ -89,9 +89,9 @@ describe("whose name it is", () => {
     usedAgo(IDLE + 1000);
     open();
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: say(NOT_ME) }));
-    expect(selected(say(YOUR_NAME))).toBe("");
-    expect(document.activeElement).toBe(screen.getByLabelText(say(YOUR_NAME)));
+    fireEvent.click(screen.getByRole("button", { name: say(notMe) }));
+    expect(selected(say(yourName))).toBe("");
+    expect(document.activeElement).toBe(screen.getByLabelText(say(yourName)));
     expect(screen.queryByText(/Recording as/)).toBeNull();
   });
 
@@ -99,7 +99,7 @@ describe("whose name it is", () => {
    * before the Your name field. */
   const keptSpace = () =>
     nameList().closest("form > *")?.previousElementSibling as HTMLElement;
-  const nameList = () => screen.getByLabelText(say(YOUR_NAME));
+  const nameList = () => screen.getByLabelText(say(yourName));
 
   /** That answering with `answer`, by a pointer's tap, keeps the name
    * check's 120 px blank until taps are taken again, focuses the name list
@@ -130,27 +130,27 @@ describe("whose name it is", () => {
   }
 
   test("that's me keeps the name check's space blank a moment, and focuses the name list (inventory-tng-m6dc)", async () => {
-    await expectSpaceKept(say(THATS_ME));
-    expect(selected(say(YOUR_NAME))).toBe("1");
+    await expectSpaceKept(say(thatsMe));
+    expect(selected(say(yourName))).toBe("1");
   });
 
   test("not me keeps the name check's space blank a moment, and focuses the name list (inventory-tng-m6dc)", async () => {
-    await expectSpaceKept(say(NOT_ME));
-    expect(selected(say(YOUR_NAME))).toBe("");
+    await expectSpaceKept(say(notMe));
+    expect(selected(say(yourName))).toBe("");
   });
 
   test("Change, with the name check shown, keeps its space blank a moment, and brings the name list into view (inventory-tng-m6dc)", async () => {
     // Far below the list, Change scrolls to it, as it did before.
-    await expectSpaceKept(say(CHANGE), []);
-    expect(selected(say(YOUR_NAME))).toBe("1");
+    await expectSpaceKept(say(changeMessage), []);
+    expect(selected(say(yourName))).toBe("1");
   });
 
   test("Change, with no name check shown, keeps no space and brings the name list into view", async () => {
     open();
     await ready();
-    pick(say(YOUR_NAME), "1");
+    pick(say(yourName), "1");
     const focus = vi.spyOn(HTMLElement.prototype, "focus");
-    fireEvent.click(screen.getByRole("button", { name: say(CHANGE) }));
+    fireEvent.click(screen.getByRole("button", { name: say(changeMessage) }));
     expect(document.activeElement).toBe(nameList());
     expect(focus.mock.calls).toEqual([[]]);
     expect(keptSpace()).toBeNull();
@@ -170,7 +170,7 @@ describe("whose name it is", () => {
     open();
     await ready();
     // A key's click has detail 0.
-    fireEvent.click(screen.getByRole("button", { name: say(THATS_ME) }), {
+    fireEvent.click(screen.getByRole("button", { name: say(thatsMe) }), {
       detail: 0,
     });
     expect(document.activeElement).toBe(nameList());
@@ -184,10 +184,10 @@ describe("whose name it is", () => {
   test("picking no name in the list clears it", async () => {
     open();
     await ready();
-    pick(say(YOUR_NAME), "1");
+    pick(say(yourName), "1");
     expect(screen.getByText(/Recording as/)).toBeDefined();
-    pick(say(YOUR_NAME), "");
-    expect(selected(say(YOUR_NAME))).toBe("");
+    pick(say(yourName), "");
+    expect(selected(say(yourName))).toBe("");
     expect(screen.queryByText(/Recording as/)).toBeNull();
   });
 
@@ -216,7 +216,7 @@ describe("whose name it is", () => {
   test("a page left open never asks when administrators set 0", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     usedAgo(0);
-    const never = { ...CATALOGUE, settings: { nameCheckMinutes: 0 } };
+    const never = { ...testCatalogue, settings: { nameCheckMinutes: 0 } };
     open(answering(() => json(never, HTTP_STATUS.ok)).api);
     await ready();
     await vi.advanceTimersByTimeAsync(IDLE + 60_000);

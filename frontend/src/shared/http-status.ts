@@ -10,6 +10,7 @@ export const HTTP_STATUS = {
   badRequest: 400,
   forbidden: 403,
   conflict: 409,
+  // biome-ignore lint/style/useNamingConvention: Python's HTTPStatus.IM_A_TEAPOT in camelCase, its one-letter word a capital
   imATeapot: 418,
   unprocessableContent: 422,
   tooManyRequests: 429,

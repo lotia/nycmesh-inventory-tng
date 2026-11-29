@@ -54,6 +54,7 @@ const browsers = (
     name: "chromium",
     use: {
       browserName: "chromium",
+      // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
       baseURL: baseOf(server),
       storageState: adminState(server),
       // Full Chromium, headless: Playwright's lighter headless shell has
@@ -75,6 +76,7 @@ const browsers = (
           name: "webkit",
           use: {
             browserName: "webkit" as const,
+            // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
             baseURL: baseOf(server),
             storageState: adminState(server),
             // In the container, the app on this machine's 127.0.0.1 is
@@ -103,6 +105,7 @@ export default defineConfig({
     cwd: "../backend",
     // pytest's pythonpath (backend/pyproject.toml), so it imports the seed
     // from backend/devtools/ and the tests' helpers (CONTRIBUTING.md).
+    // biome-ignore lint/style/useNamingConvention: an environment variable Python reads
     env: { PYTHONPATH: [".", "tests"].join(delimiter), ...serverEnv(server) },
     // Its log lines, a traceback among them, with the tests'.
     stdout: "pipe" as const,

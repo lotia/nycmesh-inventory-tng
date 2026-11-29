@@ -134,7 +134,7 @@ export type Kind = Cart["kind"];
 
 /** Which sides a kind has: a receipt comes from outside, an install goes to
  * one (the ledger's rule, in scan/batch_schemas.py). */
-export const SIDES: Record<Kind, Record<Side, boolean>> = {
+export const sidesByKind: Record<Kind, Record<Side, boolean>> = {
   move: { from: true, to: true },
   receipt: { from: false, to: true },
   install: { from: true, to: false },
@@ -146,11 +146,11 @@ export const SIDES: Record<Kind, Record<Side, boolean>> = {
  * from, as their cards offer: one with a From place, but not an opening,
  * which opens sealed ones there. */
 export function takesFromOpen(kind: Kind): boolean {
-  return SIDES[kind].from && kind !== "open";
+  return sidesByKind[kind].from && kind !== "open";
 }
 
 /** What a cart is filled for, in the words the page asks it in. */
-export const KIND_WORDS: Record<Kind, MessageDescriptor> = {
+export const kindWords: Record<Kind, MessageDescriptor> = {
   move: msg`Moving stock`,
   receipt: msg`Receiving stock`,
   install: msg`Taking it to an install`,
@@ -333,7 +333,7 @@ export class CartStore {
   }
 }
 
-/** A batch's two sides, of which a kind has one or both (SIDES). */
+/** A batch's two sides, of which a kind has one or both (sidesByKind). */
 export type Side = "from" | "to";
 
 /**
@@ -341,7 +341,7 @@ export type Side = "from" | "to";
  * a volunteer is asked From or To, offered that one.
  */
 export function placeSides(cart: Cart): Side[] {
-  const sides = SIDES[cart.kind];
+  const sides = sidesByKind[cart.kind];
   const offered = (["from", "to"] as const).filter((side) => sides[side]);
   return offered.sort(
     (a, b) => Number(filled(cart, a)) - Number(filled(cart, b)),
@@ -706,7 +706,7 @@ export type Box =
 /** Why a line has no quantity: the first problem, the box it is about if
  * it is one box, and, when another problem comes first but the loose box
  * cannot be read either, the loose box's own words, so the box CartForm's
- * NOT_ADDED sends the volunteer to is always marked (inventory-tng-weww). */
+ * `notAdded` sends the volunteer to is always marked (inventory-tng-weww). */
 export type Refusal = {
   problem: Said;
   refused?: OtherSeparator;
@@ -732,7 +732,7 @@ export function quantityOf(
   const looseWords = () =>
     boxProblem(
       line.loose,
-      say(LOOSE_DECIMALS, { unit: item.unit, places: AMOUNT_PLACES }),
+      say(looseDecimals, { unit: item.unit, places: AMOUNT_PLACES }),
     );
   /** Refused for `said`, about `box`, the loose box's words beside. */
   const refuse = (
@@ -746,7 +746,7 @@ export function quantityOf(
   const current = new Set(item.packages.map((pack) => String(pack.id)));
   for (const [packageId, typed] of Object.entries(line.packages)) {
     if (!current.has(packageId) && holdsSome(typed)) {
-      return refuse({ problem: [say(PACKAGE_NO_LONGER_USED)] });
+      return refuse({ problem: [say(packageNoLongerUsed)] });
     }
   }
   let amount = 0;
@@ -758,7 +758,7 @@ export function quantityOf(
     if (packs === null || size === null) {
       return refuse(
         {
-          problem: sayParts(COUNT_WHOLE_PACKAGES, {
+          problem: sayParts(countWholePackages, {
             package: { quoted: pack.name },
           }),
         },
@@ -781,7 +781,7 @@ export function quantityOf(
     const part = readBox(typed);
     if (part === null) {
       return refuse(
-        boxProblem(typed, say(OPEN_DECIMALS, { places: AMOUNT_PLACES })),
+        boxProblem(typed, say(openDecimals, { places: AMOUNT_PLACES })),
         {
           kind: "open",
           key,
@@ -802,7 +802,7 @@ export function quantityOf(
   const inWholeUnits = (part: number) => wholeEnough(item.unit, part);
   if (!parts.every(inWholeUnits)) {
     // The box typed in a fraction; a package's part is its size's, no box.
-    const fraction = { problem: [say(WHOLE_UNITS)] };
+    const fraction = { problem: [say(wholeUnits)] };
     if (!inWholeUnits(loose)) {
       return refuse(fraction, { kind: "loose" });
     }
@@ -815,25 +815,25 @@ export function quantityOf(
   return { amount, sealed, loose, taken };
 }
 
-export const PACKAGE_NO_LONGER_USED = msg`A package counted here is no longer used. Remove the line and add it again.`;
-export const COUNT_WHOLE_PACKAGES = msg`Count whole packages: {package}.`;
-export const LOOSE_DECIMALS = msg`Enter the loose amount in {unit}, up to {places} decimals.`;
-export const OPEN_DECIMALS = msg`Enter how much from the open package, up to {places} decimals.`;
-export const WHOLE_UNITS = msg`Counted in whole units.`;
+export const packageNoLongerUsed = msg`A package counted here is no longer used. Remove the line and add it again.`;
+export const countWholePackages = msg`Count whole packages: {package}.`;
+export const looseDecimals = msg`Enter the loose amount in {unit}, up to {places} decimals.`;
+export const openDecimals = msg`Enter how much from the open package, up to {places} decimals.`;
+export const wholeUnits = msg`Counted in whole units.`;
 /** A box refused for the decimal separator its page does not use: the
  * other read as thousands (shared/quantity.Unreadable), which naming
  * the decimal one would turn into a thousandth of what was meant; else
  * the one to use, named (Ali, 2026-11-23, inventory-tng-qnwz). As the
  * server's web/forms.THOUSANDS and use_separator say. */
-export const THOUSANDS = msg`Type thousands without a separator: 1000.`;
-export const USE_SEPARATOR = msg`Use “{separator}” for decimals, such as {example}.`;
+export const thousands = msg`Type thousands without a separator: 1000.`;
+export const useSeparator = msg`Use “{separator}” for decimals, such as {example}.`;
 
 /** What a box says of the other decimal separator than its page's. */
 export function separatorWords(refused: OtherSeparator): string {
   const separator = boxSeparator();
   return refused === "thousands"
-    ? say(THOUSANDS)
-    : say(USE_SEPARATOR, { separator, example: `0${separator}5` });
+    ? say(thousands)
+    : say(useSeparator, { separator, example: `0${separator}5` });
 }
 
 /** What a box says of what is typed in it, which it refused: `otherwise`,
@@ -850,10 +850,10 @@ function boxProblem(
 }
 
 /** What the page says beside a retired item, or package. */
-export const RETIRED = msg`retired: taking only`;
+export const retired = msg`retired: taking only`;
 
 /** A line in words: its item's name, then what of it, or what is wrong. */
-export const ITEM_SAYS = msg({
+export const itemSays = msg({
   message: "{name}: {what}",
   comment: "An item's name, then how much of it, or what is wrong with it.",
 });

@@ -23,8 +23,8 @@ import {
   type Catalogue,
   freshCart,
   holdsSome,
-  ITEM_SAYS,
   type Item,
+  itemSays,
   type Kind,
   type Line,
   reconcile,
@@ -40,34 +40,34 @@ export type Gaps = string[];
 /** Why something cannot go back, in Ali's words (inventory-tng-3c0,
  * inventory-tng-0su, inventory-tng-93z), shown in the alert's style. Atop
  * the save. */
-export const LINES_LOST = msg`Could not read previously added items, scan them again.`;
+export const linesLost = msg`Could not read previously added items, scan them again.`;
 /** Under a save's line of a package resized since. */
-export const RESIZED = msg`The package size has changed since this item was added. Discard and re-add the new package size.`;
+export const resized = msg`The package size has changed since this item was added. Discard and re-add the new package size.`;
 /** Under a save's line of an item counted in another unit since. */
-export const UNIT_CHANGED = msg`This item's unit has changed since it was added. Discard it and add it again in the new unit.`;
+export const unitChangedMessage = msg`This item's unit has changed since it was added. Discard it and add it again in the new unit.`;
 /** Under a sealed count of a package no longer offered: retired, with none
  * sealed left. */
-export const ITEM_RETIRED = msg`This item has been retired.`;
+export const itemRetired = msg`This item has been retired.`;
 /** Under what was taken from, or said of, an open package. */
-export const RESCAN = msg`Can't add these items. Please rescan.`;
+export const rescanMessage = msg`Can't add these items. Please rescan.`;
 /** Lines that could not be read, counted. */
-export const UNREAD = msg({
+export const unread = msg({
   message:
     "{count, plural, one {Could not read # previously added item, scan it again.} other {Could not read # previously added items, scan them again.}}",
 });
 
 /** Lines that could not be read, counted. */
 export function unreadWords(count: number): string {
-  return say(UNREAD, { count });
+  return say(unread, { count });
 }
 
 /** Whole packages, counted. */
-export const PACKAGES_OF = msg({
+export const packagesOf = msg({
   message: "{count} × {package}",
   comment: "How many of a package, the package's name after the sign.",
 });
 /** After a count of packages, what is loose besides. */
-export const LOOSE = msg`{amount} loose`;
+export const looseMessage = msg`{amount} loose`;
 
 /** One line of what an older build left, as listed: an item's lines that
  * go back, or one that cannot, with why. */
@@ -150,14 +150,14 @@ export function toCart(
           // 24), so it is done again.
           const packs = count(n);
           leave(
-            say(ITEM_SAYS, {
+            say(itemSays, {
               name: nameOf(item),
               what:
                 packs === null
-                  ? say(PACKAGES_OF, { count: n, package: pack.name })
+                  ? say(packagesOf, { count: n, package: pack.name })
                   : inUnit(packs * countedAt, item?.unit),
             }),
-            say(RESIZED),
+            say(resized),
             { at, packages: [packageId] },
           );
         } else if (item === undefined || pack !== undefined) {
@@ -167,21 +167,21 @@ export function toCart(
           // if the catalogue still names it (Item.retiredPackages).
           const gone = retiredPackage(item, packageId);
           leave(
-            say(ITEM_SAYS, {
+            say(itemSays, {
               name: item.name,
-              what: say(PACKAGES_OF, {
+              what: say(packagesOf, {
                 count: n,
-                package: gone?.name ?? say(GONE),
+                package: gone?.name ?? say(goneMessage),
               }),
             }),
-            say(ITEM_RETIRED),
+            say(itemRetired),
             { at, packages: [packageId] },
           );
         }
       }
       for (const [key, each] of Object.entries(line.open)) {
         if (saidOfOpen(each)) {
-          leave(openWords(item, each), say(RESCAN), { at, open: [key] });
+          leave(openWords(item, each), say(rescanMessage), { at, open: [key] });
         }
       }
       const holds =
@@ -209,12 +209,12 @@ export function toCart(
       const leave = (note: string, what = by) =>
         left.push({
           itemId: line.itemId,
-          words: say(ITEM_SAYS, { name: nameOf(item), what }),
+          words: say(itemSays, { name: nameOf(item), what }),
           note,
           drop: [{ at }],
         });
       if (fromOpen(line, older.kind)) {
-        leave(say(RESCAN), say(FROM_OPEN, { amount: by }));
+        leave(say(rescanMessage), say(fromOpenMessage, { amount: by }));
         return;
       }
       const pack = item?.packages.find((each) => each.id === line.packageId);
@@ -231,9 +231,9 @@ export function toCart(
                 thousandths(String(line.packageSize ?? gone.size)),
               );
         leave(
-          say(ITEM_RETIRED),
+          say(itemRetired),
           gone !== undefined && packs !== null
-            ? say(PACKAGES_OF, {
+            ? say(packagesOf, {
                 count: sayNumber(packs),
                 package: gone.name,
               })
@@ -249,13 +249,13 @@ export function toCart(
       ) {
         // Resized since: neither its count of packages nor loose would say
         // what was moved, so it is done again, as the server would ask.
-        leave(say(RESIZED));
+        leave(say(resized));
         return;
       }
       if (line.unit !== null && item !== undefined && line.unit !== item.unit) {
         // Typed in another unit: done again in this one, as the server
         // would ask, never taken as so much of the new (inventory-tng-57u8).
-        leave(say(UNIT_CHANGED));
+        leave(say(unitChangedMessage));
         return;
       }
       const made = lineOf(line.itemId, { at });
@@ -282,7 +282,7 @@ export function toCart(
     Array.from({ length: n }, (_, at) => ({
       itemId: null,
       words: say(REPORTS[kind]),
-      note: say(RESCAN),
+      note: say(rescanMessage),
       drop: [{ report: kind, at }],
     }));
   left.push(
@@ -290,7 +290,7 @@ export function toCart(
     ...report("lengths", older.reports.lengths),
   );
   const lost = older.linesLost
-    ? say(LINES_LOST)
+    ? say(linesLost)
     : unread > 0
       ? unreadWords(unread)
       : null;
@@ -345,7 +345,7 @@ export function toCart(
         note === null
           ? []
           : [
-              say(ITEM_SAYS, {
+              say(itemSays, {
                 name: itemId === null ? words : nameOf(named(itemId)),
                 what: note,
               }),
@@ -358,11 +358,11 @@ export function toCart(
 
 /** A package, or its item, the catalogue no longer names (Ali,
  * inventory-tng-0su). */
-const GONE = msg`a removed package or item`;
+const goneMessage = msg`a removed package or item`;
 /** An amount taken from an open package. */
-export const FROM_OPEN = msg`{amount} from an open package`;
+export const fromOpenMessage = msg`{amount} from an open package`;
 /** An item gone from the catalogue, in place of its name. */
-export const NO_LONGER_IN_CATALOGUE = msg`An item no longer in the catalogue`;
+export const noLongerInCatalogue = msg`An item no longer in the catalogue`;
 
 /** `item`'s package `packageId` no longer offered, if the catalogue still
  * names it (Item.retiredPackages). */
@@ -376,9 +376,9 @@ function openWords(item: Item | undefined, said: unknown): string {
   const taken = typeof amount === "string" ? (readBox(amount) ?? 0) : 0;
   const what =
     taken > 0
-      ? say(FROM_OPEN, { amount: inUnit(taken, item?.unit) })
+      ? say(fromOpenMessage, { amount: inUnit(taken, item?.unit) })
       : say(REPORTS[usedUp === true ? "usedUp" : "lengths"]);
-  return say(ITEM_SAYS, { name: nameOf(item), what });
+  return say(itemSays, { name: nameOf(item), what });
 }
 
 /** A cart's line in words: its item, then how many of each package, and
@@ -387,23 +387,23 @@ export function lineWords(line: Line, item: Item | undefined): string | null {
   // An item gone: its packages too (Ali, inventory-tng-93z).
   const packages =
     item?.packages ??
-    Object.keys(line.packages).map((id) => ({ id, name: say(GONE) }));
+    Object.keys(line.packages).map((id) => ({ id, name: say(goneMessage) }));
   const parts = packages.flatMap((pack) => {
     const packs = count(line.packages[pack.id] ?? "") ?? 0;
     return packs > 0
-      ? [say(PACKAGES_OF, { count: sayNumber(packs), package: pack.name })]
+      ? [say(packagesOf, { count: sayNumber(packs), package: pack.name })]
       : [];
   });
   const loose = readBox(line.loose) ?? 0;
   if (loose > 0) {
     const amount = inUnit(loose, line.unit ?? item?.unit);
-    parts.push(parts.length > 0 ? say(LOOSE, { amount }) : amount);
+    parts.push(parts.length > 0 ? say(looseMessage, { amount }) : amount);
   }
   if (parts.length === 0) {
     // An item gone is said, as the cart shows it, even holding none.
     return item === undefined ? nameOf(item) : null;
   }
-  return say(ITEM_SAYS, { name: nameOf(item), what: parts.join(", ") });
+  return say(itemSays, { name: nameOf(item), what: parts.join(", ") });
 }
 
 /**
@@ -494,7 +494,7 @@ export function saidOfOpen(said: unknown): boolean {
 
 /** An item's name, or words for one gone from the catalogue. */
 export function nameOf(item: { name: string } | undefined): string {
-  return item?.name ?? say(NO_LONGER_IN_CATALOGUE);
+  return item?.name ?? say(noLongerInCatalogue);
 }
 
 /** `amount`, in thousandths, in `unit`, the one it was typed in, else its

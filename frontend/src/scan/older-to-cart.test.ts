@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { say } from "../shared/i18n";
-import { CATALOGUE } from "../testing/catalogue";
+import { testCatalogue } from "../testing/catalogue";
 import {
   firstOlder,
   KEY,
@@ -15,22 +15,22 @@ import { addOne, freshCart, type Item } from "./cart";
 import { type Older, readOlder } from "./older-builds";
 import {
   goesBackWhole,
-  ITEM_RETIRED as ITEM_RETIRED_PHRASE,
-  LINES_LOST,
+  itemRetired as itemRetiredPhrase,
+  linesLost,
   lineWords,
-  NO_LONGER_IN_CATALOGUE,
-  RESCAN as RESCAN_PHRASE,
-  RESIZED as RESIZED_PHRASE,
+  noLongerInCatalogue,
+  rescanMessage as rescanPhrase,
+  resized as resizedPhrase,
   toCart,
-  UNIT_CHANGED,
+  unitChangedMessage,
   unreadWords,
   withRetired,
 } from "./older-to-cart";
 
 /** In Ali's words (inventory-tng-0su), without "Sorry." (inventory-tng-93z). */
-const ITEM_RETIRED = say(ITEM_RETIRED_PHRASE);
-const RESCAN = say(RESCAN_PHRASE);
-const RESIZED = say(RESIZED_PHRASE);
+const ITEM_RETIRED = say(itemRetiredPhrase);
+const RESCAN = say(rescanPhrase);
+const RESIZED = say(resizedPhrase);
 
 /** An older cart of item 100 holding `packages`, as read. */
 function cartHolding(packages: Record<string, string>): Older {
@@ -45,9 +45,9 @@ const retirePackages = (item: Item): Item => ({
 });
 
 /** Every package retired with some left: still offered, taking only. */
-const PACKAGES_RETIRED = {
-  ...CATALOGUE,
-  items: CATALOGUE.items.map(retirePackages),
+const packagesRetired = {
+  ...testCatalogue,
+  items: testCatalogue.items.map(retirePackages),
 };
 
 describe("as a cart", () => {
@@ -62,7 +62,7 @@ describe("as a cart", () => {
           { itemId: 101, quantity: 3.5 },
         ],
       }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(cart).toMatchObject({
       kind: "move",
@@ -86,38 +86,38 @@ describe("as a cart", () => {
           { itemId: 100, quantity: "1", unit: "each" },
         ],
       }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(cart.lines.map((line) => line.itemId)).toEqual([100]);
     // One put back keeps the unit it was typed in (inventory-tng-h7ua).
     expect(cart.lines[0]?.unit).toBe("each");
-    expect(gaps).toEqual([`Cat6 cable: ${say(UNIT_CHANGED)}`]);
+    expect(gaps).toEqual([`Cat6 cable: ${say(unitChangedMessage)}`]);
     // Said in the unit it was typed in, never the one it is counted in now.
     expect(parts.find((part) => part.itemId === 101)?.words).toContain("50 ft");
   });
 
   test("a save's cart keeps its batch key, to be sent under; a cart's has none", () => {
-    expect(toCart(onlyOlder(), CATALOGUE).cart.batchKey).toBe(KEY);
+    expect(toCart(onlyOlder(), testCatalogue).cart.batchKey).toBe(KEY);
     // A key no build made is not sent: the outbox gives a new one.
-    expect(toCart(onlyOlder({ key: "c" }), CATALOGUE).cart).not.toHaveProperty(
-      "batchKey",
-    );
+    expect(
+      toCart(onlyOlder({ key: "c" }), testCatalogue).cart,
+    ).not.toHaveProperty("batchKey");
     keepOlderCart({
       lines: [{ itemId: 100, packages: {}, loose: "1" }],
     });
     const cart = readOlder().find((each) => each.batch === null) as Older;
-    expect(toCart(cart, CATALOGUE).cart).not.toHaveProperty("batchKey");
+    expect(toCart(cart, testCatalogue).cart).not.toHaveProperty("batchKey");
   });
 
   test("one put back under its key keeps what it went back with, sent as what it was changed from; one without a key keeps none (inventory-tng-0gg)", () => {
-    const { cart } = toCart(onlyOlder(), CATALOGUE);
+    const { cart } = toCart(onlyOlder(), testCatalogue);
     const was = [{ itemId: 101, quantity: "2", unit: "m" }];
     expect(cart.changedFrom).toEqual(was);
-    const batch = toBatch(addOne(cart, 101), CATALOGUE);
+    const batch = toBatch(addOne(cart, 101), testCatalogue);
     expect(batch).toMatchObject({ draft: { changedFrom: was } });
-    expect(toCart(onlyOlder({ key: "c" }), CATALOGUE).cart).not.toHaveProperty(
-      "changedFrom",
-    );
+    expect(
+      toCart(onlyOlder({ key: "c" }), testCatalogue).cart,
+    ).not.toHaveProperty("changedFrom");
   });
 
   test("a cart a save filled keeps that save's key, to be sent under", () => {
@@ -126,7 +126,7 @@ describe("as a cart", () => {
       lines: [{ itemId: 100, packages: {}, loose: "1" }],
       batchKey: KEY,
     });
-    expect(toCart(older, CATALOGUE).cart.batchKey).toBe(KEY);
+    expect(toCart(older, testCatalogue).cart.batchKey).toBe(KEY);
   });
 
   test.each([
@@ -145,10 +145,12 @@ describe("as a cart", () => {
     "a save refused for its key (%s) goes back without it, as the inventory holds it for another",
     (_name, why) => {
       const refused = onlyOlder({}, { state: "refused", ...why });
-      expect(toCart(refused, CATALOGUE).cart).not.toHaveProperty("batchKey");
+      expect(toCart(refused, testCatalogue).cart).not.toHaveProperty(
+        "batchKey",
+      );
       // Refused for anything else, the key never took it: kept.
       const invalid = onlyOlder({}, { state: "refused", note: "Not saved." });
-      expect(toCart(invalid, CATALOGUE).cart.batchKey).toBe(KEY);
+      expect(toCart(invalid, testCatalogue).cart.batchKey).toBe(KEY);
     },
   );
 
@@ -161,7 +163,7 @@ describe("as a cart", () => {
         ],
         lengths: [{ openPackageKey: OTHER_KEY, left: "10" }],
       }),
-      CATALOGUE,
+      testCatalogue,
     );
     // The take is not put back as its item's empty line.
     expect(cart.lines).toEqual([]);
@@ -182,7 +184,7 @@ describe("as a cart", () => {
           { itemId: 999, quantity: "2", openPackageKey: OTHER_KEY },
         ],
       }),
-      CATALOGUE,
+      testCatalogue,
     );
     // An unread line's item goes back, to count again; a take does not.
     expect(cart.lines.map((line) => line.itemId)).toEqual([101]);
@@ -212,7 +214,7 @@ describe("as a cart", () => {
           { itemId: 999, quantity: "2", packageId: 9999 },
         ],
       }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(cart.lines).toEqual([
       { itemId: 100, packages: { 1000: "2" }, loose: "", typed: true },
@@ -237,7 +239,7 @@ describe("as a cart", () => {
         { itemId: 999, packages: { 9999: "1" }, loose: "" },
       ],
     });
-    const { cart, gaps } = toCart(older, CATALOGUE);
+    const { cart, gaps } = toCart(older, testCatalogue);
     expect(cart.lines).toEqual([
       { itemId: 100, packages: { 1000: "1" }, loose: "1", typed: true },
       { itemId: 999, packages: { 9999: "1" }, loose: "", typed: true },
@@ -246,7 +248,7 @@ describe("as a cart", () => {
     // None of one held, nothing is told; one unreadable is, as the cart
     // reads it as some.
     const told = (packages: Record<string, string>) =>
-      toCart(cartHolding(packages), CATALOGUE).gaps;
+      toCart(cartHolding(packages), testCatalogue).gaps;
     expect(told({ 1000: "1", 1004: "" })).toEqual([]);
     expect(told({ 1000: "1", 1004: "lots" })).toEqual([
       `LiteBeam 5AC: ${ITEM_RETIRED}`,
@@ -257,7 +259,7 @@ describe("as a cart", () => {
     // As a later build reads a v2 cart, which keeps the size each count
     // was made at: 2 boxes of 2 are 4, not 2 boxes of today's 4.
     const resized = (lines: unknown[]) =>
-      toCart(onlyOlderCart({ lines }), CATALOGUE);
+      toCart(onlyOlderCart({ lines }), testCatalogue);
     const { cart, gaps, parts } = resized([
       {
         itemId: 100,
@@ -274,7 +276,7 @@ describe("as a cart", () => {
       ["LiteBeam 5AC: 1", null],
       ["LiteBeam 5AC: 4", RESIZED],
     ]);
-    expect(goesBackWhole(firstOlder(), CATALOGUE)).toBe(false);
+    expect(goesBackWhole(firstOlder(), testCatalogue)).toBe(false);
     // A count unread is said as typed; one at today's size, or with no
     // size kept, goes back.
     expect(
@@ -300,7 +302,7 @@ describe("as a cart", () => {
   test("a package retired with some left is still offered: counted, not told", () => {
     const { cart, gaps } = toCart(
       onlyOlder({ lines: [{ itemId: 100, quantity: "8", packageId: 1000 }] }),
-      PACKAGES_RETIRED,
+      packagesRetired,
     );
     expect(cart.lines).toEqual([
       { itemId: 100, packages: { 1000: "2" }, loose: "", typed: true },
@@ -309,9 +311,9 @@ describe("as a cart", () => {
   });
 
   test("lines that cannot be read even as a list are not counted", () => {
-    const { cart, gaps } = toCart(onlyOlder({ lines: "many" }), CATALOGUE);
+    const { cart, gaps } = toCart(onlyOlder({ lines: "many" }), testCatalogue);
     expect(cart.lines).toEqual([]);
-    expect(gaps).toEqual([say(LINES_LOST)]);
+    expect(gaps).toEqual([say(linesLost)]);
   });
 
   test("a package resized since is not counted again in today's size", () => {
@@ -335,7 +337,7 @@ describe("as a cart", () => {
           },
         ],
       }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(cart.lines).toEqual([
       { itemId: 100, packages: { 1000: "2" }, loose: "", typed: true },
@@ -363,7 +365,7 @@ describe("as a cart", () => {
           },
         ],
       }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(cart).toMatchObject({
       kind: "open",
@@ -374,7 +376,7 @@ describe("as a cart", () => {
   test("a report, or no kind, keeps the cart's; places and names gone from the catalogue are cleared", () => {
     const { cart } = toCart(
       onlyOlder({ kind: "report", volunteerId: 99, fromLocationId: 98 }),
-      CATALOGUE,
+      testCatalogue,
       { ...freshCart(), kind: "install", volunteerId: 2 },
     );
     expect(cart).toMatchObject({
@@ -410,7 +412,7 @@ describe("as a cart", () => {
         { packages: {} },
       ],
     });
-    const { cart, gaps } = toCart(older, CATALOGUE);
+    const { cart, gaps } = toCart(older, testCatalogue);
     expect(cart).toMatchObject({
       kind: "install",
       installNumber: "123",
@@ -438,7 +440,7 @@ describe("as a cart", () => {
           { itemId: 101, packages: {}, loose: "", open: { [KEY]: said } },
         ],
       });
-      const { cart, gaps } = toCart(older, CATALOGUE);
+      const { cart, gaps } = toCart(older, testCatalogue);
       expect(gaps).toEqual([`Cat6 cable: ${RESCAN}`]);
       // All it held left out, so not put back as an empty line.
       expect(cart.lines).toEqual([]);
@@ -448,7 +450,7 @@ describe("as a cart", () => {
 
 describe("line by line", () => {
   test("each line is listed in the order kept, what cannot go back with why", () => {
-    const { parts, lost } = toCart(mixedOlder(), CATALOGUE);
+    const { parts, lost } = toCart(mixedOlder(), testCatalogue);
     expect(lost).toBeNull();
     expect(parts.map(({ words, note }) => [words, note])).toEqual([
       ["LiteBeam 5AC: 4", ITEM_RETIRED],
@@ -469,7 +471,7 @@ describe("line by line", () => {
       "An item no longer in the catalogue: 2 × a removed package or item, 1.5 loose",
     );
     expect(lineWords({ itemId: 999, packages: {}, loose: "" }, undefined)).toBe(
-      say(NO_LONGER_IN_CATALOGUE),
+      say(noLongerInCatalogue),
     );
   });
 
@@ -507,7 +509,7 @@ describe("line by line", () => {
         },
       ],
     });
-    const { cart, parts } = toCart(older, CATALOGUE);
+    const { cart, parts } = toCart(older, testCatalogue);
     expect(parts.map(({ words, note }) => [words, note ?? undefined])).toEqual([
       ["LiteBeam 5AC: 1 × Box", undefined],
       ["LiteBeam 5AC: 2 × a removed package or item", ITEM_RETIRED],
@@ -520,9 +522,9 @@ describe("line by line", () => {
 
   /** The catalogue, naming the radio's box retired with none left, 1004
    * (Item.retiredPackages). */
-  const NAMED = {
-    ...CATALOGUE,
-    items: CATALOGUE.items.map((item) =>
+  const named = {
+    ...testCatalogue,
+    items: testCatalogue.items.map((item) =>
       item.id === 100
         ? {
             ...item,
@@ -545,7 +547,7 @@ describe("line by line", () => {
         { itemId: 100, quantity: "8", packageId: 1000 },
       ],
     });
-    const { cart, parts, gaps } = toCart(save, NAMED);
+    const { cart, parts, gaps } = toCart(save, named);
     expect(parts.map(({ words, note }) => [words, note ?? undefined])).toEqual([
       ["LiteBeam 5AC: 2 × Old box", ITEM_RETIRED],
       ["LiteBeam 5AC: 3 × Old box", ITEM_RETIRED],
@@ -558,12 +560,12 @@ describe("line by line", () => {
     expect(cart.lines).toEqual([
       { itemId: 100, packages: { 1000: "2" }, loose: "", typed: true },
     ]);
-    expect(goesBackWhole(save, NAMED)).toBe(false);
+    expect(goesBackWhole(save, named)).toBe(false);
     keepOlderCart({
       lines: [{ itemId: 100, packages: { 1004: "2", 1005: "1" }, loose: "" }],
     });
     expect(
-      toCart(readOlder()[1] as Older, NAMED).parts.map(({ words }) => words),
+      toCart(readOlder()[1] as Older, named).parts.map(({ words }) => words),
     ).toEqual([
       "LiteBeam 5AC: 2 × Old box",
       "LiteBeam 5AC: 1 × a removed package or item",
@@ -579,7 +581,7 @@ describe("line by line", () => {
           { itemId: 101, quantity: "4", openPackageKey: KEY },
         ],
       }),
-      CATALOGUE,
+      testCatalogue,
     );
     // Retired with none left, so not offered: named from retiredItems.
     expect(gaps).toEqual([
@@ -589,7 +591,7 @@ describe("line by line", () => {
   });
 
   test("notes are in Ali's words, without 'Sorry.'", () => {
-    const notes = [ITEM_RETIRED, RESCAN, RESIZED, say(LINES_LOST)];
+    const notes = [ITEM_RETIRED, RESCAN, RESIZED, say(linesLost)];
     expect(notes.filter((note) => note.includes("Sorry"))).toEqual([]);
     // Counted as a plural, one and more.
     expect([unreadWords(1), unreadWords(2)]).toEqual([
@@ -605,7 +607,7 @@ describe("line by line", () => {
   ])("one holding only %s has nothing to put back", (_name, line) => {
     const { cart, parts } = toCart(
       onlyOlder({ lines: [{ itemId: 100, quantity: "4", ...line }] }),
-      CATALOGUE,
+      testCatalogue,
     );
     expect(cart.lines).toEqual([]);
     expect(parts).toHaveLength(1);
@@ -614,7 +616,7 @@ describe("line by line", () => {
 
 describe("put back without a tap", () => {
   test("one that goes back whole does", () => {
-    expect(goesBackWhole(onlyOlder(), CATALOGUE)).toBe(true);
+    expect(goesBackWhole(onlyOlder(), testCatalogue)).toBe(true);
   });
 
   test.each([
@@ -640,7 +642,7 @@ describe("put back without a tap", () => {
       { lines: [{ itemId: 100, quantity: "4", packageId: 1003 }] },
     ],
   ])("one with %s does not", (_name, body) => {
-    expect(goesBackWhole(onlyOlder(body), CATALOGUE)).toBe(false);
+    expect(goesBackWhole(onlyOlder(body), testCatalogue)).toBe(false);
   });
 
   test("one the inventory refused does not, as its reason is said only while it is listed", () => {
@@ -648,20 +650,27 @@ describe("put back without a tap", () => {
       {},
       { state: "refused", note: "Not saved. Line 1: too many." },
     );
-    expect(goesBackWhole(refused, CATALOGUE)).toBe(false);
+    expect(goesBackWhole(refused, testCatalogue)).toBe(false);
   });
 
   test("an older cart holding some of a package gone, or a count unread of one, does not; none of one, it does", () => {
-    expect(goesBackWhole(cartHolding({ 1003: "2" }), CATALOGUE)).toBe(false);
-    expect(goesBackWhole(cartHolding({ 1004: "lots" }), CATALOGUE)).toBe(false);
-    expect(
-      goesBackWhole(cartHolding({ 1000: "1", 1003: "", 1004: "0" }), CATALOGUE),
-    ).toBe(true);
-    // Some of a package retired with some left: offered, taking only.
-    expect(goesBackWhole(cartHolding({ 1000: "1" }), PACKAGES_RETIRED)).toBe(
+    expect(goesBackWhole(cartHolding({ 1003: "2" }), testCatalogue)).toBe(
       false,
     );
-    expect(goesBackWhole(cartHolding({ 1000: "lots" }), PACKAGES_RETIRED)).toBe(
+    expect(goesBackWhole(cartHolding({ 1004: "lots" }), testCatalogue)).toBe(
+      false,
+    );
+    expect(
+      goesBackWhole(
+        cartHolding({ 1000: "1", 1003: "", 1004: "0" }),
+        testCatalogue,
+      ),
+    ).toBe(true);
+    // Some of a package retired with some left: offered, taking only.
+    expect(goesBackWhole(cartHolding({ 1000: "1" }), packagesRetired)).toBe(
+      false,
+    );
+    expect(goesBackWhole(cartHolding({ 1000: "lots" }), packagesRetired)).toBe(
       false,
     );
   });
@@ -673,9 +682,12 @@ describe("put back without a tap", () => {
       (item: Item) => ({ ...item, retired: true }),
     ],
   ])("one with %s does not", (_name, retire) => {
-    const retired = { ...CATALOGUE, items: CATALOGUE.items.map(retire) };
+    const retired = {
+      ...testCatalogue,
+      items: testCatalogue.items.map(retire),
+    };
     const body = { lines: [{ itemId: 100, quantity: "4", packageId: 1000 }] };
-    expect(goesBackWhole(onlyOlder(body), CATALOGUE)).toBe(true);
+    expect(goesBackWhole(onlyOlder(body), testCatalogue)).toBe(true);
     expect(goesBackWhole(onlyOlder(body), retired)).toBe(false);
   });
 });
@@ -684,11 +696,11 @@ test("an item retired with none left is named, with its packages, never offered"
   const older = onlyOlder({
     lines: [{ itemId: 103, quantity: "4", packageId: 1003 }],
   });
-  expect(toCart(older, withRetired(CATALOGUE)).cart.lines).toEqual([
+  expect(toCart(older, withRetired(testCatalogue)).cart.lines).toEqual([
     { itemId: 103, packages: { 1003: "2" }, loose: "", typed: true },
   ]);
   expect(
-    withRetired(CATALOGUE).items.find((item) => item.id === 103),
+    withRetired(testCatalogue).items.find((item) => item.id === 103),
   ).toMatchObject({ name: "NanoStation M5", retired: true });
-  expect(CATALOGUE.items.some((item) => item.id === 103)).toBe(false);
+  expect(testCatalogue.items.some((item) => item.id === 103)).toBe(false);
 });

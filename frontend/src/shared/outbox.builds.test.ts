@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { answering, json, saved, TOO_OLD } from "../testing/fetch";
+import { answering, json, saved, tooOld } from "../testing/fetch";
 import {
   draft,
   entry,
@@ -9,21 +9,21 @@ import {
   store,
   stored,
 } from "../testing/outbox";
-import { Builds, HEADER, MUST_UPGRADE } from "./build";
+import { Builds, HEADER, mustUpgrade } from "./build";
 import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
 import { type Entry, Outbox } from "./outbox";
 import { telemetry } from "./telemetry";
 
 describe("builds", () => {
-  const MINE = "2026-11-12T10:00:00.000Z";
-  const NEWER = "2026-11-12T11:00:00.000Z";
-  const OLDER = "2026-11-12T09:00:00.000Z";
+  const mine = "2026-11-12T10:00:00.000Z";
+  const newer = "2026-11-12T11:00:00.000Z";
+  const older = "2026-11-12T09:00:00.000Z";
 
-  /** An outbox of the build MINE, whose server answers with `reply`. */
+  /** An outbox of the build `mine`, whose server answers with `reply`. */
   function of(reply: (request: Request) => Response | Promise<Response>) {
     const { api, sent } = answering(reply);
-    return { outbox: new Outbox(api, localStorage, new Builds(MINE)), sent };
+    return { outbox: new Outbox(api, localStorage, new Builds(mine)), sent };
   }
 
   /** A save, from a server whose pages are `build`. */
@@ -37,12 +37,12 @@ describe("builds", () => {
     const { outbox, sent } = of(() => saved());
     outbox.queue(draft(), named("a"));
     await vi.waitFor(() => expect(states(outbox)).toEqual(["saved"]));
-    expect(sent[0]?.headers.get(HEADER)).toBe(MINE);
+    expect(sent[0]?.headers.get(HEADER)).toBe(mine);
   });
 
   test("a reply naming a newer build says one is out, and sending goes on", async () => {
     const record = vi.spyOn(telemetry, "record");
-    const { outbox } = of(savedBy(NEWER));
+    const { outbox } = of(savedBy(newer));
     outbox.queue(draft(), named("a"));
     outbox.queue(draft(), named("b"));
     await vi.waitFor(() => expect(states(outbox)).toEqual(["saved", "saved"]));
@@ -58,7 +58,7 @@ describe("builds", () => {
   });
 
   test.each([
-    ["this build", MINE],
+    ["this build", mine],
     ["an older build", "2026-11-12T09:00:00.000Z"],
     ["no build at all", "not a build"],
   ])("a reply naming %s says nothing", async (_name, build) => {
@@ -71,13 +71,13 @@ describe("builds", () => {
   // Only a page older than the server reads this reply, so a later server
   // may change all of it but the reason (replies.BuildTooOldReply).
   test.each([
-    ["as this build's server sends it", TOO_OLD],
+    ["as this build's server sends it", tooOld],
     ["with only its reason", { reason: "build_too_old" }],
     [
       "with its other fields renamed, and one added",
       {
         reason: "build_too_old",
-        sentBuild: TOO_OLD.build,
+        sentBuild: tooOld.build,
         oldestBuild: 20261112,
         whatToDo: null,
         added: { anything: [1] },
@@ -91,7 +91,7 @@ describe("builds", () => {
       outbox.queue(draft(), named("second"));
       await vi.waitFor(() => expect(outbox.builds.newer.value).toBe("too_old"));
       expect(states(outbox)).toEqual(["waiting", "waiting"]);
-      expect(reasonSaid(outbox)).toBe(say(MUST_UPGRADE));
+      expect(reasonSaid(outbox)).toBe(say(mustUpgrade));
       expect(stored().map((each: Entry) => each.state)).toEqual([
         "waiting",
         "waiting",
@@ -106,18 +106,18 @@ describe("builds", () => {
 
   test("each batch names the build that queued it, which may be older", async () => {
     const { outbox, sent } = of(() => saved());
-    store(entry({ build: OLDER }));
+    store(entry({ build: older }));
     outbox.queue(draft(), named("mine"));
     await vi.waitFor(() => expect(states(outbox)).toEqual(["saved", "saved"]));
-    expect(sent.map((each) => each.headers.get(HEADER))).toEqual([OLDER, MINE]);
+    expect(sent.map((each) => each.headers.get(HEADER))).toEqual([older, mine]);
   });
 
   test("an older build's batch held back as too old is too old itself, not this tab", async () => {
-    store(entry({ build: OLDER }));
-    // A server whose oldest build is after OLDER.
+    store(entry({ build: older }));
+    // A server whose oldest build is after `older`.
     const { outbox, sent } = of((request) =>
-      request.headers.get(HEADER) === OLDER
-        ? json(TOO_OLD, HTTP_STATUS.conflict)
+      request.headers.get(HEADER) === older
+        ? json(tooOld, HTTP_STATUS.conflict)
         : saved(),
     );
     outbox.queue(draft(), named("mine"));
@@ -138,7 +138,7 @@ describe("builds", () => {
   });
 
   test.each([
-    ["held back as too old", () => json(TOO_OLD, HTTP_STATUS.conflict)],
+    ["held back as too old", () => json(tooOld, HTTP_STATUS.conflict)],
     ["refused", () => json({ detail: [] }, HTTP_STATUS.unprocessableContent)],
     [
       "not answered",
@@ -147,7 +147,7 @@ describe("builds", () => {
   ])(
     "a batch another tab saved meanwhile stays saved, here %s",
     async (_name, reply) => {
-      const theirs = entry({ build: OLDER });
+      const theirs = entry({ build: older });
       store(theirs);
       const { outbox } = of(() => {
         // Saved from another tab while this one's request was out.
@@ -162,7 +162,7 @@ describe("builds", () => {
   );
 
   test("a save another tab held back meanwhile is saved here", async () => {
-    const theirs = entry({ build: OLDER });
+    const theirs = entry({ build: older });
     store(theirs);
     const { outbox } = of(() => {
       store({ ...theirs, state: "too_old" });
@@ -173,8 +173,8 @@ describe("builds", () => {
   });
 
   test("a newer build's batch held back as too old says this tab is too", async () => {
-    store(entry({ build: NEWER }));
-    const { outbox } = of(() => json(TOO_OLD, HTTP_STATUS.conflict));
+    store(entry({ build: newer }));
+    const { outbox } = of(() => json(tooOld, HTTP_STATUS.conflict));
     await outbox.send();
     expect(outbox.builds.newer.value).toBe("too_old");
     expect(states(outbox)).toEqual(["waiting"]);
@@ -183,8 +183,8 @@ describe("builds", () => {
   // Checked by its reason alone, but by its reason: any other 409 is one
   // this build does not understand, kept and tried again.
   test.each([
-    ["a reason this build does not know", { reason: "frozen", build: MINE }],
-    ["no reason", { build: MINE, oldest: NEWER, message: "Load again." }],
+    ["a reason this build does not know", { reason: "frozen", build: mine }],
+    ["no reason", { build: mine, oldest: newer, message: "Load again." }],
   ])("a 409 with %s is unexpected, not too old", async (_name, body) => {
     const { outbox } = of(() => json(body, HTTP_STATUS.conflict));
     outbox.queue(draft(), named("a"));

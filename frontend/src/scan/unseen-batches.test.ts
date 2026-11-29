@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Draft } from "../shared/outbox";
-import { CATALOGUE, cable } from "../testing/catalogue";
+import { cable, testCatalogue } from "../testing/catalogue";
 import { keyed } from "../testing/saves";
 import { sealedHere } from "./cart";
 import { offered } from "./offered";
@@ -21,7 +21,7 @@ describe("turning a cart into a batch", () => {
     });
     const at = (counts: Map<string, number>, place: number) =>
       counts.get(`1001@${place}`) ?? 0;
-    const counts = sealedCounts(CATALOGUE, [
+    const counts = sealedCounts(testCatalogue, [
       // Two opened at the hub, each its own open package.
       {
         state: "waiting" as const,
@@ -88,7 +88,7 @@ describe("turning a cart into a batch", () => {
     expect(at(counts, 10)).toBe(3 - 2 + 1 - 1);
     expect(at(counts, 12)).toBe(1 - 1 + 2);
     // Counted in a size the spool had before a resize: refused, so none.
-    const resized = sealedCounts(CATALOGUE, [
+    const resized = sealedCounts(testCatalogue, [
       {
         state: "waiting" as const,
         queuedAt: 0,
@@ -138,10 +138,12 @@ describe("turning a cart into a batch", () => {
         ],
       }),
     };
-    expect(at(sealedCounts(CATALOGUE, [unreadable]), 12)).toBe(1);
-    expect(offered(CATALOGUE, [unreadable])).toEqual(offered(CATALOGUE, []));
+    expect(at(sealedCounts(testCatalogue, [unreadable]), 12)).toBe(1);
+    expect(offered(testCatalogue, [unreadable])).toEqual(
+      offered(testCatalogue, []),
+    );
     // The last sealed at the hub opened: the next opening there fills none.
-    const opened = sealedCounts(CATALOGUE, [
+    const opened = sealedCounts(testCatalogue, [
       {
         state: "waiting" as const,
         queuedAt: 0,
@@ -170,7 +172,7 @@ describe("turning a cart into a batch", () => {
     // Listed with what older builds left (older-builds.ts), never sent.
     const tooOld = entry("too_old");
     const outbox = [waiting, shown, saved, refused, tooOld];
-    const catalogue = { ...CATALOGUE, saved: [shown.body.key] };
+    const catalogue = { ...testCatalogue, saved: [shown.body.key] };
     expect(unseen(outbox, catalogue)).toEqual([waiting, saved]);
     // Asked about: saved ones first, then those waiting.
     expect(keysToAsk(outbox)).toEqual([

@@ -3,11 +3,11 @@ import { describe, expect, test, vi } from "vitest";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { Outbox } from "../shared/outbox";
-import { CATALOGUE } from "../testing/catalogue";
+import { testCatalogue } from "../testing/catalogue";
 import { answering, deferred, json, saved } from "../testing/fetch";
 import { expectBold, open, ready, server } from "../testing/scan-page";
-import { FROM, NO_NAME_PICKED, PICK_A_PLACE, YOUR_NAME } from "./CartForm";
-import { COULD_NOT_LOAD, ScanPage, TRY_AGAIN } from "./ScanPage";
+import { from, noNamePicked, pickPlace, yourName } from "./CartForm";
+import { couldNotLoad, ScanPage, tryAgain } from "./ScanPage";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
@@ -16,19 +16,19 @@ describe("loading", () => {
   test("the catalogue fills the choices", async () => {
     open();
     await ready();
-    const names = within(screen.getByLabelText(say(YOUR_NAME))).getAllByRole(
+    const names = within(screen.getByLabelText(say(yourName))).getAllByRole(
       "option",
     );
     expect(names.map((option) => option.textContent)).toEqual([
-      say(NO_NAME_PICKED),
+      say(noNamePicked),
       "Ada",
       "Grace",
     ]);
-    const places = within(screen.getByLabelText(say(FROM))).getAllByRole(
+    const places = within(screen.getByLabelText(say(from))).getAllByRole(
       "option",
     );
     expect(places.map((option) => option.textContent)).toEqual([
-      say(PICK_A_PLACE),
+      say(pickPlace),
       "Hub",
       "Hub › Shelf A",
       "Van",
@@ -43,13 +43,13 @@ describe("loading", () => {
       <ScanPage api={first} outbox={outbox} reload={vi.fn()} />,
     );
     const newer = {
-      ...CATALOGUE,
+      ...testCatalogue,
       volunteers: [{ id: 3, name: "Hedy" }],
     };
     const second = server(saved, newer).api;
     rerender(<ScanPage api={second} outbox={outbox} reload={vi.fn()} />);
     await screen.findByRole("option", { name: "Hedy" });
-    older.resolve(json(CATALOGUE, HTTP_STATUS.ok));
+    older.resolve(json(testCatalogue, HTTP_STATUS.ok));
     await new Promise((done) => setTimeout(done, 0));
     expect(screen.queryByRole("option", { name: "Ada" })).toBeNull();
   });
@@ -90,25 +90,23 @@ describe("loading", () => {
           HTTP_STATUS.serviceUnavailable,
         );
       }
-      return json(CATALOGUE, HTTP_STATUS.ok);
+      return json(testCatalogue, HTTP_STATUS.ok);
     });
     open(api);
-    expect((await screen.findByText(say(COULD_NOT_LOAD))).tagName).toBe(
-      "STRONG",
-    );
-    fireEvent.click(screen.getByRole("button", { name: say(TRY_AGAIN) }));
+    expect((await screen.findByText(say(couldNotLoad))).tagName).toBe("STRONG");
+    fireEvent.click(screen.getByRole("button", { name: say(tryAgain) }));
     await ready();
   });
 
   test("a page left open fetches a stale catalogue again", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    let catalogue = CATALOGUE;
+    let catalogue = testCatalogue;
     const { api } = answering(() => json(catalogue, HTTP_STATUS.ok));
     open(api);
     await ready();
     catalogue = {
-      ...CATALOGUE,
-      volunteers: [...CATALOGUE.volunteers, { id: 3, name: "Hedy" }],
+      ...testCatalogue,
+      volunteers: [...testCatalogue.volunteers, { id: 3, name: "Hedy" }],
     };
     await vi.advanceTimersByTimeAsync(11 * 60_000);
     expect(await screen.findByRole("option", { name: "Hedy" })).toBeDefined();

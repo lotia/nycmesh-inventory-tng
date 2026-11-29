@@ -1,12 +1,12 @@
 import { act, fireEvent, screen, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { UPGRADE } from "../shared/build";
+import { upgrade } from "../shared/build";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { STORAGE_KEY as OUTBOX_KEY, Outbox } from "../shared/outbox";
 import { SETTLE_MS } from "../shared/settling";
 import { pass } from "../testing/camera";
-import { CATALOGUE } from "../testing/catalogue";
+import { testCatalogue } from "../testing/catalogue";
 import { answering, deferred, json, saved } from "../testing/fetch";
 import { stubInView } from "../testing/in-view";
 import { UPGRADE_WORDS } from "../testing/said";
@@ -25,37 +25,37 @@ import {
   tap,
 } from "../testing/scan-page";
 import { refusingRemovals, refusingWrites } from "../testing/storage";
-import { BACK_TO_CAMERA } from "./BackToCamera";
+import { backToCamera } from "./BackToCamera";
 import {
-  CART,
-  FROM,
-  NOT_ADDED,
-  NOT_KEEPING,
-  NOTHING_IN_CART,
-  SCAN_WITH_CAMERA,
-  TO,
-  WHERE,
-  YOUR_NAME,
+  cartMessage,
+  from,
+  notAdded,
+  nothingInCart,
+  notKeeping,
+  scanWithCamera,
+  to,
+  where,
+  yourName,
 } from "./CartForm";
-import { REMOVE } from "./CartLine";
+import { removeMessage } from "./CartLine";
 import { openCamera } from "./camera";
 import {
   STORAGE_KEY as CART_KEY,
   freshCart,
-  KIND_WORDS,
+  kindWords,
   storeCart,
 } from "./cart";
-import { FIND } from "./Finder";
-import { DISMISS } from "./OutboxList";
+import { findMessage } from "./Finder";
+import { dismissMessage } from "./OutboxList";
 import {
-  CAMERA,
-  DONE,
-  NOT_ALLOWED,
-  POINT,
-  RELOAD_PAGE,
-  TYPING,
+  cameraMessage,
+  doneMessage,
+  notAllowed,
+  point,
+  reloadPage,
+  typingMessage,
 } from "./Scanner";
-import { COULD_NOT_LOAD } from "./ScanPage";
+import { couldNotLoad } from "./ScanPage";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock(import("./camera"), async (actual) => ({
@@ -92,7 +92,7 @@ describe("scanning labels with the camera", () => {
 
   /** The volunteer opens the camera. */
   function startCamera() {
-    tap(screen.getByRole("button", { name: say(SCAN_WITH_CAMERA) }));
+    tap(screen.getByRole("button", { name: say(scanWithCamera) }));
   }
 
   async function opened(api = server().api) {
@@ -100,15 +100,15 @@ describe("scanning labels with the camera", () => {
     await ready();
     camera.state.inView = [];
     startCamera();
-    await screen.findByText(say(POINT));
+    await screen.findByText(say(point));
     return outbox;
   }
 
   /** Ada opens the van's sealed spool, by its label. */
   async function openSpoolInVan() {
-    pick(say(YOUR_NAME), "1");
-    tap(screen.getByLabelText(say(KIND_WORDS.open)));
-    pick(say(WHERE), "12");
+    pick(say(yourName), "1");
+    tap(screen.getByLabelText(say(kindWords.open)));
+    pick(say(where), "12");
     await scan("K7QX2M");
     await screen.findByText("Added a Spool: Cat6 cable.");
   }
@@ -122,7 +122,7 @@ describe("scanning labels with the camera", () => {
     expect(vibrate).toHaveBeenCalled();
     await scan("K7QX2M");
     await screen.findByText("Added a Spool: Cat6 cable.");
-    expect(screen.queryByText(say(NOTHING_IN_CART))).toBeNull();
+    expect(screen.queryByText(say(nothingInCart))).toBeNull();
   });
 
   test("an item's label adds nothing to loose that reads as no amount, and says so", async () => {
@@ -135,7 +135,7 @@ describe("scanning labels with the camera", () => {
     await scan();
     await vi.advanceTimersByTimeAsync(2000);
     await scan("B3ZT9W");
-    await screen.findByText(say(NOT_ADDED));
+    await screen.findByText(say(notAdded));
     expect(loose.value).toBe("2,5");
   });
 
@@ -150,12 +150,12 @@ describe("scanning labels with the camera", () => {
     await scan();
     await vi.advanceTimersByTimeAsync(2000);
     await scan("B3ZT9W");
-    const status = (await screen.findByText(say(NOT_ADDED))) as HTMLElement;
+    const status = (await screen.findByText(say(notAdded))) as HTMLElement;
     // Another line changed: the refusal stays.
     fireEvent.input(screen.getByLabelText("Loose m"), {
       target: { value: "3" },
     });
-    expect(status.textContent).toBe(say(NOT_ADDED));
+    expect(status.textContent).toBe(say(notAdded));
     // Its own line fixed: cleared, the live region still there.
     fireEvent.input(loose, { target: { value: "2" } });
     expect(status.textContent).toBe("");
@@ -182,9 +182,9 @@ describe("scanning labels with the camera", () => {
     expect(lineNames()).toEqual(["Cat6 cable", "LiteBeam 5AC"]);
     // The camera, then the search, then the cart.
     const [camera, search, cart] = [
-      screen.getByRole("region", { name: say(CAMERA) }),
-      screen.getByLabelText(say(FIND)),
-      screen.getByRole("heading", { name: say(CART) }),
+      screen.getByRole("region", { name: say(cameraMessage) }),
+      screen.getByLabelText(say(findMessage)),
+      screen.getByRole("heading", { name: say(cartMessage) }),
     ];
     expect(follows(camera, search)).toBe(true);
     expect(follows(search, cart)).toBe(true);
@@ -192,7 +192,7 @@ describe("scanning labels with the camera", () => {
 
   test("a label the camera reads leaves the item search's words and matches; a pick or a typed code empties it", async () => {
     await opened();
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     find("cable");
     screen.getByRole("button", { name: "Cat6 cable" });
     await scan("B3ZT9W");
@@ -215,9 +215,9 @@ describe("scanning labels with the camera", () => {
     await vi.waitFor(() => expect(view.watched()).toBe(1));
     view.inView(picture, 0.5);
     const back = () =>
-      screen.queryByRole("button", { name: say(BACK_TO_CAMERA) });
+      screen.queryByRole("button", { name: say(backToCamera) });
     expect(back()).not.toBeNull();
-    tap(screen.getByRole("button", { name: say(DONE) }));
+    tap(screen.getByRole("button", { name: say(doneMessage) }));
     expect(back()).toBeNull();
     expect(view.watched()).toBe(0);
   });
@@ -242,7 +242,7 @@ describe("scanning labels with the camera", () => {
 
   test("while a text box has focus, the camera adds nothing; once focus leaves it, it reads again", async () => {
     await opened();
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     search.focus();
     await scan("B3ZT9W");
     await pass(2);
@@ -261,18 +261,18 @@ describe("scanning labels with the camera", () => {
     await scan();
     await vi.advanceTimersByTimeAsync(2000);
     await scan("B3ZT9W");
-    const status = (await screen.findByText(say(NOT_ADDED))) as HTMLElement;
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    const status = (await screen.findByText(say(notAdded))) as HTMLElement;
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     act(() => search.focus());
-    expect(status.textContent).toBe(say(TYPING));
+    expect(status.textContent).toBe(say(typingMessage));
     act(() => search.blur());
-    expect(status.textContent).toBe(say(NOT_ADDED));
+    expect(status.textContent).toBe(say(notAdded));
     // Fixed while typing in its box: cleared, so not said again.
     act(() => loose.focus());
     fireEvent.input(loose, { target: { value: "2" } });
-    expect(status.textContent).toBe(say(TYPING));
+    expect(status.textContent).toBe(say(typingMessage));
     act(() => loose.blur());
-    expect(status.textContent).toBe(say(POINT));
+    expect(status.textContent).toBe(say(point));
   });
 
   test.each([
@@ -288,17 +288,17 @@ describe("scanning labels with the camera", () => {
       await opened();
       await scan(code);
       const status = (await screen.findByText(words)) as HTMLElement;
-      const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+      const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
       act(() => search.focus());
-      expect(status.textContent).toBe(say(TYPING));
+      expect(status.textContent).toBe(say(typingMessage));
       act(() => search.blur());
       expect(status.textContent).toBe(words);
     },
   );
 
   test.each([
-    ["From", FROM, "Hub › Shelf A: from here."],
-    ["To", TO, "Hub › Shelf A: to here."],
+    ["From", from, "Hub › Shelf A: from here."],
+    ["To", to, "Hub › Shelf A: to here."],
   ])(
     "a place's question answered with %s says what it did, not the question",
     async (_side, side, words) => {
@@ -319,11 +319,11 @@ describe("scanning labels with the camera", () => {
     const status = (await screen.findByText(
       "Hub › Shelf A: from here, or to here?",
     )) as HTMLElement;
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     find("b3zt9w");
     fireEvent.keyDown(search, { key: "Enter" });
-    expect(screen.queryByRole("button", { name: say(FROM) })).toBeNull();
-    expect(status.textContent).toBe(say(POINT));
+    expect(screen.queryByRole("button", { name: say(from) })).toBeNull();
+    expect(status.textContent).toBe(say(point));
   });
 
   test("a place's question asked again by its label typed in the item search stands", async () => {
@@ -332,10 +332,10 @@ describe("scanning labels with the camera", () => {
     const status = (await screen.findByText(
       "Hub › Shelf A: from here, or to here?",
     )) as HTMLElement;
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     find("s4helf");
     fireEvent.keyDown(search, { key: "Enter" });
-    tap(screen.getByRole("button", { name: say(TO) }));
+    tap(screen.getByRole("button", { name: say(to) }));
     expect(status.textContent).toBe("Hub › Shelf A: to here.");
   });
 
@@ -345,11 +345,11 @@ describe("scanning labels with the camera", () => {
     const status = (await screen.findByText(
       "Hub › Shelf A: from here, or to here?",
     )) as HTMLElement;
-    tap(screen.getByRole("button", { name: say(TO) }));
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    tap(screen.getByRole("button", { name: say(to) }));
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     act(() => search.focus());
     act(() => search.blur());
-    expect(status.textContent).toBe(say(POINT));
+    expect(status.textContent).toBe(say(point));
   });
 
   test("a place's question put away by a code typed while typing says Point once typing ends", async () => {
@@ -358,20 +358,20 @@ describe("scanning labels with the camera", () => {
     const status = (await screen.findByText(
       "Hub › Shelf A: from here, or to here?",
     )) as HTMLElement;
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     act(() => search.focus());
     find("b3zt9w");
     fireEvent.keyDown(search, { key: "Enter" });
-    expect(screen.queryByRole("button", { name: say(FROM) })).toBeNull();
+    expect(screen.queryByRole("button", { name: say(from) })).toBeNull();
     act(() => search.blur());
-    expect(status.textContent).toBe(say(POINT));
+    expect(status.textContent).toBe(say(point));
   });
 
   test("a tap on the camera's picture takes focus from a text box, so it reads again", async () => {
     await opened();
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     act(() => search.focus());
-    await screen.findByText(say(TYPING));
+    await screen.findByText(say(typingMessage));
     await scan("B3ZT9W");
     await pass(2);
     expect(lineNames()).toEqual([]);
@@ -388,7 +388,7 @@ describe("scanning labels with the camera", () => {
     )) as HTMLElement;
     act(() => outbox.builds.learn("too_old"));
     expect(status.textContent).toBe(UPGRADE_WORDS);
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     act(() => search.focus());
     expect(status.textContent).toBe(UPGRADE_WORDS);
     act(() => search.blur());
@@ -402,7 +402,7 @@ describe("scanning labels with the camera", () => {
     await scan("B3ZT9W");
     await pass(2);
     expect(lineNames()).toEqual([]);
-    const camera = screen.getByRole("region", { name: say(CAMERA) });
+    const camera = screen.getByRole("region", { name: say(cameraMessage) });
     expect(within(camera).getByRole("status").textContent).toBe(UPGRADE_WORDS);
   });
 
@@ -410,10 +410,10 @@ describe("scanning labels with the camera", () => {
     const outbox = await opened();
     act(() => outbox.builds.learn("too_old"));
     const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
-    const camera = screen.getByRole("region", { name: say(CAMERA) });
-    const link = within(camera).getByRole("link", { name: say(UPGRADE) });
+    const camera = screen.getByRole("region", { name: say(cameraMessage) });
+    const link = within(camera).getByRole("link", { name: say(upgrade) });
     const button = within(screen.getByRole("alert")).getByRole("button", {
-      name: say(UPGRADE),
+      name: say(upgrade),
     });
     expect(link.getAttribute("href")).toBe(`#${button.id}`);
     tap(link);
@@ -421,7 +421,7 @@ describe("scanning labels with the camera", () => {
     expect(document.activeElement).toBe(button);
     // Everything moved under the finger: the second tap of a double tap
     // is ignored, and focus goes back to Upgrade (inventory-tng-r3jx).
-    const done = screen.getByRole("button", { name: say(DONE) });
+    const done = screen.getByRole("button", { name: say(doneMessage) });
     done.focus();
     expect(fireEvent.click(done, { detail: 1 })).toBe(false);
     expect(document.activeElement).toBe(button);
@@ -429,13 +429,13 @@ describe("scanning labels with the camera", () => {
 
   test("Enter in the item search leaves focus there, for the next code", async () => {
     await opened();
-    const search = screen.getByLabelText<HTMLInputElement>(say(FIND));
+    const search = screen.getByLabelText<HTMLInputElement>(say(findMessage));
     search.focus();
     find("b3zt9w");
     fireEvent.keyDown(search, { key: "Enter" });
     expect(lineNames()).toEqual(["LiteBeam 5AC"]);
     expect(document.activeElement).toBe(search);
-    expect(screen.getByText(say(TYPING))).toBeTruthy();
+    expect(screen.getByText(say(typingMessage))).toBeTruthy();
   });
 
   test("what a label added stays said as its line changes", async () => {
@@ -450,9 +450,9 @@ describe("scanning labels with the camera", () => {
 
   test("opening, an item's label asks which package if none is sealed there", async () => {
     await opened();
-    tap(screen.getByLabelText(say(KIND_WORDS.open)));
+    tap(screen.getByLabelText(say(kindWords.open)));
     // The radio's box is sealed at the hub, not the van.
-    pick(say(WHERE), "12");
+    pick(say(where), "12");
     await scan("B3ZT9W");
     await screen.findByText(
       "LiteBeam 5AC: type how many of which package to open.",
@@ -506,7 +506,7 @@ describe("scanning labels with the camera", () => {
       // The first after a save: Record's own check is answered at once.
       return catalogues.length === 3
         ? later.promise
-        : json(CATALOGUE, HTTP_STATUS.ok);
+        : json(testCatalogue, HTTP_STATUS.ok);
     });
     await opened(api);
     await openSpoolInVan();
@@ -514,7 +514,7 @@ describe("scanning labels with the camera", () => {
     // Asked for again once saved, after Record's own check.
     await vi.waitFor(() => expect(catalogues).toHaveLength(3));
     // The radio's box, sealed at the hub.
-    pick(say(WHERE), "10");
+    pick(say(where), "10");
     find("beam");
     tap(screen.getByRole("button", { name: "LiteBeam 5AC" }));
     save();
@@ -524,7 +524,7 @@ describe("scanning labels with the camera", () => {
     // One at a time: the second save's refresh waits for the first's
     // answer; Record's check does not.
     expect(catalogues).toHaveLength(4);
-    later.resolve(json(CATALOGUE, HTTP_STATUS.ok));
+    later.resolve(json(testCatalogue, HTTP_STATUS.ok));
     await vi.waitFor(() => expect(catalogues).toHaveLength(5));
   });
 
@@ -536,7 +536,7 @@ describe("scanning labels with the camera", () => {
       }
       asked += 1;
       return asked === 1
-        ? json(CATALOGUE, HTTP_STATUS.ok)
+        ? json(testCatalogue, HTTP_STATUS.ok)
         : json(
             { reason: "database_unavailable" },
             HTTP_STATUS.serviceUnavailable,
@@ -549,8 +549,8 @@ describe("scanning labels with the camera", () => {
     // Record's check, unanswered, queued it as before (inventory-tng-h7ua).
     await vi.waitFor(() => expect(asked).toBe(3));
     await vi.advanceTimersByTimeAsync(0);
-    expect(screen.queryByText(say(COULD_NOT_LOAD))).toBeNull();
-    expect(screen.getByLabelText(say(YOUR_NAME))).toBeDefined();
+    expect(screen.queryByText(say(couldNotLoad))).toBeNull();
+    expect(screen.getByLabelText(say(yourName))).toBeDefined();
   });
 
   /** Ada's opening of the van's spool, saved and dismissed while the
@@ -569,14 +569,14 @@ describe("scanning labels with the camera", () => {
         return saved();
       }
       asked += 1;
-      return asked === 1 ? json(CATALOGUE, HTTP_STATUS.ok) : later.answer();
+      return asked === 1 ? json(testCatalogue, HTTP_STATUS.ok) : later.answer();
     });
     const outbox = await opened(api);
     await openSpoolInVan();
     save();
     await screen.findByText("Recorded (transaction 77).");
     await vi.waitFor(() => expect(asked).toBe(3));
-    tap(screen.getByRole("button", { name: say(DISMISS) }));
+    tap(screen.getByRole("button", { name: say(dismissMessage) }));
     expect(screen.queryByText(/^Recorded \(/)).toBeNull();
     const [batch] = outbox.entries.value;
     return { api, outbox, later, key: batch?.body.key ?? "" };
@@ -596,10 +596,11 @@ describe("scanning labels with the camera", () => {
     spoolTakenOff();
     // The next catalogue, asked for after the next save, shows it: the
     // outbox forgets it.
-    later.answer = () => json({ ...CATALOGUE, saved: [key] }, HTTP_STATUS.ok);
-    tap(screen.getByRole("button", { name: say(REMOVE) }));
+    later.answer = () =>
+      json({ ...testCatalogue, saved: [key] }, HTTP_STATUS.ok);
+    tap(screen.getByRole("button", { name: say(removeMessage) }));
     // The radio's box, sealed at the hub.
-    pick(say(WHERE), "10");
+    pick(say(where), "10");
     find("beam");
     tap(screen.getByRole("button", { name: "LiteBeam 5AC" }));
     save();
@@ -626,17 +627,17 @@ describe("scanning labels with the camera", () => {
 
   test("opening, an item of no package is not added", async () => {
     const loose = {
-      ...CATALOGUE,
-      items: CATALOGUE.items.map((item) =>
+      ...testCatalogue,
+      items: testCatalogue.items.map((item) =>
         item.id === 100 ? { ...item, packages: [] } : item,
       ),
     };
     await opened(answering(() => json(loose, HTTP_STATUS.ok)).api);
-    tap(screen.getByLabelText(say(KIND_WORDS.open)));
-    pick(say(WHERE), "10");
+    tap(screen.getByLabelText(say(kindWords.open)));
+    pick(say(where), "10");
     await scan("B3ZT9W");
     await screen.findByText("LiteBeam 5AC comes in no package to open.");
-    expect(screen.getByText(say(NOTHING_IN_CART))).toBeDefined();
+    expect(screen.getByText(say(nothingInCart))).toBeDefined();
   });
 
   test("a place's label asks from or to, the empty side first", async () => {
@@ -647,10 +648,10 @@ describe("scanning labels with the camera", () => {
     const sides = screen
       .getAllByRole("button", { name: /^(From|To)$/ })
       .map((button) => button.textContent);
-    expect(sides).toEqual([say(FROM), say(TO)]);
-    tap(screen.getByRole("button", { name: say(TO) }));
-    expect(selected(say(TO))).toBe("11");
-    expect(screen.queryByRole("button", { name: say(FROM) })).toBeNull();
+    expect(sides).toEqual([say(from), say(to)]);
+    tap(screen.getByRole("button", { name: say(to) }));
+    expect(selected(say(to))).toBe("11");
+    expect(screen.queryByRole("button", { name: say(from) })).toBeNull();
   });
 
   test("a place's question, answered, keeps its space blank a moment, and focuses the side it filled (inventory-tng-m6dc)", async () => {
@@ -663,17 +664,17 @@ describe("scanning labels with the camera", () => {
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockReturnValue({ height: 90 } as DOMRect);
     const focus = vi.spyOn(HTMLElement.prototype, "focus");
-    const toList = screen.getByLabelText(say(TO), { selector: "select" });
-    fireEvent.click(screen.getByRole("button", { name: say(TO) }), {
+    const toList = screen.getByLabelText(say(to), { selector: "select" });
+    fireEvent.click(screen.getByRole("button", { name: say(to) }), {
       detail: 1,
     });
-    expect(selected(say(TO))).toBe("11");
+    expect(selected(say(to))).toBe("11");
     expect(document.contains(question)).toBe(false);
     expect(document.activeElement).toBe(toList);
     // Once, without scrolling.
     expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
     // Where the question was, before the item search.
-    const space = screen.getByLabelText(say(FIND)).closest("form > *")
+    const space = screen.getByLabelText(say(findMessage)).closest("form > *")
       ?.previousElementSibling as HTMLElement;
     await expectSpaceBlank(space, 90, () => toList);
     tall.mockRestore();
@@ -685,8 +686,8 @@ describe("scanning labels with the camera", () => {
     await opened();
     await scan("S4HELF");
     await screen.findByText("Hub › Shelf A: to here.");
-    expect(selected(say(TO))).toBe("11");
-    expect(screen.queryByRole("button", { name: say(FROM) })).toBeNull();
+    expect(selected(say(to))).toBe("11");
+    expect(screen.queryByRole("button", { name: say(from) })).toBeNull();
   });
 
   test("for an install, a place's label is where it comes from", async () => {
@@ -694,7 +695,7 @@ describe("scanning labels with the camera", () => {
     await opened();
     await scan("S4HELF");
     await screen.findByText("Hub › Shelf A: from here.");
-    expect(selected(say(FROM))).toBe("11");
+    expect(selected(say(from))).toBe("11");
   });
 
   test("opening, a place's label is where", async () => {
@@ -702,42 +703,44 @@ describe("scanning labels with the camera", () => {
     await opened();
     await scan("S4HELF");
     await screen.findByText("Hub › Shelf A: here.");
-    expect(selected(say(WHERE))).toBe("11");
+    expect(selected(say(where))).toBe("11");
   });
 
   test("an item read next puts a place's question away", async () => {
     await opened();
     await scan("S4HELF");
-    await screen.findByRole("button", { name: say(FROM) });
+    await screen.findByRole("button", { name: say(from) });
     await scan("B3ZT9W");
     await screen.findByText("Added one: LiteBeam 5AC.");
-    expect(screen.queryByRole("button", { name: say(FROM) })).toBeNull();
+    expect(screen.queryByRole("button", { name: say(from) })).toBeNull();
   });
 
   test("a stray code leaves a place's question to answer", async () => {
     await opened();
     await scan("S4HELF");
-    await screen.findByRole("button", { name: say(FROM) });
+    await screen.findByRole("button", { name: say(from) });
     await scan("NOT-OURS");
     await screen.findByText("That label isn't in the inventory (NOT-OURS).");
-    screen.getByRole("button", { name: say(FROM) });
+    screen.getByRole("button", { name: say(from) });
   });
 
   test("a scanner gun's place label asks too", async () => {
     open();
     await ready();
     find("s4helf");
-    fireEvent.keyDown(screen.getByLabelText(say(FIND)), { key: "Enter" });
-    tap(await screen.findByRole("button", { name: say(TO) }));
-    expect(selected(say(TO))).toBe("11");
+    fireEvent.keyDown(screen.getByLabelText(say(findMessage)), {
+      key: "Enter",
+    });
+    tap(await screen.findByRole("button", { name: say(to) }));
+    expect(selected(say(to))).toBe("11");
   });
 
   test("an unknown label says so, and Done closes the camera", async () => {
     await opened();
     await scan("OLD-FORM");
     await screen.findByText("That label isn't in the inventory (OLD-FORM).");
-    tap(screen.getByRole("button", { name: say(DONE) }));
-    screen.getByRole("button", { name: say(SCAN_WITH_CAMERA) });
+    tap(screen.getByRole("button", { name: say(doneMessage) }));
+    screen.getByRole("button", { name: say(scanWithCamera) });
   });
 
   test("Done: the camera goes, taps wait a moment, and Scan with the camera has focus, without scrolling (Ali, 2026-11-27, inventory-tng-r3jx)", async () => {
@@ -746,21 +749,24 @@ describe("scanning labels with the camera", () => {
     await screen.findByText("Added one: LiteBeam 5AC.");
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     const focus = vi.spyOn(HTMLElement.prototype, "focus");
-    tap(screen.getByRole("button", { name: say(DONE) }));
+    tap(screen.getByRole("button", { name: say(doneMessage) }));
     const scanButton = screen.getByRole("button", {
-      name: say(SCAN_WITH_CAMERA),
+      name: say(scanWithCamera),
     });
     await vi.waitFor(() => expect(document.activeElement).toBe(scanButton));
     expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
     // The second tap of a double tap, on the line's Remove moved up under
     // the finger: ignored, focus back on Scan with the camera.
-    const remove = () => screen.getByRole("button", { name: say(REMOVE) });
+    const remove = () =>
+      screen.getByRole("button", { name: say(removeMessage) });
     remove().focus();
     fireEvent.click(remove(), { detail: 1 });
     expect(document.activeElement).toBe(scanButton);
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
     fireEvent.click(remove(), { detail: 1 });
-    expect(screen.queryByRole("button", { name: say(REMOVE) })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: say(removeMessage) }),
+    ).toBeNull();
   });
 
   test("a camera not allowed offers to reload the page", async () => {
@@ -771,8 +777,8 @@ describe("scanning labels with the camera", () => {
     open(server().api, reload);
     await ready();
     startCamera();
-    await screen.findByText(say(NOT_ALLOWED.bold));
-    tap(screen.getByRole("button", { name: say(RELOAD_PAGE) }));
+    await screen.findByText(say(notAllowed.bold));
+    tap(screen.getByRole("button", { name: say(reloadPage) }));
     expect(reload).toHaveBeenCalledOnce();
   });
 
@@ -785,16 +791,16 @@ describe("scanning labels with the camera", () => {
     await ready();
     const setItem = refusingWrites(CART_KEY);
     fillMove();
-    screen.getByText(say(NOT_KEEPING));
+    screen.getByText(say(notKeeping));
     startCamera();
-    await screen.findByText(say(NOT_ALLOWED.notKept));
+    await screen.findByText(say(notAllowed.notKept));
     // Still offered: the volunteer may record the cart first.
-    screen.getByRole("button", { name: say(RELOAD_PAGE) });
+    screen.getByRole("button", { name: say(reloadPage) });
     // Kept again, the usual hint.
     setItem.mockRestore();
-    pick(say(YOUR_NAME), "2");
-    await screen.findByText(say(NOT_ALLOWED.plain));
-    expect(screen.queryByText(say(NOT_KEEPING))).toBeNull();
+    pick(say(yourName), "2");
+    await screen.findByText(say(notAllowed.plain));
+    expect(screen.queryByText(say(notKeeping))).toBeNull();
   });
 
   test("a camera not allowed, with an empty cart the browser would not write but holds none of, gives the usual hint", async () => {
@@ -804,11 +810,11 @@ describe("scanning labels with the camera", () => {
     open();
     await ready();
     refusingWrites(CART_KEY);
-    pick(say(YOUR_NAME), "1");
+    pick(say(yourName), "1");
     // None stored, a reload brings an empty cart: nothing to record first.
-    expect(screen.queryByText(say(NOT_KEEPING))).toBeNull();
+    expect(screen.queryByText(say(notKeeping))).toBeNull();
     startCamera();
-    await screen.findByText(say(NOT_ALLOWED.plain));
+    await screen.findByText(say(notAllowed.plain));
   });
 
   test("a camera not allowed, with the cart emptied but its lines still stored, says to record it before a reload (inventory-tng-xm07)", async () => {
@@ -820,10 +826,10 @@ describe("scanning labels with the camera", () => {
     fillMove();
     refusingWrites(CART_KEY);
     refusingRemovals(CART_KEY);
-    tap(screen.getByRole("button", { name: say(REMOVE) }));
-    screen.getByText(say(NOTHING_IN_CART));
-    screen.getByText(say(NOT_KEEPING));
+    tap(screen.getByRole("button", { name: say(removeMessage) }));
+    screen.getByText(say(nothingInCart));
+    screen.getByText(say(notKeeping));
     startCamera();
-    await screen.findByText(say(NOT_ALLOWED.notKept));
+    await screen.findByText(say(notAllowed.notKept));
   });
 });

@@ -12,7 +12,7 @@ export const saved = (transactionId = 77): Response =>
   json({ transactionId: transactionId }, HTTP_STATUS.created);
 
 /** The batch endpoint's answer to a batch from a build too old. */
-export const TOO_OLD = {
+export const tooOld = {
   reason: "build_too_old",
   build: "2026-11-12T09:00:00.000Z",
   oldest: "2026-11-12T10:00:00.000Z",

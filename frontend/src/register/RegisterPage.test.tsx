@@ -7,18 +7,19 @@ import { Outbox, STORAGE_KEY } from "../shared/outbox";
 import { refusalMessage } from "../shared/registration";
 import { answering, deferred, json } from "../testing/fetch";
 import {
-  BATCHES_WAITING,
-  PHRASE,
-  REGISTERED,
-  REGISTERING,
+  batchesWaiting,
+  phraseMessage,
   RegisterPage,
+  registeredMessage,
+  registering,
 } from "./RegisterPage";
 
 function openAt(path: string) {
   window.history.replaceState(null, "", path);
 }
 
-const phrase = () => screen.getByLabelText<HTMLInputElement>(say(PHRASE));
+const phrase = () =>
+  screen.getByLabelText<HTMLInputElement>(say(phraseMessage));
 const button = () => screen.getByRole<HTMLButtonElement>("button");
 const registered = () => json({ deviceId: 4 }, HTTP_STATUS.created);
 
@@ -38,7 +39,9 @@ test("registering says so, links to the scan page and drops the phrase", async (
   openAt("/register?code=a-b-c-d-e&from=qr");
   render(<RegisterPage api={api} />);
   fireEvent.submit(button());
-  expect((await screen.findByRole("status")).textContent).toBe(say(REGISTERED));
+  expect((await screen.findByRole("status")).textContent).toBe(
+    say(registeredMessage),
+  );
   expect(await sent[0]?.json()).toEqual({ code: "a-b-c-d-e" });
   expect(screen.getByRole("link").getAttribute("href")).toBe("/scan");
   expect(window.location.search).toBe("?from=qr");
@@ -90,7 +93,7 @@ test("the button waits while the phrase is checked", async () => {
   render(<RegisterPage api={api} />);
   fireEvent.submit(button());
   expect(button().disabled).toBe(true);
-  expect(button().textContent).toBe(say(REGISTERING));
+  expect(button().textContent).toBe(say(registering));
   reply.resolve(json({ reason: "expired" }, HTTP_STATUS.badRequest));
   await screen.findByRole("alert");
   expect(button().disabled).toBe(false);
@@ -227,7 +230,7 @@ test("registering sends the batches that waited for it", async () => {
   openAt("/register?code=a-b-c-d-e");
   render(<RegisterPage api={api} outbox={outbox} />);
   fireEvent.submit(button());
-  await screen.findByText(say(BATCHES_WAITING, { count: 1 }));
+  await screen.findByText(say(batchesWaiting, { count: 1 }));
   await vi.waitFor(() => expect(outbox.entries.value[0]?.state).toBe("saved"));
   expect(await sent[1]?.json()).toEqual(waiting.body);
 });

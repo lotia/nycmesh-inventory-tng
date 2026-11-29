@@ -62,7 +62,7 @@ import {
 const TOOK_OVER = 3;
 
 /** The kinds of batch any build kept. */
-const KINDS = ["move", "receipt", "install", "open", "report"] as const;
+const kinds = ["move", "receipt", "install", "open", "report"] as const;
 const maybe = <T extends v.GenericSchema>(schema: T) =>
   v.fallback(v.nullable(schema), null);
 
@@ -81,7 +81,7 @@ const OldEntry = v.object({
     v.check(inCamelCase),
     v.object({
       key: v.string(),
-      kind: maybe(v.picklist(KINDS)),
+      kind: maybe(v.picklist(kinds)),
       volunteerId: maybe(id),
       fromLocationId: maybe(id),
       toLocationId: maybe(id),
@@ -146,7 +146,7 @@ export type Older = {
    * and never takes again; nor for a cart a build before inventory-tng-e2d
    * filled itself, which gets one in the cart (CartStore.change). */
   batchKey: string | null;
-  kind: (typeof KINDS)[number] | null;
+  kind: (typeof kinds)[number] | null;
   volunteerId: number | null;
   fromId: number | null;
   toId: number | null;
@@ -304,7 +304,7 @@ function refusedOf(reason: Reason | null, note: string | null): Refused {
 }
 
 /** A line of a batch refused, numbered as its problems name it. */
-const NUMBERED = msg`{n}. {words}`;
+const numbered = msg`{n}. {words}`;
 
 /**
  * A batch of the outbox (outbox.Entry) the inventory refused, line by
@@ -326,7 +326,7 @@ export function linesSaid(entry: unknown, catalogue: Catalogue): string[] {
     ),
   );
   return toCart(save, withRetired(catalogue)).parts.map(({ itemId, words }) =>
-    itemId === null ? words : say(NUMBERED, { n: lineOf(itemId), words }),
+    itemId === null ? words : say(numbered, { n: lineOf(itemId), words }),
   );
 }
 

@@ -5,9 +5,9 @@ import { SECOND_MS } from "../shared/durations";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { STORAGE_KEY as OUTBOX_KEY } from "../shared/outbox";
-import { SOME_NOT_RECORDED } from "../shared/outbox-notes";
+import { someNotRecorded } from "../shared/outbox-notes";
 import { telemetry } from "../shared/telemetry";
-import { CATALOGUE, WITH_CAFE } from "../testing/catalogue";
+import { testCatalogue, withCafe } from "../testing/catalogue";
 import { answering, json } from "../testing/fetch";
 import {
   expectBold,
@@ -26,27 +26,27 @@ import {
   UUID,
 } from "../testing/scan-page";
 import { refusingWrites } from "../testing/storage";
-import { PICK_FROM, PICK_TO, PICK_YOUR_NAME } from "./batch";
+import { pickFrom, pickTo, pickYourName } from "./batch";
 import {
-  CHANGED_BEFORE_DISCARD,
-  DISCARD_CART,
-  FROM,
-  NOT_ADDED,
-  NOT_KEEPING as NOT_KEEPING_PHRASE,
-  NOT_SENT,
-  NOTHING_IN_CART,
-  TO,
-  YOUR_NAME,
+  changedBeforeDiscard,
+  discardCart,
+  from,
+  notAdded,
+  nothingInCart,
+  notKeeping as notKeepingPhrase,
+  notSent,
+  to,
+  yourName,
 } from "./CartForm";
-import { REMOVE } from "./CartLine";
+import { removeMessage } from "./CartLine";
 import {
   STORAGE_KEY as CART_KEY,
   freshCart,
-  KIND_WORDS,
+  kindWords,
   storeCart,
 } from "./cart";
-import { FIND } from "./Finder";
-import { CONFIRM_DISCARD, DISCARD, KEEP_IT } from "./Notes";
+import { findMessage } from "./Finder";
+import { confirmDiscard, discard, keepItMessage } from "./Notes";
 
 // The camera, faked: it sees whatever a test puts in `inView`.
 vi.mock("./camera", () => ({ openCamera: vi.fn() }));
@@ -56,7 +56,7 @@ describe("filling and saving a cart", () => {
     const { api, sent } = server();
     const outbox = open(api);
     await ready();
-    pick(say(YOUR_NAME), "1");
+    pick(say(yourName), "1");
     expect(storedCart()).not.toHaveProperty("batchKey");
     fillMove();
     const key = storedCart().batchKey;
@@ -96,18 +96,18 @@ describe("filling and saving a cart", () => {
       open(api);
       await ready();
       save();
-      await screen.findByText(say(NOTHING_IN_CART));
+      await screen.findByText(say(nothingInCart));
       expect(screen.queryByText(/^Sending:/)).toBeNull();
       return sent;
     };
     expect(saves(await again(left))).toHaveLength(0);
-    expect(screen.queryByText(say(SOME_NOT_RECORDED))).toBeNull();
+    expect(screen.queryByText(say(someNotRecorded))).toBeNull();
     // Changed, by a tab that had not heard: listed as recorded elsewhere,
     // and asked about once, under the cart's key, not recorded.
     const changed = JSON.parse(left);
     changed.lines.push({ itemId: 100, packages: {}, loose: "1" });
     const asked = await again(JSON.stringify(changed));
-    await screen.findByText(say(SOME_NOT_RECORDED));
+    await screen.findByText(say(someNotRecorded));
     expect(saves(asked)).toHaveLength(1);
     expect(record).not.toHaveBeenCalledWith(
       expect.objectContaining({ kind: "scan_to_save" }),
@@ -120,7 +120,7 @@ describe("filling and saving a cart", () => {
     fillMove();
     const setItem = refusingWrites(OUTBOX_KEY);
     save();
-    await screen.findByText(say(NOT_SENT));
+    await screen.findByText(say(notSent));
     setItem.mockRestore();
     screen.getByText("Cat6 cable");
     expect(outbox.entries.value).toEqual([]);
@@ -130,12 +130,12 @@ describe("filling and saving a cart", () => {
     open();
     await ready();
     const setItem = refusingWrites(CART_KEY);
-    const NOT_KEEPING = say(NOT_KEEPING_PHRASE);
+    const notKeeping = say(notKeepingPhrase);
     fillMove();
-    expectBold(screen.getByText(NOT_KEEPING).closest("li"), NOT_KEEPING);
+    expectBold(screen.getByText(notKeeping).closest("li"), notKeeping);
     setItem.mockRestore();
-    pick(say(TO), "10");
-    expect(screen.queryByText(NOT_KEEPING)).toBeNull();
+    pick(say(to), "10");
+    expect(screen.queryByText(notKeeping)).toBeNull();
   });
 
   test("Discard cart asks first, in the page, then empties the cart and counts it, keeping who and where", async () => {
@@ -144,32 +144,26 @@ describe("filling and saving a cart", () => {
     open(api);
     await ready();
     // Nothing to discard in an empty cart.
-    expect(
-      screen.queryByRole("button", { name: say(DISCARD_CART) }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: say(discardCart) })).toBeNull();
     fillMove();
-    tap(screen.getByRole("button", { name: say(DISCARD_CART) }));
+    tap(screen.getByRole("button", { name: say(discardCart) }));
     // Row 15's pattern (Ali, inventory-tng-wyq).
-    expect(screen.getByRole("alert").textContent).toBe(say(CONFIRM_DISCARD));
+    expect(screen.getByRole("alert").textContent).toBe(say(confirmDiscard));
     expect(
-      screen.getByRole("button", { name: say(DISCARD) }).classList,
+      screen.getByRole("button", { name: say(discard) }).classList,
     ).toContain("danger");
-    expect(
-      screen.queryByRole("button", { name: say(DISCARD_CART) }),
-    ).toBeNull();
-    tap(screen.getByRole("button", { name: say(KEEP_IT) }));
+    expect(screen.queryByRole("button", { name: say(discardCart) })).toBeNull();
+    tap(screen.getByRole("button", { name: say(keepItMessage) }));
     screen.getByText("Cat6 cable");
-    expect(screen.queryByText(say(CONFIRM_DISCARD))).toBeNull();
-    tap(screen.getByRole("button", { name: say(DISCARD_CART) }));
-    tap(screen.getByRole("button", { name: say(DISCARD) }));
-    screen.getByText(say(NOTHING_IN_CART));
-    expect(screen.queryByText(say(CONFIRM_DISCARD))).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: say(DISCARD_CART) }),
-    ).toBeNull();
+    expect(screen.queryByText(say(confirmDiscard))).toBeNull();
+    tap(screen.getByRole("button", { name: say(discardCart) }));
+    tap(screen.getByRole("button", { name: say(discard) }));
+    screen.getByText(say(nothingInCart));
+    expect(screen.queryByText(say(confirmDiscard))).toBeNull();
+    expect(screen.queryByRole("button", { name: say(discardCart) })).toBeNull();
     expect(storedCart().lines).toEqual([]);
-    expect(selected(say(YOUR_NAME))).toBe("1");
-    expect(selected(say(FROM))).toBe("10");
+    expect(selected(say(yourName))).toBe("1");
+    expect(selected(say(from))).toBe("10");
     expect(
       record.mock.calls.filter(([event]) => event.kind === "cart_discarded"),
     ).toEqual([[{ kind: "cart_discarded" }]]);
@@ -186,7 +180,7 @@ describe("filling and saving a cart", () => {
       open();
       await ready();
       fillMove();
-      tap(screen.getByRole("button", { name: say(DISCARD_CART) }));
+      tap(screen.getByRole("button", { name: say(discardCart) }));
       // Another tab counts 4 m, which this tab's volunteer never confirmed.
       const theirs = {
         ...freshCart(),
@@ -203,12 +197,12 @@ describe("filling and saving a cart", () => {
           screen.getByText("4 m in all");
         });
       }
-      tap(screen.getByRole("button", { name: say(DISCARD) }));
+      tap(screen.getByRole("button", { name: say(discard) }));
       expect(screen.getByRole("alert").textContent).toBe(
-        say(CHANGED_BEFORE_DISCARD),
+        say(changedBeforeDiscard),
       );
       screen.getByText("4 m in all");
-      expect(screen.queryByText(say(CONFIRM_DISCARD))).toBeNull();
+      expect(screen.queryByText(say(confirmDiscard))).toBeNull();
       expect(storedCart().lines).toEqual(theirs.lines);
       expect(
         record.mock.calls.filter(([event]) => event.kind === "cart_discarded"),
@@ -220,18 +214,18 @@ describe("filling and saving a cart", () => {
     open();
     await ready();
     fillMove();
-    tap(screen.getByRole("button", { name: say(DISCARD_CART) }));
-    screen.getByText(say(CONFIRM_DISCARD));
+    tap(screen.getByRole("button", { name: say(discardCart) }));
+    screen.getByText(say(confirmDiscard));
     const other = (lines: ReturnType<typeof freshCart>["lines"]) => {
       storeCart({ ...freshCart(), volunteerId: 1, lines, revision: "x" });
       window.dispatchEvent(new StorageEvent("storage", { key: CART_KEY }));
     };
     other([]);
-    await screen.findByText(say(NOTHING_IN_CART));
+    await screen.findByText(say(nothingInCart));
     other([{ itemId: 101, packages: {}, loose: "4" }]);
     await screen.findByText("4 m in all");
-    expect(screen.queryByText(say(CONFIRM_DISCARD))).toBeNull();
-    screen.getByRole("button", { name: say(DISCARD_CART) });
+    expect(screen.queryByText(say(confirmDiscard))).toBeNull();
+    screen.getByRole("button", { name: say(discardCart) });
   });
 
   test("a move is saved, sent, and a new cart keeps the choices", async () => {
@@ -239,9 +233,9 @@ describe("filling and saving a cart", () => {
     const { api, sent } = server();
     const outbox = open(api);
     await ready();
-    pick(say(YOUR_NAME), "1");
-    pick(say(FROM), "10");
-    pick(say(TO), "12");
+    pick(say(yourName), "1");
+    pick(say(from), "10");
+    pick(say(to), "12");
     find("beam");
     tap(screen.getByRole("button", { name: "LiteBeam 5AC" }));
     fireEvent.input(screen.getByLabelText("Box (4 each)"), {
@@ -273,24 +267,28 @@ describe("filling and saving a cart", () => {
       seconds: expect.any(Number),
     });
     // The next cart: empty, with the same name and places.
-    expect(screen.getByText(say(NOTHING_IN_CART))).toBeDefined();
-    expect(selected(say(YOUR_NAME))).toBe("1");
-    expect(selected(say(TO))).toBe("12");
+    expect(screen.getByText(say(nothingInCart))).toBeDefined();
+    expect(selected(say(yourName))).toBe("1");
+    expect(selected(say(to))).toBe("12");
   });
 
   test("a scanned label adds its package; Enter adds the only match", async () => {
     open();
     await ready();
     find("K7QX2M");
-    fireEvent.keyDown(screen.getByLabelText(say(FIND)), { key: "Enter" });
+    fireEvent.keyDown(screen.getByLabelText(say(findMessage)), {
+      key: "Enter",
+    });
     expect(screen.getByText("305 m in all")).toBeDefined();
     find("litebeam");
-    fireEvent.keyDown(screen.getByLabelText(say(FIND)), { key: "Enter" });
+    fireEvent.keyDown(screen.getByLabelText(say(findMessage)), {
+      key: "Enter",
+    });
     expect(screen.getByText("1 each in all")).toBeDefined();
   });
 
   test("an item is found without its accents, and shown with them", async () => {
-    open(answering(() => json(WITH_CAFE, HTTP_STATUS.ok)).api);
+    open(answering(() => json(withCafe, HTTP_STATUS.ok)).api);
     await ready();
     find("cafe lodz");
     screen.getByRole("button", { name: "Café Łódź patch" });
@@ -303,10 +301,10 @@ describe("filling and saving a cart", () => {
     find("a");
     expect(screen.getByRole("button", { name: "LiteBeam 5AC" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Cat6 cable" })).toBeDefined();
-    const finder = screen.getByLabelText(say(FIND));
+    const finder = screen.getByLabelText(say(findMessage));
     fireEvent.keyDown(finder, { key: "a" });
     fireEvent.keyDown(finder, { key: "Enter" });
-    expect(screen.getByText(say(NOTHING_IN_CART))).toBeDefined();
+    expect(screen.getByText(say(nothingInCart))).toBeDefined();
   });
 
   test("an item picked in the search adds nothing to loose that reads as no amount, and says so below the search", async () => {
@@ -318,7 +316,7 @@ describe("filling and saving a cart", () => {
     expect(screen.queryByText("Added one: LiteBeam 5AC.")).toBeNull();
     // Its live region, just after the search's field, is there and empty
     // before it has words, so they are read out.
-    const live = screen.getByLabelText(say(FIND)).closest("div")
+    const live = screen.getByLabelText(say(findMessage)).closest("div")
       ?.nextElementSibling as HTMLElement;
     expect(live.getAttribute("role")).toBe("status");
     expect(live.textContent).toBe("");
@@ -326,7 +324,7 @@ describe("filling and saving a cart", () => {
     fireEvent.input(loose, { target: { value: "2,5" } });
     find("litebeam");
     tap(screen.getByRole("button", { name: "LiteBeam 5AC" }));
-    expect(live.textContent).toBe(say(NOT_ADDED));
+    expect(live.textContent).toBe(say(notAdded));
     expect(loose.value).toBe("2,5");
     // The next change to the search clears it.
     find("cable");
@@ -344,12 +342,12 @@ describe("filling and saving a cart", () => {
     fireEvent.input(loose, { target: { value: "2,5" } });
     find("litebeam");
     tap(screen.getByRole("button", { name: "LiteBeam 5AC" }));
-    const live = screen.getByText(say(NOT_ADDED));
+    const live = screen.getByText(say(notAdded));
     // Another line changed: the refusal stays.
     fireEvent.input(screen.getByLabelText("Loose m"), {
       target: { value: "3" },
     });
-    expect(live.textContent).toBe(say(NOT_ADDED));
+    expect(live.textContent).toBe(say(notAdded));
     // Its own line fixed: cleared, the live region still there.
     fireEvent.input(loose, { target: { value: "2" } });
     expect(live.textContent).toBe("");
@@ -366,17 +364,17 @@ describe("filling and saving a cart", () => {
       "listitem",
     );
     expect(problems.map((p) => p.textContent)).toEqual([
-      say(PICK_YOUR_NAME),
-      say(PICK_FROM),
-      say(PICK_TO),
+      say(pickYourName),
+      say(pickFrom),
+      say(pickTo),
     ]);
     expect(saves(sent)).toEqual([]);
   });
 
   test("a retired item says it can only be taken", async () => {
     const retired = {
-      ...CATALOGUE,
-      items: CATALOGUE.items.map((item) =>
+      ...testCatalogue,
+      items: testCatalogue.items.map((item) =>
         item.id === 101 ? { ...item, retired: true } : item,
       ),
     };
@@ -389,8 +387,8 @@ describe("filling and saving a cart", () => {
 
   test("a retired package says it can only be taken", async () => {
     const retired = {
-      ...CATALOGUE,
-      items: CATALOGUE.items.map((item) =>
+      ...testCatalogue,
+      items: testCatalogue.items.map((item) =>
         item.id === 101
           ? {
               ...item,
@@ -415,10 +413,10 @@ describe("filling and saving a cart", () => {
   test("an install asks for its number and has no To", async () => {
     open();
     await ready();
-    tap(screen.getByLabelText(say(KIND_WORDS.install)));
+    tap(screen.getByLabelText(say(kindWords.install)));
     expect(screen.getByLabelText(/install number/)).toBeDefined();
-    expect(screen.queryByLabelText(say(TO))).toBeNull();
-    expect(screen.getByLabelText(say(FROM))).toBeDefined();
+    expect(screen.queryByLabelText(say(to))).toBeNull();
+    expect(screen.getByLabelText(say(from))).toBeDefined();
   });
 
   test("a line is changed or removed on its own, and an install number typed", async () => {
@@ -434,10 +432,12 @@ describe("filling and saving a cart", () => {
     expect(screen.getByText("2 m in all")).toBeDefined();
     expect(screen.getByText("1 each in all")).toBeDefined();
     // The LiteBeam, picked last, is the first line.
-    tap(screen.getAllByRole("button", { name: say(REMOVE) })[0] as Element);
+    tap(
+      screen.getAllByRole("button", { name: say(removeMessage) })[0] as Element,
+    );
     expect(screen.queryByText("1 each in all")).toBeNull();
     expect(screen.getByText("2 m in all")).toBeDefined();
-    tap(screen.getByLabelText(say(KIND_WORDS.install)));
+    tap(screen.getByLabelText(say(kindWords.install)));
     const number = screen.getByLabelText(/install number/) as HTMLInputElement;
     fireEvent.input(number, { target: { value: "1234" } });
     expect(number.value).toBe("1234");

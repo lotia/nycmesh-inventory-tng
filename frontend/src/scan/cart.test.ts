@@ -4,7 +4,7 @@ import { MINUTE_MS } from "../shared/durations";
 import { say } from "../shared/i18n";
 import { type Separator, takeSeparatorFrom } from "../shared/quantity";
 import { cart } from "../testing/cart";
-import { CATALOGUE, cable, radio } from "../testing/catalogue";
+import { cable, radio, testCatalogue } from "../testing/catalogue";
 import { saidAsText } from "../testing/said";
 import { full, refusing } from "../testing/storage";
 import { toBatch } from "./batch";
@@ -18,7 +18,7 @@ import {
   type Line,
   loadCart,
   openingPackage,
-  PACKAGE_NO_LONGER_USED,
+  packageNoLongerUsed,
   placed,
   placeSides,
   quantityOf,
@@ -29,7 +29,7 @@ import {
   sized,
   storeCart,
   unitChanged,
-  WHOLE_UNITS,
+  wholeUnits,
   withLine,
 } from "./cart";
 import { sealedCounts } from "./unseen-batches";
@@ -132,7 +132,7 @@ describe("quantities", () => {
   test("an item counted in units takes whole numbers", () => {
     const line = { itemId: 100, packages: {}, loose: "1.5" };
     expect(saidAsText(quantityOf(line, radio))).toEqual({
-      problem: say(WHOLE_UNITS),
+      problem: say(wholeUnits),
     });
     // The loose box's own refusal (CartLine ties the two).
     expect(quantityOf(line, radio)).toMatchObject({ box: { kind: "loose" } });
@@ -156,12 +156,12 @@ describe("quantities", () => {
     };
     const line = { itemId: 100, packages: { 7: "1" }, loose: "0.5" };
     expect(saidAsText(quantityOf(line, halves))).toEqual({
-      problem: say(WHOLE_UNITS),
+      problem: say(wholeUnits),
     });
     // Only the box's part a fraction, the loose box is not refused.
     const whole = { ...line, loose: "1" };
     expect(saidAsText(quantityOf(whole, halves))).toEqual({
-      problem: say(WHOLE_UNITS),
+      problem: say(wholeUnits),
     });
     expect(quantityOf(whole, halves)).not.toHaveProperty("box");
     // A fraction taken from an open package: that box is refused.
@@ -172,7 +172,7 @@ describe("quantities", () => {
       open: { "open-1": { amount: "0.5", whole: false } },
     };
     expect(quantityOf(cut, radio)).toMatchObject({
-      problem: [say(WHOLE_UNITS)],
+      problem: [say(wholeUnits)],
       box: { kind: "open", key: "open-1" },
     });
   });
@@ -311,7 +311,7 @@ describe("turning a cart into a batch", () => {
       ],
     };
     const both = { ...radio, packages: [box, old] };
-    const counts = sealedCounts({ ...CATALOGUE, items: [both] }, []);
+    const counts = sealedCounts({ ...testCatalogue, items: [both] }, []);
     expect(sealedHere(radio, 10, counts)).toBe(box);
     expect(sealedHere(both, 12, counts)).toBe(old);
     // Both sealed there, or neither: none is picked.
@@ -324,7 +324,7 @@ describe("turning a cart into a batch", () => {
   test("opening with no place picked opens an item's one current package", () => {
     const [box] = radio.packages;
     if (box === undefined) throw new Error("the radio comes in a box");
-    const counts = sealedCounts(CATALOGUE, []);
+    const counts = sealedCounts(testCatalogue, []);
     expect(openingPackage(radio, null, counts)).toBe(box);
     // A retired one beside it is not counted, with no place to say.
     const old = { ...box, id: 2, retired: true };
@@ -340,7 +340,7 @@ describe("turning a cart into a batch", () => {
   });
 
   test("a place picked fills the lines not typed into", () => {
-    const counts = sealedCounts(CATALOGUE, []);
+    const counts = sealedCounts(testCatalogue, []);
     const lines = [
       // Picked twice with no place: two of its one package.
       { itemId: 100, packages: { 1000: "2" }, loose: "", picked: 2 },
@@ -358,7 +358,7 @@ describe("turning a cart into a batch", () => {
     ];
     const opening = cart({ kind: "open", fromId: null, lines });
     const move = (fields: Partial<Cart>, from = opening) =>
-      placed(from, { ...from, ...fields }, CATALOGUE, counts);
+      placed(from, { ...from, ...fields }, testCatalogue, counts);
     const atVan = move({ fromId: 12 });
     expect(atVan.lines).toEqual([
       { itemId: 100, packages: {}, loose: "", picked: 2 },
@@ -423,7 +423,7 @@ describe("what has changed since the cart was filled", () => {
   test("counts for a retired package are not dropped silently", () => {
     const line = { itemId: 101, packages: { 9999: "3" }, loose: "1" };
     expect(saidAsText(quantityOf(line, cable))).toEqual({
-      problem: say(PACKAGE_NO_LONGER_USED),
+      problem: say(packageNoLongerUsed),
     });
     // A retired package left at nothing is no matter.
     expect(quantityOf({ ...line, packages: { 9999: "" } }, cable)).toEqual({
@@ -437,7 +437,7 @@ describe("what has changed since the cart was filled", () => {
 
 describe("asking whose name it is", () => {
   const minutes = (nameCheckMinutes: number) => ({
-    ...CATALOGUE,
+    ...testCatalogue,
     settings: { nameCheckMinutes },
   });
   const now = 1_000_000_000;
@@ -466,7 +466,7 @@ describe("the cart store, shared by tabs", () => {
     filled().lines.map((line) => ({ ...line, unit: "each" }));
 
   test("a change gets a new revision; marking it used keeps the revision", () => {
-    const store = new CartStore(CATALOGUE);
+    const store = new CartStore(testCatalogue);
     store.change(filled(), 1);
     const changed = store.cart.value;
     expect(changed.revision).toMatch(/^[0-9a-f-]{36}$/);
@@ -476,7 +476,7 @@ describe("the cart store, shared by tabs", () => {
   });
 
   test("a cart is started with its first line, and starts again once empty", () => {
-    const store = new CartStore(CATALOGUE);
+    const store = new CartStore(testCatalogue);
     store.change(filled(), 10);
     expect(store.cart.value.startedAt).toBe(10);
     store.change(addOne(store.cart.value, 100), 20);
@@ -486,7 +486,7 @@ describe("the cart store, shared by tabs", () => {
   });
 
   test("a cart gets its batch key with its first line, keeps it while it holds lines, and drops it once empty (inventory-tng-e2d)", () => {
-    const store = new CartStore(CATALOGUE);
+    const store = new CartStore(testCatalogue);
     // Who and where alone are no batch yet.
     store.change(cart());
     expect(store.cart.value).not.toHaveProperty("batchKey");
@@ -507,7 +507,7 @@ describe("the cart store, shared by tabs", () => {
   test("what a cart was put back with is kept with its key, and dropped with it (inventory-tng-0gg)", () => {
     const key = "0b7c6a51-9a3d-4d39-8f3e-1d1f2c4b5a61";
     const changedFrom = [{ itemId: 100, quantity: "1", unit: "each" }];
-    const store = new CartStore(CATALOGUE);
+    const store = new CartStore(testCatalogue);
     store.change({ ...filled(), batchKey: key, changedFrom });
     store.change(addOne(store.cart.value, 101));
     expect(loadCart().changedFrom).toEqual(changedFrom);
@@ -520,16 +520,16 @@ describe("the cart store, shared by tabs", () => {
 
   test("a cart filled with a key keeps that key", () => {
     const key = "0b7c6a51-9a3d-4d39-8f3e-1d1f2c4b5a61";
-    const store = new CartStore(CATALOGUE);
+    const store = new CartStore(testCatalogue);
     store.change({ ...filled(), batchKey: key });
     expect(loadCart().batchKey).toBe(key);
   });
 
   test("a cart another tab changed is not saved here, and is shown instead", () => {
-    const here = new CartStore(CATALOGUE);
-    const there = new CartStore(CATALOGUE);
+    const here = new CartStore(testCatalogue);
+    const there = new CartStore(testCatalogue);
     here.change(filled());
-    there.useCatalogue(CATALOGUE);
+    there.useCatalogue(testCatalogue);
     there.change(freshCart(), 5);
     expect(here.forSaving()).toBeNull();
     expect(here.cart.value.lines).toEqual([]);
@@ -537,22 +537,22 @@ describe("the cart store, shared by tabs", () => {
   });
 
   test("another tab only marking the cart used does not stop a save here", () => {
-    const here = new CartStore(CATALOGUE);
+    const here = new CartStore(testCatalogue);
     here.change(filled());
-    const there = new CartStore(CATALOGUE);
+    const there = new CartStore(testCatalogue);
     there.touch();
     expect(here.forSaving()?.lines).toEqual(filledLines());
   });
 
   test("when the browser will not store it, this tab's cart is the one saved", () => {
-    const store = new CartStore(CATALOGUE, refusing("setItem"));
+    const store = new CartStore(testCatalogue, refusing("setItem"));
     expect(store.change(filled())).toBe(false);
     expect(store.forSaving()?.lines).toEqual(filledLines());
   });
 
   describe("a write the browser refuses (inventory-tng-xm07)", () => {
     test("is tried again once the stored cart is removed, as a full disk may take it then", () => {
-      const store = new CartStore(CATALOGUE, full());
+      const store = new CartStore(testCatalogue, full());
       store.change(filled());
       const more = addOne(store.cart.value, 101);
       expect(store.change(more)).toBe(true);
@@ -564,7 +564,7 @@ describe("the cart store, shared by tabs", () => {
 
     test("refused again, leaves none stored: a reload brings an empty cart, never lines since recorded", () => {
       storeCart(filled());
-      const store = new CartStore(CATALOGUE, refusing("setItem"));
+      const store = new CartStore(testCatalogue, refusing("setItem"));
       expect(store.change(addOne(store.cart.value, 101))).toBe(false);
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
       // Emptied, as after Record or Discard, with none stored: kept.
@@ -574,26 +574,32 @@ describe("the cart store, shared by tabs", () => {
 
     test("an emptied cart is not kept while the browser will not remove the lines stored", () => {
       storeCart(filled());
-      const store = new CartStore(CATALOGUE, refusing("setItem", "removeItem"));
+      const store = new CartStore(
+        testCatalogue,
+        refusing("setItem", "removeItem"),
+      );
       expect(store.change(freshCart(store.cart.value))).toBe(false);
       expect(loadCart().lines).toEqual(filled().lines);
     });
 
     test("marking the cart used leaves the stored cart, already this one", () => {
       storeCart(filled());
-      const store = new CartStore(CATALOGUE, refusing("setItem"));
+      const store = new CartStore(testCatalogue, refusing("setItem"));
       expect(store.touch()).toBe(true);
       expect(loadCart().lines).toEqual(filled().lines);
     });
 
     test("an emptied cart is kept while the browser holds an empty one it will not remove", () => {
       storeCart(freshCart());
-      const store = new CartStore(CATALOGUE, refusing("setItem", "removeItem"));
+      const store = new CartStore(
+        testCatalogue,
+        refusing("setItem", "removeItem"),
+      );
       expect(store.change(freshCart(cart({ volunteerId: 2 })))).toBe(true);
     });
 
     test("an empty cart kept with none stored is the one saved, its choices kept", () => {
-      const store = new CartStore(CATALOGUE, refusing("setItem"));
+      const store = new CartStore(testCatalogue, refusing("setItem"));
       const named = freshCart(cart({ volunteerId: 2 }));
       expect(store.change(named)).toBe(true);
       expect(store.forSaving()?.volunteerId).toBe(2);
@@ -602,7 +608,7 @@ describe("the cart store, shared by tabs", () => {
 
     test("an emptied cart is kept where the browser shows nothing stored", () => {
       const store = new CartStore(
-        CATALOGUE,
+        testCatalogue,
         refusing("getItem", "setItem", "removeItem"),
       );
       expect(store.change(freshCart())).toBe(true);
@@ -610,11 +616,11 @@ describe("the cart store, shared by tabs", () => {
     });
 
     test("once another tab writes, the cart shown is kept, and saved only if unchanged since", () => {
-      const store = new CartStore(CATALOGUE, refusing("setItem"));
+      const store = new CartStore(testCatalogue, refusing("setItem"));
       const followed = vi.fn();
       const stop = store.listen(followed);
       store.change(filled());
-      const there = new CartStore(CATALOGUE);
+      const there = new CartStore(testCatalogue);
       there.change(addOne(filled(), 101));
       window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
       expect(followed).toHaveBeenCalledExactlyOnceWith(true, false);
@@ -632,8 +638,11 @@ describe("the cart store, shared by tabs", () => {
   });
 
   test("another tab's amounts in a unit this tab's catalogue does not show are kept until it is read again", () => {
-    const inFeet = { ...CATALOGUE, items: [radio, { ...cable, unit: "ft" }] };
-    const store = new CartStore(CATALOGUE);
+    const inFeet = {
+      ...testCatalogue,
+      items: [radio, { ...cable, unit: "ft" }],
+    };
+    const store = new CartStore(testCatalogue);
     const followed = vi.fn();
     const stop = store.listen(followed);
     // Another tab, its catalogue newer, types 160 ft.
@@ -654,9 +663,12 @@ describe("the cart store, shared by tabs", () => {
   });
 
   test("a newer catalogue clears choices it no longer has", () => {
-    const store = new CartStore(CATALOGUE);
+    const store = new CartStore(testCatalogue);
     store.change(cart({ volunteerId: 2 }));
-    store.useCatalogue({ ...CATALOGUE, volunteers: [{ id: 1, name: "Ada" }] });
+    store.useCatalogue({
+      ...testCatalogue,
+      volunteers: [{ id: 1, name: "Ada" }],
+    });
     expect(store.cart.value.volunteerId).toBeNull();
   });
 });
@@ -664,8 +676,8 @@ describe("the cart store, shared by tabs", () => {
 describe("a package resized while the cart counts it (inventory-tng-0qi)", () => {
   /** The test catalogue with the radio's box made a box of `size`. */
   const boxOf = (size: string) => ({
-    ...CATALOGUE,
-    items: CATALOGUE.items.map((item) =>
+    ...testCatalogue,
+    items: testCatalogue.items.map((item) =>
       item.id === radio.id
         ? {
             ...item,
@@ -689,7 +701,7 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     });
 
   test("a count typed is kept with the size shown; one unchanged keeps its size", () => {
-    const typed = sized(boxes(""), boxes("2"), CATALOGUE);
+    const typed = sized(boxes(""), boxes("2"), testCatalogue);
     expect(typed.lines[0]?.sizes).toEqual({ 1000: "4.000" });
     // Unchanged, under a catalogue that now says 8, it keeps the 4.
     const kept = sized(typed, { ...typed, kind: "receipt" }, boxOf("8.000"));
@@ -699,12 +711,12 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     expect(again.lines[0]?.sizes).toEqual({ 1000: "8.000" });
     // Blank, it holds no size.
     expect(
-      sized(again, boxes("", { 1000: "8.000" }), CATALOGUE).lines[0],
+      sized(again, boxes("", { 1000: "8.000" }), testCatalogue).lines[0],
     ).not.toHaveProperty("sizes");
   });
 
   test("a count of an item the catalogue no longer has keeps its size, and a new one has none", () => {
-    const gone = { ...CATALOGUE, items: [] };
+    const gone = { ...testCatalogue, items: [] };
     const counted = boxes("2", { 1000: "4.000" });
     expect(sized(counted, counted, gone).lines[0]?.sizes).toEqual({
       1000: "4.000",
@@ -723,7 +735,7 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
 
   test("a count kept before sizes were is taken as counted at the size shown", () => {
     const before = boxes("2");
-    expect(sized(before, before, CATALOGUE).lines[0]?.sizes).toEqual({
+    expect(sized(before, before, testCatalogue).lines[0]?.sizes).toEqual({
       1000: "4.000",
     });
   });
@@ -741,8 +753,8 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     // Resized back, the count cleared is still to be typed again: blank,
     // it would record less than was moved.
     expect(resized(first(now), box)).toBe(true);
-    expect(reconcile(now, CATALOGUE)).toBe(now);
-    expect(saidAsText(toBatch(now, CATALOGUE))).toEqual({
+    expect(reconcile(now, testCatalogue)).toBe(now);
+    expect(saidAsText(toBatch(now, testCatalogue))).toEqual({
       problems: [`[${radio.name}]: enter the count`],
     });
     expect(resized(first(counted), box)).toBe(false);
@@ -775,7 +787,7 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     expect(quantityOf(first(counted), resizedRadio)).toMatchObject({
       amount: 8000,
     });
-    const batch = toBatch(counted, CATALOGUE);
+    const batch = toBatch(counted, testCatalogue);
     expect("draft" in batch && batch.draft.lines).toEqual([
       {
         itemId: 100,
@@ -788,7 +800,10 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
   });
 
   test("a line typed in a unit the item is no longer counted in is cleared, keeping that unit, until typed again (inventory-tng-h7ua)", () => {
-    const inFeet = { ...CATALOGUE, items: [radio, { ...cable, unit: "ft" }] };
+    const inFeet = {
+      ...testCatalogue,
+      items: [radio, { ...cable, unit: "ft" }],
+    };
     const typed = cart({
       lines: [
         {
@@ -830,11 +845,14 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
       "m",
     );
     // In the unit it was typed in, nothing changes.
-    expect(reconcile(typed, CATALOGUE)).toBe(typed);
+    expect(reconcile(typed, testCatalogue)).toBe(typed);
   });
 
   test("each to m clears a count of units too (inventory-tng-h7ua)", () => {
-    const inMetres = { ...CATALOGUE, items: [{ ...radio, unit: "m" }, cable] };
+    const inMetres = {
+      ...testCatalogue,
+      items: [{ ...radio, unit: "m" }, cable],
+    };
     const typed = cart({
       lines: [{ itemId: 100, packages: {}, loose: "3", unit: "each" }],
     });
@@ -845,7 +863,10 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
   });
 
   test("a line of sealed packages only, counted again after a unit change, is in the new unit and saved (inventory-tng-dcqp)", () => {
-    const inFeet = { ...CATALOGUE, items: [radio, { ...cable, unit: "ft" }] };
+    const inFeet = {
+      ...testCatalogue,
+      items: [radio, { ...cable, unit: "ft" }],
+    };
     const typed = cart({
       lines: [
         {
@@ -869,9 +890,11 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
 
   test("a line with nothing typed keeps no unit, so a unit changed says nothing of it", () => {
     const blank = cart({ lines: [{ itemId: 101, packages: {}, loose: "" }] });
-    expect(sized(cart(), blank, CATALOGUE).lines[0]).not.toHaveProperty("unit");
+    expect(sized(cart(), blank, testCatalogue).lines[0]).not.toHaveProperty(
+      "unit",
+    );
     const typed = cart({ lines: [{ itemId: 101, packages: {}, loose: "5" }] });
-    const emptied = sized(typed, blank, CATALOGUE);
+    const emptied = sized(typed, blank, testCatalogue);
     expect(emptied.lines[0]).not.toHaveProperty("unit");
   });
 
@@ -879,7 +902,7 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     const typed = cart({
       lines: [{ itemId: 101, packages: {}, loose: "50", unit: "m" }],
     });
-    const inFeet = { ...CATALOGUE, items: [{ ...cable, unit: "ft" }] };
+    const inFeet = { ...testCatalogue, items: [{ ...cable, unit: "ft" }] };
     const touched = { ...typed, installNumber: "7" };
     expect(sized(typed, touched, inFeet).lines[0]?.unit).toBe("m");
     const retyped = cart({
@@ -909,7 +932,7 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
     expect(saidAsText(toBatch(counted, boxOf("8.000")))).toEqual({
       problems: [`[${radio.name}]: enter the count`],
     });
-    // Alone in the cart, said in place of say(ADD_SOMETHING)
+    // Alone in the cart, said in place of say(addSomething)
     expect(
       saidAsText(toBatch(boxes("2", { 1000: "4.000" }), boxOf("8.000"))),
     ).toEqual({
@@ -934,7 +957,7 @@ describe("a package resized while the cart counts it (inventory-tng-0qi)", () =>
   });
 
   test("a tab with the newer catalogue clears another tab's count, until typed again", () => {
-    const there = new CartStore(CATALOGUE);
+    const there = new CartStore(testCatalogue);
     there.change(boxes("2"));
     expect(loadCart().lines[0]?.sizes).toEqual({ 1000: "4.000" });
     const here = new CartStore(boxOf("8.000"));

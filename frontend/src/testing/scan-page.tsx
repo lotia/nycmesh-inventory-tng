@@ -4,17 +4,17 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { expect, vi } from "vitest";
-import { FROM, RECORD, TO, YOUR_NAME } from "../scan/CartForm";
+import { from, record, to, yourName } from "../scan/CartForm";
 import { openCamera } from "../scan/camera";
 import { STORAGE_KEY as CART_KEY, type Catalogue } from "../scan/cart";
-import { FIND } from "../scan/Finder";
+import { findMessage } from "../scan/Finder";
 import { ScanPage } from "../scan/ScanPage";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { Outbox } from "../shared/outbox";
 import { SETTLE_MS, stopIgnoringTaps } from "../shared/settling";
 import { fakeCamera } from "./camera";
-import { CATALOGUE } from "./catalogue";
+import { testCatalogue } from "./catalogue";
 import { answering, json, saved } from "./fetch";
 
 export const camera = fakeCamera();
@@ -27,7 +27,7 @@ export const isCatalogue = (request: Request) =>
  * batches as transaction 77 unless `save` answers otherwise. */
 export function server(
   save: () => Response | Promise<Response> = saved,
-  catalogue: Catalogue = CATALOGUE,
+  catalogue: Catalogue = testCatalogue,
 ) {
   return answering((request) =>
     isCatalogue(request) ? json(catalogue, HTTP_STATUS.ok) : save(),
@@ -83,7 +83,7 @@ export const saves = (sent: Request[]) =>
   sent.filter((request) => request.url.endsWith("/api/transactions"));
 
 export async function ready() {
-  await screen.findByLabelText(say(YOUR_NAME));
+  await screen.findByLabelText(say(yourName));
 }
 
 /** The page's statuses with words: the status lines under the camera
@@ -129,22 +129,22 @@ export async function expectSpaceBlank(
 }
 
 export function find(text: string) {
-  fireEvent.input(screen.getByLabelText(say(FIND)), {
+  fireEvent.input(screen.getByLabelText(say(findMessage)), {
     target: { value: text },
   });
 }
 
 /** A move from the hub to the van, of one cable, by Ada. */
 export function fillMove(cable = "Cat6 cable") {
-  pick(say(YOUR_NAME), "1");
-  pick(say(FROM), "10");
-  pick(say(TO), "12");
+  pick(say(yourName), "1");
+  pick(say(from), "10");
+  pick(say(to), "12");
   find("cable");
   tap(screen.getByRole("button", { name: cable }));
 }
 
 export const save = () =>
-  tap(screen.getByRole("button", { name: say(RECORD) }));
+  tap(screen.getByRole("button", { name: say(record) }));
 
 /** Record, then wait until `outbox` holds `count` batches: Record asks for
  * the catalogue before it queues the cart (inventory-tng-h7ua). */

@@ -8,7 +8,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { Schemas } from "../api/client";
-import { MUST_UPGRADE } from "./build";
+import { mustUpgrade } from "./build";
 import { say, sayParts } from "./i18n";
 import {
   type Problem,
@@ -18,7 +18,7 @@ import {
   type ReportKind,
   type Summary,
 } from "./outbox";
-import { NOT_REGISTERED } from "./registration";
+import { notRegistered } from "./registration";
 
 /** A kind of problem a 422 names: the ledger's (backend
  * scan/batch_schemas.BatchProblem), or a line's package size in FastAPI's
@@ -29,7 +29,7 @@ export type ProblemKind =
 
 /** Each kind of problem in words: the server sends kinds, never words
  * (Ali, inventory-tng-oic, 2026-11-15); one this build has none for,
- * NOT_ACCEPTED. Typed by the schema, so a kind new on the server fails the
+ * notAccepted. Typed by the schema, so a kind new on the server fails the
  * type check until it has words here. A line's packageSize refused, as a
  * build from before sizes were sent kept its lines (inventory-tng-1p8), is
  * in FastAPI's own 422, whose words are for whoever writes a client: these
@@ -80,7 +80,7 @@ function problemMessage(kind: string): MessageDescriptor {
 /** A problem's kind no case names: never, to the type checker, so
  * problemMessage names every kind the schema has. */
 function unnamed(_kind: never): MessageDescriptor {
-  return NOT_ACCEPTED;
+  return notAccepted;
 }
 
 /** Words for an alert: a string is the page's own, its numbers counts it
@@ -102,14 +102,14 @@ export function wordsOf(said: Said): string {
 }
 
 /** A batch refused for its key (key_reused), in words. */
-export const KEY_REUSED = msg`Not recorded: its key was already used for a different batch. Please report this.`;
+export const keyReusedMessage = msg`Not recorded: its key was already used for a different batch. Please report this.`;
 
 /** What the page says first of a recorded_elsewhere, bold, as an alert,
  * with details below it (Ali, inventory-tng-0gg, 2026-11-15, 1). */
-export const SOME_NOT_RECORDED = msg`Some items were not recorded. Details below.`;
+export const someNotRecorded = msg`Some items were not recorded. Details below.`;
 
-export const RECORDED_HERE = msg`Already recorded from this tab in transaction {transaction}`;
-export const RECORDED_ELSEWHERE = msg`Recorded in another tab in transaction {transaction}`;
+export const recordedHere = msg`Already recorded from this tab in transaction {transaction}`;
+export const recordedElsewhere = msg`Recorded in another tab in transaction {transaction}`;
 
 /**
  * The heading over what another tab recorded, by who recorded it
@@ -118,7 +118,7 @@ export const RECORDED_ELSEWHERE = msg`Recorded in another tab in transaction {tr
  * 6).
  */
 export function recordedHeading(recorded: Recorded): string {
-  return say(recorded.by === "here" ? RECORDED_HERE : RECORDED_ELSEWHERE, {
+  return say(recorded.by === "here" ? recordedHere : recordedElsewhere, {
     transaction: recorded.transactionId,
   });
 }
@@ -129,34 +129,34 @@ export function recordedHeading(recorded: Recorded): string {
  * What it held is recorded, but not the changes since, so it never goes in
  * a cart whole again, which would record it twice (Ali, inventory-tng-wyq,
  * question c, and inventory-tng-g0e, d). */
-export const MAKE_CHANGES = msg`Not recorded. Make any changes and record again.`;
+export const makeChanges = msg`Not recorded. Make any changes and record again.`;
 
 /** A batch waiting after no_answer, while the browser is online. */
-export const NO_ANSWER = msg`No answer from the inventory. Trying again shortly.`;
+export const noAnswer = msg`No answer from the inventory. Trying again shortly.`;
 
-/** NO_ANSWER's words while the browser says it is offline (Ali,
+/** noAnswer's words while the browser says it is offline (Ali,
  * inventory-tng-wyq, 'Offline'). */
-export const OFFLINE = msg`This device is offline. Sending when it's back.`;
+export const offline = msg`This device is offline. Sending when it's back.`;
 
 /** Before a refused batch's problems (422), in bold. */
-export const NOT_RECORDED = msg`Not recorded.`;
+export const notRecorded = msg`Not recorded.`;
 
-export const UNAVAILABLE = msg`The inventory can't record this just now. Trying again shortly.`;
+export const unavailable = msg`The inventory can't record this just now. Trying again shortly.`;
 /** An unexpected answer to a batch, REPORT_AFTER times or more in a row. */
-export const KEEPS_FAILING = msg({
+export const keepsFailing = msg({
   message:
     "{tries, plural, one {The inventory keeps failing on this batch ({status}, # try). It is kept and tried again; please report this.} other {The inventory keeps failing on this batch ({status}, # tries). It is kept and tried again; please report this.}}",
 });
-export const UNEXPECTED = msg`The inventory answered unexpectedly ({status}). Trying again shortly.`;
-/** After why this browser cannot save (registration.NOT_REGISTERED). */
-export const REGISTER_TO_SEND = msg`Register it to send this batch.`;
+export const unexpected = msg`The inventory answered unexpectedly ({status}). Trying again shortly.`;
+/** After why this browser cannot save (registration.notRegistered). */
+export const registerToSend = msg`Register it to send this batch.`;
 
 /** A 422's problem the page has no words for. */
-export const NOT_ACCEPTED = msg`Not accepted`;
+export const notAccepted = msg`Not accepted`;
 /** A problem with the line it names, numbered as the cart's. */
-export const ON_LINE = msg`Line {n}: {why}`;
+export const onLine = msg`Line {n}: {why}`;
 /** A problem with the report it names, numbered among those of its kind. */
-const ON_REPORT: Record<ReportKind, MessageDescriptor> = {
+const onReport: Record<ReportKind, MessageDescriptor> = {
   usedUp: msg`Open package said used up, {n}: {why}`,
   lengths: msg`What is on an open package, {n}: {why}`,
 };
@@ -164,7 +164,7 @@ const ON_REPORT: Record<ReportKind, MessageDescriptor> = {
 /** A box of pieces' amount left, said with a fraction, refused (not_whole
  * of a `lengths` report), by the box's name (Ali, 2026-11-24,
  * inventory-tng-uwi3). */
-export const COUNT_WHOLE_LEFT = msg`{box}: count whole pieces left.`;
+export const countWholeLeft = msg`{box}: count whole pieces left.`;
 
 /** What the page says of `reason`; of no_answer, as the browser is
  * `online` or not; a refusal's problems naming the open packages in
@@ -176,32 +176,32 @@ export function noteOf(
 ): Note {
   switch (reason.code) {
     case "no_answer":
-      return { bold: [say(online ? NO_ANSWER : OFFLINE)] };
+      return { bold: [say(online ? noAnswer : offline)] };
     case "unavailable":
-      return { bold: [say(UNAVAILABLE)] };
+      return { bold: [say(unavailable)] };
     case "must_upgrade":
-      return { bold: [say(MUST_UPGRADE)] };
+      return { bold: [say(mustUpgrade)] };
     case "key_reused":
-      return { bold: [say(KEY_REUSED)] };
+      return { bold: [say(keyReusedMessage)] };
     case "recorded_elsewhere":
-      return { bold: [say(SOME_NOT_RECORDED)] };
+      return { bold: [say(someNotRecorded)] };
     case "unexpected": {
       const { status, tries } = reason;
       return {
         bold: [
           tries >= REPORT_AFTER
-            ? say(KEEPS_FAILING, { status, tries })
-            : say(UNEXPECTED, { status }),
+            ? say(keepsFailing, { status, tries })
+            : say(unexpected, { status }),
         ],
       };
     }
     case "not_registered":
       return {
-        bold: [`${say(NOT_REGISTERED[reason.why])} ${say(REGISTER_TO_SEND)}`],
+        bold: [`${say(notRegistered[reason.why])} ${say(registerToSend)}`],
       };
     case "refused":
       return {
-        bold: [say(NOT_RECORDED)],
+        bold: [say(notRecorded)],
         problems: reason.problems.map((problem) => problemSaid(problem, boxes)),
       };
   }
@@ -220,14 +220,14 @@ function problemSaid(
   }
   const box = names.of === "lengths" ? boxes[names.n - 1] : undefined;
   if (kind === "not_whole" && typeof box === "string") {
-    return sayParts(COUNT_WHOLE_LEFT, { box: { quoted: box } });
+    return sayParts(countWholeLeft, { box: { quoted: box } });
   }
-  const where = names.of === "line" ? ON_LINE : ON_REPORT[names.of];
+  const where = names.of === "line" ? onLine : onReport[names.of];
   return [say(where, { n: names.n, why })];
 }
 
 /** Why, for a problem of `kind`: the page's words for it, or, for one it
- * has none for, NOT_ACCEPTED. */
+ * has none for, notAccepted. */
 export function problemWords(kind: string): string {
   return say(problemMessage(kind));
 }

@@ -32,7 +32,7 @@ speak("en", messages);
 
 /** How `sayNumber` writes a number, and Lingui a plural's #: ungrouped,
  * every thousandth kept. */
-const WRITTEN: Intl.NumberFormatOptions = {
+const written: Intl.NumberFormatOptions = {
   maximumFractionDigits: AMOUNT_PLACES,
   useGrouping: false,
 };
@@ -57,7 +57,7 @@ export function sayNumber(value: number): string {
   const key = String(locales);
   let writer = writers.get(key);
   if (writer === undefined) {
-    writer = new Intl.NumberFormat(locales, WRITTEN);
+    writer = new Intl.NumberFormat(locales, written);
     writers.set(key, writer);
   }
   const separator = boxSeparator();
@@ -106,14 +106,14 @@ function holed(
     }),
   );
   // A plural's # ungrouped, as sayNumber writes a whole number.
-  const options: MessageOptions = { ...phrase, formats: UNGROUPED };
+  const options: MessageOptions = { ...phrase, formats: ungrouped };
   return [i18n._(phrase.id, filled, options), held];
 }
 
 /** Lingui's number format for a plural's #, sayNumber's own: its counts
  * are whole, so the page's decimal sign is never needed; a fraction's
  * would be the locale's. */
-const UNGROUPED = { number: WRITTEN };
+const ungrouped = { number: written };
 
 /** A phrase in the active locale, with the values its placeholders name. */
 export function say(

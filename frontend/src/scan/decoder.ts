@@ -26,6 +26,7 @@ export async function qrDetector(): Promise<{
   detector: Detector;
   kind: DecoderKind;
 }> {
+  // biome-ignore lint/style/useNamingConvention: the browser's own class, named by the platform
   const native = (globalThis as { BarcodeDetector?: DetectorClass })
     .BarcodeDetector;
   if (

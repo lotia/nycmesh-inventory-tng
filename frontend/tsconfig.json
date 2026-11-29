@@ -17,5 +17,11 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "browser-tests", "vite.config.ts", "playwright.config.ts"]
+  "include": [
+    "src",
+    "browser-tests",
+    "lint",
+    "vite.config.ts",
+    "playwright.config.ts"
+  ]
 }

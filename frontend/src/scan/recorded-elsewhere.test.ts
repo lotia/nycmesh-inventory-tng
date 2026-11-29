@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Body, Recorded } from "../shared/outbox";
 import { wordsOf } from "../shared/outbox-notes";
-import { CATALOGUE } from "../testing/catalogue";
+import { testCatalogue } from "../testing/catalogue";
 import { KEY, moveBody } from "../testing/saves";
 import { freshCart } from "./cart";
 import { asSave } from "./older-builds";
@@ -50,7 +50,7 @@ const putBack = (was: Body, mine: Body): Body => ({
 
 /** What changesShown says, as plain text, each note after its line. */
 function shown(was: Body, mine: Body): string[] {
-  return changesShown(recorded(was), putBack(was, mine), CATALOGUE).map(
+  return changesShown(recorded(was), putBack(was, mine), testCatalogue).map(
     ({ words, note }) =>
       wordsOf(words) + (note === null ? "" : ` / ${wordsOf(note.bold)}`),
   );
@@ -131,7 +131,7 @@ describe("what differs", () => {
     const length = { openPackageKey: OPEN, left: "12", unit: "m" };
     const said = move([], { kind: "report", lengths: [length] });
     expect(reportsAdded(said, { ...said, lengths: [length] })).toEqual([]);
-    expect(recordedLines(recorded(said), CATALOGUE).map(wordsOf)).toEqual([
+    expect(recordedLines(recorded(said), testCatalogue).map(wordsOf)).toEqual([
       "What is on an open package",
     ]);
     const was = move([metres(5)]);
@@ -155,7 +155,7 @@ describe("what differs", () => {
     const newer = move([boxes(2), metres(9)]);
     const older = move([boxes(1), metres(5)]);
     expect(differences(newer, older)).toEqual([]);
-    expect(changesShown(recorded(newer), older, CATALOGUE)).toEqual([]);
+    expect(changesShown(recorded(newer), older, testCatalogue)).toEqual([]);
     expect(differenceOf(older, newer)).toBeNull();
   });
 
@@ -187,7 +187,7 @@ describe("what differs", () => {
 
   test("what was recorded, line by line, then its reports", () => {
     const was = recorded(move([boxes(2), cut(3)], { usedUp: [OPEN] }));
-    expect(recordedLines(was, CATALOGUE).map(wordsOf)).toEqual([
+    expect(recordedLines(was, testCatalogue).map(wordsOf)).toEqual([
       "LiteBeam 5AC: 2 × Box",
       "Cat6 cable: 3 m from an open package",
       "Open package said used up",
@@ -195,7 +195,7 @@ describe("what differs", () => {
   });
 
   test("names and package names are never the page's counts", () => {
-    const [line] = recordedLines(recorded(move([boxes(2)])), CATALOGUE);
+    const [line] = recordedLines(recorded(move([boxes(2)])), testCatalogue);
     expect(line).toEqual([
       { quoted: "LiteBeam 5AC" },
       ": ",
@@ -255,7 +255,11 @@ describe("the difference", () => {
     const was = move([boxes(1)]);
     const difference = differenceOf(was, putBack(was, move([boxes(3)])));
     expect(difference).not.toBeNull();
-    const { cart, gaps } = toCart(asSave(difference), CATALOGUE, freshCart());
+    const { cart, gaps } = toCart(
+      asSave(difference),
+      testCatalogue,
+      freshCart(),
+    );
     expect(cart).toMatchObject({
       kind: "move",
       fromId: 10,
