@@ -1,8 +1,9 @@
-// A module-level const named in CONSTANT_CASE holds a fixed value, as
-// constant-case.grit says, whose fixed() this copies (CONTRIBUTING.md,
-// Running the checks). Anything else, a call's result, an instance or a
-// read of a name not starting with __ included, is named in camelCase.
-// plugins.test.ts lints camel-case.cases.ts with it.
+// A module-level const is named in CONSTANT_CASE when it holds a fixed
+// value, and in camelCase otherwise (CONTRIBUTING.md, Running the checks).
+// A fixed value is a primitive, written or computed with no call, a regex
+// literal, a read of a build-time constant (a name starting with __, as
+// `__LIMITS__.linesMax`, which Vite replaces), or an `export const` table
+// `as const`. plugins.test.ts lints const-case.cases.ts with it.
 language js
 
 pattern primitive() {
@@ -34,8 +35,7 @@ pattern fixed() {
     primitive(),
     or {
       `$inner as $_`,
-      `$inner satisfies $_`,
-      `$inner as $_ satisfies $_`
+      `$inner satisfies $_`
     } where { $inner <: primitive() },
     or {
       `$_ as const`,
@@ -49,7 +49,11 @@ JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$value
   $name <: within JsVariableDeclaration() as $declaration,
   $declaration <: r"^const\b[\s\S]*",
   not $name <: within JsFunctionBody(),
-  $name <: r"^[A-Z][A-Z0-9_]*$",
-  not $value <: fixed(),
-  register_diagnostic(span=$name, message="A module-level const that holds no fixed value is named in camelCase (CONTRIBUTING.md, Running the checks).")
+  if ($value <: fixed()) {
+    $name <: not r"^[A-Z][A-Z0-9_]*$",
+    register_diagnostic(span=$name, message="A module-level const holding a fixed value is named in CONSTANT_CASE (CONTRIBUTING.md, Running the checks).")
+  } else {
+    $name <: r"^[A-Z][A-Z0-9_]*$",
+    register_diagnostic(span=$name, message="A module-level const that holds no fixed value is named in camelCase (CONTRIBUTING.md, Running the checks).")
+  }
 }

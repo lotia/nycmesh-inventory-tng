@@ -53,11 +53,7 @@
     },
     {
       "includes": ["**", "!src/api/generated/**", "!lint/*.cases.ts"],
-      "plugins": [
-        "./lint/constant-case.grit",
-        "./lint/camel-case.grit",
-        "./lint/message-suffix.grit"
-      ]
+      "plugins": ["./lint/const-case.grit", "./lint/message-suffix.grit"]
     },
     {
       "includes": ["browser-tests/**", "!browser-tests/csp-violations.ts"],

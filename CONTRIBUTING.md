@@ -1221,12 +1221,8 @@ The frontend's names:
 
 | What | Name |
 | --- | --- |
-| A module-level const holding a fixed primitive, written or computed with no call (`MAX_ID = 2 ** 31 - 1`), or a regex literal | CONSTANT_CASE |
-| An `as const` table declared with `export const` (`HTTP_STATUS`) | CONSTANT_CASE |
-| An unexported `as const` table, any other object | camelCase |
-| A module-level const holding a call's result or an instance, or computed with one (`api = makeApi()`, `new Set`, `new RegExp`, `say(...)`) | camelCase |
-| A module-level const that reads a build-time constant, a name starting with `__` that Vite replaces (`INSTALL_NUMBER_MAX = __LIMITS__.installNumberMax`) | CONSTANT_CASE |
-| A module-level const that reads any other name or member (`alias = NAME`) | camelCase |
+| A module-level const holding a fixed value: a primitive, written or computed by arithmetic, a comparison, `!` or a template with no call (`MAX_ID = 2 ** 31 - 1`); a regex literal; a read of a build-time constant, a name starting with `__` that Vite replaces (`INSTALL_NUMBER_MAX = __LIMITS__.installNumberMax`); or an `as const` table declared with `export const` (`HTTP_STATUS`) | CONSTANT_CASE |
+| Any other module-level const: a call's result or an instance, or a value computed with one (`api = makeApi()`, `new Set`, `new RegExp`); a read of any other name or member (`alias = NAME`); `a ?? b`; an unexported `as const` table; any other object | camelCase |
 | An object's keys, a table's included (`HTTP_STATUS.conflict`) | camelCase |
 | A Lingui message descriptor (`saveFailedMessage`) | camelCase, ending in `Message` |
 | A const inside a function or a test | camelCase |
@@ -1240,10 +1236,9 @@ but those generated files. A name a library, the platform or the
 environment owns, such as Playwright's `baseURL`, takes a line
 `// biome-ignore lint/style/useNamingConvention: <why>` above it, never a
 range or a whole file. The rule cannot tell a fixed value from a function,
-so three GritQL plugins in `frontend/lint/` check what it cannot:
-`constant-case.grit` the CONSTANT_CASE rows, `camel-case.grit` that no
-other module-level const is in CONSTANT_CASE, and `message-suffix.grit`
-the descriptors' `Message`. A plugin's exception takes
+so two GritQL plugins in `frontend/lint/` check what it cannot:
+`const-case.grit` the two module-level const rows, and
+`message-suffix.grit` the descriptors' `Message`. A plugin's exception takes
 `// biome-ignore lint/plugin: <why>`. Biome's GritQL grammar can change
 between versions, so `npm run lint-plugins` lints each plugin's file of
 cases with it and fails when it stops catching one.

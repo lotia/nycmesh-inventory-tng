@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -24,12 +25,9 @@ const biome = join(here, "..", "node_modules", ".bin", "biome");
 const plugins = readdirSync(here)
   .filter((file) => file.endsWith(".grit"))
   .map((file) => file.slice(0, -".grit".length));
-// Folders of their own, so only one plugin and its cases are linted.
-const folders: string[] = [];
-after(() => {
-  for (const folder of folders)
-    rmSync(folder, { recursive: true, force: true });
-});
+// A folder of its own for each plugin, so only it and its cases are linted.
+const scratch = mkdtempSync(join(tmpdir(), "lint-plugins-"));
+after(() => rmSync(scratch, { recursive: true, force: true }));
 
 type Report = {
   diagnostics: { category: string; location: { start: { line: number } } }[];
@@ -37,8 +35,8 @@ type Report = {
 
 /** Biome's report on a plugin's cases, linted with that plugin alone. */
 function linted(plugin: string): Report {
-  const folder = mkdtempSync(join(tmpdir(), `${plugin}-`));
-  folders.push(folder);
+  const folder = join(scratch, plugin);
+  mkdirSync(folder);
   cpSync(join(here, `${plugin}.grit`), join(folder, `${plugin}.grit`));
   cpSync(join(here, `${plugin}.cases.ts`), join(folder, "cases.ts"));
   writeFileSync(
@@ -70,12 +68,15 @@ function linted(plugin: string): Report {
   return JSON.parse(output.slice(start));
 }
 
-test("there are plugins to test", () => {
-  assert.deepEqual(plugins.sort(), [
-    "camel-case",
-    "constant-case",
-    "message-suffix",
-  ]);
+test("each plugin biome.json applies is tested, and no other", () => {
+  const config = JSON.parse(
+    readFileSync(join(here, "..", "biome.json"), "utf8"),
+  ) as { overrides: { plugins?: string[] }[] };
+  const applied = config.overrides.flatMap((each) => each.plugins ?? []);
+  assert.deepEqual(
+    applied.map((path) => path.slice("./lint/".length, -".grit".length)).sort(),
+    [...plugins].sort(),
+  );
 });
 
 for (const plugin of plugins) {
