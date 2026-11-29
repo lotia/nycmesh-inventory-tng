@@ -239,7 +239,7 @@ def _new_code(
     return code, phrase
 
 
-class RegistrationRejected(Exception):
+class RegistrationRejected(Exception):  # noqa: N818 - an outcome the phone is told about
     def __init__(self, reason: Rejection) -> None:
         super().__init__(reason)
         self.reason: Rejection = reason
@@ -479,7 +479,7 @@ def devices_registered_with(
     ]
 
 
-class DeviceRefused(Exception):
+class DeviceRefused(Exception):  # noqa: N818 - an outcome the phone is told about
     def __init__(self, reason: Refusal) -> None:
         super().__init__(reason)
         self.reason: Refusal = reason

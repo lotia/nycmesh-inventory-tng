@@ -44,7 +44,7 @@ def test_healthz_is_503_and_warns_when_the_database_is_unreachable() -> None:
     assert warning["error"] == "OperationalError"
 
 
-class Refusal(Exception):
+class FakeDatabaseError(Exception):
     """A psycopg error, as far as db/errors.install() looks at one."""
 
     def __init__(self, sqlstate: str) -> None:
@@ -68,7 +68,7 @@ def test_only_errors_a_retry_can_cure_are_503s(
     app = create_app(Settings(database_url=database_url))
 
     def fails() -> None:
-        raise exc.OperationalError("SELECT 1", None, Refusal(sqlstate))
+        raise exc.OperationalError("SELECT 1", None, FakeDatabaseError(sqlstate))
 
     app.add_api_route("/api/fails", fails)
     with TestClient(app, raise_server_exceptions=False) as client:

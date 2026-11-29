@@ -80,7 +80,7 @@ def create_app(
         if startup_checks:
             try:
                 role.check(database.engine)
-            except role.RefusedLogin:
+            except role.RefusedLoginError:
                 database.dispose()
                 raise
             check_totp_keys(database, keys)

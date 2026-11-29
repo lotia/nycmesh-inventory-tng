@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.errors import (
     LOCK_NOT_AVAILABLE,
-    NoSession,
+    NoSessionError,
     describe_error,
     pool_timeouts,
 )
@@ -253,7 +253,7 @@ async def session_slot(request: Request) -> AsyncIterator[None]:
         with anyio.fail_after(database.timeout):
             await sessions.acquire()
     except TimeoutError:
-        raise NoSession from None
+        raise NoSessionError from None
     try:
         yield
     finally:

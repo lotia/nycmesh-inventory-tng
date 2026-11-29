@@ -32,7 +32,7 @@ from pydantic import BaseModel
 from sqlalchemy import Connection, Engine, delete, exc, func, select, text
 from sqlalchemy.orm import Session
 
-from inventory_tng.core.db.errors import PoolTimeout
+from inventory_tng.core.db.errors import PoolTimeoutError
 from inventory_tng.core.db.sessions import database_of
 from inventory_tng.models.core import RateLimit
 
@@ -78,12 +78,12 @@ class PostgresStorage(Storage, MovingWindowSupport):
 
     @contextmanager
     def _connection(self) -> Generator[Connection]:
-        """A connection from the limits pool; PoolTimeout if none comes in
+        """A connection from the limits pool; PoolTimeoutError if none comes in
         time, so the 503 says which pool ran out (db/errors.install)."""
         try:
             connection = self.engine.connect()
         except exc.TimeoutError:
-            raise PoolTimeout("limits") from None
+            raise PoolTimeoutError("limits") from None
         with connection:
             yield connection
 

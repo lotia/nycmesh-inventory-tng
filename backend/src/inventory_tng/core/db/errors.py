@@ -25,7 +25,7 @@ if TYPE_CHECKING:  # sessions.py imports this module.
 log = structlog.get_logger(__name__)
 
 
-class PoolTimeout(exc.TimeoutError):
+class PoolTimeoutError(exc.TimeoutError):
     """No connection from one of the app's pools, or no place for a
     request's session, within sessions.Database.timeout: which
     (pool_timeouts)."""
@@ -35,7 +35,7 @@ class PoolTimeout(exc.TimeoutError):
         self.pool = pool
 
 
-class NoSession(PoolTimeout):
+class NoSessionError(PoolTimeoutError):
     """No place for the request's session within
     sessions.Database.timeout."""
 
@@ -43,7 +43,7 @@ class NoSession(PoolTimeout):
         super().__init__("requests")
 
 
-class RuleBroken(Exception):
+class RuleBroken(Exception):  # noqa: N818 - a refusal the person is told about
     """A change the app's rules refuse (the catalogue's, the ledger's, the
     site settings'), by the rule's name, a rule_names.py RuleName,
     which web.forms.RULES puts into words. Raised before
@@ -63,7 +63,7 @@ class Stale(RuleBroken):
         super().__init__("changed_since_shown")
 
 
-class Gone(Exception):
+class Gone(Exception):  # noqa: N818 - an outcome answered as not found
     """The row a change is for is no longer as the page found it, such as
     retired or deleted meanwhile by another request: there is nothing here
     to change, and a page answers not found (pages.ErrorPages)."""
@@ -253,12 +253,12 @@ def install(app: FastAPI) -> None:
         if sqlstate and not sqlstate.startswith(RETRYABLE_SQLSTATES):
             raise error
         if isinstance(error, exc.TimeoutError):
-            # Too many requests at once for the request pool (NoSession), or
-            # the limits pool busy. The request pool's own connections are
+            # Too many requests at once for the request pool (NoSessionError),
+            # or the limits pool busy. The request pool's own connections are
             # never waited for, as no more requests hold one than it has;
             # the side pool's last seen is skipped
             # (sessions.record_last_seen).
-            pool = error.pool if isinstance(error, PoolTimeout) else "side"
+            pool = error.pool if isinstance(error, PoolTimeoutError) else "side"
             pool_timeouts.add(1, {"db.client.connection.pool.name": pool})
         log.warning("database unavailable", **describe_error(error))
         body = UnavailableReply(reason="database_unavailable")

@@ -146,13 +146,13 @@ at_retired_place = WriteMetric(
 )
 
 
-class BatchRefused(Exception):
+class BatchRefused(Exception):  # noqa: N818 - an outcome the phone is told about
     def __init__(self, problems: list[batch_schemas.Problem]) -> None:
         super().__init__(f"{len(problems)} problems")
         self.problems = problems
 
 
-class KeyReused(Exception):
+class KeyReused(Exception):  # noqa: N818 - an outcome the phone is told about
     """The key was already used, for a different batch: `recorded`, the
     transaction under it, as a batch (None if no volunteer's batch wrote
     it); `over`, by movement, how much more of it was recorded than this

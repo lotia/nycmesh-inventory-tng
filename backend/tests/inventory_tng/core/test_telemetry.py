@@ -34,7 +34,7 @@ from inventory_tng.catalogue.paths import CATEGORIES, ITEMS, READINGS, unit_reco
 from inventory_tng.catalogue.units import changes, reading_rules, recounts, units
 from inventory_tng.core import mail
 from inventory_tng.core.db import locking, sessions
-from inventory_tng.core.db.errors import Gone, NoSession, RuleBroken, attempt
+from inventory_tng.core.db.errors import Gone, NoSessionError, RuleBroken, attempt
 from inventory_tng.core.masking import MASK, Masker
 from inventory_tng.core.refusals import UNLISTED
 from inventory_tng.core.settings import RateLimits, Settings
@@ -1682,7 +1682,8 @@ def test_counts_requests_that_found_no_free_connection(recorded: Recorded) -> No
 
     app = cast(FastAPI, client.app)
     app.add_api_route("/api/no-connection", no_connection)
-    # A pool's own timeout: the side pool's (the request pool's is NoSession).
+    # A pool's own timeout: the side pool's (the request pool's is
+    # NoSessionError).
     side = (("db.client.connection.pool.name", "side"),)
     before = counted(reader, "db.client.connection.timeouts").get(side, 0)
     assert (
@@ -1691,7 +1692,7 @@ def test_counts_requests_that_found_no_free_connection(recorded: Recorded) -> No
     assert counted(reader, "db.client.connection.timeouts")[side] == before + 1
 
     def no_session() -> None:
-        raise NoSession
+        raise NoSessionError
 
     app.add_api_route("/api/no-session", no_session)
     requests = (("db.client.connection.pool.name", "requests"),)

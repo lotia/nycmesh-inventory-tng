@@ -25,7 +25,7 @@ from structlog.testing import capture_logs
 
 from inventory_tng.app import create_app
 from inventory_tng.core.db import sessions
-from inventory_tng.core.db.errors import PoolTimeout
+from inventory_tng.core.db.errors import PoolTimeoutError
 from inventory_tng.core.db.sessions import (
     LOCK_TIMEOUT,
     Database,
@@ -193,7 +193,7 @@ def test_a_busy_limits_pool_says_so(database_url: str) -> None:
         small_database(database_url) as database,
         database.limits.connect(),
         database.session() as request,
-        pytest.raises(PoolTimeout) as busy,
+        pytest.raises(PoolTimeoutError) as busy,
     ):
         limiter(request).hit(RateLimitItemPerMinute(1), "test", "busy")
     assert busy.value.pool == "limits"

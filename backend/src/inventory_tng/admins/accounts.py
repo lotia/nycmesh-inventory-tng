@@ -473,7 +473,7 @@ def sign_in_settings(session: Session) -> SignInSettings:
     return session.get_one(SignInSettings, 1)
 
 
-class SignInRefused(Exception):
+class SignInRefused(Exception):  # noqa: N818 - an outcome the person is told about
     def __init__(self, reason: Reason) -> None:
         super().__init__(reason)
         self.reason: Reason = reason
@@ -729,7 +729,7 @@ def _confirmation(
 TokenRefusal = Literal["closed", "rate_limited", "bad_token", "used", "no_admin"]
 
 
-class TokenRefused(Exception):
+class TokenRefused(Exception):  # noqa: N818 - an outcome the person is told about
     def __init__(self, reason: TokenRefusal) -> None:
         super().__init__(reason)
         self.reason: TokenRefusal = reason
@@ -1309,7 +1309,7 @@ LinkKind = Literal["invite", "reset"]
 AdminRefusal = Literal["not_found", "themselves"]
 
 
-class AdminRefused(Exception):
+class AdminRefused(Exception):  # noqa: N818 - an outcome the person is told about
     def __init__(self, reason: AdminRefusal) -> None:
         super().__init__(reason)
         self.reason: AdminRefusal = reason
@@ -1624,7 +1624,7 @@ def restore_admin(
 OPERATOR_ACTOR: Final = "system:operator"
 
 
-class OperatorRefused(Exception):
+class OperatorRefused(Exception):  # noqa: N818 - an outcome the operator is told about
     """An operator command refused, and why, as its words to the operator."""
 
 

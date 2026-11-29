@@ -51,7 +51,7 @@ _PG_TABLES: Final = table(
 )
 
 
-class RefusedLogin(Exception):
+class RefusedLoginError(Exception):
     """The app's database login could change the ledger or history, empty a
     settings table, cannot record, or owns a table."""
 
@@ -96,7 +96,7 @@ def refusals(connection: Connection) -> dict[str, list[str]]:
 
 
 def check(engine: Engine) -> None:
-    """Raise RefusedLogin, after logging why, unless the engine's login is
+    """Raise RefusedLoginError, after logging why, unless the engine's login is
     one the app may run as. A database it cannot reach, or one not yet
     migrated, is refused too: it could not tell."""
     try:
@@ -104,8 +104,8 @@ def check(engine: Engine) -> None:
             found = refusals(connection)
     except exc.SQLAlchemyError as error:
         log.error("database login not checked", **describe_error(error))
-        raise RefusedLogin("the database login could not be checked") from error
+        raise RefusedLoginError("the database login could not be checked") from error
     if found:
         log.error("database login refused", **found)
-        raise RefusedLogin(f"the database login is refused: {found}")
+        raise RefusedLoginError(f"the database login is refused: {found}")
     log.debug("database login checked")

@@ -43,7 +43,7 @@ from helpers.concurrency import LOCK_TIMEOUT, Committed, delete_made, newest_ids
 from helpers.database_needs import marked_against_its_needs, needs_database
 from helpers.databases import (
     NO_DATABASE,
-    Unreachable,
+    UnreachableError,
     alembic_config_for,
     create_database,
     drop_database,
@@ -178,7 +178,7 @@ def _database_or_exit(session: pytest.Session) -> Generator[str]:
     saying how to start it, rather than every test failing on it."""
     try:
         url = create_database()
-    except Unreachable as error:
+    except UnreachableError as error:
         if "PYTEST_XDIST_WORKER" not in os.environ:
             pytest.exit(str(error), returncode=2)
         # pytest.exit in one of pytest-xdist's processes only ends that

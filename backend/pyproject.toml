@@ -92,6 +92,7 @@ extend-select = [
     "B",    # likely bugs
     "FAST", # FastAPI
     "I",    # import order
+    "N818", # a fault's exception name ends in Error (CONTRIBUTING.md)
     "PT",   # pytest style
     "RUF",
     "SIM",

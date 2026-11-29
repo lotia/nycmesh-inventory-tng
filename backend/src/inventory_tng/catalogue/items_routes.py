@@ -132,7 +132,7 @@ ITEM_ALERTS: Final = ALERTS | changes.SINCE_SHOWN_RULES
 UNIT_SINCE_ALERTS: Final = changes.SINCE_SHOWN_RULES - {CHANGED}
 
 
-class _AskFirst(Exception):
+class _AskFirst(Exception):  # noqa: N818 - control flow, not a fault
     """A change whose name is close to other items': undone, to ask."""
 
 

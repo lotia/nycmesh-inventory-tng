@@ -15,7 +15,7 @@ from inventory_tng.admins import accounts, sealed_totp_keys
 from inventory_tng.admins.sealed_totp_keys import (
     TotpKeys,
     TotpKeysError,
-    Unreadable,
+    UnreadableKeyError,
     keys_dir,
 )
 from inventory_tng.app import check_totp_keys
@@ -43,14 +43,14 @@ def test_a_sealed_key_opens_only_for_its_administrator() -> None:
     assert KEY.encode() not in one
     assert one != again  # A fresh nonce each time.
     assert TOTP_KEYS.open(version, one, 1) == KEY
-    with pytest.raises(Unreadable):
+    with pytest.raises(UnreadableKeyError):
         TOTP_KEYS.open(version, one, 2)
 
 
 def test_a_key_version_that_is_gone_is_unreadable() -> None:
     version, one = TOTP_KEYS.seal(KEY, 1)
     newer = TotpKeys({version + 1: raw_key()})
-    with pytest.raises(Unreadable, match="not in TOTP_KEYS_DIR"):
+    with pytest.raises(UnreadableKeyError, match="not in TOTP_KEYS_DIR"):
         newer.open(version, one, 1)
 
 
@@ -58,7 +58,7 @@ def test_a_damaged_sealed_key_is_unreadable() -> None:
     """Not a ValueError from AES-GCM, which would stop the app starting."""
     version, one = TOTP_KEYS.seal(KEY, 1)
     for damaged in (b"", one[:3], one[:-1]):
-        with pytest.raises(Unreadable):
+        with pytest.raises(UnreadableKeyError):
             TOTP_KEYS.open(version, damaged, 1)
 
 

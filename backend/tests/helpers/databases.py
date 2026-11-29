@@ -74,7 +74,7 @@ SWEEP_LOCK: Final = 0x7E57_5EEB
 SWEEP_WAIT: Final = timedelta(minutes=1)
 
 
-class Unreachable(Exception):
+class UnreachableError(Exception):
     """The database server does not answer."""
 
 
@@ -135,7 +135,7 @@ def create_database(template: str | None = None) -> str:
             f"`mise run start-database`, or run only the tests "
             f"that need none: `uv run pytest -m 'not database'`."
         )
-        raise Unreachable(f"{advice}\n{error}") from error
+        raise UnreachableError(f"{advice}\n{error}") from error
     log.info("created test database", database=name)
     # Reachable now: sweep up after earlier runs. This one is too new to go.
     drop_left_behind()

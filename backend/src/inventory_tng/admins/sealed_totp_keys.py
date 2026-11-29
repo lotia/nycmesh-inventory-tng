@@ -55,7 +55,7 @@ class TotpKeysError(SettingsError):
     """TOTP_KEYS_DIR is missing, empty or holds something unusable."""
 
 
-class Unreadable(Exception):
+class UnreadableKeyError(Exception):
     """A sealed key that cannot be opened: its key version is gone, its
     version's file holds another key, it was not sealed for this
     administrator, or it is damaged."""
@@ -92,16 +92,16 @@ class TotpKeys:
     def open(self, version: int, sealed: bytes, admin_id: int) -> str:
         key = self.keys.get(version)
         if key is None:
-            raise Unreadable(f"key version {version} is not in TOTP_KEYS_DIR")
+            raise UnreadableKeyError(f"key version {version} is not in TOTP_KEYS_DIR")
         # Too short for AESGCM to take as a nonce, which it refuses with a
         # ValueError: damaged, so unreadable rather than a crash at startup.
         if len(sealed) < NONCE_BYTES:
-            raise Unreadable("too short to be a sealed key")
+            raise UnreadableKeyError("too short to be a sealed key")
         nonce, rest = sealed[:NONCE_BYTES], sealed[NONCE_BYTES:]
         try:
             return AESGCM(key).decrypt(nonce, rest, _for(admin_id)).decode()
         except InvalidTag:
-            raise Unreadable(
+            raise UnreadableKeyError(
                 "not sealed with this key for this administrator"
             ) from None
 
@@ -170,7 +170,7 @@ def open_key(keys: TotpKeys, authenticator: Authenticator) -> str | None:
         return keys.open(
             authenticator.key_version, authenticator.sealed_key, authenticator.admin_id
         )
-    except Unreadable:
+    except UnreadableKeyError:
         log.error(
             "authenticator unreadable",
             admin_id=authenticator.admin_id,

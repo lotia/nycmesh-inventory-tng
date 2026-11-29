@@ -72,7 +72,7 @@ class BuildTooOldReply(BaseModel):
     message: str = Field(description="What to do")
 
 
-class BuildTooOld(Exception):
+class BuildTooOld(Exception):  # noqa: N818 - an outcome the tab is told about
     def __init__(self, build: str) -> None:
         super().__init__(build)
         self.build = build

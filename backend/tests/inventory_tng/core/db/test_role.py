@@ -19,7 +19,7 @@ from inventory_tng.core.db.role import (
     FORBIDDEN,
     KEPT,
     NEEDED,
-    RefusedLogin,
+    RefusedLoginError,
     check,
     named,
     refusals,
@@ -89,7 +89,7 @@ def test_the_app_starts_as_its_own_login(engine: Engine) -> None:
 
 def test_the_app_refuses_to_start_as_the_owner(database_url: str) -> None:
     app = create_app(Settings(database_url=as_role(database_url, OWNER)))
-    with capture_logs() as logs, pytest.raises(RefusedLogin), TestClient(app):
+    with capture_logs() as logs, pytest.raises(RefusedLoginError), TestClient(app):
         pass
     (error,) = [entry for entry in logs if entry["log_level"] == "error"]
     assert error["event"] == "database login refused"
@@ -100,7 +100,7 @@ def test_the_app_refuses_to_start_as_the_owner(database_url: str) -> None:
 def test_the_app_refuses_to_start_unchecked() -> None:
     """A database it cannot reach: it cannot tell, so it does not start."""
     engine = make_engine(NO_DATABASE)
-    with capture_logs() as logs, pytest.raises(RefusedLogin):
+    with capture_logs() as logs, pytest.raises(RefusedLoginError):
         check(engine)
     engine.dispose()
     (error,) = [entry for entry in logs if entry["log_level"] == "error"]
