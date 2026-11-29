@@ -7,7 +7,7 @@ import { telemetry } from "../shared/telemetry";
 import { fakeCamera as camera, pass } from "../testing/camera";
 import { UPGRADE_WORDS } from "../testing/said";
 import { setVisibility, show, stubVisibility } from "../testing/visibility";
-import { DecoderUnavailable, type Session } from "./camera";
+import { DecoderUnavailableError, type Session } from "./camera";
 import type { LabelKind } from "./camera-report";
 import { freshCart, withLine } from "./cart";
 import { aboutLine } from "./refused-line";
@@ -554,7 +554,7 @@ const refused = [
     noCamera.notKept,
   ],
   [
-    new DecoderUnavailable("offline"),
+    new DecoderUnavailableError("offline"),
     "decoder_failed",
     noDecoder,
     noDecoder.notKept,

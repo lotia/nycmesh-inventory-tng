@@ -4,6 +4,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { MINUTE_MS } from "../shared/durations";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { cable, openSpool, testCatalogue } from "../testing/catalogue";
@@ -324,7 +325,7 @@ describe("Record checks the cart against the catalogue first", () => {
       });
       await fifty();
       // A stale catalogue is asked for again, as a page left open does.
-      await vi.advanceTimersByTimeAsync(11 * 60_000);
+      await vi.advanceTimersByTimeAsync(11 * MINUTE_MS);
       await vi.waitFor(() => expect(asked).toBe(2));
       await saveQueued(outbox, 1);
       refresh.resolve(json(inFeet, HTTP_STATUS.ok));

@@ -2,9 +2,8 @@
 inventory-tng-88ff): http.HTTPStatus in Python, HTTP_STATUS
 (frontend/src/shared/http-status.ts) in TypeScript.
 
-Once inventory-tng-duhb turns them on, ruff's PLR2004 finds a number
-compared with anything, and Biome's noMagicNumbers most numbers in frontend
-source, but not in its tests. This finds a status where they do not look:
+Ruff's PLR2004 finds a number compared with anything, and Biome's
+noMagicNumbers most numbers in frontend source, but not in its tests. This finds a status where they do not look:
 given to a `status` or `status_code` parameter, by keyword or by position,
 as a route's `responses` key, or in a tuple compared with a `status_code`;
 in TypeScript as a `status:` property, an object's key, compared with or
@@ -21,7 +20,8 @@ from typing import Final
 
 from inventory_tng.core.local_env import CLONE
 
-PYTHON: Final = [CLONE / "backend" / folder for folder in ("src", "tests", "devtools")]
+from helpers.source import parsed_backend
+
 TYPESCRIPT: Final = [CLONE / "frontend" / folder for folder in ("src", "browser-tests")]
 # Written by a tool, or where the names are given.
 NOT_CHECKED: Final = {
@@ -180,8 +180,9 @@ def _files(folders: list[Path], *suffixes: str) -> Iterator[Path]:
 
 def test_python_names_its_statuses() -> None:
     trees = {
-        str(path.relative_to(CLONE)): ast.parse(path.read_text(), str(path))
-        for path in _files(PYTHON, ".py")
+        str(path.relative_to(CLONE)): tree
+        for path, tree in parsed_backend().items()
+        if path not in NOT_CHECKED
     }
     positions = status_positions(trees.values())
     found = {

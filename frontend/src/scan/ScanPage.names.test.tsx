@@ -85,7 +85,7 @@ describe("whose name it is", () => {
     fillMove();
     save();
     await screen.findByText(/A new cart is ready/);
-    await vi.advanceTimersByTimeAsync(IDLE + 60_000);
+    await vi.advanceTimersByTimeAsync(IDLE + MINUTE_MS);
     fireEvent.click(
       await screen.findByRole("button", { name: say(thatsMeMessage) }),
     );
@@ -218,7 +218,7 @@ describe("whose name it is", () => {
     open();
     await ready();
     expect(screen.queryByText(/Are you/)).toBeNull();
-    await vi.advanceTimersByTimeAsync(IDLE + 60_000);
+    await vi.advanceTimersByTimeAsync(IDLE + MINUTE_MS);
     expect(screen.getByText(/Are you/)).toBeDefined();
   });
 
@@ -228,7 +228,7 @@ describe("whose name it is", () => {
     const never = { ...testCatalogue, settings: { nameCheckMinutes: 0 } };
     open(answering(() => json(never, HTTP_STATUS.ok)).api);
     await ready();
-    await vi.advanceTimersByTimeAsync(IDLE + 60_000);
+    await vi.advanceTimersByTimeAsync(IDLE + MINUTE_MS);
     expect(screen.queryByText(/Are you/)).toBeNull();
   });
 });

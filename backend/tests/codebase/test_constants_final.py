@@ -1,5 +1,5 @@
 """Every module constant is annotated with Final (Ali, 2026-11-24,
-inventory-tng-vuhv; CONTRIBUTING.md, Running the checks), so ty refuses
+inventory-tng-vuhv; CONTRIBUTING.md, Names and numbers), so ty refuses
 the module rebinding it.
 
 A module constant is an assignment, in a module's own body (an `if
@@ -32,9 +32,8 @@ import re
 from collections.abc import Iterable, Iterator
 from typing import Final
 
-from inventory_tng.core.local_env import CLONE
+from helpers.source import parsed_backend
 
-FOLDERS: Final = [CLONE / "backend" / folder for folder in ("src", "tests", "devtools")]
 CONSTANT: Final = re.compile(r"_?[A-Z][A-Z0-9_]*")
 TYPE_MAKERS: Final = {"TypeVar", "ParamSpec", "TypeVarTuple", "NewType"}
 # What has a scope of its own, and what holds statements: an `except` or
@@ -105,9 +104,8 @@ def not_final(tree: ast.Module) -> list[int]:
 def test_every_module_constant_is_final() -> None:
     unannotated = {
         str(path): lines
-        for folder in FOLDERS
-        for path in sorted(folder.rglob("*.py"))
-        if (lines := not_final(ast.parse(path.read_text(), str(path))))
+        for path, tree in parsed_backend().items()
+        if (lines := not_final(tree))
     }
     assert unannotated == {}
 

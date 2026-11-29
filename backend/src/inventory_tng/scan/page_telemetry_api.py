@@ -23,6 +23,7 @@ from opentelemetry import metrics
 from pydantic import Field
 
 from inventory_tng.core.api_schemas import ApiRequest
+from inventory_tng.core.durations import MS_PER_SECOND
 from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.rate_limits import RateLimitedReply
 from inventory_tng.core.refusals import Fields, refusals
@@ -51,9 +52,6 @@ VITAL_MAX: Final = 600_000
 OPEN_SECONDS_MAX: Final = 120
 # The most labels of each kind a camera session may report it read.
 LABELS_MAX: Final = 10_000
-# Milliseconds in a second: LCP and INP come in ms, the histograms are in
-# seconds.
-MS_PER_SECOND: Final = 1000
 
 
 class WebVital(ApiRequest):

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { MINUTE_MS } from "../shared/durations";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { Outbox } from "../shared/outbox";
@@ -115,7 +116,7 @@ describe("loading", () => {
       ...testCatalogue,
       volunteers: [...testCatalogue.volunteers, { id: 3, name: "Hedy" }],
     };
-    await vi.advanceTimersByTimeAsync(11 * 60_000);
+    await vi.advanceTimersByTimeAsync(11 * MINUTE_MS);
     expect(await screen.findByRole("option", { name: "Hedy" })).toBeDefined();
   });
 });

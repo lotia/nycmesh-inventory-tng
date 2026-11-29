@@ -15,6 +15,8 @@ from starlette.responses import PlainTextResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from structlog.typing import EventDict
 
+from inventory_tng.core.durations import MS_PER_SECOND
+
 log = structlog.get_logger(__name__)
 
 # Fields bound during a request, the request line's included. One mutable
@@ -29,8 +31,6 @@ TRACEPARENT: Final = re.compile(r"[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-
 # Random bytes in a request id made here: a trace id's, so one made looks
 # like one taken from a traceparent.
 ID_BYTES: Final = 16
-# Milliseconds in a second: the request line gives its duration in ms.
-MS_PER_SECOND: Final = 1000
 
 
 def bind(**fields: object) -> None:

@@ -14,7 +14,7 @@ import { suggest } from "./admin/combobox";
 import { guardRetire } from "./admin/retire";
 import { messages as pseudo } from "./locales/pseudo.po";
 import { RegisterPage } from "./register/RegisterPage";
-import { DecoderUnavailable } from "./scan/camera";
+import { DecoderUnavailableError } from "./scan/camera";
 import {
   STORAGE_KEY as CART_KEY,
   type Catalogue,
@@ -568,7 +568,7 @@ const covered: Record<string, () => Promise<HTMLElement[]>> = {
   },
   "the camera, refused": async () => {
     for (const refusal of [
-      new DecoderUnavailable(),
+      new DecoderUnavailableError(),
       new DOMException("no", "NotAllowedError"),
       new DOMException("busy", "NotReadableError"),
       new DOMException("none", "NotFoundError"),

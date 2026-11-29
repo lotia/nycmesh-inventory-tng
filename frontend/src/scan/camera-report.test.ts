@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { LABELS_MAX, OPEN_SECONDS_MAX, SECONDS_MAX } from "../api/limits";
 import { SECOND_MS } from "../shared/durations";
 import { type Event, Telemetry } from "../shared/telemetry";
-import { DecoderUnavailable } from "./camera";
+import { DecoderUnavailableError } from "./camera";
 import { CameraReport, labelKind, outcomeOf } from "./camera-report";
 
 /** A report on a clock the test moves, from `start`, and what it sent. */
@@ -159,7 +159,7 @@ test("a package's label counts apart from its item's", () => {
 });
 
 test.each([
-  [new DecoderUnavailable("offline"), "decoder_failed"],
+  [new DecoderUnavailableError("offline"), "decoder_failed"],
   [new DOMException("no", "NotAllowedError"), "not_allowed"],
   [new DOMException("no", "SecurityError"), "not_allowed"],
   [new DOMException("none", "NotFoundError"), "not_found"],

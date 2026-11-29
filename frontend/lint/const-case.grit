@@ -1,5 +1,5 @@
 // A module-level const is named in CONSTANT_CASE when it holds a fixed
-// value, and in camelCase otherwise (CONTRIBUTING.md, Running the checks).
+// value, and in camelCase otherwise (CONTRIBUTING.md, Names and numbers).
 // A fixed value is a primitive, written or computed with no call, a regex
 // literal, a read of a build-time constant (a name starting with __, as
 // `__LIMITS__.linesMax`, which Vite replaces), or an `export const` table
@@ -51,9 +51,9 @@ JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$value
   not $name <: within JsFunctionBody(),
   if ($value <: fixed()) {
     $name <: not r"^[A-Z][A-Z0-9_]*$",
-    register_diagnostic(span=$name, message="A module-level const holding a fixed value is named in CONSTANT_CASE (CONTRIBUTING.md, Running the checks).")
+    register_diagnostic(span=$name, message="A module-level const holding a fixed value is named in CONSTANT_CASE (CONTRIBUTING.md, Names and numbers).")
   } else {
     $name <: r"^[A-Z][A-Z0-9_]*$",
-    register_diagnostic(span=$name, message="A module-level const that holds no fixed value is named in camelCase (CONTRIBUTING.md, Running the checks).")
+    register_diagnostic(span=$name, message="A module-level const that holds no fixed value is named in camelCase (CONTRIBUTING.md, Names and numbers).")
   }
 }

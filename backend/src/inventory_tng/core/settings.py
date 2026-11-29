@@ -382,12 +382,18 @@ def _mail_security(value: str) -> MailSecurity:
     )
 
 
-def port_number(value: str) -> int | None:
-    """The port a setting names: plain digits from 1 to PORT_MAX, else
-    None. isdigit() alone lets through "²", which int() refuses."""
-    if value.isascii() and value.isdigit() and 0 < int(value) <= PORT_MAX:
+def _within(value: str, low: int, high: int) -> int | None:
+    """The whole number `value` writes in plain digits, from low to high,
+    else None. isdigit() alone lets through "²", which int() refuses."""
+    if value.isascii() and value.isdigit() and low <= int(value) <= high:
         return int(value)
     return None
+
+
+def port_number(value: str) -> int | None:
+    """The port a setting names: plain digits from 1 to PORT_MAX, else
+    None."""
+    return _within(value, 1, PORT_MAX)
 
 
 def _port(value: str) -> int:
@@ -514,8 +520,8 @@ def _whole_number(
     value = environ.get(name, "").strip()
     if not value:
         return default
-    if value.isascii() and value.isdigit() and low <= int(value) <= high:
-        return int(value)
+    if (number := _within(value, low, high)) is not None:
+        return number
     raise SettingsError(
         f"{name} must be a whole number of {unit} from {low} to {high}, "
         f"not {environ[name]!r}"

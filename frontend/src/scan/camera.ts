@@ -17,13 +17,13 @@ export type Session = {
 };
 
 /** The camera opened, but the decoder did not load: offline, say. */
-export class DecoderUnavailable extends Error {}
+export class DecoderUnavailableError extends Error {}
 
 /** Opens the rear camera onto `video`. Rejects if it is refused or absent. */
 export async function openCamera(video: HTMLVideoElement): Promise<Session> {
   // Loading while the volunteer answers the camera's prompt.
   const decoder = qrDetector().catch((error: unknown) => {
-    throw new DecoderUnavailable(String(error));
+    throw new DecoderUnavailableError(String(error));
   });
   // Not left unhandled if the camera is refused first.
   decoder.catch(() => {});

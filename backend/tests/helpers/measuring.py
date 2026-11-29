@@ -12,6 +12,8 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy import Engine, event
 
+from inventory_tng.core.durations import MS_PER_SECOND
+
 # Requests timed, after one to warm up.
 TIMES: Final = 20
 
@@ -59,7 +61,7 @@ def timed(
     for _ in range(TIMES):
         start = time.perf_counter()
         reply = client.get(path, params=params)
-        took.append((time.perf_counter() - start) * 1000)
+        took.append((time.perf_counter() - start) * MS_PER_SECOND)
         assert reply.status_code == HTTPStatus.OK
     return took, reply
 

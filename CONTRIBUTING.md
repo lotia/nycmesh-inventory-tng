@@ -117,12 +117,6 @@ step you take many times a day you run directly, in `backend/` or
 | `frontend/` | `npx playwright test browser-tests/lists.spec.ts` | Runs one browser test file, after `mise run setup-browsers`, `mise run start-database` and `npm run build` ([Running the checks](#running-the-checks)) |
 | `backend/` | `uv run python -m devtools` | Lists the developer's tools (`backend/devtools/`, which no image ships); each one's `--help` says what it takes |
 
-The API's JSON fields are camelCase, and their Python names snake_case:
-every schema derives from `ApiReply` or `ApiRequest`
-(`backend/src/inventory_tng/core/api_schemas.py`), and a codebase test fails
-on a field in the schema with an underscore. A request is refused if it
-spells a field in snake_case, or sends one its schema does not name.
-
 The pages call the API through types generated from its schema. After you
 change an endpoint, regenerate both, and commit
 `frontend/src/api/generated/`:
@@ -1084,11 +1078,12 @@ On the server (`backend/src/inventory_tng/core/phrases.py`, which
 On the scan page (`frontend/src/shared/i18n.ts`):
 
 - Name a phrase with Lingui's `msg` macro, exported where it is used:
-  ``export const REGISTERED = msg`This browser is registered.`;``. A plural
-  or a value is ICU MessageFormat: `msg({ message: "{count, plural, one {#
-  batch} other {# batches}}" })`.
-- Say it with `say(REGISTERED)`, or `say(BATCHES, { count })`. A component
-  that says a phrase renders again when the locale changes.
+  ``export const registeredMessage = msg`This browser is registered.`;``.
+  A plural or a value is ICU MessageFormat: `msg({ message: "{count,
+  plural, one {# batch} other {# batches}}" })`.
+- Say it with `say(registeredMessage)`, or
+  `say(batchesMessage, { count })`. A component that says a phrase renders
+  again when the locale changes.
 - Where a value is more than a string, such as a name in bold or a name
   kept apart from the page's own words, or the sentence has a link, say
   it with `sayParts`, which puts each such value where the message places
@@ -1160,6 +1155,70 @@ server, every phrase named as a constant, alone or in a table such as
 signed in with every name in the database not English, or as `signed_out`,
 and a template no page there shows, or a branch of one, to `COVERED`.
 
+## Names and numbers
+
+Exception names follow each language's convention. In Python, as PEP 8
+says, one for a fault, something an operator or a developer must fix,
+ends in `Error`, as `RefusedLoginError`; one for an outcome the person is
+told about, or for control flow, is named for what happened, as
+`SignInRefused` or `Redirect`, with `# noqa: N818 - <why>` on its class
+line. Ruff's N818 sees only a class based on `Exception` or on a bare
+name ending in `Error`, so review checks the rest, as
+`PoolTimeoutError(exc.TimeoutError)`. In TypeScript, a class extending
+`Error` always ends in `Error`, as `DecoderUnavailableError`.
+
+The API's JSON fields are camelCase, and their Python names snake_case:
+every schema derives from `ApiReply` or `ApiRequest`
+(`backend/src/inventory_tng/core/api_schemas.py`), and a codebase test
+fails on a field in the schema with an underscore. A request that spells
+a field in snake_case is refused. API field names appear in the frontend
+only in the files generated in `frontend/src/api/generated/`.
+
+### Python
+
+Ruff (`backend/pyproject.toml`) checks names with its N rules. A
+module's constants, its names in CONSTANT_CASE such as `NAME_MAX`, are
+annotated `Final`, each on a line of its own: `NAME_MAX: Final = 200`, or
+`Final[...]` where a type wider than the value's is meant. ty then
+refuses assigning one again, though a table one holds can still change.
+`tests/codebase/test_constants_final.py` refuses a constant without it,
+and says what counts as one.
+
+Ruff's PLR2004 refuses a bare number compared, as `if len(code) == 6:`,
+in the source and the tests. Name it: a module's constant, or in a test a
+variable its setup uses too (`assert len(listed()) == made`). Where a
+name would say no more, keep the number with `# noqa: PLR2004 - <why>`.
+RUF100 refuses a `noqa` that suppresses nothing.
+
+### TypeScript
+
+| What | Name |
+| --- | --- |
+| A module-level const holding a fixed value: a primitive, written or computed by arithmetic, a comparison, `!` or a template with no call (`ID_MAX = 2 ** 31 - 1`); a regex literal; a read of a build-time constant, a name starting with `__` that Vite replaces (`INSTALL_NUMBER_MAX = __LIMITS__.installNumberMax`); or an `as const` table declared with `export const` (`HTTP_STATUS`) | CONSTANT_CASE |
+| Any other module-level const: a call's result or an instance, or a value computed with one (`api = makeApi()`, `new Set`, `new RegExp`); a read of any other name or member (`alias = NAME`); `a ?? b`; an unexported `as const` table; any other object | camelCase |
+| An object's keys, a table's included (`HTTP_STATUS.conflict`) | camelCase |
+| A Lingui message descriptor (`saveFailedMessage`) | camelCase, ending in `Message` |
+| A const inside a function or a test | camelCase |
+| A Valibot schema (`LineSchema`) | PascalCase |
+
+Biome's `useNamingConvention` (`frontend/biome.json`) checks every name
+but the generated API files. A name a library, the platform or the
+environment owns, such as Playwright's `baseURL`, takes a line
+`// biome-ignore lint/style/useNamingConvention: <why>` above it, never a
+range or a whole file. The rule cannot tell a fixed value from a function,
+so two GritQL plugins in `frontend/lint/` check what it cannot:
+`const-case.grit` the two module-level const rows, and
+`message-suffix.grit` the descriptors' `Message`. A plugin's exception takes
+`// biome-ignore lint/plugin: <why>`. Biome's GritQL grammar can change
+between versions, so `npm run lint-plugins` lints each plugin's file of
+cases with it and fails when it stops catching one.
+
+Biome's `noMagicNumbers` refuses a bare number in the frontend's code
+but the tests and the plugins' files of cases, test fixtures too
+(`frontend/biome.json`). Name it as the table above says, or, where a
+name would say no more, put
+`// biome-ignore lint/style/noMagicNumbers: <why>` above the line.
+
 ## Running the checks
 
 ```sh
@@ -1191,28 +1250,6 @@ when a large feature holds a package per subject, as `stock/counts/`.
 refuse an import the wrong way, such as `core/` importing a feature or
 `shared/` importing a page's folder.
 
-A Python module's constants, its names in CONSTANT_CASE such as
-`NAME_MAX`, are annotated `Final`, each on a line of its own:
-`NAME_MAX: Final = 200`, or `Final[...]` where a type wider than the
-value's is meant. ty then refuses assigning one again, though a table
-one holds can still change. `tests/codebase/test_constants_final.py`
-refuses a constant without it, and says what counts as one.
-
-Ruff (`backend/pyproject.toml`) checks names with its N rules, and its
-PLR2004 refuses a bare number compared, as `if len(code) == 6:`, in the
-source and the tests. Name it: a module's constant, or in a test a
-variable its setup uses too (`assert len(listed()) == made`). Where a
-name would say no more, keep the number with `# noqa: PLR2004 - <why>`.
-RUF100 refuses a `noqa` that suppresses nothing.
-
-An exception for a fault, something an operator or a developer must fix,
-has a name ending in `Error`, as `RefusedLoginError`. One for an outcome
-the person is told about, or for control flow, is named for what
-happened, as `SignInRefused` or `Redirect`, and its class line says why
-it keeps that name: `# noqa: N818 - <why>`. Ruff's N818 checks only a
-class based on `Exception` or a bare name ending in `Error`, so review
-checks the rest, as `PoolTimeoutError(exc.TimeoutError)`.
-
 For the frontend:
 
 ```sh
@@ -1223,38 +1260,6 @@ npm run lint                     # Biome: lint and formatting
 npm run lint-plugins             # the naming plugins still catch names
 npm run coverage                 # Vitest, with coverage (npm test: without)
 ```
-
-The frontend's names:
-
-| What | Name |
-| --- | --- |
-| A module-level const holding a fixed value: a primitive, written or computed by arithmetic, a comparison, `!` or a template with no call (`ID_MAX = 2 ** 31 - 1`); a regex literal; a read of a build-time constant, a name starting with `__` that Vite replaces (`INSTALL_NUMBER_MAX = __LIMITS__.installNumberMax`); or an `as const` table declared with `export const` (`HTTP_STATUS`) | CONSTANT_CASE |
-| Any other module-level const: a call's result or an instance, or a value computed with one (`api = makeApi()`, `new Set`, `new RegExp`); a read of any other name or member (`alias = NAME`); `a ?? b`; an unexported `as const` table; any other object | camelCase |
-| An object's keys, a table's included (`HTTP_STATUS.conflict`) | camelCase |
-| A Lingui message descriptor (`saveFailedMessage`) | camelCase, ending in `Message` |
-| A const inside a function or a test | camelCase |
-| A Valibot schema (`LineSchema`) | PascalCase |
-
-API field names appear only in the files generated in
-`frontend/src/api/generated/`.
-
-Biome's `useNamingConvention` (`frontend/biome.json`) checks every name
-but those generated files. A name a library, the platform or the
-environment owns, such as Playwright's `baseURL`, takes a line
-`// biome-ignore lint/style/useNamingConvention: <why>` above it, never a
-range or a whole file. The rule cannot tell a fixed value from a function,
-so two GritQL plugins in `frontend/lint/` check what it cannot:
-`const-case.grit` the two module-level const rows, and
-`message-suffix.grit` the descriptors' `Message`. A plugin's exception takes
-`// biome-ignore lint/plugin: <why>`. Biome's GritQL grammar can change
-between versions, so `npm run lint-plugins` lints each plugin's file of
-cases with it and fails when it stops catching one.
-
-Biome's `noMagicNumbers` refuses a bare number in the frontend's code
-but the tests and the plugins' files of cases, test fixtures too
-(`frontend/biome.json`). Name it as the table above says, or, where a
-name would say no more, put
-`// biome-ignore lint/style/noMagicNumbers: <why>` above the line.
 
 Those are unit tests: Vitest runs the frontend's in a page it simulates
 (happy-dom), with no layout. The browser tests, in

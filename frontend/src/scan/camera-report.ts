@@ -13,7 +13,7 @@ import type { Schemas } from "../api/client";
 import { LABELS_MAX, OPEN_SECONDS_MAX, SECONDS_MAX } from "../api/limits";
 import { SECOND_MS } from "../shared/durations";
 import { type Telemetry, telemetry } from "../shared/telemetry";
-import { DecoderUnavailable } from "./camera";
+import { DecoderUnavailableError } from "./camera";
 import type { DecoderKind } from "./decoder";
 import type { Scanned } from "./label-codes";
 
@@ -35,7 +35,7 @@ export function labelKind(read: Scanned): LabelKind {
 
 /** Why the camera could not be used, as the report says it. */
 export function outcomeOf(error: unknown): Refused {
-  if (error instanceof DecoderUnavailable) {
+  if (error instanceof DecoderUnavailableError) {
     return "decoder_failed";
   }
   // No camera at all off HTTPS and localhost: mediaDevices is missing.

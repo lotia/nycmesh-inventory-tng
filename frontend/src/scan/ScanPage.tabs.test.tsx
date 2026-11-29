@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, test, vi } from "vitest";
+import { MINUTE_MS } from "../shared/durations";
 import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { cart } from "../testing/cart";
@@ -115,7 +116,7 @@ describe("other tabs and a changing catalogue", () => {
           : item,
       ),
     };
-    await vi.advanceTimersByTimeAsync(11 * 60_000);
+    await vi.advanceTimersByTimeAsync(11 * MINUTE_MS);
     const count = (await screen.findByLabelText(
       "Box (8 each)",
     )) as HTMLInputElement;

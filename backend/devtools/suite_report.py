@@ -42,6 +42,7 @@ from xml.etree import ElementTree
 
 import structlog
 
+from inventory_tng.core.durations import MS_PER_SECOND
 from inventory_tng.core.local_env import CLONE
 
 log = structlog.get_logger(__name__)
@@ -213,7 +214,7 @@ def vitest_tests(report: Mapping) -> list[tuple[str, str, float]]:
         (
             file["name"],
             " > ".join([*test["ancestorTitles"], test["title"]]),
-            test["duration"] / 1000,
+            test["duration"] / MS_PER_SECOND,
         )
         for file in report["testResults"]
         for test in file["assertionResults"]
@@ -318,7 +319,7 @@ def playwright_tests(suite: Mapping, titles: Sequence[str] = ()) -> dict[str, fl
             if test["status"] != "skipped":
                 name = " > ".join([*titles, spec["title"]])
                 seconds[f"{name} ({test['projectName']})"] = (
-                    sum(r["duration"] for r in test["results"]) / 1000
+                    sum(r["duration"] for r in test["results"]) / MS_PER_SECOND
                 )
     for inner in suite.get("suites", []):
         seconds |= playwright_tests(inner, [*titles, inner["title"]])
