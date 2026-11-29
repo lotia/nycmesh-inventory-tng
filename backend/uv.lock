@@ -581,7 +581,7 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.2" },
     { name = "python-multipart", specifier = ">=0.0.33" },
     { name = "segno", specifier = ">=1.6" },
-    { name = "servestatic", extras = ["brotli"], specifier = ">=4.4" },
+    { name = "servestatic", extras = ["brotli"], specifier = ">=4.5" },
     { name = "sqlalchemy", specifier = ">=2.1" },
     { name = "structlog", specifier = ">=26.1" },
     { name = "tzdata", specifier = ">=2026.6" },
@@ -1218,14 +1218,14 @@ wheels = [
 
 [[package]]
 name = "servestatic"
-version = "4.4.0"
+version = "4.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "asgiref" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fa/44/c9d97449772bcb22f5dcb06eca5f2edd70882fdbaba433c4159cb722e16b/servestatic-4.4.0.tar.gz", hash = "sha256:1888da43de2d5e46960404b0ff718992053b45ee875763c2a905809d7d0b4380", size = 36523, upload-time = "2026-10-02T23:45:58.091Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/34/6c2c66eacc46c2b1f87aad5d280c196d0047f4d995e7b779ff55e8394734/servestatic-4.5.0.tar.gz", hash = "sha256:457156ac44a70cd8a747e0e6dc2749a0c798ad51ad197f097692bbc1e58335a1", size = 39805, upload-time = "2026-11-23T10:58:32.929Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7d/45/bf0422b5790712076260455006b39847978714a7930decfda95de26602b1/servestatic-4.4.0-py3-none-any.whl", hash = "sha256:78add8a928ce21c821746ab6c53df026fbcc7a105789ae2f4511241f5e7413ee", size = 43736, upload-time = "2026-10-02T23:45:56.691Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/14/6624e85730e31a65c1665fe1b29fa96c296692ae4509c386a3f4187d4bfa/servestatic-4.5.0-py3-none-any.whl", hash = "sha256:0d7c6ab557a58d0b01c99047903411ff1dd314694ec291e1d2a0b56231e8ac30", size = 46899, upload-time = "2026-11-23T10:58:31.768Z" },
 ]
 
 [package.optional-dependencies]

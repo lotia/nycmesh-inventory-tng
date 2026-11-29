@@ -144,11 +144,9 @@ would otherwise install them.
 
 Build the scan page into a new folder for each version, for example one
 named after its commit, with a Brotli and a gzip copy beside each file.
-`servestatic` reports success even when a file fails
-([ServeStatic#129](https://github.com/Archmonger/ServeStatic/issues/129)) or
-the Brotli extra is missing, so the last two lines fail when its log has an
-error line or no Brotli copy was written; the log shows the error. Once a
-release fixes #129, drop the log check but keep the Brotli one:
+`servestatic` exits non-zero, naming the file, when one fails to hash or
+compress. It exits zero with no Brotli copies when the Brotli extra is
+missing, so it is chained to a check that one was written:
 
 ```sh
 export UV_NO_DEV=1
@@ -158,9 +156,8 @@ npm run build
 cd ../backend
 uv sync --locked
 uv run servestatic ../frontend/dist /srv/inventory/static-<commit> \
-  --compress --no-zstd > /srv/inventory/static-<commit>.log 2>&1
-test -z "$(grep -E 'Error (compressing|hashing)' /srv/inventory/static-<commit>.log)"
-test -n "$(find /srv/inventory/static-<commit>/assets -name '*.br' -print -quit)"
+  --compress --no-zstd &&
+  test -n "$(find /srv/inventory/static-<commit>/assets -name '*.br' -print -quit)"
 ```
 
 Then point `FRONTEND_DIST` at the new folder, migrate and restart:
