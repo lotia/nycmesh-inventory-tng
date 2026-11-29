@@ -237,6 +237,11 @@ backend runs with `APP_ENV=development`, whatever `.env` says.
 The backend is `uv run python -m inventory_tng --reload`, in `backend/`;
 `--help` lists its options. It starts uvicorn itself, so uvicorn's own
 logging flags are not used, the `LOG_*` settings are (Logging, below).
+Start it that way or with `mise run dev`. Bare `uvicorn` does not read
+`.env` (Local settings), and under `--reload` or `--workers` its parent
+process logs in uvicorn's format. The `fastapi` command (`fastapi dev`) is
+not used (decision 0007), so `fastapi[standard]`, which it needs, is not
+installed.
 
 ### Some data to work with
 
