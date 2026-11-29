@@ -4,6 +4,9 @@
  * copying a number: a batch past one is never queued, and a report past
  * one would be refused whole. A limit the schema does not carry stays a
  * named constant on each side instead (scan/batch.ts AMOUNT_MAX).
+ *
+ * Only code Vite builds or tests can import it, as Vite supplies
+ * __LIMITS__: the browser tests take LIMITS from openapi-limits.ts.
  */
 import type { LIMITS } from "./openapi-limits";
 

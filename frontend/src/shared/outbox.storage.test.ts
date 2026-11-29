@@ -14,7 +14,14 @@ import { keep, storeOutbox } from "../testing/saves";
 import { Builds } from "./build";
 import { HTTP_STATUS } from "./http-status";
 import { say } from "./i18n";
-import { Entry, Kept, Outbox, SAVED_MAX, STORAGE_KEY } from "./outbox";
+import {
+  Entry,
+  Kept,
+  Outbox,
+  SAVED_KEPT,
+  SAVED_MAX,
+  STORAGE_KEY,
+} from "./outbox";
 import { PROBLEMS } from "./outbox-notes";
 
 describe("storage", () => {
@@ -331,6 +338,11 @@ describe("storage", () => {
     expect(outbox.entries.value.map((e) => e.summary.from)).toEqual(
       Array.from({ length: 10 }, (_, n) => `batch ${n + 2}`),
     );
+  });
+
+  test("more saved batches are kept than are on show", () => {
+    // SAVED_MAX follows the server's limit on keys asked about.
+    expect(SAVED_MAX).toBeGreaterThan(SAVED_KEPT);
   });
 
   test("at most SAVED_MAX saved batches are kept, shown or not", async () => {

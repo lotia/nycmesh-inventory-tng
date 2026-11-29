@@ -74,7 +74,8 @@ export default defineConfig({
   define: {
     __BUILD__: JSON.stringify(BUILD),
     // The server's limits, read from its schema here so the pages carry
-    // only the numbers, each put in where it is read (src/api/limits.ts).
+    // only the numbers (src/api/limits.ts): the build puts each in where
+    // it is read, and the dev server sets them on the page before it runs.
     ...Object.fromEntries(
       Object.entries(LIMITS).map(([name, limit]) => [
         `__LIMITS__.${name}`,

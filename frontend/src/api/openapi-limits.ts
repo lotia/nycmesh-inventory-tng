@@ -57,6 +57,17 @@ export function bound<S extends keyof Schemas>(
   );
 }
 
+/** The bound of this kind on each of a schema's fields, a kind of label
+ * added to the API included. */
+function boundsOfEvery<S extends keyof Schemas>(
+  schema: S,
+  kind: Kind,
+): number[] {
+  return Object.keys(schemas[schema]?.properties ?? {}).map((field) =>
+    bound(schema, field as keyof Schemas[S] & string, kind),
+  );
+}
+
 /** The bound of this kind on a query parameter of GET /api/catalogue. */
 function catalogueBound(
   name: keyof NonNullable<
@@ -73,12 +84,27 @@ function catalogueBound(
   );
 }
 
-/** Each limit the pages check, by the name limits.ts gives it. */
+/** The one bound a limit's fields share. Throws if the schema gives them
+ * different ones, since the pages check them all against one number. */
+export function shared(name: string, ...bounds: number[]): number {
+  const [first] = bounds;
+  if (first === undefined || bounds.some((each) => each !== first)) {
+    throw new Error(`${name} is not one bound in openapi.json: ${bounds}`);
+  }
+  return first;
+}
+
+/** Each limit the pages check, by the name limits.ts gives it, read from
+ * every field the pages check against it. */
 export const LIMITS = {
   INSTALL_NUMBER_MAX: bound("Batch", "install_number", "maximum"),
   LINES_MAX: bound("Batch", "lines", "maxItems"),
   KEYS_ASKED_MAX: catalogueBound("key", "maxItems"),
-  SECONDS_MAX: bound("ScanToSave", "seconds", "maximum"),
+  SECONDS_MAX: shared(
+    "SECONDS_MAX",
+    bound("ScanToSave", "seconds", "maximum"),
+    bound("CameraSession", "seconds", "maximum"),
+  ),
   OPEN_SECONDS_MAX: bound("CameraSession", "open_seconds", "maximum"),
-  LABELS_MAX: bound("LabelsRead", "item", "maximum"),
+  LABELS_MAX: shared("LABELS_MAX", ...boundsOfEvery("LabelsRead", "maximum")),
 } as const;

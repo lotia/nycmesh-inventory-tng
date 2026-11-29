@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import * as limits from "./limits";
 import openapi from "./openapi.json";
-import { bound, LIMITS } from "./openapi-limits";
+import { bound, LIMITS, shared } from "./openapi-limits";
 
 describe("the server's limits", () => {
   test("each read from the schema reaches the pages, by the same name", () => {
@@ -21,6 +21,13 @@ describe("the server's limits", () => {
   test("a field without the bound fails, naming it", () => {
     expect(() => bound("Batch", "kind", "maximum")).toThrow(
       "Batch.kind has no maximum in openapi.json",
+    );
+  });
+
+  test("a limit several fields share fails when they differ", () => {
+    expect(shared("SOME_MAX", 3, 3)).toBe(3);
+    expect(() => shared("SOME_MAX", 3, 4)).toThrow(
+      "SOME_MAX is not one bound in openapi.json: 3,4",
     );
   });
 });
