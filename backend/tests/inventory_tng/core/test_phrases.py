@@ -12,7 +12,7 @@ from decimal import Decimal
 from http import HTTPStatus
 from io import StringIO
 from types import SimpleNamespace
-from typing import get_args
+from typing import cast, get_args
 from zoneinfo import ZoneInfo, available_timezones
 
 import pytest
@@ -20,6 +20,7 @@ from babel.messages.catalog import Catalog, Message
 from babel.messages.pofile import read_po
 from babel.support import LazyProxy, Translations
 from bs4 import NavigableString, Tag
+from fastapi import Request
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -90,7 +91,7 @@ from inventory_tng.web.admin_pages import revoke_title
 from inventory_tng.web.forms import at_most_places, name_up_to, up_to
 from inventory_tng.web.listing import Lapsed
 from inventory_tng.web.navigation import retired_holding
-from inventory_tng.web.pages import LAYOUT_NAMES, templates
+from inventory_tng.web.pages import page_context, templates
 
 from helpers import markup
 from helpers.locales import GERMAN
@@ -334,40 +335,40 @@ def nothing(*_: object) -> None:
     return None
 
 
-# What a page signed in shows around its own words (admin_base.html).
-SIGNED_IN = {
-    # The layout's optional names, None unless given (web/pages.page).
-    **dict.fromkeys(LAYOUT_NAMES),
-    "request": SimpleNamespace(
+# A GET with no notice in its address, and no Accept-Language.
+REQUEST = cast(
+    Request,
+    SimpleNamespace(
         url=SimpleNamespace(path="/admin/stock/x"),
+        method="GET",
+        query_params={},
+        headers={},
         scope={},
         # Without a build: no stylesheet nor script (frontend_bundle.shared_styles).
         app=SimpleNamespace(
             state=SimpleNamespace(bundle=SimpleNamespace(tags=nothing))
         ),
     ),
+)
+
+# What a page signed in shows around its own words (admin_base.html).
+SIGNED_IN = {
+    "request": REQUEST,
     "admin": SimpleNamespace(username=NOT_ENGLISH),
     "sections": [
         ("/admin/stock", NOT_ENGLISH, SimpleNamespace(count=2, words=NOT_ENGLISH))
     ],
     "title": NOT_ENGLISH,
     "back_link": ("/admin", NOT_ENGLISH),
-    # What web/pages.page gives every page besides: the forms' problems
-    # and values, any notice, and the decimal separator.
-    "problems": {},
-    "values": {},
-    "notice": None,
-    "notice_section": None,
-    "settle_on_load": False,
-    "decimal": ".",
     # Whether a form was sent back, as web/admin_pages.admin_page says.
     "sent_back": False,
 }
 
 
 def signed_in(name: str, **context: object) -> str:
-    """Template `name`, rendered signed in with `context`."""
-    return render(name, **(SIGNED_IN | context))
+    """Template `name`, rendered signed in with `context`, and what
+    web/pages.page gives every page besides."""
+    return render(name, **page_context(REQUEST, SIGNED_IN | context))
 
 
 VIEW = SimpleNamespace(
@@ -731,11 +732,10 @@ COVERED: dict[str, Callable[[], str]] = {
     "_shown_once.html": lambda: render("_shown_once.html"),
     "admins/_code_field.html": lambda: " ".join(
         from_macros(
-            '{% from "admins/_code_field.html" import code_field with context %}'
+            '{% from "admins/_code_field.html" import code_field %}'
             "{{ code_field(totp, totp_only=only) }}",
             totp=totp,
             only=only,
-            field="code",
         )
         for totp, only in ((True, True), (True, False), (False, False))
     ),
@@ -835,7 +835,6 @@ COVERED: dict[str, Callable[[], str]] = {
                     {
                         "action": "/",
                         "carried": [],
-                        "field": "code",
                         "uses_totp": totp,
                         "totp_only": False,
                         "retype": list(guards.RETYPED.items()),
@@ -1150,7 +1149,7 @@ def test_only_an_id_fills_a_messages_placeholder_as_plain_digits() -> None:
 def test_a_badge_counts_ungrouped() -> None:
     badge = SimpleNamespace(count=1000, words=NOT_ENGLISH)
     sections = [("/admin/stock", NOT_ENGLISH, badge)]
-    page = render("_masthead.html", **(SIGNED_IN | {"sections": sections}))
+    page = signed_in("_masthead.html", sections=sections)
     assert markup.read(page).all("span", "1000", aria_hidden="true")
 
 

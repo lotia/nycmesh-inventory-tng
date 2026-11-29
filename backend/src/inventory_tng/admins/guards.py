@@ -105,8 +105,11 @@ def form_refused(
 
 
 COOKIE = "inventory_admin"
+# The field a confirmation's code comes in, which no form uses for itself.
+CONFIRM_FIELD = "confirm_code"
 
-# What the templates link to and limit, from here, so neither drifts.
+# What the templates link to and limit, and the code's field
+# (admins/_code_field.html), from here, so none drifts.
 # Jinja types its globals by its own defaults' types; any value will do.
 cast(dict[str, Any], templates.env.globals).update(
     paths={
@@ -127,6 +130,7 @@ cast(dict[str, Any], templates.env.globals).update(
         "code_max": accounts.CODE_FIELD_MAX,
         "totp_code_max": authenticator_totp.TOTP_FIELD_MAX,
     },
+    confirm_field=CONFIRM_FIELD,
 )
 
 TOO_MANY = lazy_gettext("Too many tries. Wait a few minutes, then try again.")
@@ -243,8 +247,6 @@ def admin_signed_in(signed: AnySignedIn) -> SignedIn:
 AdminSignedIn = Annotated[SignedIn, Depends(admin_signed_in)]
 
 
-# The field a confirmation's code comes in, which no form uses for itself.
-CONFIRM_FIELD = "confirm_code"
 # The fields of a form a confirmation carries that hold a password the person
 # typed, by name, with their labels, in the order asked: never written into
 # the confirm page, but asked for again, empty. Every other field is carried
@@ -317,14 +319,12 @@ BY_AUTHENTICATOR = Need(_never, False, False, "recovery_codes")
 def code_field(signed: SignedIn, need: Need) -> dict[str, object]:
     """What a form that `need` guards gives the code_field macro
     (admins/_code_field.html): whether it needs a code (its window has
-    closed), whose kind (`code_totp`, the one acting's, which the form
-    passes to the macro), and the field's name, which the macro reads
-    from the context. So the code is asked on the form, not on a page
+    closed), and whose kind (`code_totp`, the one acting's, which the form
+    passes to the macro). So the code is asked on the form, not on a page
     after."""
     return {
         "code_needed": not need.window(signed.row, signed.settings, _now()),
         "code_totp": signed.asks_code,
-        "field": CONFIRM_FIELD,
     }
 
 
@@ -574,7 +574,6 @@ def _confirm_page(
             "action": action,
             "carried": [(n, v) for n, v in carried if n not in RETYPED],
             "retype": [(n, label) for n, label in RETYPED.items() if n in sent],
-            "field": CONFIRM_FIELD,
             "totp_only": not recovery,
             "sections": navigation,
         },

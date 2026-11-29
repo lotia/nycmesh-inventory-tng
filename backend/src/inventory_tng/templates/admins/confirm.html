@@ -1,5 +1,5 @@
 {% extends "admin_base.html" %}
-{% from "admins/_code_field.html" import code_field with context %}
+{% from "admins/_code_field.html" import code_field %}
 {% block main %}
 <p>{% if uses_totp %}{% trans %}This changes something that matters, so it needs a fresh
 code.{% endtrans %}{% else %}{% trans %}This changes something that matters, so it needs a fresh

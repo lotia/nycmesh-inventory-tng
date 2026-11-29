@@ -1,5 +1,5 @@
 {% extends "admin_base.html" %}
-{% from "admins/_code_field.html" import code_field with context %}
+{% from "admins/_code_field.html" import code_field %}
 {% from "_retired_record.html" import retired_record with context %}
 {% block main %}
 {% with name = "admin" %}{% if problems.get(name) %}<p role="alert">{{ problems[name] }}</p>{% endif %}{% endwith %}

@@ -24,8 +24,7 @@ from starlette.types import ASGIApp
 
 from inventory_tng.core.phrases import lazy_gettext
 from inventory_tng.core.settings import FrontendConfig, Settings
-from inventory_tng.web.decimal_separator import decimal_separator
-from inventory_tng.web.pages import LAYOUT_NAMES, templates
+from inventory_tng.web.pages import page_context, templates
 
 log = structlog.get_logger(__name__)
 
@@ -176,16 +175,12 @@ def _page(title: LazyProxy, entry: str) -> Callable[[Request], Response]:
         return templates.TemplateResponse(
             request,
             "frontend_page.html",
-            # The layout's optional names, as page() gives them: nobody is
+            # As page() gives it, decimal separator and all, which the scan
+            # page reads its boxes in (web/decimal_separator.py). Nobody is
             # signed in on it, so its masthead has no sections.
-            dict.fromkeys(LAYOUT_NAMES)
-            | {
-                "title": title,
-                "tags": page_tags,
-                "brand_home": SCAN,
-                # The scan page reads its boxes in it (web/decimal_separator.py).
-                "decimal": decimal_separator(request),
-            },
+            page_context(
+                request, {"title": title, "tags": page_tags, "brand_home": SCAN}
+            ),
             # The page names this build's files, so it must not outlive it,
             # and its decimal separator is the Accept-Language's.
             headers={"Cache-Control": "no-cache", "Vary": "Accept-Language"},

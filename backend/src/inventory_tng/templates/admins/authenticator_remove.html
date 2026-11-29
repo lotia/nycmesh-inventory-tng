@@ -1,5 +1,5 @@
 {% extends "admin_base.html" %}
-{% from "admins/_code_field.html" import code_field with context %}
+{% from "admins/_code_field.html" import code_field %}
 {% from "_confirm.html" import confirm %}
 {% block main %}
 <p>{% trans name=authenticator.name %}Once removed, {{ name }}'s codes no longer sign you in, and it stays

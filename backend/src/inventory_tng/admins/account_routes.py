@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 from inventory_tng.admins import accounts, mail_messages
 from inventory_tng.admins.guards import (
     ACCOUNT_TITLE,
-    CONFIRM_FIELD,
     NAME_TAKEN,
     RECOVERY_CODES_TITLE,
     SENSITIVE,
@@ -98,7 +97,6 @@ def _account_page(
             # Shown only with an authenticator.
             "recovery_codes_left": left,
             "codes_low": running_low(left),
-            "field": CONFIRM_FIELD,
             "sessions": accounts.current_sessions(session, admin_id, now()),
             "this_session": signed.row.id,
         },

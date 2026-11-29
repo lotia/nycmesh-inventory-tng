@@ -170,9 +170,24 @@ def page(
     <html data-decimal> tells its scripts. The forms' own problems it shows
     are counted (form_problems.count_shown). One that answers a form's POST,
     as a refusal does, is `settle_on_load`: its taps wait a moment as it
-    loads (admin_base.html; docs/decisions/0019, Double taps). The layout's
-    optional names (LAYOUT_NAMES) are None unless the context gives them,
-    and a None in the context leaves any of these defaults as it is."""
+    loads (admin_base.html; docs/decisions/0019, Double taps)."""
+    full = page_context(request, context)
+    count_shown(template, full)
+    return templates.TemplateResponse(
+        request,
+        template,
+        full,
+        status_code=status_code,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+def page_context(request: Request, context: Mapping[str, Any]) -> dict[str, Any]:
+    """`context` with what page() gives every page besides: the layout's
+    optional names (LAYOUT_NAMES), None unless the context gives them; the
+    forms' problems and values; the notice the address names; the decimal
+    separator; and an administrator's navigation. A None in the context
+    leaves any of these defaults as it is."""
     notice = NOTICES.get(request.query_params.get("notice", ""))
     section = request.query_params.get("section", "")
     defaults = dict.fromkeys(LAYOUT_NAMES) | {
@@ -191,14 +206,7 @@ def page(
     }
     if full.get("admin") is not None and full.get("sections") is None:
         full["sections"] = sections(full["admin"])
-    count_shown(template, full)
-    return templates.TemplateResponse(
-        request,
-        template,
-        full,
-        status_code=status_code,
-        headers={"Cache-Control": "no-store"},
-    )
+    return full
 
 
 def not_found() -> NoReturn:
