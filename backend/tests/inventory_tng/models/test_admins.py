@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.admins import accounts
 from inventory_tng.models.admins import (
+    USERNAME_LENGTH,
     Admin,
     AdminPassword,
     AdminSession,
@@ -88,7 +89,9 @@ def test_usernames_are_unique_ignoring_case_even_once_retired(
         session.add(Admin(username="ADA"))
 
 
-@pytest.mark.parametrize("username", ["", "ada lovelace", "a" * 65, "ada@home"])
+@pytest.mark.parametrize(
+    "username", ["", "ada lovelace", "a" * (USERNAME_LENGTH[1] + 1), "ada@home"]
+)
 def test_usernames_are_plain_handles(session: Session, username: str) -> None:
     with violates(session, "ck_admin_username"):
         session.add(Admin(username=username))

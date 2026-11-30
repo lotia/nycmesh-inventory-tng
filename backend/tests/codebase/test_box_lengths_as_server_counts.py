@@ -22,6 +22,7 @@ a limited field without one; in the scan, register and admin scripts, any
 length set on a box."""
 
 import re
+from pathlib import Path
 from typing import Final
 
 import pytest
@@ -29,6 +30,7 @@ import pytest
 from inventory_tng.core.local_env import CLONE
 from inventory_tng.web.text_limits import TEXT_LIMITS
 
+from helpers.clone_files import holding
 from helpers.source import (
     TEMPLATES,
     found_in_templates,
@@ -95,17 +97,16 @@ def test_every_box_the_server_limits_carries_its_limit() -> None:
     ] == []
 
 
-def test_scripts_limit_no_length() -> None:
-    sources = sorted(
-        path
-        for pattern in ("*.ts", "*.tsx")
-        for path in FRONTEND.rglob(pattern)
-        if ".test." not in path.name
-    )
+def test_scripts_limit_no_length(clone_files: dict[Path, str]) -> None:
+    sources = {
+        path: text
+        for path, text in clone_files.items()
+        if path.is_relative_to(FRONTEND)
+        and path.suffix in {".ts", ".tsx"}
+        and ".test." not in path.name
+    }
     assert sources
-    assert [
-        str(path) for path in sources if SCRIPT_LENGTH.search(path.read_text())
-    ] == []
+    assert holding(sources, SCRIPT_LENGTH) == []
 
 
 def test_a_length_that_may_disagree_is_found() -> None:

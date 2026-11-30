@@ -1,7 +1,9 @@
 """The clone's own text files, read by tests of what is in a clone
-(test_contributing.py, test_artifact_links.py)."""
+(test_contributing.py, test_artifact_links.py, test_limits_not_copied.py,
+test_box_lengths_as_server_counts.py), and which of them hold a pattern."""
 
 import os
+import re
 from functools import cache
 from pathlib import Path
 from typing import Final
@@ -59,3 +61,12 @@ def text_files() -> dict[Path, str]:
             except UnicodeDecodeError, OSError:
                 continue
     return found
+
+
+def holding(files: dict[Path, str], pattern: re.Pattern[str]) -> list[str]:
+    """Each of files whose text holds pattern, relative to the clone, sorted."""
+    return sorted(
+        str(path.relative_to(CLONE))
+        for path, text in files.items()
+        if pattern.search(text)
+    )

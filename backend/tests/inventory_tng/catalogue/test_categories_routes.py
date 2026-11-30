@@ -13,6 +13,7 @@ from inventory_tng.catalogue.forms import CATEGORY_TAKEN
 from inventory_tng.catalogue.paths import CATEGORIES
 from inventory_tng.models.admins import Admin
 from inventory_tng.models.catalogue import Category, Item
+from inventory_tng.models.names import NAME_MAX
 from inventory_tng.web.forms import RULES
 
 from helpers.markup import addresses, forms, links, read, row_links, text
@@ -46,7 +47,9 @@ def test_adding_a_category_is_recorded_as_the_admin(
 
 
 # The last as stored: ℃ is stored °C (models.names.canonical).
-@pytest.mark.parametrize("name", ["", "x" * 201, "x" * 199 + "\u2103"])
+@pytest.mark.parametrize(
+    "name", ["", "x" * (NAME_MAX + 1), "x" * (NAME_MAX - 1) + "\u2103"]
+)
 def test_a_name_must_be_given_and_not_too_long(
     admin_client: TestClient, name: str
 ) -> None:

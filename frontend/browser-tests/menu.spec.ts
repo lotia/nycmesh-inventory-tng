@@ -5,10 +5,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
-
-/** As long a username as an administrator may have (models/admins.py
- * USERNAME_LENGTH). */
-const USERNAME_MAX = 64;
+import { mostOf } from "./most-characters";
 
 /** In the band at the top of the page, or the menu it opens, as shown now. */
 function shown(page: Page, role: "link" | "button", name: string) {
@@ -46,11 +43,13 @@ test("the menu opens on a phone and leads to each section", async ({
 });
 
 test("the open menu fits a phone, however long a name", async ({ page }) => {
-  await page.goto("/admin");
-  // USERNAME_MAX, with nowhere to break.
+  // The admins page, where the Username box carries the longest.
+  await page.goto("/admin/admins");
+  const longest = await mostOf(page.getByLabel(/^Username/));
+  // As long a username as the server takes, with nowhere to break.
   await page.locator("#menu strong").evaluate((name, length) => {
     name.textContent = "a".repeat(length);
-  }, USERNAME_MAX);
+  }, longest);
   await shown(page, "button", "Menu").click();
   // The menu floats above the page, so it is measured, not the page.
   const overflow = await page

@@ -10,7 +10,7 @@ from typing import Final
 
 import pytest
 
-from inventory_tng.core.local_env import CLONE
+from helpers.clone_files import holding
 
 pytestmark = pytest.mark.clone
 
@@ -32,22 +32,14 @@ CITATION: Final = re.compile(
 )
 
 
-def _holding(files: dict[Path, str], pattern: re.Pattern[str]) -> list[str]:
-    return sorted(
-        str(path.relative_to(CLONE))
-        for path, text in files.items()
-        if pattern.search(text)
-    )
-
-
 def test_no_file_links_to_an_artifact(clone_files: dict[Path, str]) -> None:
-    assert _holding(clone_files, LINK) == []
+    assert holding(clone_files, LINK) == []
 
 
 def test_no_file_cites_a_decision_by_letter(
     clone_files: dict[Path, str],
 ) -> None:
-    assert _holding(clone_files, CITATION) == []
+    assert holding(clone_files, CITATION) == []
 
 
 @pytest.mark.parametrize(

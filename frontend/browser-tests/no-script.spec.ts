@@ -10,6 +10,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { assertNone, test, watch } from "./csp-violations";
+import { mostOf } from "./most-characters";
 import { invite } from "./own-rows";
 import { prepared } from "./prepared";
 import { printLabels } from "./print-labels";
@@ -101,8 +102,7 @@ test("a name too long is sent, refused by the server and marked", async ({
 }) => {
   await page.goto("/admin/volunteers");
   const box = page.getByLabel(/^Name/);
-  const most = Number(await box.getAttribute("data-most-characters"));
-  expect(most).toBeGreaterThan(1);
+  const most = await mostOf(box);
   // An emoji is one character, as the server counts.
   await box.fill("\u{1F600}".repeat(most + 1));
   await page.getByRole("button", { name: "Add", exact: true }).click();

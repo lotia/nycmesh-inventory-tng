@@ -10,18 +10,12 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { assertNone, watch } from "./csp-violations";
+import { mostOf } from "./most-characters";
 import { invite, test, unique } from "./own-rows";
 import { settled } from "./taps";
 
 /** A character the browser counts twice. */
 const EMOJI = "\u{1F600}";
-
-/** The longest text `box` takes, as the page says it. */
-async function mostOf(box: Locator): Promise<number> {
-  const most = Number(await box.getAttribute("data-most-characters"));
-  expect(most).toBeGreaterThan(1);
-  return most;
-}
 
 /** The page's words for a box one character over `most`. */
 function oneOver(page: Page, most: number): Locator {

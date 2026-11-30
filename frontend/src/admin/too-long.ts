@@ -13,7 +13,7 @@ export const tooLongMessage = msg({
 
 /**
  * A box holding more text than the server takes says so under it, "Too
- * long: 212 of 200 characters", and holds its form's Save back until the
+ * long: 12 of 10 characters", and holds its form's Save back until the
  * text fits (Ali, 2026-11-30, inventory-tng-k3ku). Within its limit, the
  * box shows nothing of it. The box carries `data-most-characters`, the
  * longest the server takes, `data-canonical` if it counts as a name, and

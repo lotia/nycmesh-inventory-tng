@@ -15,6 +15,7 @@ from inventory_tng.core.db.errors import RuleBroken, attempt
 from inventory_tng.models.catalogue import ItemPackage
 from inventory_tng.models.stock import (
     OVER_RECORDED_REASONS,
+    OVER_RECORDED_WORDS_MAX,
     LedgerTransaction,
     Movement,
     OverRecorded,
@@ -295,9 +296,11 @@ def test_words_too_long_are_asked_again(
     bags: ItemPackage,
 ) -> None:
     one_bag_waits(registered_client, place, bags)
-    response = mark_checked(admin_client, session, reason="other", words="x" * 201)
+    response = mark_checked(
+        admin_client, session, reason="other", words="x" * (OVER_RECORDED_WORDS_MAX + 1)
+    )
     assert response.status_code == HTTPStatus.BAD_REQUEST
-    assert up_to(200) in response.text
+    assert up_to(OVER_RECORDED_WORDS_MAX) in response.text
     assert checks(session)[0].settled_at is None
 
 
@@ -308,7 +311,7 @@ def test_words_too_long_are_asked_again(
         ("corrected", "both", None, "reason"),
         ("checked", "other", None, "words"),
         ("checked", "other", " ", "words"),
-        ("checked", "other", "x" * 201, "words"),
+        ("checked", "other", "x" * (OVER_RECORDED_WORDS_MAX + 1), "words"),
         ("checked", "both", "said anyway", "words"),
         ("checked", None, "said anyway", "words"),
     ],

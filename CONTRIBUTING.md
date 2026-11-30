@@ -914,13 +914,15 @@ utilities. When you style a page:
   spaces around what was typed, the server neither, so the box would
   refuse what the server takes. A box whose text the server refuses when
   too long takes `{{ most_characters("name") }}` instead, its kind's limit
-  from `web/text_limits.py`. Once the text is over it, `admin/too-long.ts`
-  says so under the box, marks it and holds Save back, counting as the
-  server does (`admin/text-length.ts`); without scripts the server's
-  refusal stays. An item's, an alias's or a package's name is counted
-  before a reading rule respells it, so page and server agree, and one
-  stored, which a rule may have made longer, is taken again as it is.
-  A button whose route never reads the box, as a reason's Retire, takes
+  from `web/text_limits.py` (a name's is `NAME_MAX`, docs/decisions/0024),
+  which browser tests read from the box rather than write again. Once
+  the text is over it, `admin/too-long.ts` says so under the box, marks
+  it and holds Save back, counting as the server does
+  (`admin/text-length.ts`); without scripts the server's refusal stays.
+  An item's, an alias's or a package's name is counted before a reading
+  rule respells it, so page and server agree, and one stored, which a
+  rule may have made longer, is taken again as it is. A button
+  whose route never reads the box, as a reason's Retire, takes
   `formnovalidate`. A search is cut to its longest, never refused, so
   carries none. The new-password box keeps its minlength too, as it only
   lets through what the server then refuses. A codebase test
@@ -1201,11 +1203,11 @@ only in the files generated in `frontend/src/api/generated/`.
 
 Ruff (`backend/pyproject.toml`) checks names with its N rules. A
 module's constants, its names in CONSTANT_CASE such as `NAME_MAX`, are
-annotated `Final`, each on a line of its own: `NAME_MAX: Final = 200`, or
-`Final[...]` where a type wider than the value's is meant. ty then
-refuses assigning one again, though a table one holds can still change.
-`tests/codebase/test_constants_final.py` refuses a constant without it,
-and says what counts as one.
+annotated `Final`, each on a line of its own, as `NAME_MAX` is in
+`models/names.py`, or `Final[...]` where a type wider than the value's is
+meant. ty then refuses assigning one again, though a table one holds can
+still change. `tests/codebase/test_constants_final.py` refuses a constant
+without it, and says what counts as one.
 
 Ruff's PLR2004 refuses a bare number compared, as `if len(code) == 6:`,
 in the source and the tests. Name it: a module's constant, or in a test a

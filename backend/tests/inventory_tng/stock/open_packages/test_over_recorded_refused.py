@@ -17,7 +17,7 @@ from inventory_tng.core.db.errors import RuleBroken
 from inventory_tng.models.admins import Admin
 from inventory_tng.models.core import CatalogueHistory
 from inventory_tng.models.places import Location
-from inventory_tng.models.stock import OverRecorded
+from inventory_tng.models.stock import OVER_RECORDED_WORDS_MAX, OverRecorded
 from inventory_tng.places import locations
 from inventory_tng.stock.forms import SAY_WHY, WORDS_FOR_ANOTHER
 from inventory_tng.stock.ledger import Entry, Form
@@ -392,7 +392,10 @@ def typed(form: Element) -> tuple[list[str], list[str | None]]:
     [
         ({}, SAY_WHY),
         ({"reason": "both", "words": "typed"}, WORDS_FOR_ANOTHER),
-        ({"reason": "other", "words": "x" * 201}, up_to(200)),
+        (
+            {"reason": "other", "words": "x" * (OVER_RECORDED_WORDS_MAX + 1)},
+            up_to(OVER_RECORDED_WORDS_MAX),
+        ),
     ],
 )
 def test_mark_checked_refused_from_an_alert_draws_the_alert_again(
