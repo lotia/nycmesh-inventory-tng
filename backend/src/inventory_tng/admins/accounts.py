@@ -87,10 +87,9 @@ RECOVERY_CODE_LENGTH: Final = 20
 # A recovery code is shown in groups of this many characters, joined by
 # hyphens, to read and type more easily.
 RECOVERY_CODE_GROUP: Final = 5
-# What a code field takes, and the most a code typed may be: a recovery code
-# shown with its separators, and a few stray spaces. TOTP-only fields take
-# TOTP_FIELD_MAX (authenticator_totp).
-CODE_FIELD_MAX: Final = (
+# The most a recovery code typed may be: one shown with its separators, and
+# a few stray spaces. Anything longer is no code, so is not looked up.
+RECOVERY_CODE_TYPED_MAX: Final = (
     RECOVERY_CODE_LENGTH + RECOVERY_CODE_LENGTH // RECOVERY_CODE_GROUP + 4
 )
 # How often a session's last use is written: often enough for the account
@@ -451,7 +450,11 @@ def check_second_factor(
         if step is not None:
             authenticator.last_step = step
             return "totp"
-    if not recovery or totp_code(typed) is not None or len(typed) > CODE_FIELD_MAX:
+    if (
+        not recovery
+        or totp_code(typed) is not None
+        or len(typed) > RECOVERY_CODE_TYPED_MAX
+    ):
         return None
     used = session.scalar(
         locked(

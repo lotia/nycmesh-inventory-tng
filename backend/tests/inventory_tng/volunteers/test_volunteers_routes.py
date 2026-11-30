@@ -265,6 +265,20 @@ def test_saving_needs_a_free_name(admin_client: TestClient, session: Session) ->
     assert ada.name == "Ada"
 
 
+def test_a_name_of_emoji_is_counted_in_characters(
+    admin_client: TestClient, session: Session
+) -> None:
+    """NAME_MAX emoji, twice as many UTF-16 units, is a name the server
+    takes, so the box limits no length (inventory-tng-6jpe); one more is
+    refused."""
+    emoji = "\N{GRINNING FACE}"
+    refused = admin_client.post(VOLUNTEERS, data={"name": emoji * (NAME_MAX + 1)})
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert str(name_up_to(NAME_MAX)) in text(refused)
+    admin_client.post(VOLUNTEERS, data={"name": emoji * NAME_MAX})
+    assert named(session, Volunteer, emoji * NAME_MAX)
+
+
 def test_ending_custody_they_do_not_have_is_not_found(
     admin_client: TestClient, session: Session
 ) -> None:

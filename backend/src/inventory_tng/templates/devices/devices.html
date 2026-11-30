@@ -12,7 +12,7 @@ someone remote. Making one asks for a fresh code.{% endtrans %}</p>
   <form method="post" action="{{ codes_path }}">
     {{ single_use_field() }}
     <label>{% trans %}What it's for{% endtrans %} <span class="hint">{% trans %}optional, such as "Hub open day"{% endtrans %}</span>
-      <input name="label" inputmode="text" value="{{ values.get('label', '') }}" maxlength="{{ name_max }}"{{ described_by("label", labelled=true) }}>
+      <input name="label" inputmode="text" value="{{ values.get('label', '') }}"{{ described_by("label", labelled=true) }}>
       {{ field_problem("label") }}
     </label>
     <label>{% trans %}Devices it may register{% endtrans %} <span class="hint">{% trans %}keep it small{% endtrans %}</span>

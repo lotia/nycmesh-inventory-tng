@@ -14,7 +14,7 @@ from inventory_tng.web.pages import templates
         "{% trans most=codes_max %}up to {{ most }}{% endtrans %}",
         "{% if codes_max %}shown{% endif %}",
         "{% for each in codes %}{{ each }}{% endfor %}",
-        "{{ limits.no_such_limit }}",
+        "{{ BRAND.no_such_part }}",
     ],
 )
 def test_a_name_not_given_fails_the_render(source: str) -> None:

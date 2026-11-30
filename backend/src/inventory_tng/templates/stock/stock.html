@@ -21,7 +21,7 @@ less than nothing somewhere: the records are wrong there, so count it
 {% endif %}
 {% call filter_form(view) %}
   <label>{% trans %}Find items{% endtrans %}
-    <input name="q" type="search" value="{{ view.filtered('q') }}" maxlength="{{ search_max }}" autocomplete="off">
+    <input name="q" type="search" value="{{ view.filtered('q') }}" autocomplete="off">
   </label>
   <label>{% trans %}Filter by place{% endtrans %}
     <select name="place">

@@ -204,6 +204,35 @@ def test_the_shortest_password_is_the_setting_as_it_is_now(
     assert accounts.check_password(session, ada[0].id, enough)
 
 
+# A character the browser counts twice, as two UTF-16 units (inventory-tng-6jpe).
+EMOJI: Final = "\N{GRINNING FACE}"
+
+
+def test_an_emoji_password_is_counted_in_characters(
+    client: TestClient, session: Session, ada: tuple[Admin, str]
+) -> None:
+    """The server counts characters, as the box's minlength does not: one
+    an emoji short passes the box but is refused, and one long enough is
+    saved."""
+    shortest = 10
+    accounts.sign_in_settings(session).password_min_characters = shortest
+    session.commit()
+    box = read(client.get(ACCOUNT).text).one("input", name="password")
+    assert box.get("minlength") == str(shortest)
+    short = EMOJI * (shortest - 1)
+    form = {"password": short, "password_again": short}
+    refused = client.post(f"{ACCOUNT}/password", data=form)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert f"Use at least {shortest} characters." in text(refused)
+    marked = read(refused.text).one("input", name="password")
+    assert described_and_invalid(marked)[1] == "true"
+    enough = EMOJI * shortest
+    form = {"password": enough, "password_again": enough}
+    done = client.post(f"{ACCOUNT}/password", data=form)
+    assert done.status_code == HTTPStatus.SEE_OTHER
+    assert accounts.check_password(session, ada[0].id, enough)
+
+
 def test_a_password_set_before_the_shortest_was_raised_still_signs_in(
     make_client: Callable[..., TestClient], session: Session
 ) -> None:

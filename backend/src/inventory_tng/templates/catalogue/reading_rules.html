@@ -12,7 +12,7 @@ its own page. -#}
   <a href="{{ here }}/seed">{% trans %}Propose readings from every name{% endtrans %}</a>.</p>
 {% call filter_form(view) %}
   <label>{% trans %}Find a unit{% endtrans %}
-    <input name="unit" type="search" value="{{ view.filtered('unit') }}" maxlength="{{ search_max }}" autocomplete="off">
+    <input name="unit" type="search" value="{{ view.filtered('unit') }}" autocomplete="off">
   </label>
   <label>{% trans %}Filter by who settled it{% endtrans %}
     <select name="by">

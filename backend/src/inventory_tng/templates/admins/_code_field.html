@@ -2,7 +2,7 @@
 {% macro code_field(code_totp, totp_only=false, autofocus=false) -%}
 {% if code_totp %}
 <label>{% trans %}Your code{% endtrans %} <span class="hint">{% if totp_only %}{% trans %}from your authenticator{% endtrans %}{% else %}{% trans %}from your authenticator, or a recovery code{% endtrans %}{% endif %}</span>
-  <input name="{{ confirm_field }}" inputmode="{{ 'numeric' if totp_only else 'text' }}" autocomplete="one-time-code" maxlength="{{ limits.code_max }}" required{% if autofocus %} autofocus{% endif %}>
+  <input name="{{ confirm_field }}" inputmode="{{ 'numeric' if totp_only else 'text' }}" autocomplete="one-time-code" required{% if autofocus %} autofocus{% endif %}>
 </label>
 {% else %}
 <label>{% trans %}Your password{% endtrans %}

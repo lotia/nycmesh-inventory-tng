@@ -24,8 +24,6 @@ _DEFAULTS: Final = pyotp.TOTP(pyotp.random_base32())
 TOTP_DIGITS: Final = _DEFAULTS.digits
 TOTP_INTERVAL: Final = _DEFAULTS.interval
 TOTP_KEY_LENGTH: Final = len(_DEFAULTS.secret)
-# A TOTP-only field takes a code of TOTP_DIGITS, with room for two spaces.
-TOTP_FIELD_MAX: Final = TOTP_DIGITS + 2
 TOTP_CODE: Final = re.compile(rf"[0-9]{{{TOTP_DIGITS}}}")
 TOTP_KEY: Final = re.compile(rf"[A-Z2-7]{{{TOTP_KEY_LENGTH}}}")
 # A key for typing by hand is shown in groups of this many characters, to

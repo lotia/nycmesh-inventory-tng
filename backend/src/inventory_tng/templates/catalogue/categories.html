@@ -5,7 +5,7 @@
 {% block main %}
 <form method="post" action="{{ here }}" class="actions">
   <label>{% trans %}New category{% endtrans %}
-    <input name="name" inputmode="text" value="{{ values.get('name', '') }}" maxlength="{{ name_max }}" required{{ described_by("name", labelled=true) }}>
+    <input name="name" inputmode="text" value="{{ values.get('name', '') }}" required{{ described_by("name", labelled=true) }}>
     {{ field_problem("name") }}
   </label>
   <button class="primary">{% trans %}Add{% endtrans %}</button>

@@ -181,7 +181,7 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
   {% set alias_sent = form_sent_back == item_forms.ALIAS %}
   {% set sent = values if alias_sent else {} %}
   <form method="post" action="{{ here }}/aliases" class="actions">
-    <label>{% trans %}Alias{% endtrans %} <input name="alias_name" inputmode="text" value="{{ sent.get('alias_name', '') }}" maxlength="{{ name_max }}" required
+    <label>{% trans %}Alias{% endtrans %} <input name="alias_name" inputmode="text" value="{{ sent.get('alias_name', '') }}" required
       {{- described_by("alias_name", labelled=true, sent=alias_sent) }}>
       {{ field_problem("alias_name", sent=alias_sent) }}
     </label>

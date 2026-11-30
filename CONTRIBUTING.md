@@ -910,6 +910,12 @@ utilities. When you style a page:
   forms (`ItemForm`). Only that form's boxes are marked. Codebase tests
   refuse a box left unmarked, a problem or aria-invalid written by hand,
   and a template guessing the form from what `values` holds.
+- A box gives no maxlength: the browser counts an emoji as two and the
+  spaces around what was typed, the server neither, so the box would
+  refuse what the server takes. The server refuses what is too long, or
+  cuts a search to its longest. The new-password box keeps its minlength,
+  as it only lets through what the server then refuses. A codebase test
+  refuses any other length (`test_box_lengths_as_server_counts.py`).
 - Write each box for an amount with the `amount_box` macro
   (`_amount_box.html`): its unit right after it, hidden from its name and
   in its description (docs/decisions/0019, Amounts), marked as

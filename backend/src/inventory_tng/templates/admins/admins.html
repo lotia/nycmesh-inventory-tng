@@ -32,7 +32,7 @@
   <form method="post" action="{{ here }}">
     {{ single_use_field() }}
     <label>{% trans %}Username{% endtrans %}
-      <input name="username" inputmode="text" value="{{ values.get('username', '') }}" maxlength="{{ limits.username_max }}" required{{ described_by("username", labelled=true) }}>
+      <input name="username" inputmode="text" value="{{ values.get('username', '') }}" required{{ described_by("username", labelled=true) }}>
       {{ field_problem("username") }}
     </label>
     <label>{% trans %}Email{% endtrans %} {{ email_hint(theirs=true) }}

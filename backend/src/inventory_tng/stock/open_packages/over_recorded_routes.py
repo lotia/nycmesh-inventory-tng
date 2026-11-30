@@ -29,7 +29,7 @@ from inventory_tng.core.phrases import Words, gettext, lazy_gettext, number
 from inventory_tng.models.catalogue import Item
 from inventory_tng.models.names import canonical
 from inventory_tng.models.places import Location
-from inventory_tng.models.stock import OVER_RECORDED_WORDS_MAX, Movement, OverRecorded
+from inventory_tng.models.stock import Movement, OverRecorded
 from inventory_tng.places import locations
 from inventory_tng.places.queries import changeable
 from inventory_tng.stock import balance, ledger
@@ -345,7 +345,6 @@ def _page(
             "view": view,
             "recorded_views": _views(len(waiting), only),
             "reasons": over_recorded.CHECKED_REASONS,
-            "words_max": OVER_RECORDED_WORDS_MAX,
             "seen": over_recorded.seen,
             "zone": site_zone(session),
             "counts_path": COUNTS,

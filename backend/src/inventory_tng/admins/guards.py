@@ -50,7 +50,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
-from inventory_tng.admins import accounts, authenticator_totp, mail_messages
+from inventory_tng.admins import accounts, mail_messages
 from inventory_tng.admins.paths import (
     ACCOUNT,
     ADMINS,
@@ -78,8 +78,6 @@ from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.core.sent_forms import is_spent
 from inventory_tng.core.settings import RateLimits
 from inventory_tng.models.admins import (
-    AUTHENTICATOR_NAME_LENGTH,
-    USERNAME_LENGTH,
     Admin,
     AdminSession,
 )
@@ -113,7 +111,7 @@ COOKIE: Final = "inventory_admin"
 # The field a confirmation's code comes in, which no form uses for itself.
 CONFIRM_FIELD: Final = "confirm_code"
 
-# What the templates link to and limit, and the code's field
+# What the templates link to, and the code's field
 # (admins/_code_field.html), from here, so none drifts.
 # Jinja types its globals by its own defaults' types; any value will do.
 cast(dict[str, Any], templates.env.globals).update(
@@ -129,12 +127,6 @@ cast(dict[str, Any], templates.env.globals).update(
         "forgot": FORGOT,
         "password": PASSWORD,
         "password_open": PASSWORD_OPEN,
-    },
-    limits={
-        "username_max": USERNAME_LENGTH[1],
-        "authenticator_name_max": AUTHENTICATOR_NAME_LENGTH[1],
-        "code_max": accounts.CODE_FIELD_MAX,
-        "totp_code_max": authenticator_totp.TOTP_FIELD_MAX,
     },
     confirm_field=CONFIRM_FIELD,
 )

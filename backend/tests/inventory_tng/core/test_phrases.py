@@ -584,7 +584,6 @@ def recorded_more() -> str:
     shown = signed_in(
         "stock/over_recorded.html",
         here="/here",
-        words_max=1,
         counts_path="/counts",
         asking=None,
         view=VIEW,

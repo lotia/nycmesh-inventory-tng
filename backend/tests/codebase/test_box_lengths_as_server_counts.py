@@ -1,0 +1,80 @@
+"""A box limits its length only where the browser can never refuse what the
+server takes (inventory-tng-6jpe). The server counts characters (code
+points), after it strips and tidies what was typed; a browser's minlength
+and maxlength count UTF-16 units of the text as typed, so an emoji, or a
+digit of a script outside the BMP, counts twice, and spaces around it count
+too. So no box has a maxlength: the server's refusal, marked on the box,
+says what is too long.
+
+The one length left is the new-password box's minlength, from the sign-in
+settings: counting an emoji as two, it can only let through a password the
+server then refuses, never refuse one the server takes, and it keeps what
+was typed in the common case.
+
+Found: in the templates, any maxlength, and a minlength outside
+_new_password.html (test_password_min_read_once.py checks it is the
+setting there); in the scan, register and admin scripts, any length set
+on a box."""
+
+import re
+from typing import Final
+
+import pytest
+
+from inventory_tng.core.local_env import CLONE
+
+from helpers.source import TEMPLATES, found_in_templates, found_outside
+
+pytestmark = pytest.mark.clone
+
+FRONTEND: Final = CLONE / "frontend/src"
+NEW_PASSWORD: Final = TEMPLATES / "admins" / "_new_password.html"
+# Exact markup on purpose: the rule is about how templates write the boxes.
+MAXLENGTH: Final = re.compile(r"(?i)\bmaxlength\b")
+MINLENGTH: Final = re.compile(r"(?i)\bminlength\b")
+# Exact markup on purpose: as above, for the pages' scripts. A JSX attribute
+# or DOM property (maxLength=, box.maxLength = 5), or an attribute set by
+# name (setAttribute("maxlength", ...)); not a schema's v.minLength(1).
+SCRIPT_LENGTH: Final = re.compile(r"""(?i)\b(?:max|min)length\b(?:\s*=|["']\s*,)""")
+
+
+def test_template_boxes_limit_length_only_where_counts_agree() -> None:
+    assert found_in_templates(MAXLENGTH) == []
+    assert found_outside(MINLENGTH, NEW_PASSWORD) == []
+
+
+def test_scripts_limit_no_length() -> None:
+    sources = sorted(
+        path
+        for pattern in ("*.ts", "*.tsx")
+        for path in FRONTEND.rglob(pattern)
+        if ".test." not in path.name
+    )
+    assert sources
+    assert [
+        str(path) for path in sources if SCRIPT_LENGTH.search(path.read_text())
+    ] == []
+
+
+def test_a_length_that_may_disagree_is_found() -> None:
+    """The checks catch each way a box could be written."""
+    # Exact markup on purpose: copies as a template would write them.
+    for copy in [
+        '<input name="name" maxlength="{{ name_max }}">',
+        "<input name=name maxlength=200>",
+        '<input name="name" maxLength="200">',
+    ]:
+        assert MAXLENGTH.search(copy), copy
+    for copy in [
+        '<input name="password" minlength="{{ password_min }}">',
+        "<input name=password minLength=10>",
+    ]:
+        assert MINLENGTH.search(copy), copy
+    for copy in [
+        "<input maxLength={200} />",
+        "box.maxLength = 200;",
+        'box.setAttribute("maxlength", "200");',
+        "<input minLength={10} />",
+    ]:
+        assert SCRIPT_LENGTH.search(copy), copy
+    assert not SCRIPT_LENGTH.search("v.minLength(1)")

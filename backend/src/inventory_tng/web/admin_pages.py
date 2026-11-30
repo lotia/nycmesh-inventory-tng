@@ -16,7 +16,7 @@ refused form still links where it should.
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import Annotated, Any, Final, cast
+from typing import Annotated, Any, Final
 from urllib.parse import urlencode
 
 from fastapi import Depends, Request
@@ -33,16 +33,10 @@ from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.models.admins import Admin
 from inventory_tng.models.catalogue import Category, Item
 from inventory_tng.models.core import CatalogueHistory
-from inventory_tng.models.names import NAME_MAX
 from inventory_tng.models.places import Location
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.web.forms import row_id
-from inventory_tng.web.listing import SEARCH_MAX
-from inventory_tng.web.pages import add_notices, page, templates
-
-_globals = cast(dict[str, Any], templates.env.globals)
-_globals["name_max"] = NAME_MAX
-_globals["search_max"] = SEARCH_MAX
+from inventory_tng.web.pages import add_notices, page
 
 # What most changes say once done; a page adds its own where the words differ.
 ADDED: Final = lazy_gettext("Added.")
