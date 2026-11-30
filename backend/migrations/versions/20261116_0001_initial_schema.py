@@ -362,6 +362,12 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column(
+            "password_min_characters",
+            sa.Integer(),
+            server_default=sa.text("10"),
+            nullable=False,
+        ),
+        sa.Column(
             "edit_version", sa.Integer(), server_default=sa.text("1"), nullable=False
         ),
         sa.CheckConstraint(
@@ -384,6 +390,10 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "password_link_minutes BETWEEN 2 AND 30",
             name=op.f("ck_sign_in_settings_password_link_minutes"),
+        ),
+        sa.CheckConstraint(
+            "password_min_characters BETWEEN 8 AND 256",
+            name=op.f("ck_sign_in_settings_password_min_characters"),
         ),
         sa.CheckConstraint(
             "session_days BETWEEN 1 AND 400",

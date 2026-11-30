@@ -33,6 +33,7 @@ from inventory_tng.models.admins import (
     Authenticator,
     PasswordLink,
 )
+from inventory_tng.models.site_settings import PASSWORD_MIN_DEFAULT
 
 from helpers.mail import SentMail
 from helpers.markup import (
@@ -170,8 +171,50 @@ def test_a_short_password_is_refused(
     form = {"password": "short", "password_again": "short"}
     refused = client.post(f"{ACCOUNT}/password", data=form)
     assert refused.status_code == HTTPStatus.BAD_REQUEST
-    problem = accounts.password_problems("short", "short")["password"]
+    problem = accounts.password_problems("short", "short", PASSWORD_MIN_DEFAULT)[
+        "password"
+    ]
     assert str(problem) in text(refused)
+
+
+@pytest.mark.parametrize("shortest", [8, PASSWORD_MIN_DEFAULT, 40])
+def test_the_shortest_password_is_the_setting_as_it_is_now(
+    client: TestClient,
+    session: Session,
+    ada: tuple[Admin, str],
+    shortest: int,
+) -> None:
+    """Read on each request, not at start-up: the box's minlength, its hint
+    and the check follow a change at once (inventory-tng-0iix). Committed,
+    so the refused save's rollback keeps it."""
+    accounts.sign_in_settings(session).password_min_characters = shortest
+    session.commit()
+    page = read(client.get(ACCOUNT).text)
+    assert page.one("input", name="password").get("minlength") == str(shortest)
+    assert f"at least {shortest} characters" in page.text
+    short = "x" * (shortest - 1)
+    form = {"password": short, "password_again": short}
+    refused = client.post(f"{ACCOUNT}/password", data=form)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert f"Use at least {shortest} characters." in text(refused)
+    enough = "y" * shortest
+    form = {"password": enough, "password_again": enough}
+    done = client.post(f"{ACCOUNT}/password", data=form)
+    assert done.status_code == HTTPStatus.SEE_OTHER
+    assert accounts.check_password(session, ada[0].id, enough)
+
+
+def test_a_password_set_before_the_shortest_was_raised_still_signs_in(
+    make_client: Callable[..., TestClient], session: Session
+) -> None:
+    """The setting applies when a password is saved (Ali, 2026-11-29, New
+    York time): one already set keeps working."""
+    _, key = new_admin(session)
+    accounts.sign_in_settings(session).password_min_characters = len(PASSWORD) + 1
+    session.flush()
+    signed_in = sign_in_with(make_client(), key=key)
+    assert signed_in.status_code == HTTPStatus.SEE_OTHER
+    assert "inventory_admin" in signed_in.cookies
 
 
 def test_renaming_an_authenticator(
@@ -585,10 +628,13 @@ def test_a_late_password_form_never_writes_the_password_into_the_page(
     session: Session,
 ) -> None:
     confirmed_long_ago(session)
+    accounts.sign_in_settings(session).password_min_characters = 12
     form = {"password": NEW_PASSWORD, "password_again": NEW_PASSWORD}
     asked = client.post(f"{ACCOUNT}/password", data=form)
     assert asked.status_code == HTTPStatus.FORBIDDEN
     assert NEW_PASSWORD not in asked.text
+    # As long as the sign-in settings ask, now.
+    assert read(asked.text).one("input", name="password").get("minlength") == "12"
     page = text(asked)
     assert "type the passwords you gave again" in page
     # Asked for again under their own names, empty, in the shared boxes,

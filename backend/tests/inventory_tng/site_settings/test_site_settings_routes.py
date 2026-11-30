@@ -12,9 +12,11 @@ from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
 from inventory_tng.admins import activity, mail_messages
+from inventory_tng.core.masking import is_secret_name
 from inventory_tng.models.names import NAME_MAX
 from inventory_tng.models.site_settings import (
     NAME_CHECK_MINUTES,
+    PASSWORD_MIN_CHARACTERS,
     ScanSettings,
     SignInSettings,
     SiteSettings,
@@ -91,7 +93,22 @@ SIGN_IN_FORM: Final = {
     "confirm_idle_minutes": "30",
     "account_change_minutes": "5",
     "password_link_minutes": "7",
+    "password_min_characters": "12",
 }
+
+
+def test_every_sign_in_setting_is_said_and_logged() -> None:
+    """A setting added without its activity words would be left out of the
+    activity list unsaid; one whose name reads as a secret (such as
+    password_min_characters) would be masked in the log and refused by the
+    fresh-code page (masking.NOT_SECRETS)."""
+    settings = {
+        column.name
+        for column in SignInSettings.__table__.columns
+        if column.name not in {"id", "created_at", "edit_version"}
+    }
+    assert settings == set(activity.SETTING_WORDS)
+    assert [name for name in settings if is_secret_name(name)] == []
 
 
 def test_sign_in_settings_change_and_everyone_is_told(
@@ -119,7 +136,8 @@ def test_sign_in_settings_change_and_everyone_is_told(
         settings.confirm_idle_minutes,
         settings.account_change_minutes,
         settings.password_link_minutes,
-    ) == ("optional", 3, 12, 30, 5, 7)
+        settings.password_min_characters,
+    ) == ("optional", 3, 12, 30, 5, 7, 12)
     assert sorted(m.to for m in sent_mail) == ["ada@example.org", "ben@example.org"]
     assert sent_mail[0] == mail_messages.sign_in_settings_changed(settings)(
         sent_mail[0].to, sent_mail[0].admin_id
@@ -132,8 +150,9 @@ def test_sign_in_settings_change_and_everyone_is_told(
         "sessions from 7 days to 3 days, a code for a sensitive change from "
         "24 hours to 12 hours, how long a code lasts unused from 60 minutes "
         "to 30 minutes, the code for changing another administrator from 30 "
-        "minutes to 5 minutes, and a password link's form from 5 minutes to "
-        "7 minutes"
+        "minutes to 5 minutes, a password link's form from 5 minutes to "
+        "7 minutes, and the shortest new password from 10 characters to 12 "
+        "characters"
     )
 
 
@@ -149,6 +168,10 @@ def test_sign_in_settings_change_and_everyone_is_told(
         ("confirm_hours", "9" * 5000),
         ("password_link_minutes", "1"),
         ("password_link_minutes", "31"),
+        # Never below 8 (Ali, 2026-11-29, New York time), nor past the
+        # longest password taken.
+        ("password_min_characters", "7"),
+        ("password_min_characters", "257"),
     ],
 )
 def test_sign_in_settings_refuse_what_cannot_be(
@@ -167,6 +190,28 @@ def test_the_password_links_minutes_say_their_limits(admin_client: TestClient) -
     box = page.one("input", name="password_link_minutes")
     assert (box.get("min"), box.get("max"), box.get("value")) == ("2", "30", "5")
     assert "minutes, from 2 to 30, even past the link's own time" in page.text
+
+
+def test_the_shortest_password_says_its_least_and_default(
+    admin_client: TestClient,
+) -> None:
+    """10 by default, never below 8, and the page says both (Ali,
+    2026-11-29, New York time)."""
+    page = read(admin_client.get(SETTINGS).text)
+    box = page.one("input", name="password_min_characters")
+    assert (box.get("min"), box.get("max"), box.get("value")) == ("8", "256", "10")
+    assert "characters; 10 by default, and never fewer than 8." in page.text
+
+
+def test_the_shortest_password_may_be_8(
+    admin_client: TestClient, session: Session
+) -> None:
+    version = shown(session.get_one(SignInSettings, 1))
+    form = SIGN_IN_FORM | {"password_min_characters": "8", "sign_in_version": version}
+    done = admin_client.post(f"{SETTINGS}/sign-in", data=form)
+    assert done.status_code == HTTPStatus.SEE_OTHER
+    least = session.get_one(SignInSettings, 1).password_min_characters
+    assert least == PASSWORD_MIN_CHARACTERS[0]
 
 
 def test_refused_totp_policy_radios_are_tied_to_their_problem(
@@ -373,6 +418,7 @@ def test_saving_the_same_sign_in_settings_tells_nobody(
     same = SIGN_IN_FORM | {"totp_policy": "required", "session_days": "7"}
     same |= {"confirm_hours": "24", "confirm_idle_minutes": "60"}
     same |= {"account_change_minutes": "30", "password_link_minutes": "5"}
+    same |= {"password_min_characters": "10"}
     same |= {"sign_in_version": shown(session.get_one(SignInSettings, 1))}
     assert (
         client.post(f"{SETTINGS}/sign-in", data=same).status_code

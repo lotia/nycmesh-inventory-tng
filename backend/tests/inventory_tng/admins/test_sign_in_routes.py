@@ -43,7 +43,7 @@ from inventory_tng.models.admins import (
     RecoveryCode,
 )
 from inventory_tng.models.labels import LABEL_ALPHABET
-from inventory_tng.models.site_settings import SignInSettings
+from inventory_tng.models.site_settings import PASSWORD_MIN_DEFAULT, SignInSettings
 from inventory_tng.web.forms import name_up_to
 from inventory_tng.web.navigation import retired_holding
 
@@ -126,6 +126,30 @@ def test_setup_makes_the_first_admin_signed_in_with_recovery_codes(
     )
 
 
+def test_setup_asks_for_the_shortest_password_the_settings_say(
+    client: TestClient, session: Session
+) -> None:
+    """At least password_min_characters, read as the page is asked for:
+    one shorter is refused, one that long is not (inventory-tng-0iix)."""
+    accounts.sign_in_settings(session).password_min_characters = 20
+    session.commit()
+    shown = client.get(paths.SETUP)
+    assert read(shown.text).one("input", name="password").get("minlength") == "20"
+    key = hidden_key(shown)
+    short = "s" * 19
+    refused = client.post(
+        paths.SETUP, data=setup_form(key, password=short, password_again=short)
+    )
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert "Use at least 20 characters." in text(refused)
+    enough = "e" * 20
+    with app_clock() as at:
+        form = setup_form(
+            key, password=enough, password_again=enough, code=code(key, at)
+        )
+        assert client.post(paths.SETUP, data=form).status_code == HTTPStatus.OK
+
+
 def test_setup_is_off_without_a_token(
     make_app: Callable[..., FastAPI],
 ) -> None:
@@ -154,7 +178,7 @@ def test_setup_refuses_a_wrong_token_then_too_many(client: TestClient) -> None:
         ({"username": "ada lovelace"}, username_problem("ada lovelace")),
         (
             {"password": "short", "password_again": "short"},
-            password_problems("short", "short")["password"],
+            password_problems("short", "short", PASSWORD_MIN_DEFAULT)["password"],
         ),
         ({"password_again": PASSWORD + "!"}, PASSWORDS_DIFFER),
         ({"email": "not an address"}, NOT_AN_EMAIL),

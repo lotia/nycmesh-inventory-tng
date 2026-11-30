@@ -240,6 +240,7 @@ def _password_page(
     """The form for an opened link, to save by when its handle stops
     working."""
     assert link.handle_ends_at is not None  # Opened: found by its handle.
+    settings = accounts.sign_in_settings(session)
     return page(
         request,
         "admins/password.html",
@@ -247,7 +248,8 @@ def _password_page(
             "title": TITLES[link.kind],
             "link": link,
             "save_by": deadline(link.handle_ends_at, at, site_zone(session)),
-            "totp_required": accounts.sign_in_settings(session).totp_required,
+            "totp_required": settings.totp_required,
+            "password_min": settings.password_min_characters,
             "problems": problems or {},
             "alert": alert,
         },
@@ -439,7 +441,11 @@ def set_password(
     if found is None:
         return _not_open(request, handle, "password not set")
     link, admin = found
-    if problems := accounts.password_problems(password, password_again):
+    if problems := accounts.password_problems(
+        password,
+        password_again,
+        accounts.sign_in_settings(session).password_min_characters,
+    ):
         return _password_page(
             request,
             session,

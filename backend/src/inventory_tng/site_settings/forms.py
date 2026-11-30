@@ -17,6 +17,8 @@ from inventory_tng.models.site_settings import (
     CONFIRM_IDLE_MINUTES,
     NAME_CHECK_MINUTES,
     PASSWORD_LINK_MINUTES,
+    PASSWORD_MIN_CHARACTERS,
+    PASSWORD_MIN_DEFAULT,
     SESSION_DAYS,
     TOTP_POLICIES,
 )
@@ -26,6 +28,11 @@ REASON_TAKEN: Final = lazy_gettext("There is already a reason by that name.")
 REQUIRED_OR_OPTIONAL: Final = lazy_gettext("Required or optional?")
 # A whole number refused, by its unit, from the lowest to the highest.
 WHOLE: Final[dict[str, Callable[[int, int], str]]] = {
+    "characters": lambda low, high: gettext(
+        "A whole number of characters, from %(low)s to %(high)s.",
+        low=number(low),
+        high=number(high),
+    ),
     "days": lambda low, high: gettext(
         "Whole days, from %(low)s to %(high)s.", low=number(low), high=number(high)
     ),
@@ -108,6 +115,22 @@ NUMBERS: Final = (
                 "minutes, from %(low)s to %(high)s, even past the link's own time",
                 low=number(PASSWORD_LINK_MINUTES[0]),
                 high=number(PASSWORD_LINK_MINUTES[1]),
+            )
+        ),
+    ),
+    Number(
+        "password_min_characters",
+        *PASSWORD_MIN_CHARACTERS,
+        "characters",
+        # Translators: before a box for a number of characters.
+        lazy_gettext("A new password needs at least"),
+        # Translators: after a box for a number of characters.
+        lazy(
+            lambda: gettext(
+                "characters; %(default)s by default, and never fewer than "
+                "%(low)s. Passwords already set keep working.",
+                default=number(PASSWORD_MIN_DEFAULT),
+                low=number(PASSWORD_MIN_CHARACTERS[0]),
             )
         ),
     ),

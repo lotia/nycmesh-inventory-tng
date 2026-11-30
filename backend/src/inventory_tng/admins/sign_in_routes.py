@@ -56,6 +56,7 @@ from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.mail import Notify
 from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.models.admins import Admin, AdminSession, running_low
+from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.web.browser import rate_key, set_private_cookie
 from inventory_tng.web.form_problems import Problem
 from inventory_tng.web.pages import add_notices, not_found, page, redirect
@@ -107,7 +108,7 @@ def _totp_context(key: str, username: str, *, optional: bool) -> dict[str, Any]:
 def _setup_page(
     request: Request,
     *,
-    optional: bool,
+    settings: SignInSettings,
     key: str | None = None,
     values: Mapping[str, str] | None = None,
     problems: Mapping[str, Words] | None = None,
@@ -118,7 +119,7 @@ def _setup_page(
     totp = _totp_context(
         key or authenticator_totp.new_totp_key(),
         values.get("username", ""),
-        optional=optional,
+        optional=not settings.totp_required,
     )
     return page(
         request,
@@ -129,6 +130,7 @@ def _setup_page(
             "values": values,
             "problems": problems or {},
             "alert": alert,
+            "password_min": settings.password_min_characters,
         }
         | totp,
         status_code,
@@ -144,17 +146,13 @@ def _setup_off(request: Request) -> HTMLResponse:
     )
 
 
-def _totp_optional(session: DbSession) -> bool:
-    return accounts.sign_in_settings(session).totp_policy == "optional"
-
-
 @router.get(SETUP)
 def setup_form(request: Request, session: DbSession) -> Response:
     if not accounts.setup_open(session):
         return not_found()
     if request.app.state.settings.setup_token is None:
         return _setup_off(request)
-    return _setup_page(request, optional=_totp_optional(session))
+    return _setup_page(request, settings=accounts.sign_in_settings(session))
 
 
 @router.post(SETUP)
@@ -188,7 +186,7 @@ def setup(
         "email": email,
         "authenticator_name": authenticator_name,
     }
-    optional = _totp_optional(session)
+    settings = accounts.sign_in_settings(session)
     try:
         accounts.check_setup_token(
             session,
@@ -201,7 +199,7 @@ def setup(
         limited = refused.reason == "rate_limited"
         return _setup_page(
             request,
-            optional=optional,
+            settings=settings,
             key=key,
             values=values,
             problems={} if limited else {"token": NOT_THE_TOKEN},
@@ -212,15 +210,17 @@ def setup(
         )
     values["token"] = token
     now = guards._now()
-    problems = setup_problems(username, email, password, password_again)
+    problems = setup_problems(
+        username, email, password, password_again, settings.password_min_characters
+    )
     step = None
-    if code.strip() or not optional:
+    if code.strip() or settings.totp_required:
         step = authenticator_totp.accepted_step(key, code, None, now)
         problems |= authenticator_problems(authenticator_name, step)
     if problems:
         return _setup_page(
             request,
-            optional=optional,
+            settings=settings,
             key=key,
             values=values,
             problems=problems,

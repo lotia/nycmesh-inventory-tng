@@ -405,6 +405,26 @@ def test_the_address_is_refused_once_opened_in_another_browser(
     assert accounts.check_password(session, admin.id, NEW_PASSWORD)
 
 
+def test_the_form_asks_for_the_shortest_password_the_settings_say(
+    client: TestClient, session: Session
+) -> None:
+    """At least password_min_characters as the form is shown and saved, not
+    when the link was made (inventory-tng-0iix)."""
+    admin, _ = with_email(session)
+    token = password_link(session, admin)
+    accounts.sign_in_settings(session).password_min_characters = 9
+    session.commit()
+    open_link(client, token)
+    form = read(client.get(paths.PASSWORD).text)
+    assert form.one("input", name="password").get("minlength") == "9"
+    refused = save_password(client, None, "s" * 8)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert "Use at least 9 characters." in text(refused)
+    saved = save_password(client, None, "e" * 9)
+    assert saved.status_code == HTTPStatus.SEE_OTHER
+    assert accounts.check_password(session, admin.id, "e" * 9)
+
+
 def test_the_address_opened_again_here_goes_back_to_the_form(
     client: TestClient, session: Session
 ) -> None:

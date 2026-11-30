@@ -129,7 +129,6 @@ cast(dict[str, Any], templates.env.globals).update(
         "password_open": PASSWORD_OPEN,
     },
     limits={
-        "password_min": accounts.PASSWORD_MIN,
         "username_max": USERNAME_LENGTH[1],
         "authenticator_name_max": AUTHENTICATOR_NAME_LENGTH[1],
         "code_max": accounts.CODE_FIELD_MAX,
@@ -577,6 +576,7 @@ def _confirm_page(
             "action": action,
             "carried": [(n, v) for n, v in carried if n not in RETYPED],
             "retype": not RETYPED.isdisjoint(sent),
+            "password_min": signed.settings.password_min_characters,
             "totp_only": not recovery,
             "sections": navigation,
         },

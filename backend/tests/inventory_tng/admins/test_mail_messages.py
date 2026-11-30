@@ -20,6 +20,7 @@ def test_the_sign_in_settings_mail_counts_each_setting_in_its_own_plural(
         confirm_idle_minutes=1,
         account_change_minutes=change,
         password_link_minutes=5,
+        password_min_characters=12,
     )
     body = mail_messages.sign_in_settings_changed(settings)("ada@example.org", 1).body
     assert f"{mail_messages.TOTP_POLICY_WORDS['required']};" in body
@@ -28,7 +29,8 @@ def test_the_sign_in_settings_mail_counts_each_setting_in_its_own_plural(
     # A code each time, or within so many minutes.
     said = body.split("\n\n")[0]
     assert (f"within {mail_messages.minutes(change)};" in said) == bool(change)
-    assert said.endswith(f"works for {mail_messages.minutes(5)} after Continue.")
+    assert f"works for {mail_messages.minutes(5)} after Continue;" in said
+    assert said.endswith(f"needs at least {mail_messages.characters(12)}.")
     assert body.endswith(str(mail_messages.NOT_AGREED))
 
 

@@ -40,6 +40,10 @@ from inventory_tng.models.base import (
 USERNAME_LENGTH: Final = (1, 64)
 EMAIL_MAX: Final = 254
 AUTHENTICATOR_NAME_LENGTH: Final = (1, 64)
+# The longest password taken: room for any passphrase or password
+# manager's, and a bound on what a form may post. The shortest is a sign-in
+# setting (models/site_settings.py, PASSWORD_MIN_CHARACTERS).
+PASSWORD_MAX: Final = 256
 # A username: letters, digits, dots, underscores and dashes, as both
 # PostgreSQL and Python read it.
 USERNAME_PATTERN: Final = "[A-Za-z0-9._-]{{{},{}}}".format(*USERNAME_LENGTH)

@@ -342,6 +342,7 @@ def _sign_in_settings(session: Session, make_client: MakeClient) -> Sent:
         "confirm_idle_minutes": "30",
         "account_change_minutes": "5",
         "password_link_minutes": "5",
+        "password_min_characters": "10",
         "sign_in_version": shown(row),
     }
     path = f"{SETTINGS}/sign-in"

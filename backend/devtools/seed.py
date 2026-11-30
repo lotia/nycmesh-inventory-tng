@@ -20,7 +20,7 @@ from inventory_tng.catalogue import categories, items
 from inventory_tng.core.db.locking import settings_row
 from inventory_tng.core.db.sessions import CLI_ACTOR, exists_where, set_actor
 from inventory_tng.labels import labels
-from inventory_tng.models.admins import Admin
+from inventory_tng.models.admins import PASSWORD_MAX, Admin
 from inventory_tng.models.places import Location
 from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.places import locations
@@ -62,7 +62,10 @@ STOCK: Final = {
 def run(session: Session, args: argparse.Namespace) -> int:
     set_actor(session, CLI_ACTOR)
     given = args.password
-    if given and (problem := accounts.password_problems(given, given).get("password")):
+    shortest = accounts.sign_in_settings(session).password_min_characters
+    if given and (
+        problem := accounts.password_problems(given, given, shortest).get("password")
+    ):
         print(problem, file=sys.stderr)
         return 1
     admin = session.scalar(select(Admin).where(Admin.username == USERNAME))
@@ -86,7 +89,9 @@ def run(session: Session, args: argparse.Namespace) -> int:
         print(f"Seeded already. Sign in at /admin as {USERNAME}, or set a password")
         print("with --password.")
         return 0
-    password = given or secrets.token_urlsafe(16)
+    # One made is as long as 16 random bytes write, or the shortest the
+    # sign-in settings take, if longer.
+    password = given or secrets.token_urlsafe(PASSWORD_MAX)[: max(22, shortest)]
     accounts.set_password(session, admin.id, password, datetime.now(UTC))
     print(f"Sign in at /admin as {USERNAME}, password {password}")
     if seeding:

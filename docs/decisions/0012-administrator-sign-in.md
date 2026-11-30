@@ -8,8 +8,8 @@ everyone told; new recovery codes need an authenticator's code), 2026-11-10 by 0
 2026-11-29, New York time (a password link opened once, on one device; a
 finished link's hashes cleared; a password link's words, its time after
 Continue, and its mails; every finished secret's hash cleared; activity
-mail opt-in), 2026-11-30, New York time (changes counted since you last
-looked, and listed on Home)
+mail opt-in; the shortest new password a sign-in setting), 2026-11-30, New
+York time (changes counted since you last looked, and listed on Home)
 
 ## Context
 
@@ -378,3 +378,22 @@ every administrator with an address, which spams them
   its section "Since you last looked" (once "Since you last signed in")
   lists exactly the changes the line counts, and Home shows no line. It
   too clears once they open the list.
+
+## Amendment: the shortest new password is a sign-in setting (2026-11-29)
+
+A new password had to be at least 15 characters, NIST SP 800-63B-4's
+least for a password used alone, fixed in the code (inventory-tng-0iix).
+Ali decided on 2026-11-29, New York time:
+
+- **One value, a sign-in setting**: `password_min_characters` on the Site
+  settings page, 10 by default, never below 8, and at most the longest
+  password taken. The page says both. Changing it is like changing the
+  other sign-in settings.
+- **The same whether an authenticator is required or not.** We rejected
+  15 while TOTP is optional and 10 while it is required: a minimum that
+  drops with TOTP confuses, and more so once TOTP is turned off or an
+  administrator retires every authenticator. With TOTP optional, a
+  10-character password may be an account's only factor; Ali accepts
+  that.
+- **It applies when a password is saved.** A password already set keeps
+  working when the setting is raised, until it is changed.

@@ -411,6 +411,13 @@ msgstr ""
 
 #: src/inventory_tng/admins/mail_messages.py
 #, python-format
+msgid "%(num)s character"
+msgid_plural "%(num)s characters"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/inventory_tng/admins/mail_messages.py
+#, python-format
 msgid "%(num)s day"
 msgid_plural "%(num)s days"
 msgstr[0] ""
@@ -868,6 +875,11 @@ msgid ""
 "code."
 msgstr ""
 
+#. Translators: before a box for a number of characters.
+#: src/inventory_tng/site_settings/forms.py
+msgid "A new password needs at least"
+msgstr ""
+
 #: src/inventory_tng/devices/devices_routes.py
 msgid "A new registration code"
 msgstr ""
@@ -890,6 +902,11 @@ msgstr ""
 
 #: src/inventory_tng/templates/places/location.html
 msgid "A volunteer's custody: change it with the volunteer."
+msgstr ""
+
+#: src/inventory_tng/site_settings/forms.py
+#, python-format
+msgid "A whole number of characters, from %(low)s to %(high)s."
 msgstr ""
 
 #: src/inventory_tng/site_settings/forms.py
@@ -1069,7 +1086,7 @@ msgid ""
 "TOTP is now %(totp)s; sessions last %(days)s; a code typed for a "
 "sensitive change lasts %(hours)s, or %(idle)s unused; changing another "
 "administrator needs a code typed each time; a password link's form works "
-"for %(link)s after Continue."
+"for %(link)s after Continue; a new password needs at least %(shortest)s."
 msgstr ""
 
 #: src/inventory_tng/admins/mail_messages.py
@@ -1079,7 +1096,8 @@ msgid ""
 "TOTP is now %(totp)s; sessions last %(days)s; a code typed for a "
 "sensitive change lasts %(hours)s, or %(idle)s unused; changing another "
 "administrator needs a code typed within %(minutes)s; a password link's "
-"form works for %(link)s after Continue."
+"form works for %(link)s after Continue; a new password needs at least "
+"%(shortest)s."
 msgstr ""
 
 #: src/inventory_tng/web/forms.py
@@ -5431,6 +5449,14 @@ msgstr ""
 msgid "changes its unit to %(new)s, and keeps the amounts below in %(new)s."
 msgstr ""
 
+#. Translators: after a box for a number of characters.
+#: src/inventory_tng/site_settings/forms.py
+#, python-format
+msgid ""
+"characters; %(default)s by default, and never fewer than %(low)s. "
+"Passwords already set keep working."
+msgstr ""
+
 #: src/inventory_tng/templates/catalogue/unit_recount.html
 #, python-format
 msgid "closes its open package;"
@@ -5897,6 +5923,11 @@ msgstr ""
 
 #: src/inventory_tng/templates/catalogue/item.html
 msgid "the sheet's NYCM- code"
+msgstr ""
+
+#: src/inventory_tng/admins/activity.py
+#, python-format
+msgid "the shortest new password from %(old)s to %(new)s"
 msgstr ""
 
 #: src/inventory_tng/templates/devices/device_list.html

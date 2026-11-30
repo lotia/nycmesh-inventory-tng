@@ -95,6 +95,25 @@ def test_an_administrator_without_a_password_gets_one(
     assert SIGN_IN in capsys.readouterr().out
 
 
+def test_a_password_made_is_as_long_as_the_settings_ask(
+    seeding: Session, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Read as the seed runs (inventory-tng-0iix): raised past what 16
+    random bytes write, the password made is that long."""
+    assert run_devtools(["database", "seed"]) == 0
+    capsys.readouterr()
+    seeding.execute(delete(AdminPassword))
+    shortest = 40
+    accounts.sign_in_settings(seeding).password_min_characters = shortest
+    seeding.commit()
+    assert run_devtools(["database", "seed"]) == 0
+    made = capsys.readouterr().out.split(SIGN_IN)[1].split()[0]
+    assert len(made) == shortest
+    admin = the_admin(seeding)
+    assert admin is not None
+    assert accounts.check_password(seeding, admin.id, made)
+
+
 def test_it_refuses_a_database_someone_works_in(
     seeding: Session, capsys: pytest.CaptureFixture[str]
 ) -> None:

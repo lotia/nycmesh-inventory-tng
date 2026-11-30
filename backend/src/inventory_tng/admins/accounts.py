@@ -51,6 +51,7 @@ from inventory_tng.models.admins import (
     AUTHENTICATOR_NAME_LENGTH,
     CURRENT_TOTP,
     EMAIL_MAX,
+    PASSWORD_MAX,
     USERNAME_LENGTH,
     USERNAME_PATTERN,
     Admin,
@@ -70,12 +71,6 @@ from inventory_tng.web.forms import name_up_to
 log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
-# NIST SP 800-63B-4's least for a password used alone, which it may be while
-# TOTP is optional. No other rules about what is in it.
-PASSWORD_MIN: Final = 15
-# The longest password taken: room for any passphrase or password
-# manager's, and a bound on what a form may post.
-PASSWORD_MAX: Final = 256
 # A username as models/admins.py allows one.
 USERNAME: Final = re.compile(USERNAME_PATTERN)
 # An address with something either side of one @: whether it works is for
@@ -238,11 +233,11 @@ def email_problem(email: str) -> Problem | None:
     return None
 
 
-def _length_problem(password: str) -> Problem | None:
-    if len(password) < PASSWORD_MIN:
+def _length_problem(password: str, shortest: int) -> Problem | None:
+    if len(password) < shortest:
         words = gettext(
             "Use at least %(min)s characters. A few words make a good one.",
-            min=number(PASSWORD_MIN),
+            min=number(shortest),
         )
         return Problem(words, "too_short" if password else "required")
     if len(password) > PASSWORD_MAX:
@@ -251,12 +246,15 @@ def _length_problem(password: str) -> Problem | None:
     return None
 
 
-def password_problems(password: str, again: str) -> dict[str, Words]:
+def password_problems(password: str, again: str, shortest: int) -> dict[str, Words]:
     """What is wrong with a new password, by the box it refuses: Password
-    alone for its length, or both when they differ, by the one problem,
-    said beside Password, neither singled out (Ali, 2026-11-27,
-    inventory-tng-gjuq)."""
-    if problem := _length_problem(password):
+    alone for its length, from `shortest`, the sign-in settings'
+    password_min_characters as they are now, to PASSWORD_MAX; or both when
+    they differ, by the one problem, said beside Password, neither singled
+    out (Ali, 2026-11-27, inventory-tng-gjuq). Only a password being saved
+    is measured: one already set keeps working whatever the shortest
+    becomes."""
+    if problem := _length_problem(password, shortest):
         return {"password": problem}
     if password != again:
         return dict.fromkeys(

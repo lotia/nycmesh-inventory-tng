@@ -92,6 +92,7 @@ def _account_page(
             "problems": problems or {},
             "values": values or {},
             "totp_optional": signed.settings.totp_policy == "optional",
+            "password_min": signed.settings.password_min_characters,
             "authenticators": [
                 (a, accounts.step_time(a.last_step) if a.last_step else None)
                 for a in authenticators
@@ -189,7 +190,9 @@ def change_password(
     password: Annotated[str, Form()] = "",
     password_again: Annotated[str, Form()] = "",
 ) -> Response:
-    if problems := accounts.password_problems(password, password_again):
+    if problems := accounts.password_problems(
+        password, password_again, signed.settings.password_min_characters
+    ):
         return _refused(request, session, signed, problems)
     accounts.change_password(session, signed.row, password, now())
     response = _done(signed, session, "password", section="password")

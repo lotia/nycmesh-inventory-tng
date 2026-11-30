@@ -38,10 +38,15 @@ def code_mismatch() -> str:
 
 
 def setup_problems(
-    username: str, email: str, password: str, password_again: str
+    username: str,
+    email: str,
+    password: str,
+    password_again: str,
+    shortest: int,
 ) -> dict[str, Words]:
     """What is wrong with the first administrator's username, email and
-    password, as typed twice (accounts.password_problems)."""
+    password, as typed twice, at least `shortest` long
+    (accounts.password_problems)."""
     problems = {
         field: problem
         for field, problem in (
@@ -50,7 +55,7 @@ def setup_problems(
         )
         if problem
     }
-    return problems | accounts.password_problems(password, password_again)
+    return problems | accounts.password_problems(password, password_again, shortest)
 
 
 def authenticator_problems(name: str, step: int | None) -> dict[str, Words]:

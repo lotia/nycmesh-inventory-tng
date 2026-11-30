@@ -22,7 +22,13 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins import mail_messages
-from inventory_tng.admins.mail_messages import TOTP_POLICY_WORDS, days, hours, minutes
+from inventory_tng.admins.mail_messages import (
+    TOTP_POLICY_WORDS,
+    characters,
+    days,
+    hours,
+    minutes,
+)
 from inventory_tng.core.db.lookups import values_by
 from inventory_tng.core.mail import Notifier, Told
 from inventory_tng.core.metrics.writes import WriteMetric
@@ -97,6 +103,11 @@ SETTING_WORDS: Final[Mapping[str, Callable[[Any, Any], str]]] = {
         "a password link's form from %(old)s to %(new)s",
         old=minutes(old),
         new=minutes(new),
+    ),
+    "password_min_characters": lambda old, new: gettext(
+        "the shortest new password from %(old)s to %(new)s",
+        old=characters(old),
+        new=characters(new),
     ),
 }
 # Who did it, when no administrator did: a command run by the operator.

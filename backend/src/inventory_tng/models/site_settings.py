@@ -10,6 +10,7 @@ from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.errors import enforce
 from inventory_tng.core.db.protection import protection
 from inventory_tng.core.time_zones import is_time_zone
+from inventory_tng.models.admins import PASSWORD_MAX
 from inventory_tng.models.base import CreatedAt, Versioned, between, one_of
 
 TOTP_POLICIES: Final = ("required", "optional")
@@ -30,6 +31,11 @@ ACCOUNT_CHANGE_MINUTES: Final = (0, 60)
 # to think of a password and type it twice, short enough that a stolen
 # opening is soon of no use (Ali, 2026-11-29, New York time).
 PASSWORD_LINK_MINUTES: Final = (2, 30)
+# The shortest new password: never below 8, NIST SP 800-63B-4's least for a
+# password that is one of two factors, and 10 by default, the same whether
+# an authenticator is required or not (Ali, 2026-11-29, New York time).
+PASSWORD_MIN_CHARACTERS: Final = (8, PASSWORD_MAX)
+PASSWORD_MIN_DEFAULT: Final = 10
 
 
 class ScanSettings(Versioned, Base):
@@ -66,6 +72,7 @@ class SignInSettings(Versioned, Base):
         between("confirm_idle_minutes", CONFIRM_IDLE_MINUTES),
         between("account_change_minutes", ACCOUNT_CHANGE_MINUTES),
         between("password_link_minutes", PASSWORD_LINK_MINUTES),
+        between("password_min_characters", PASSWORD_MIN_CHARACTERS),
         protection(owner=None, lock="row", history=True),
     )
 
@@ -87,6 +94,11 @@ class SignInSettings(Versioned, Base):
     # many minutes, whatever is left of the link's own time
     # (admins/accounts.py, open_password_link).
     password_link_minutes: Mapped[int] = mapped_column(server_default=text("5"))
+    # A password saved from now on has at least this many characters
+    # (admins/accounts.py, password_problems); one already set keeps working.
+    password_min_characters: Mapped[int] = mapped_column(
+        server_default=text(str(PASSWORD_MIN_DEFAULT))
+    )
 
     @property
     def totp_required(self) -> bool:

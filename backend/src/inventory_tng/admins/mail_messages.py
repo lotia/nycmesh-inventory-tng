@@ -80,6 +80,10 @@ def minutes(num: int) -> str:
     return ngettext("%(num)s minute", "%(num)s minutes", num)
 
 
+def characters(num: int) -> str:
+    return ngettext("%(num)s character", "%(num)s characters", num)
+
+
 def reset_link(to: str, admin_id: int, link: str) -> Message:
     return Message(
         to,
@@ -415,6 +419,7 @@ def sign_in_settings_changed(settings: SignInSettings) -> Told:
     confirm_idle_minutes = settings.confirm_idle_minutes
     account_change_minutes = settings.account_change_minutes
     password_link_minutes = settings.password_link_minutes
+    password_min_characters = settings.password_min_characters
 
     def build(to: str, admin_id: int) -> Message:
         values = {
@@ -423,6 +428,7 @@ def sign_in_settings_changed(settings: SignInSettings) -> Told:
             "hours": hours(confirm_hours),
             "idle": minutes(confirm_idle_minutes),
             "link": minutes(password_link_minutes),
+            "shortest": characters(password_min_characters),
         }
         if account_change_minutes:
             said = branded(
@@ -431,7 +437,7 @@ def sign_in_settings_changed(settings: SignInSettings) -> Told:
                 "typed for a sensitive change lasts %(hours)s, or %(idle)s "
                 "unused; changing another administrator needs a code typed "
                 "within %(minutes)s; a password link's form works for %(link)s "
-                "after Continue.",
+                "after Continue; a new password needs at least %(shortest)s.",
                 minutes=minutes(account_change_minutes),
                 **values,
             )
@@ -441,7 +447,8 @@ def sign_in_settings_changed(settings: SignInSettings) -> Told:
                 "%(brand)s. TOTP is now %(totp)s; sessions last %(days)s; a code "
                 "typed for a sensitive change lasts %(hours)s, or %(idle)s "
                 "unused; changing another administrator needs a code typed each "
-                "time; a password link's form works for %(link)s after Continue.",
+                "time; a password link's form works for %(link)s after Continue; "
+                "a new password needs at least %(shortest)s.",
                 **values,
             )
         return Message(

@@ -66,7 +66,7 @@ from inventory_tng.models.admins import Admin, AdminSession, Authenticator
 from inventory_tng.models.catalogue import UNITS, Category, Item, ItemPackage
 from inventory_tng.models.labels import Label
 from inventory_tng.models.places import Location
-from inventory_tng.models.site_settings import SignInSettings
+from inventory_tng.models.site_settings import PASSWORD_MIN_DEFAULT, SignInSettings
 from inventory_tng.models.stock import TRANSACTION_KINDS, AdjustmentReason
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.site_settings.forms import WHOLE, whole_minutes
@@ -174,8 +174,10 @@ def named_phrases() -> list[LazyProxy]:
 SAID_WITH_VALUES: Final[list[Callable[[], Words]]] = [
     lambda: accounts.username_problem("!") or "",
     lambda: name_up_to(9),
-    lambda: accounts.password_problems("", "")["password"],
-    lambda: accounts.password_problems("." * 1000, "")["password"],
+    lambda: accounts.password_problems("", "", PASSWORD_MIN_DEFAULT)["password"],
+    lambda: accounts.password_problems("." * 1000, "", PASSWORD_MIN_DEFAULT)[
+        "password"
+    ],
     lambda: up_to(9),
     lambda: at_most_places(3),
     lambda: revoke_title(NOT_ENGLISH),
@@ -274,6 +276,7 @@ def all_mail() -> list[mail.Message]:
                             confirm_idle_minutes=days,
                             account_change_minutes=change,
                             password_link_minutes=days + 1,
+                            password_min_characters=days + 7,
                         )
                     )
                     for policy, days, change in (
@@ -824,7 +827,13 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
             *(
                 (
                     "admins/setup.html",
-                    {"off": False, "values": {}, "problems": {}, "mail_on": mail}
+                    {
+                        "off": False,
+                        "values": {},
+                        "problems": {},
+                        "mail_on": mail,
+                        "password_min": PASSWORD_MIN_DEFAULT,
+                    }
                     | NEW_TOTP,
                 )
                 for mail in (True, False)
@@ -842,6 +851,7 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
                         "save_by": deadline(MOMENT, MOMENT, UTC_ZONE),
                         "totp_required": True,
                         "problems": {},
+                        "password_min": PASSWORD_MIN_DEFAULT,
                     },
                 )
                 for kind in ("reset", "recovery", "emailed")
@@ -880,6 +890,7 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
                         "totp_only": False,
                         "retype": True,
                         "problems": {},
+                        "password_min": PASSWORD_MIN_DEFAULT,
                     },
                 )
                 for totp in (True, False)
@@ -1126,13 +1137,9 @@ def test_a_count_is_written_ungrouped_its_form_chosen_by_number() -> None:
     assert "Revoke 1000" in signed_in(
         "devices/device_revoke.html", devices=many, **revoke
     )
-    assert "at least 1 character<" in render(
-        hint, limits=SimpleNamespace(password_min=1)
-    )
+    assert "at least 1 character<" in render(hint, password_min=1)
     with speaking(GERMAN):
-        assert "at least 1000 characters" in render(
-            hint, limits=SimpleNamespace(password_min=1000)
-        )
+        assert "at least 1000 characters" in render(hint, password_min=1000)
         assert mail_messages.days(1000) == "1000 days"
 
 
