@@ -19,9 +19,11 @@ test("a suggestion picked with the keyboard narrows the list", async ({
     .first();
   const name = (await first.textContent()) ?? "";
   const box = page.getByRole("combobox", { name: "Find items" });
-  // A typo: its first word with a letter dropped.
+  // A typo: its first word with a letter dropped. Filled at once, so the box
+  // asks once: key by key, a slow pause can ask twice, and the newer answer
+  // can replace the option before it is measured (inventory-tng-w3c5).
   const word = name.split(" ")[0] ?? name;
-  await box.pressSequentially(word.slice(0, -1));
+  await box.fill(word.slice(0, -1));
   const options = page.getByRole("listbox").getByRole("option");
   await expect(options.first()).toBeVisible();
   const height = await options

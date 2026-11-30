@@ -64,8 +64,7 @@ export function suggest(
     asking?.abort();
     list.hidden = true;
     input.setAttribute("aria-expanded", "false");
-    input.removeAttribute("aria-activedescendant");
-    active = -1;
+    mark(-1);
   }
 
   function mark(index: number) {
@@ -79,6 +78,8 @@ export function suggest(
   }
 
   function show(found: Suggestion[]) {
+    // Keep a pick made since the last key if this answer still offers it.
+    const picked = shown[active]?.href;
     shown = found;
     list.replaceChildren(
       ...found.map((each, at) => {
@@ -101,34 +102,42 @@ export function suggest(
         return option;
       }),
     );
-    active = -1;
     if (found.length === 0) {
       close();
       return;
     }
+    mark(found.findIndex((each) => each.href === picked));
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
   }
 
   async function ask(typed: string) {
-    asking?.abort();
     if (!typed.trim()) {
       show([]);
       return;
     }
     asking = new AbortController();
+    const { signal } = asking;
     // admin.ts makes a combobox only of a box with an address.
     const url = new URL(String(input.dataset.suggest), location.href);
     url.searchParams.set("q", typed);
     try {
-      const answer = await get(url, { signal: asking.signal });
-      if (answer.ok) show((await answer.json()) as Suggestion[]);
+      const answer = await get(url, { signal });
+      if (!answer.ok) return;
+      const found = (await answer.json()) as Suggestion[];
+      // Aborted after it arrived, or by a fetch that ignores its signal:
+      // newer typing or a close wins.
+      if (!signal.aborted) show(found);
     } catch {
       // Aborted by newer typing, or offline: the form still searches.
     }
   }
 
   input.addEventListener("input", () => {
+    // Neither a pick nor an answer on its way for the old text answers the
+    // new text.
+    asking?.abort();
+    mark(-1);
     clearTimeout(timer);
     timer = setTimeout(() => ask(input.value), wait);
   });
