@@ -29,7 +29,9 @@ class RegistrationCode(Base):
     id: Mapped[IntId]
     created_at: Mapped[CreatedAt]
     # SHA-256 of the normalised phrase (devices.normalise_phrase).
-    phrase_hash: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    phrase_hash: Mapped[bytes] = mapped_column(
+        LargeBinary, unique=True, info={"secret": True}
+    )
     # Where it is for, such as "Hub open day"; for administrators.
     label: Mapped[str | None] = mapped_column(Text)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -54,7 +56,9 @@ class Device(Versioned, Base):
 
     id: Mapped[IntId]
     created_at: Mapped[CreatedAt]
-    token_hash: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    token_hash: Mapped[bytes] = mapped_column(
+        LargeBinary, unique=True, info={"secret": True}
+    )
     registration_code_id: Mapped[int] = reference("registration_code.id")
     # The client address uvicorn resolved (FORWARDED_ALLOW_IPS), if it was one.
     first_seen_from: Mapped[IPv4Address | IPv6Address | None] = mapped_column(INET)

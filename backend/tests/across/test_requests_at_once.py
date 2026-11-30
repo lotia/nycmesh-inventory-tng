@@ -559,6 +559,78 @@ def test_a_link_run_out_is_cleared_once_by_two_at_once(
 
 
 @pytest.mark.concurrency
+def test_two_links_made_at_once_clear_a_run_out_link_once_and_never_wait(
+    committed: Committed, admins: Admins, carol: tuple[int, int]
+) -> None:
+    """Ali, 2026-11-29, New York time: each link made sweeps every administrator's run-out
+    links, FOR UPDATE SKIP LOCKED. The first, for Ada, holds Carol's; the
+    second, for Ben, skips it rather than wait (lock_timeout would fail it),
+    and the first clears it once it commits."""
+    ada, ben, _ = admins
+    carol_id, _ = carol
+    setup = committed.session()
+    accounts.make_password_link(
+        setup, carol_id, datetime.now(UTC), kind="reset", made_by_id=ada
+    )
+    setup.execute(
+        update(PasswordLink)
+        .where(PasswordLink.admin_id == carol_id)
+        .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+    )
+    setup.commit()
+
+    def carols() -> PasswordLink:
+        return (
+            committed.session()
+            .scalars(select(PasswordLink).where(PasswordLink.admin_id == carol_id))
+            .one()
+        )
+
+    first, first_at = committed.session(), datetime.now(UTC)
+    accounts.make_password_link(first, ada, first_at, kind="emailed")
+    second = committed.session()
+    accounts.make_password_link(
+        second, ben, first_at + timedelta(seconds=1), kind="emailed"
+    )
+    second.commit()
+    assert carols().token_hash is not None
+    first.commit()
+    run_out = carols()
+    assert (run_out.token_hash, run_out.voided_at) == (None, None)
+    assert run_out.cleared_at == first_at
+
+
+@pytest.mark.concurrency
+def test_two_sign_ins_at_once_clear_a_run_out_session_once_and_never_wait(
+    committed: Committed, admins: Admins, carol: tuple[int, int]
+) -> None:
+    """Each sign-in clears every run-out session, skipping one another
+    sign-in holds: the second never waits for the first."""
+    ada, ben, _ = admins
+    _, session_id = carol
+    setup = committed.session()
+    setup.execute(
+        update(AdminSession)
+        .where(AdminSession.id == session_id)
+        .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+    )
+    setup.commit()
+
+    def carols() -> AdminSession:
+        return committed.session().get_one(AdminSession, session_id)
+
+    first = committed.session()
+    accounts.start_session(first, ada, None, datetime.now(UTC))
+    second = committed.session()
+    accounts.start_session(second, ben, None, datetime.now(UTC))
+    second.commit()
+    assert carols().token_hash is not None
+    first.commit()
+    run_out = carols()
+    assert (run_out.token_hash, run_out.ended_at) == (None, run_out.expires_at)
+
+
+@pytest.mark.concurrency
 def test_a_link_looked_up_while_a_reset_commits_comes_back_void(
     committed: Committed, admins: Admins
 ) -> None:

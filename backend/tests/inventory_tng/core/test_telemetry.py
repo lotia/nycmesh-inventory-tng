@@ -569,6 +569,40 @@ def test_counts_recovery_codes_made_and_reminders(
     assert events[(("event", "reminded"),)] >= 1
 
 
+def test_counts_recovery_codes_cleared(rolled_back: Recorded, session: Session) -> None:
+    """By why: ten voided by new ones, then one of those used."""
+    client, _, reader, _ = rolled_back
+    cleared = since(reader, "inventory.admin.recovery_codes_cleared")
+    ada, _ = new_admin(session)
+    now = datetime.now(UTC)
+    accounts.make_recovery_codes(session, ada.id, now)
+    codes = accounts.make_recovery_codes(session, ada.id, now)
+    session.commit()  # Counted once committed.
+    sign_in_with(client, code=codes[0])
+    assert cleared() == {
+        (("reason", "voided"),): accounts.RECOVERY_CODES,
+        (("reason", "used"),): 1,
+    }
+
+
+def test_counts_sessions_cleared(rolled_back: Recorded, session: Session) -> None:
+    """By why: one run out, cleared as another starts, and one ended."""
+    _, _, reader, _ = rolled_back
+    cleared = since(reader, "inventory.admin.sessions.cleared")
+    ada, _ = new_admin(session)
+    now = datetime.now(UTC)
+    run_out, _ = accounts.start_session(session, ada.id, None, now)
+    run_out.expires_at = now - timedelta(seconds=1)
+    session.flush()
+    started, _ = accounts.start_session(session, ada.id, None, now)
+    accounts.end_session(session, started, now)
+    session.commit()  # Counted once committed.
+    assert cleared() == {
+        (("reason", "expired"),): 1,
+        (("reason", "ended"),): 1,
+    }
+
+
 def test_counts_registration_codes_made(
     rolled_back: Recorded, session: Session
 ) -> None:

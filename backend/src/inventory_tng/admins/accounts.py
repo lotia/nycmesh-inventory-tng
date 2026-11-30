@@ -12,7 +12,7 @@ secrets.compare_digest.
 
 import re
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Final, Literal, NoReturn, Unpack
@@ -22,7 +22,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from limits import RateLimitItem, RateLimitItemPerHour, RateLimitItemPerMinute
 from opentelemetry import metrics
-from sqlalchemy import ColumnElement, exists, func, or_, select, text, update
+from sqlalchemy import ColumnElement, and_, exists, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins import activity, mail_messages
@@ -36,7 +36,7 @@ from inventory_tng.admins.sealed_totp_keys import TotpKeys, open_key
 from inventory_tng.core.db.errors import unique
 from inventory_tng.core.db.locking import get_locked, locked
 from inventory_tng.core.db.once_committed import once_committed
-from inventory_tng.core.db.sessions import exists_where, set_actor
+from inventory_tng.core.db.sessions import acting_as, exists_where, set_actor
 from inventory_tng.core.mail import Notifier
 from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.metrics.writes import WriteMetric
@@ -464,7 +464,7 @@ def check_second_factor(
     )
     if used is None:
         return None
-    used.used_at = now
+    _clear_recovery_codes(session, admin_id, [used], now, "used")
     once_committed(
         session,
         log.warning,
@@ -597,7 +597,66 @@ def start_session(
     )
     session.add(row)
     session.flush()
+    clear_run_out_sessions(session, now)
     return row, token
+
+
+# Why a session's token hash was cleared: it was ended, or it ran out.
+SessionClearedBecause = Literal["ended", "expired"]
+
+sessions_cleared = WriteMetric(
+    log,
+    meter.create_counter(
+        "inventory.admin.sessions.cleared",
+        unit="{session}",
+        description="Administrators' sessions ended or run out, whose token "
+        "hashes were cleared, by why",
+    ),
+)
+
+
+def _sessions_cleared(
+    session: Session,
+    event: str,
+    because: SessionClearedBecause,
+    amount: int = 1,
+    **fields: object,
+) -> None:
+    """Counted by why, and `event` logged, once committed."""
+    sessions_cleared.on_commit(
+        session, event, amount=amount, attributes={"reason": because}, **fields
+    )
+
+
+def clear_run_out_sessions(session: Session, now: datetime) -> None:
+    """Every administrator's sessions past their time, ended as of it, and
+    their token hashes cleared: done at each sign-in, so with no job of its
+    own. One locked by another request is left out, not waited for (a
+    sign-out or a reset ends it, or the next sign-in clears it), so two
+    sign-ins at once neither wait nor deadlock. No history is kept of
+    sessions, so one UPDATE does it."""
+    run_out = session.scalars(
+        locked(
+            select(AdminSession.id)
+            .where(AdminSession.ended_at.is_(None), AdminSession.expires_at <= now)
+            .order_by(AdminSession.id),
+            skip_locked=True,
+        )
+    ).all()
+    if not run_out:
+        return
+    session.execute(
+        update(AdminSession)
+        .where(AdminSession.id.in_(run_out))
+        .values(ended_at=AdminSession.expires_at, token_hash=None)
+    )
+    _sessions_cleared(
+        session,
+        "run-out sessions cleared",
+        "expired",
+        len(run_out),
+        count=len(run_out),
+    )
 
 
 def find_session(
@@ -634,10 +693,11 @@ def hold_signed_in(
 
 
 def end_session(session: Session, row: AdminSession, now: datetime) -> None:
-    row.ended_at = now
-    once_committed(
-        session, log.info, "signed out", admin_id=row.admin_id, sign_in_id=row.id
-    )
+    """Signed out: it ends, and its token hash goes in the same write
+    (end_sessions). Only if no reset or sign-in ended it meanwhile (the
+    guard that found it did not lock it): then it was already counted, and
+    ended when it was."""
+    end_sessions(session, row.admin_id, now, only=row.id, event="signed out")
 
 
 def confirmation_open(
@@ -988,14 +1048,55 @@ def recovery_codes_left(session: Session, admin_id: int) -> int:
 
 
 def _void_recovery_codes(session: Session, admin_id: int, now: datetime) -> None:
-    for code in session.scalars(
+    unused = session.scalars(
         locked(
             select(RecoveryCode)
             .where(*_unused_codes(admin_id))
             .order_by(RecoveryCode.id)
         )
-    ):
-        code.voided_at = now
+    ).all()
+    _clear_recovery_codes(session, admin_id, unused, now, "voided")
+
+
+# Why a recovery code's hash was cleared.
+CodeClearedBecause = Literal["used", "voided"]
+
+codes_cleared = WriteMetric(
+    log,
+    meter.create_counter(
+        "inventory.admin.recovery_codes_cleared",
+        unit="{code}",
+        description="Recovery codes used or voided, whose hashes were cleared, by why",
+    ),
+)
+
+
+def _clear_recovery_codes(
+    session: Session,
+    admin_id: int,
+    codes: Sequence[RecoveryCode],
+    now: datetime,
+    because: CodeClearedBecause,
+) -> None:
+    """Their codes `codes`, locked, used or voided now, and their hashes
+    cleared in the same write: used_at keeps a code to one use, and the
+    row stays (models.admins.RecoveryCode)."""
+    for code in codes:
+        if because == "used":
+            code.used_at = now
+        else:
+            code.voided_at = now
+        code.code_hash = None
+    if codes:
+        codes_cleared.on_commit(
+            session,
+            "recovery codes cleared",
+            amount=len(codes),
+            attributes={"reason": because},
+            admin_id=admin_id,
+            count=len(codes),
+            reason=because,
+        )
 
 
 def _reset_authenticators(session: Session, admin_id: int, now: datetime) -> None:
@@ -1026,8 +1127,10 @@ def end_sessions(
     *,
     only: int | None = None,
     keep: int | None = None,
+    event: str = "sessions ended",
 ) -> int:
-    """End their sessions: just `only`, or all but `keep`. How many ended."""
+    """End their sessions: just `only`, or all but `keep`, their token
+    hashes cleared in the same write, and `event` logged. How many ended."""
     query = update(AdminSession).where(
         AdminSession.admin_id == admin_id, AdminSession.ended_at.is_(None)
     )
@@ -1035,10 +1138,17 @@ def end_sessions(
         query = query.where(AdminSession.id == only)
     if keep is not None:
         query = query.where(AdminSession.id != keep)
-    ended = session.execute(query.values(ended_at=now).returning(AdminSession.id)).all()
+    ended = session.execute(
+        query.values(ended_at=now, token_hash=None).returning(AdminSession.id)
+    ).all()
     if ended:
-        once_committed(
-            session, log.info, "sessions ended", admin_id=admin_id, count=len(ended)
+        _sessions_cleared(
+            session,
+            event,
+            "ended",
+            len(ended),
+            admin_id=admin_id,
+            count=len(ended),
         )
     return len(ended)
 
@@ -1090,7 +1200,9 @@ def _make_link(
     or the recovery token made. One another administrator made, to pass on,
     lasts a day; any other, an hour."""
     lifetime = MADE_LINK_LIFETIME if made_by_id is not None else EMAILED_LINK_LIFETIME
-    void_password_links(session, admin_id, now, emailed_only=kind == "emailed")
+    # Their run-out links are cleared by the sweep below, with everyone's.
+    lock_admin(session, admin_id)
+    _void_usable_links(session, admin_id, now, emailed_only=kind == "emailed")
     token, token_hash = _new_token()
     link = PasswordLink(
         admin_id=admin_id,
@@ -1102,6 +1214,7 @@ def _make_link(
     )
     session.add(link)
     session.flush()
+    _clear_run_out_links(session, now)
     once_committed(
         session,
         log.info,
@@ -1122,30 +1235,54 @@ def void_password_links(
     first (lock_admin), so making or voiding links waits for a reset, a
     sign-in or a link being used."""
     lock_admin(session, admin_id)
-    _clear_run_out_links(session, admin_id, now)
+    _clear_run_out_links(session, now, admin_id)
+    _void_usable_links(session, admin_id, now, emailed_only=emailed_only)
+
+
+def _void_usable_links(
+    session: Session, admin_id: int, now: datetime, *, emailed_only: bool
+) -> None:
+    """void_password_links's voiding, under its lock on their row."""
+    # Not one run out that another request's sweep holds and is clearing:
+    # waiting for it is needless, and a run-out link is never voided.
     query = select(PasswordLink).where(
-        PasswordLink.admin_id == admin_id, *_usable_links()
+        PasswordLink.admin_id == admin_id,
+        *_usable_links(),
+        ~and_(*_past_handle(now)),
     )
     if emailed_only:
         query = query.where(PasswordLink.emailed())
     for link in session.scalars(locked(query.order_by(PasswordLink.id))):
-        link.voided_at = now
         clear_password_link(session, link, now, "voided")
 
 
-def _clear_run_out_links(session: Session, admin_id: int, now: datetime) -> None:
-    """Clear the hashes of their links past their time and their handle's
-    (_past_handle). Done whenever their links are made, opened, used or
-    voided, so with no job of its own; one never touched again keeps its
-    hashes, which no lookup can match. The caller has locked them
-    (lock_admin)."""
+def _clear_run_out_links(
+    session: Session, now: datetime, admin_id: int | None = None
+) -> None:
+    """Clear the hashes of links past their time and their handle's
+    (_past_handle): their links whenever they are opened, used or voided,
+    whose caller has locked them (lock_admin); and, with no `admin_id`,
+    every administrator's whenever any link is made (Ali, 2026-11-29, New
+    York time), so with no job of its own. A used or voided link was
+    cleared as it finished (its check, finished_is_cleared, says so), so
+    only these are left.
+
+    Row by row, so history records each, as nobody's doing (EXPIRY_ACTOR),
+    not the request's that came by. In id order, FOR UPDATE SKIP LOCKED: a
+    link another request holds is being opened, used, voided or cleared by
+    it, or is left for the next sweep, and is never waited for. No
+    administrator's row is locked for the sweep, so it waits for no reset
+    or sign-in and deadlocks with none."""
     run_out = select(PasswordLink).where(
-        PasswordLink.admin_id == admin_id,
-        PasswordLink.cleared_at.is_(None),
-        *_past_handle(now),
+        PasswordLink.cleared_at.is_(None), *_past_handle(now)
     )
-    for link in session.scalars(locked(run_out.order_by(PasswordLink.id))):
-        clear_password_link(session, link, now, "expired")
+    if admin_id is not None:
+        run_out = run_out.where(PasswordLink.admin_id == admin_id)
+    with acting_as(session, EXPIRY_ACTOR):
+        for link in session.scalars(
+            locked(run_out.order_by(PasswordLink.id), skip_locked=True)
+        ):
+            clear_password_link(session, link, now, "expired")
 
 
 def _past_handle(now: datetime) -> tuple[ColumnElement[bool], ...]:
@@ -1159,6 +1296,9 @@ def _past_handle(now: datetime) -> tuple[ColumnElement[bool], ...]:
         ),
     )
 
+
+# Who history says cleared a link past its time: nobody did.
+EXPIRY_ACTOR: Final = "system:expiry"
 
 # Why a finished link's hashes were cleared.
 ClearedBecause = Literal["used", "voided", "expired"]
@@ -1177,9 +1317,14 @@ links_cleared = WriteMetric(
 def clear_password_link(
     session: Session, link: PasswordLink, now: datetime, because: ClearedBecause
 ) -> None:
-    """A finished link's token and handle hashes go; its row and dates stay.
+    """A link finished now, used or voided (or run out: neither), its token
+    and handle hashes cleared in the same write; its row and dates stay.
     A recovery link keeps its recovery token's hash, so that token never
     makes another link (recover). The caller has locked it and commits."""
+    if because == "used":
+        link.used_at = now
+    elif because == "voided":
+        link.voided_at = now
     link.token_hash = None
     link.handle_hash = None
     link.cleared_at = now
@@ -1407,7 +1552,7 @@ def open_password_link(
     time (Ali, 2026-11-29, New York time). Its end is kept on the link (handle_ends_at), so
     changing the minutes moves no handle's end, which its cookie says too. The caller has checked
     it was not opened already, and commits."""
-    _clear_run_out_links(session, link.admin_id, now)
+    _clear_run_out_links(session, now, link.admin_id)
     handle, handle_hash = _new_token()
     ends = now + timedelta(minutes=sign_in_settings(session).password_link_minutes)
     link.opened_at, link.handle_ends_at, link.handle_hash = now, ends, handle_hash
@@ -1433,7 +1578,6 @@ def use_password_link(
     _set_password(session, link.admin_id, password, now)
     if link.resets_authenticators:
         _reset_authenticators(session, link.admin_id, now)
-    link.used_at = now
     clear_password_link(session, link, now, "used")
     # Any other link for them, of whatever kind, would undo what this did.
     void_password_links(session, link.admin_id, now)

@@ -349,6 +349,11 @@ def test_a_recovery_code_signs_in_once(client: TestClient, session: Session) -> 
         used = sign_in_with(client, code=codes[0].lower().replace("-", " "))
     assert used.status_code == HTTPStatus.SEE_OTHER
     assert any(line["event"] == "recovery code used" for line in logs)
+    # Its hash went as it was used; used_at keeps it to one use.
+    (used_code,) = session.scalars(
+        select(RecoveryCode).where(RecoveryCode.used_at.is_not(None))
+    )
+    assert used_code.code_hash is None
     client.cookies.clear()
     assert sign_in_with(client, code=codes[0]).status_code == HTTPStatus.BAD_REQUEST
     assert sign_in_with(client, code=codes[1]).status_code == HTTPStatus.SEE_OTHER
@@ -402,6 +407,10 @@ def test_new_recovery_codes_void_the_old(session: Session) -> None:
         select(RecoveryCode).where(RecoveryCode.voided_at.is_(None))
     ).all()
     assert len(current) == accounts.RECOVERY_CODES
+    voided = session.scalars(
+        select(RecoveryCode.code_hash).where(RecoveryCode.voided_at.is_not(None))
+    ).all()
+    assert voided == [None] * accounts.RECOVERY_CODES
 
 
 def test_without_totp_the_password_is_enough(
@@ -526,6 +535,7 @@ def test_signing_out_ends_the_session(client: TestClient, session: Session) -> N
     cookie = client.cookies[guards.COOKIE]
     assert client.post(paths.SIGN_OUT).headers["location"] == paths.SIGN_IN
     assert row.ended_at is not None
+    assert row.token_hash is None
     client.cookies.set(guards.COOKIE, cookie)
     assert client.get(paths.HOME).status_code == HTTPStatus.SEE_OTHER
 
@@ -535,6 +545,49 @@ def test_a_session_ends_when_it_expires(client: TestClient, session: Session) ->
     row.expires_at = datetime.now(UTC) - timedelta(seconds=1)
     session.flush()
     assert client.get(paths.HOME).status_code == HTTPStatus.SEE_OTHER
+
+
+def test_sessions_ended_lose_their_hashes(session: Session) -> None:
+    admin, _ = new_admin(session)
+    kept, _ = accounts.start_session(session, admin.id, None, NOW)
+    ended, _ = accounts.start_session(session, admin.id, None, NOW)
+    assert accounts.end_sessions(session, admin.id, NOW, keep=kept.id) == 1
+    session.refresh(ended)
+    assert (ended.ended_at, ended.token_hash) == (NOW, None)
+    assert kept.token_hash is not None
+
+
+def test_signing_out_a_session_already_ended_changes_nothing(
+    session: Session,
+) -> None:
+    """Ended by another's sign-in after the guard found it: it keeps its
+    end, as of its own time."""
+    ada, _ = new_admin(session)
+    ben, _ = new_admin(session, "ben")
+    run_out, _ = accounts.start_session(session, ben.id, None, NOW)
+    run_out.expires_at = NOW - timedelta(seconds=1)
+    session.flush()
+    accounts.start_session(session, ada.id, None, NOW)
+    accounts.end_session(session, run_out, NOW)
+    session.refresh(run_out)
+    assert run_out.ended_at == run_out.expires_at
+
+
+def test_a_sign_in_clears_every_administrators_run_out_sessions(
+    session: Session,
+) -> None:
+    """Ended as of their own time, whoever signs in, so a session nobody
+    ends keeps its hash only until someone signs in."""
+    ada, _ = new_admin(session)
+    ben, _ = new_admin(session, "ben")
+    run_out, _ = accounts.start_session(session, ben.id, None, NOW)
+    live, _ = accounts.start_session(session, ben.id, None, NOW)
+    run_out.expires_at = NOW - timedelta(seconds=1)
+    session.flush()
+    accounts.start_session(session, ada.id, None, NOW)
+    session.refresh(run_out)
+    assert (run_out.ended_at, run_out.token_hash) == (run_out.expires_at, None)
+    assert (live.ended_at, live.token_hash is not None) == (None, True)
 
 
 def test_a_retired_admin_is_signed_out_and_cannot_sign_in(

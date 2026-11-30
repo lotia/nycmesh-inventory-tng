@@ -556,7 +556,7 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("admin_id", sa.Integer(), nullable=False),
-        sa.Column("token_hash", sa.LargeBinary(), nullable=False),
+        sa.Column("token_hash", sa.LargeBinary(), nullable=True),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column(
             "last_seen_at",
@@ -570,6 +570,10 @@ def upgrade() -> None:
         sa.Column("signed_in_before", sa.DateTime(timezone=True), nullable=True),
         sa.Column("user_agent", sa.Text(), nullable=True),
         sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint(
+            "(token_hash IS NULL) = (ended_at IS NOT NULL)",
+            name=op.f("ck_admin_session_cleared_once_ended"),
+        ),
         sa.ForeignKeyConstraint(
             ["admin_id"],
             ["admin.id"],
@@ -867,9 +871,13 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("admin_id", sa.Integer(), nullable=False),
-        sa.Column("code_hash", sa.LargeBinary(), nullable=False),
+        sa.Column("code_hash", sa.LargeBinary(), nullable=True),
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("voided_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint(
+            "(code_hash IS NULL) = (used_at IS NOT NULL OR voided_at IS NOT NULL)",
+            name=op.f("ck_recovery_code_cleared_once_finished"),
+        ),
         sa.ForeignKeyConstraint(
             ["admin_id"],
             ["admin.id"],
@@ -932,6 +940,10 @@ def upgrade() -> None:
             "cleared_at IS NULL OR used_at IS NOT NULL OR voided_at IS NOT NULL"
             " OR cleared_at >= expires_at",
             name=op.f("ck_password_link_cleared_once_finished"),
+        ),
+        sa.CheckConstraint(
+            "(used_at IS NULL AND voided_at IS NULL) OR cleared_at IS NOT NULL",
+            name=op.f("ck_password_link_finished_is_cleared"),
         ),
         sa.CheckConstraint(
             "made_by_id <> admin_id", name=op.f("ck_password_link_not_made_for_oneself")

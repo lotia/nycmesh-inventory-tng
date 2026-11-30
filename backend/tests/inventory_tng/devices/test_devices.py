@@ -164,6 +164,25 @@ def test_registering_gives_a_device_its_own_id(session: Session, phrase: str) ->
     assert first.first_seen_from == ip_address(ADDRESS)
 
 
+def test_history_holds_no_hash_of_a_code_or_device(
+    session: Session, phrase: str
+) -> None:
+    """Both hashes are secret (models.devices): a code's and a device's
+    rows are recorded, without them."""
+    device, _ = devices.register(session, phrase, ADDRESS)
+    session.flush()
+    for table, column in (
+        ("registration_code", "phrase_hash"),
+        ("device", "token_hash"),
+    ):
+        rows = history(session, table)
+        assert rows, table
+        for row in rows:
+            for image in (row.old_row, row.new_row):
+                assert image is None or column not in image, table
+    assert history(session, "device", device.id)
+
+
 def test_a_code_that_cannot_register_says_why(
     session: Session, refused: tuple[str, str]
 ) -> None:

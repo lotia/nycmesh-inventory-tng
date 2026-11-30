@@ -12,6 +12,7 @@ from inventory_tng.admins import accounts
 from inventory_tng.models.admins import (
     Admin,
     AdminPassword,
+    AdminSession,
     Authenticator,
     PasswordLink,
     RecoveryCode,
@@ -21,6 +22,11 @@ from inventory_tng.models.site_settings import SignInSettings
 from helpers.rows import add, flagged_columns, history, violates
 
 LATER: Final = datetime.now(UTC) + timedelta(days=1)
+# The tables of these models with history (devices' are test_devices.py's).
+ADMIN_HISTORY_TABLES: Final = frozenset(
+    model.__tablename__
+    for model in (Admin, AdminPassword, Authenticator, PasswordLink, RecoveryCode)
+)
 
 
 @pytest.fixture
@@ -210,6 +216,56 @@ def test_only_a_finished_password_links_hashes_are_cleared(
     )
 
 
+def test_a_finished_password_link_is_cleared(
+    session: Session, admin: Admin, other: Admin
+) -> None:
+    """Used or voided, its hashes go in the same write (Ali, 2026-11-29,
+    New York time)."""
+    now = datetime.now(UTC)
+    for finished in ({"used_at": now}, {"voided_at": now}):
+        with violates(session, "ck_password_link_finished_is_cleared"):
+            session.add(
+                PasswordLink(
+                    admin_id=admin.id,
+                    made_by_id=other.id,
+                    kind="reset",
+                    token_hash=b"kept",
+                    expires_at=LATER,
+                    **finished,
+                )
+            )
+
+
+def test_a_recovery_code_keeps_its_hash_only_until_used_or_voided(
+    session: Session, admin: Admin
+) -> None:
+    now = datetime.now(UTC)
+    for finished in ({"used_at": now}, {"voided_at": now}):
+        with violates(session, "ck_recovery_code_cleared_once_finished"):
+            session.add(RecoveryCode(admin_id=admin.id, code_hash=b"kept", **finished))
+        add(session, RecoveryCode(admin_id=admin.id, **finished))
+    with violates(session, "ck_recovery_code_cleared_once_finished"):
+        session.add(RecoveryCode(admin_id=admin.id))
+    # Many cleared codes, as many NULLs are not equal.
+    add(session, RecoveryCode(admin_id=admin.id, used_at=now))
+
+
+def test_a_session_keeps_its_hash_only_until_it_ends(
+    session: Session, admin: Admin
+) -> None:
+    now = datetime.now(UTC)
+
+    def row(**fields: object) -> AdminSession:
+        return AdminSession(admin_id=admin.id, expires_at=LATER, **fields)
+
+    with violates(session, "ck_admin_session_cleared_once_ended"):
+        session.add(row(token_hash=b"kept", ended_at=now))
+    with violates(session, "ck_admin_session_cleared_once_ended"):
+        session.add(row())
+    add(session, row(ended_at=now))
+    add(session, row(ended_at=now))
+
+
 def test_history_holds_no_secret(session: Session, admin: Admin, other: Admin) -> None:
     password = add(session, AdminPassword(id=admin.id, password_hash="$argon2id$x"))
     password.password_hash = "$argon2id$y"
@@ -219,7 +275,8 @@ def test_history_holds_no_secret(session: Session, admin: Admin, other: Admin) -
             admin_id=admin.id, name="Pixel", sealed_key=b"KEY", key_version=1
         ),
     )
-    add(session, RecoveryCode(admin_id=admin.id, code_hash=b"code"))
+    code = add(session, RecoveryCode(admin_id=admin.id, code_hash=b"code"))
+    code.used_at, code.code_hash = datetime.now(UTC), None
     add(
         session,
         PasswordLink(
@@ -233,11 +290,13 @@ def test_history_holds_no_secret(session: Session, admin: Admin, other: Admin) -
     accounts.retire(authenticator, datetime.now(UTC))
     session.flush()
     link = session.scalars(select(PasswordLink)).one()
-    link.voided_at = voided = datetime.now(UTC)
-    accounts.clear_password_link(session, link, voided, "voided")
+    accounts.clear_password_link(session, link, datetime.now(UTC), "voided")
     session.flush()
-    # Which those are is test_history.py's to pin; each has rows here.
+    # Which those are is test_history.py's to pin; each of these tables'
+    # has rows here. A session has no history at all.
     for table, columns in flagged_columns("secret").items():
+        if table not in ADMIN_HISTORY_TABLES:
+            continue
         rows = history(session, table)
         assert rows, table
         for row in rows:

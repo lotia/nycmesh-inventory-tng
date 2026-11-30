@@ -32,7 +32,7 @@ from inventory_tng.models.admins import (
 
 from helpers.mail import NO_MAIL, SITE_MAIL, SentMail
 from helpers.markup import hidden_fields, read, text
-from helpers.rows import add
+from helpers.rows import add, history
 from helpers.sign_in import (
     TOTP_KEYS,
     landing,
@@ -815,3 +815,34 @@ def test_a_reset_clears_a_run_out_link_without_voiding_it(
     made_link(session, admin)
     assert link_hashes(run_out) == (None, None)
     assert run_out.voided_at is None
+
+
+def test_any_link_made_clears_every_administrators_run_out_links(
+    session: Session,
+) -> None:
+    """Ali, 2026-11-29, New York time: a link made for Ada clears Ben's link past its time
+    and its handle's, but not his usable one, nor one opened whose handle
+    still works past its own time."""
+    ada, _ = with_email(session)
+    ben, _ = new_admin(session, "ben")
+    maker, _ = new_admin(session, "maker")
+    usable = password_link(session, ben)
+    now = datetime.now(UTC)
+    run_out = run_out_link(session, ben, maker)
+    still_open = run_out_link(
+        session,
+        ben,
+        maker,
+        token_hash=b"still open",
+        opened_at=now - timedelta(minutes=1),
+        handle_ends_at=now + timedelta(minutes=4),
+        handle_hash=b"h",
+    )
+    accounts.make_password_link(session, ada.id, now, kind="emailed")
+    assert link_hashes(run_out) == (None, None)
+    assert (run_out.cleared_at, run_out.voided_at) == (now, None)
+    # Nobody's doing, not the request's that made Ada's link.
+    *_, cleared = history(session, "password_link", run_out.id)
+    assert cleared.actor == accounts.EXPIRY_ACTOR
+    assert link_hashes(still_open) == (b"still open", b"h")
+    assert accounts.find_password_link(session, usable, now) is not None

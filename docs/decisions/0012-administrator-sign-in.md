@@ -7,7 +7,7 @@ everyone told; new recovery codes need an authenticator's code), 2026-11-10 by 0
 (the operator's commands; a code asked for while recovery codes remain),
 2026-11-29, New York time (a password link opened once, on one device; a
 finished link's hashes cleared; a password link's words, its time after
-Continue, and its mails)
+Continue, and its mails; every finished secret's hash cleared)
 
 ## Context
 
@@ -188,16 +188,17 @@ without a deployment.
 - **Only hashes of tokens and codes are stored.** TOTP keys cannot be hashed,
   so they are stored as they are, and wiped when an authenticator is
   removed. No secret goes into the history.
-- **A finished password link keeps its row but not its hashes** (Ali,
-  2026-11-29, New York time). Once it is used, voided, or past its time
-  and its handle's, its token and handle hashes are cleared and
-  `cleared_at` set; the row
-  stays as the record of who let whom in, and when. A link past its time
-  is cleared the next time a link of that administrator's is made,
-  opened, used or voided, so no job is needed. A recovery link keeps its recovery
-  token's hash, whose uniqueness is what makes each token work once.
-  We rejected deleting finished rows: they are the only record of an
-  invite or reset.
+- **A finished secret keeps its row but not its hash** (Ali, 2026-11-29,
+  New York time). A password link used, voided, or past its time and its
+  handle's loses its token and handle hashes, and `cleared_at` is set; the
+  row stays as the record of who let whom in, and when. A recovery code
+  used or voided, and a session ended, lose theirs in the same write;
+  `used_at` keeps a code to one use. Links and sessions past their time
+  are cleared by sweeps, so no job is needed (the amendment on finished
+  secrets). A recovery link keeps its recovery token's hash, whose
+  uniqueness is what makes each token work once. Check constraints refuse
+  a finished row that still holds a hash. We rejected deleting finished
+  rows: they are the only record of an invite or reset.
 
 We rejected email as the sign-in name (more personal data, and no mail to
 rely on), a two-step sign-in (it tells a guesser the password was right),
@@ -322,3 +323,25 @@ gave its form 30 minutes, cut short by the link's own time
   no clock time or zone. An invite, a reset or bringing back names the
   administrator who made it, by username, which never changes; an invite
   adds "If you don't know alex, ignore this mail."
+
+## Amendment: every finished secret's hash cleared (2026-11-29)
+
+A password link's hashes were cleared only when that administrator's
+links were next touched, and a used recovery code or an ended session
+kept its hash for good (inventory-tng-5aiv). Ali decided on 2026-11-29,
+New York time:
+
+- **Making any link sweeps every administrator's run-out links.** It
+  locks only those links, in id order, skipping any another request
+  holds, and no administrator's row, so it waits for nothing and
+  deadlocks with no reset or sign-in. Each is cleared through the ORM, so
+  history records it, as done by nobody (`accounts.EXPIRY_ACTOR`) rather
+  than by whoever's request came by.
+- **Sign-in sweeps every run-out session**, ending it as of its time and
+  clearing its hash, skipping any another request holds.
+- **A session's hash is now a secret too**, cleared as it ends, as a used
+  or voided recovery code's is.
+- **The database refuses a finished row that keeps one**, by plain
+  check constraints. A time running out can't be a check, so links and
+  sessions past their time are left to the sweep and to sign-in, and no
+  lookup matches them meanwhile.

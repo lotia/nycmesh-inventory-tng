@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.protection import Flag
-from inventory_tng.core.db.sessions import set_actor
+from inventory_tng.core.db.sessions import acting_as, current_actor, set_actor
 from inventory_tng.core.history import (
     Change,
     change,
@@ -180,6 +180,12 @@ VERSIONED: Final = (
                 "authenticator": {"sealed_key"},
                 "recovery_code": {"code_hash"},
                 "password_link": {"token_hash", "recovery_token_hash", "handle_hash"},
+                "registration_code": {"phrase_hash"},
+                "device": {"token_hash"},
+                # No history, but flagged all the same, so history never
+                # takes it up if it is turned on (Ali, 2026-11-29, New York
+                # time).
+                "admin_session": {"token_hash"},
             },
         ),
         (
@@ -220,11 +226,13 @@ VERSIONED: Final = (
         ("row_lock_only", {"item": {"on_order"}}),
     ],
 )
-def test_the_flagged_columns_are_on_tables_with_history(
+def test_the_flagged_columns_and_those_that_need_history(
     flag: Flag, columns: dict[str, set[str]]
 ) -> None:
     assert flagged_columns(flag) == columns
-    assert set(columns) <= HISTORY_TABLES
+    # A secret is one wherever it is, history or not.
+    if flag != "secret":
+        assert set(columns) <= HISTORY_TABLES
 
 
 # No write skips history.
@@ -401,7 +409,7 @@ def item(session: Session) -> Item:
     )
 
 
-def as_to_jsonb(session: Session, table: str, row_id: int) -> object:
+def as_to_jsonb(session: Session, table: str, row_id: int) -> dict[str, object]:
     return session.scalar(
         text(f"SELECT to_jsonb(t) FROM {table} t WHERE id = :id"), {"id": row_id}
     )
@@ -409,17 +417,24 @@ def as_to_jsonb(session: Session, table: str, row_id: int) -> object:
 
 def test_rows_are_recorded_as_to_jsonb_would(session: Session, item: Item) -> None:
     """Numbers, times, bytes and an address: as the database's own
-    to_jsonb() writes the row now."""
+    to_jsonb() writes the row now, but for its secret columns."""
     code, phrase = devices.create_code(session, max_uses=1, lifetime=timedelta(days=1))
     device, _ = devices.register(session, phrase, "2001:db8::1")
     session.flush()
+    secret = flagged_columns("secret")
     for table, row_id in (
         ("item", item.id),
         ("device", device.id),
         ("registration_code", code.id),
     ):
         (*_, last) = history(session, table, row_id)
-        assert last.new_row == as_to_jsonb(session, table, row_id), table
+        whole = as_to_jsonb(session, table, row_id)
+        kept = {k: v for k, v in whole.items() if k not in secret.get(table, set())}
+        assert last.new_row == kept, table
+    # No history keeps bytes now, so a secret's are checked against the
+    # database's own.
+    jsonb_hash = as_to_jsonb(session, "device", device.id)["token_hash"]
+    assert jsonb_hash == json_value(device.token_hash)
 
 
 def test_an_update_records_the_row_before_even_when_not_loaded(
@@ -435,6 +450,21 @@ def test_an_update_records_the_row_before_even_when_not_loaded(
     assert changed.new_row is not None
     assert (changed.old_row["notes"], changed.new_row["notes"]) == (None, "by the door")
     assert changed.old_row["on_order"] == float(ON_ORDER)
+
+
+def test_changes_made_acting_as_another_are_theirs(
+    session: Session, item: Item
+) -> None:
+    """Those pending before and made after stay the session's own actor's."""
+    set_actor(session, "admin:4")
+    item.notes = "before"
+    with acting_as(session, "system:test"):
+        item.notes = "inside"
+    item.notes = "after"
+    session.flush()
+    actors = [row.actor for row in history(session, "item", item.id)[-3:]]
+    assert actors == ["admin:4", "system:test", "admin:4"]
+    assert current_actor(session) == "admin:4"
 
 
 @pytest.mark.parametrize(

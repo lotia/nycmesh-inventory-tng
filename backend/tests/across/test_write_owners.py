@@ -72,6 +72,8 @@ UNLOCKED: Final = {
     "catalogue_history",
     "ledger_transaction",
     "movement",
+    # Changed by its own browser, and ended by any sign-in once run out,
+    # each holding the rows it changes (accounts.clear_run_out_sessions).
     "admin_session",
     "sent_form",
     "activity",

@@ -186,15 +186,23 @@ CURRENT_TOTP: Final = Authenticator.retired_at.is_(None)
 
 class RecoveryCode(Base):
     """One of an administrator's one-use codes, for when their authenticator
-    is lost. Only its hash is kept."""
+    is lost. Only its hash is kept, and only until it is used or voided
+    (accounts._clear_recovery_codes): used_at keeps it to one use, and the row
+    stays, a record of when."""
 
     __tablename__ = "recovery_code"
-    __table_args__ = (protection(owner="admins/accounts.py", lock="row", history=True),)
+    __table_args__ = (
+        CheckConstraint(
+            "(code_hash IS NULL) = (used_at IS NOT NULL OR voided_at IS NOT NULL)",
+            name="cleared_once_finished",
+        ),
+        protection(owner="admins/accounts.py", lock="row", history=True),
+    )
 
     id: Mapped[IntId]
     created_at: Mapped[CreatedAt]
     admin_id: Mapped[int] = reference("admin.id")
-    code_hash: Mapped[bytes] = mapped_column(
+    code_hash: Mapped[bytes | None] = mapped_column(
         LargeBinary, unique=True, info={"secret": True}
     )
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -204,15 +212,25 @@ class RecoveryCode(Base):
 
 class AdminSession(Base):
     """One signed-in browser, told apart by a cookie whose hash is kept, as a
-    device's is (docs/decisions/0009)."""
+    device's is (docs/decisions/0009), until it ends: its hash goes as it is
+    ended, or, once run out, at the next sign-in of anyone
+    (accounts.clear_run_out_sessions), which sets ended_at to expires_at."""
 
     __tablename__ = "admin_session"
-    __table_args__ = (protection(owner="admins/accounts.py", lock=None, history=False),)
+    __table_args__ = (
+        CheckConstraint(
+            "(token_hash IS NULL) = (ended_at IS NOT NULL)",
+            name="cleared_once_ended",
+        ),
+        protection(owner="admins/accounts.py", lock=None, history=False),
+    )
 
     id: Mapped[IntId]
     created_at: Mapped[CreatedAt]
     admin_id: Mapped[int] = reference("admin.id")
-    token_hash: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    token_hash: Mapped[bytes | None] = mapped_column(
+        LargeBinary, unique=True, info={"secret": True}
+    )
     # Set at sign-in from the session length then; used or not, it ends here.
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[datetime] = mapped_column(
@@ -233,6 +251,7 @@ class AdminSession(Base):
     signed_in_before: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The browser's User-Agent, to tell sessions apart on the account page.
     user_agent: Mapped[str | None] = mapped_column(Text)
+    # When it was ended, or, for one that ran out, its expires_at.
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -244,7 +263,8 @@ class PasswordLink(Base):
     works. Once it is finished, its token and handle hashes are cleared and
     the row stays, a record of who was let in and when: when it is used or
     voided, or, past its time and its handle's, when their links are next
-    touched (accounts.clear_password_link)."""
+    touched or anyone's link is made (accounts.clear_password_link,
+    _clear_run_out_links)."""
 
     __tablename__ = "password_link"
     __table_args__ = (
@@ -273,6 +293,11 @@ class PasswordLink(Base):
             "cleared_at IS NULL OR used_at IS NOT NULL OR voided_at IS NOT NULL"
             " OR cleared_at >= expires_at",
             name="cleared_once_finished",
+        ),
+        # And the other way: used or voided, it is cleared in the same write.
+        CheckConstraint(
+            "(used_at IS NULL AND voided_at IS NULL) OR cleared_at IS NOT NULL",
+            name="finished_is_cleared",
         ),
         CheckConstraint("made_by_id <> admin_id", name="not_made_for_oneself"),
         protection(owner="admins/accounts.py", lock="row", history=True),

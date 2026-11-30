@@ -4,8 +4,8 @@ makes a session's changes."""
 
 import re
 import threading
-from collections.abc import AsyncIterator, Callable, Iterator
-from contextlib import AbstractContextManager
+from collections.abc import AsyncIterator, Callable, Generator, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Any, Final, Literal
@@ -344,6 +344,25 @@ def set_actor(session: Session, actor: str) -> None:
 def current_actor(session: Session) -> str | None:
     """Who set_actor named, or None."""
     return session.info.get(ACTOR_INFO)
+
+
+@contextmanager
+def acting_as(session: Session, actor: str) -> Generator[None]:
+    """Changes written inside are `actor`'s, such as "system:expiry" for
+    what nobody did; those pending before, and after, stay the session's
+    own actor's. Flushes on the way in and out, so history records each
+    under the right name."""
+    before = current_actor(session)
+    session.flush()
+    set_actor(session, actor)
+    try:
+        yield
+        session.flush()
+    finally:
+        if before is None:
+            session.info.pop(ACTOR_INFO, None)
+        else:
+            set_actor(session, before)
 
 
 def ping(session: Session) -> None:
