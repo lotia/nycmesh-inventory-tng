@@ -540,8 +540,9 @@ def _clients() -> Iterator[list[TestClient]]:
 @pytest.fixture
 def own_committed(own_database: str, _clients: list[TestClient]) -> Iterator[Committed]:
     """committed's sessions, on own_database: for two requests at once
-    where one writes the ledger, which is never deleted. The database goes
-    with the test, so nothing is cleaned up but the connections."""
+    where one writes the ledger, which is never deleted, or that need no
+    rows but their own. The database goes with the test, so nothing is
+    cleaned up but the connections."""
     del _clients
     with _committed_engine(own_database) as committed:
         yield committed

@@ -2368,44 +2368,40 @@ def test_a_page_waits_for_a_write_that_refers_to_its_row(
 
 
 @pytest.mark.concurrency
-def test_a_save_takes_its_places_in_id_order(committed: Committed) -> None:
+def test_a_save_takes_its_places_in_id_order(own_committed: Committed) -> None:
     """A save holds its places by id (ledger._hold_places), as a count
     locks several (ledger.lock_places): one waiting for the first place a
     count holds has not taken the second, so the count takes it, rather
     than the two waiting on each other (inventory-tng-8i4.51.3). The save
     reads the table in the order it stores rows (no index), where renaming
     the first place puts it after the second, so only ordering by id takes
-    it first."""
+    it first. It runs on a database of its own, where the two are the only
+    places, as other tests' deleted rows could keep the renamed first on
+    its page, ahead of the second (inventory-tng-0a48)."""
     # Made one after the other, so the first has the lower id.
     first = Location(name=f"Store {tag()}", kind="store")
-    made(committed, first)
+    made(own_committed, first)
     second = Location(name=f"Store {tag()}", kind="store")
-    made(committed, second)
-    renaming = committed.session()
+    made(own_committed, second)
+    renaming = own_committed.session()
+    renaming.execute(
+        update(Location).where(Location.id == first.id).values(name=f"Store {tag()}")
+    )
+    renaming.commit()
     stored_after = text(
         "SELECT (SELECT ctid FROM location WHERE id = :first)"
         " > (SELECT ctid FROM location WHERE id = :second)"
     )
-    ids = {"first": first.id, "second": second.id}
-    # A rename can land in a slot an earlier test freed: rename until not.
-    for _ in range(20):
-        renaming.execute(
-            update(Location)
-            .where(Location.id == first.id)
-            .values(name=f"Store {tag()}")
-        )
-        renaming.commit()
-        if renaming.scalar(stored_after, ids):
-            break
-    else:
-        pytest.fail("the first place never came to be stored after the second")
-    counting = committed.session()
+    assert renaming.scalar(stored_after, {"first": first.id, "second": second.id}), (
+        "the renamed first place is not stored after the second"
+    )
+    counting = own_committed.session()
     ledger.lock_place(counting, first.id)
-    saving = committed.session()
+    saving = own_committed.session()
     saving.execute(text("SET LOCAL enable_indexscan = off"))
     saving.execute(text("SET LOCAL enable_bitmapscan = off"))
     header = {"from_location_id": second.id, "to_location_id": first.id}
-    worker = committed.blocked(saving, lambda: ledger.hold(saving, header, ()))
+    worker = own_committed.blocked(saving, lambda: ledger.hold(saving, header, ()))
     ledger.lock_place(counting, second.id)
     counting.commit()
     assert worker.finished().error is None
