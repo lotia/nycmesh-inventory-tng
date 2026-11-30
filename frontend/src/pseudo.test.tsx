@@ -12,6 +12,7 @@ import { fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, expect, test, vi } from "vitest";
 import { suggest } from "./admin/combobox";
 import { guardRetire } from "./admin/retire";
+import { holdTooLong } from "./admin/too-long";
 import { messages as pseudo } from "./locales/pseudo.po";
 import { RegisterPage } from "./register/RegisterPage";
 import { DecoderUnavailableError } from "./scan/camera";
@@ -660,6 +661,11 @@ const covered: Record<string, () => Promise<HTMLElement[]>> = {
     suggest(document.querySelector("input") as HTMLInputElement, {
       go: () => {},
     });
+    return [document.body];
+  },
+  "an administrator's page, a box holding too much": async () => {
+    document.body.innerHTML = `<input data-most-characters="1" value="ΚΛ">`;
+    holdTooLong(document);
     return [document.body];
   },
 };

@@ -20,6 +20,8 @@ from inventory_tng.catalogue.forms import (
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.catalogue.units.reading_rules import NAMED, both
 from inventory_tng.models.catalogue import Category, Item, ItemPackage, ReadingRule
+from inventory_tng.models.names import NAME_MAX
+from inventory_tng.web.forms import name_up_to
 
 from helpers.items import item_form, new_item, shown_item_form
 from helpers.markup import box_values, checked, problem, read, text, words_on
@@ -292,3 +294,74 @@ def test_a_package_name_reads_units_too(
     assert admin_client.post(path, data=settled).status_code == HTTPStatus.SEE_OTHER
     page = text(admin_client.get(f"{ITEMS}/{item.id}"))
     assert "Read as 7Mg · mass." in page
+
+
+def test_a_name_is_counted_as_typed_before_a_rule_respells_it(
+    admin_client: TestClient, session: Session, radios: Category
+) -> None:
+    """Ali, 2026-11-30 (inventory-tng-k3ku): an item's, an alias's and a
+    package's name is counted as the page counts it, before a rule respells
+    it, so one that fits only once respelt is refused, and one that fits as
+    typed is saved respelt. Refused, it is put back as typed, so the page
+    counts what the server did."""
+    add(session, ReadingRule(token="uF", reading="uF", respell=True))
+    unit = " 10 uF"
+    # NAME_MAX + 1 as typed; NAME_MAX respelt, without the space.
+    over = "A" * (NAME_MAX + 1 - len(unit)) + unit
+    item = new_item(session, radios, "Cap")
+    package = add(session, ItemPackage(item_id=item.id, name="Bag", size=Decimal(2)))
+    for path, form, box in (
+        (ITEMS, item_form(radios, name=over), "name"),
+        (f"{ITEMS}/{item.id}", shown_item_form(item, name=over), "name"),
+        (f"{ITEMS}/{item.id}/aliases", {"alias_name": over}, "alias_name"),
+        (
+            f"{ITEMS}/{item.id}/packages",
+            {"package_name": over, "size": "2", "unit_shown": "each"},
+            "package_name",
+        ),
+        (
+            f"{ITEMS}/{item.id}/packages/{package.id}",
+            {"package_name": over, "package_version": shown(package)},
+            "package_name",
+        ),
+    ):
+        refused = admin_client.post(path, data=form)
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
+        assert name_up_to(NAME_MAX) in words_on(refused.text)
+        assert over in box_values(refused.text, box)
+    fits = over[1:]
+    added = admin_client.post(f"{ITEMS}/{item.id}/aliases", data={"alias_name": fits})
+    assert added.status_code == HTTPStatus.SEE_OTHER
+    assert [alias.name for alias in items.aliases(session, item.id)] == [
+        fits.removesuffix(unit) + " 10\u03bcF"
+    ]
+
+
+def test_a_name_stored_over_the_limit_is_saved_again_as_it_is(
+    admin_client: TestClient, session: Session, radios: Category
+) -> None:
+    """A rule may respell a name longer, so it is stored over NAME_MAX (Ali,
+    2026-11-30, New York time, inventory-tng-k3ku). Its item and package
+    are saved again with the name as it is; changed, it is counted again."""
+    long = "A" * (NAME_MAX + 3)
+    item = new_item(session, radios, long)
+    package = add(session, ItemPackage(item_id=item.id, name=long, size=Decimal(2)))
+    item_path = f"{ITEMS}/{item.id}"
+    package_path = f"{item_path}/packages/{package.id}"
+    kept = admin_client.post(item_path, data=shown_item_form(item, notes="Spare"))
+    assert kept.status_code == HTTPStatus.SEE_OTHER
+    resized = admin_client.post(
+        package_path,
+        data={"package_name": long, "size": "3", "package_version": shown(package)},
+    )
+    assert resized.status_code == HTTPStatus.SEE_OTHER
+    session.refresh(item)
+    session.refresh(package)
+    assert (item.notes, package.size) == ("Spare", Decimal(3))
+    for path, form in (
+        (item_path, shown_item_form(item, name=f"{long}B")),
+        (package_path, {"package_name": f"{long}B", "package_version": shown(package)}),
+    ):
+        refused = admin_client.post(path, data=form)
+        assert refused.status_code == HTTPStatus.BAD_REQUEST
+        assert name_up_to(NAME_MAX) in words_on(refused.text)

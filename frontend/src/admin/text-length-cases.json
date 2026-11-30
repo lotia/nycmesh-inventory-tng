@@ -1,0 +1,101 @@
+{
+  "about": "How many characters a box holds, as the server counts them against a limit (web/text_limits.py): stripped of the spaces around it as Python's str.strip takes them, and counted in code points, either as typed or as models/names.canonical spells it; a password, unstripped (`unstripped`). backend tests/inventory_tng/web/test_text_limits.py and frontend src/admin/text-length.test.ts read it (inventory-tng-k3ku). A name a reading rule respells (`10 uF` as `10\u03bcF`) is counted before it is respelt, as the page cannot know the rules. The case of spaces alone holds every character Python's str.isspace takes.",
+  "cases": [
+    {
+      "typed": "Name",
+      "canonical": 4,
+      "asTyped": 4,
+      "unstripped": 4
+    },
+    {
+      "typed": "  Name  ",
+      "canonical": 4,
+      "asTyped": 4,
+      "unstripped": 8
+    },
+    {
+      "typed": "a b",
+      "canonical": 3,
+      "asTyped": 3,
+      "unstripped": 3
+    },
+    {
+      "typed": "",
+      "canonical": 0,
+      "asTyped": 0,
+      "unstripped": 0
+    },
+    {
+      "typed": "\t\n\u000b\f\r\u001c\u001d\u001e\u001f \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000",
+      "canonical": 0,
+      "asTyped": 0,
+      "unstripped": 29
+    },
+    {
+      "typed": "\t\n\u000b\f\r\u001c\u001d\u001e\u001f \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000a\t\n\u000b\f\r\u001c\u001d\u001e\u001f \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000",
+      "canonical": 1,
+      "asTyped": 1,
+      "unstripped": 59
+    },
+    {
+      "typed": "\ufeffa",
+      "canonical": 2,
+      "asTyped": 2,
+      "unstripped": 2
+    },
+    {
+      "typed": "\ud83d\ude00",
+      "canonical": 1,
+      "asTyped": 1,
+      "unstripped": 1
+    },
+    {
+      "typed": "\ud83d\udc4d\ud83c\udffd",
+      "canonical": 2,
+      "asTyped": 2,
+      "unstripped": 2
+    },
+    {
+      "typed": "e\u0301",
+      "canonical": 1,
+      "asTyped": 2,
+      "unstripped": 2
+    },
+    {
+      "typed": "\u1100\u1161",
+      "canonical": 1,
+      "asTyped": 2,
+      "unstripped": 2
+    },
+    {
+      "typed": "\u212b",
+      "canonical": 1,
+      "asTyped": 1,
+      "unstripped": 1
+    },
+    {
+      "typed": "10\u2103",
+      "canonical": 4,
+      "asTyped": 3,
+      "unstripped": 3
+    },
+    {
+      "typed": "\u2109",
+      "canonical": 2,
+      "asTyped": 1,
+      "unstripped": 1
+    },
+    {
+      "typed": "10\u00b5F",
+      "canonical": 4,
+      "asTyped": 4,
+      "unstripped": 4
+    },
+    {
+      "typed": "Cap 10 uF",
+      "canonical": 9,
+      "asTyped": 9,
+      "unstripped": 9
+    }
+  ]
+}

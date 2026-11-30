@@ -1049,7 +1049,7 @@ def add_alias(
         return not_found()
     typed = forms.typed_name(session, alias_name, form)
     name = typed.name
-    problem = forms.item_name_problem(name, typed.asked, item_id)
+    problem = forms.item_name_problem(typed, item_id)
     if problem is None:
         alias, broken = refusal(
             session,
@@ -1075,7 +1075,6 @@ def add_alias(
             if broken == items.READ_ALIKE
             else forms.alias_problem(session, found, typed)
         )
-    values = {**form, "alias_name": name}
     problems = {"alias_name": problem}
     return item_page(
         request,
@@ -1083,7 +1082,7 @@ def add_alias(
         signed,
         found,
         problems=problems,
-        values=values,
+        values=form,
         form_sent_back=ItemForm.ALIAS,
     )
 

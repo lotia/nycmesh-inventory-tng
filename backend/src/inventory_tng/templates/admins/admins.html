@@ -32,11 +32,11 @@
   <form method="post" action="{{ here }}">
     {{ single_use_field() }}
     <label>{% trans %}Username{% endtrans %}
-      <input name="username" inputmode="text" value="{{ values.get('username', '') }}" required{{ described_by("username", labelled=true) }}>
+      <input name="username" inputmode="text"{{ most_characters("username") }} value="{{ values.get('username', '') }}" required{{ described_by("username", labelled=true) }}>
       {{ field_problem("username") }}
     </label>
     <label>{% trans %}Email{% endtrans %} {{ email_hint(theirs=true) }}
-      <input name="email" type="email" value="{{ values.get('email', '') }}"{{ described_by("email", labelled=true) }}>
+      <input name="email" type="email"{{ most_characters("email") }} value="{{ values.get('email', '') }}"{{ described_by("email", labelled=true) }}>
       {{ field_problem("email") }}
     </label>
     {% if code_needed %}{{ code_field(code_totp) }}{% endif %}

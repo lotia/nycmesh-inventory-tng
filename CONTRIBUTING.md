@@ -912,10 +912,20 @@ utilities. When you style a page:
   and a template guessing the form from what `values` holds.
 - A box gives no maxlength: the browser counts an emoji as two and the
   spaces around what was typed, the server neither, so the box would
-  refuse what the server takes. The server refuses what is too long, or
-  cuts a search to its longest. The new-password box keeps its minlength,
-  as it only lets through what the server then refuses. A codebase test
-  refuses any other length (`test_box_lengths_as_server_counts.py`).
+  refuse what the server takes. A box whose text the server refuses when
+  too long takes `{{ most_characters("name") }}` instead, its kind's limit
+  from `web/text_limits.py`. Once the text is over it, `admin/too-long.ts`
+  says so under the box, marks it and holds Save back, counting as the
+  server does (`admin/text-length.ts`); without scripts the server's
+  refusal stays. An item's, an alias's or a package's name is counted
+  before a reading rule respells it, so page and server agree, and one
+  stored, which a rule may have made longer, is taken again as it is.
+  A button whose route never reads the box, as a reason's Retire, takes
+  `formnovalidate`. A search is cut to its longest, never refused, so
+  carries none. The new-password box keeps its minlength too, as it only
+  lets through what the server then refuses. A codebase test
+  refuses any other length, and a box of a limited field without its
+  limit (`test_box_lengths_as_server_counts.py`).
 - Write each box for an amount with the `amount_box` macro
   (`_amount_box.html`): its unit right after it, hidden from its name and
   in its description (docs/decisions/0019, Amounts), marked as

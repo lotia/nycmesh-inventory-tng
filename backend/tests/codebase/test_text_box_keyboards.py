@@ -13,7 +13,6 @@ out. Stating `text` is the point: a new box makes its author choose, so a
 number-only one cannot be missed."""
 
 import re
-from html.parser import HTMLParser
 from pathlib import Path
 from typing import Final
 
@@ -21,7 +20,7 @@ import pytest
 
 from inventory_tng.core.local_env import CLONE
 
-from helpers.source import TEMPLATES
+from helpers.source import TEMPLATES, template_inputs
 
 pytestmark = pytest.mark.clone
 
@@ -40,18 +39,6 @@ JSX_TYPE: Final = re.compile(r'\btype="(\w+)"')
 JSX_MODE: Final = re.compile(r'\binputMode="?(\w+|\{)')
 
 
-class Inputs(HTMLParser):
-    """The line and attributes of each input in a template."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.found: list[tuple[int, dict[str, str | None]]] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == "input":
-            self.found.append((self.getpos()[0], dict(attrs)))
-
-
 def wrong(kind: str | None, mode: str | None) -> str | None:
     """What is wrong with a box of this type and inputmode, a
     `{{ ... }}`-style mode being one worked out as it renders; None if
@@ -68,11 +55,9 @@ def wrong(kind: str | None, mode: str | None) -> str | None:
 
 
 def template_problems(path: Path) -> list[str]:
-    parser = Inputs()
-    parser.feed(path.read_text())
     return [
         f"{path.relative_to(CLONE)}:{line}: {problem}"
-        for line, attrs in parser.found
+        for line, attrs, _ in template_inputs(path)
         if (problem := wrong(attrs.get("type"), attrs.get("inputmode")))
     ]
 

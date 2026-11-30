@@ -20,7 +20,7 @@ the name with nothing sent. #}
   <fieldset class="contents" {% if retired %}disabled{% endif %}>
   <input type="hidden" name="version" value="{{ values.get('version', location.edit_version) }}">
   <label>{% trans %}Name{% endtrans %}
-    <input name="name" inputmode="text" value="{{ values.get('name', location.name) }}" required{{ described_by("name", labelled=true, sent=form_sent_back) }}>
+    <input name="name" inputmode="text"{{ most_characters("name") }} value="{{ values.get('name', location.name) }}" required{{ described_by("name", labelled=true, sent=form_sent_back) }}>
     {{ field_problem("name") }}
   </label>
   {% if location.kind == "area" %}

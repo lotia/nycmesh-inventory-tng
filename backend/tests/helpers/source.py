@@ -1,11 +1,12 @@
 """The app's own source, read with Python's ast module by tests that check
-how it is written, and its templates' folder. Nothing of it runs in the
-app."""
+how it is written, and its templates' folder and inputs. Nothing of it runs
+in the app."""
 
 import ast
 import re
 from collections.abc import Callable, Collection, Mapping
 from functools import cache
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Final, Literal, NamedTuple
 
@@ -62,6 +63,33 @@ def template_markup(path: Path) -> str:
     return JINJA_COMMENT.sub(
         lambda found: "\n" * found[0].count("\n"), path.read_text()
     )
+
+
+class Input(NamedTuple):
+    """An input in a template: its line, its attributes, and its tag as
+    written, Jinja and all."""
+
+    line: int
+    attrs: dict[str, str | None]
+    tag: str
+
+
+class _Inputs(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.found: list[Input] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "input":
+            raw = self.get_starttag_text() or ""
+            self.found.append(Input(self.getpos()[0], dict(attrs), raw))
+
+
+def template_inputs(path: Path) -> list[Input]:
+    """Each input in the template at `path`, its comments read past."""
+    parser = _Inputs()
+    parser.feed(template_markup(path))
+    return parser.found
 
 
 def template_line(path: Path, source: str, at: int) -> str:

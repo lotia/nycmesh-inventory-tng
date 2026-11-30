@@ -38,6 +38,7 @@ from inventory_tng.web.formatting import (
 from inventory_tng.web.forms import read_amount
 from inventory_tng.web.navigation import sections, sections_without_badges
 from inventory_tng.web.template_phrases import install
+from inventory_tng.web.text_limits import most_characters
 
 templates = Jinja2Templates(directory=Path(__file__).parent.parent / "templates")
 # A name a template is not given is an error, not an empty string, so a
@@ -55,6 +56,8 @@ templates.env.filters["day"] = show_day
 templates.env.filters["number"] = number
 # {{ names | joined }}: names as the locale lists them ("A, B and C").
 templates.env.filters["joined"] = joined
+# {{ most_characters("name") }}: a box's longest text, for the page's script.
+cast(dict[str, Any], templates.env.globals)["most_characters"] = most_characters
 
 # Where a response's Content-Security-Policy nonce is kept, in the
 # request's state (web/security_headers.py).

@@ -118,9 +118,7 @@ def add_package(
     typed = forms.typed_name(session, package_name, form)
     name = typed.name
     separator = decimal_separator(request)
-    parsed, problems = forms.package_fields(
-        found, name, typed.asked, size, separator=separator
-    )
+    parsed, problems = forms.package_fields(found, typed, size, separator=separator)
     if parsed is not None and not problems:
         package, broken = refusal(
             session,
@@ -165,8 +163,7 @@ def add_package(
         required=forms.size_required(found.unit),
         separator=separator,
     )
-    # With the units chosen, if any.
-    values = {**form, "package_name": name, "size": size}
+    values = {**form, "size": size}
     return item_page(
         request,
         session,
@@ -203,20 +200,14 @@ def save_package(
     read = partial(
         forms.package_fields,
         found,
-        name,
-        typed.asked,
+        typed,
         size,
         kept=package.size,
+        stored_name=package.name,
         separator=separator,
     )
-    # Beside the fields of the package it was sent for, with the units
-    # chosen, if any.
-    values = {
-        **form,
-        "package_name": name,
-        "size": size,
-        "package_version": package_version,
-    }
+    # Beside the fields of the package it was sent for.
+    values = {**form, "size": size, "package_version": package_version}
     seen = form_version(package_version)
     # Changed since it was shown: said before what is wrong with what was
     # typed, so the admin learns it once (inventory-tng-hnta). Not found

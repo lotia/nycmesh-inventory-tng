@@ -556,6 +556,10 @@ msgstr "Short end"
 msgid "Check the device's settings allow this browser to use the camera. This browser isn't keeping the cart, so record it before you restart the browser, or find items in the list."
 msgstr "Check the device's settings allow this browser to use the camera. This browser isn't keeping the cart, so record it before you restart the browser, or find items in the list."
 
+#: src/admin/too-long.ts
+msgid "Too long: {typed} of {most, plural, one {# character} other {# characters}}"
+msgstr "Too long: {typed} of {most, plural, one {# character} other {# characters}}"
+
 #: src/scan/batch.ts
 msgid "{name}, {package}: retired: taking only, so it can't be received."
 msgstr "{name}, {package}: retired: taking only, so it can't be received."

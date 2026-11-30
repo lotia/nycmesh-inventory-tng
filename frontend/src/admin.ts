@@ -19,6 +19,7 @@ import { guardRetire } from "./admin/retire";
 import { followTotals } from "./admin/running-totals";
 import { settleOnLoad } from "./admin/settle-on-load";
 import { sendOnce } from "./admin/single-use-forms";
+import { holdTooLong } from "./admin/too-long";
 import { followWebSearch } from "./admin/web-search";
 import { takeSeparatorFrom } from "./shared/quantity";
 
@@ -36,6 +37,7 @@ followUnits(document);
 followWas(document);
 followTotals(document);
 followWebSearch(document);
+holdTooLong(document);
 for (const input of document.querySelectorAll<HTMLInputElement>(
   "input[data-suggest]",
 )) {

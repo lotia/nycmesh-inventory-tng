@@ -19,7 +19,7 @@
   <h2>{% trans %}Add a location{% endtrans %}</h2>
   <form method="post" action="{{ here }}">
     <label>{% trans %}Name{% endtrans %}
-      <input name="name" inputmode="text" value="{{ values.get('name', '') }}" required{{ described_by("name", labelled=true) }}>
+      <input name="name" inputmode="text"{{ most_characters("name") }} value="{{ values.get('name', '') }}" required{{ described_by("name", labelled=true) }}>
       {{ field_problem("name") }}
     </label>
     <label>{% trans %}What it is{% endtrans %}

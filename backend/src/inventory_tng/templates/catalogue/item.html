@@ -181,7 +181,7 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
   {% set alias_sent = form_sent_back == item_forms.ALIAS %}
   {% set sent = values if alias_sent else {} %}
   <form method="post" action="{{ here }}/aliases" class="actions">
-    <label>{% trans %}Alias{% endtrans %} <input name="alias_name" inputmode="text" value="{{ sent.get('alias_name', '') }}" required
+    <label>{% trans %}Alias{% endtrans %} <input name="alias_name" inputmode="text"{{ most_characters("name") }} value="{{ sent.get('alias_name', '') }}" required
       {{- described_by("alias_name", labelled=true, sent=alias_sent) }}>
       {{ field_problem("alias_name", sent=alias_sent) }}
     </label>
@@ -209,7 +209,7 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
         <form method="post" action="{{ here }}/packages/{{ package.id }}" class="actions">
           <input type="hidden" name="package_version" value="{{ sent.get('package_version', package.edit_version) }}">
           <label>{% trans %}Name{% endtrans %}
-            <input name="package_name" inputmode="text" value="{{ sent.get('package_name', package.name) }}" required
+            <input name="package_name" inputmode="text"{{ most_characters("name") }} value="{{ sent.get('package_name', package.name) }}" required
               {{- described_by("package_name", labelled=true, sent=package_sent) }}>
             {{ field_problem("package_name", sent=package_sent) }}
           </label>
@@ -289,7 +289,7 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
   {% set new = values if adding else {} %}
   <form method="post" action="{{ here }}/packages" class="actions" id="add-package">
     <input type="hidden" name="unit_shown" value="{{ item.unit }}">
-    <label>{% trans %}Package{% endtrans %} <input name="package_name" inputmode="text" value="{{ new.get('package_name', '') }}" placeholder="{% trans %}Box{% endtrans %}" required
+    <label>{% trans %}Package{% endtrans %} <input name="package_name" inputmode="text"{{ most_characters("name") }} value="{{ new.get('package_name', '') }}" placeholder="{% trans %}Box{% endtrans %}" required
       {{- described_by("package_name", labelled=true, sent=adding) }}>
       {{ field_problem("package_name", sent=adding) }}
     </label>

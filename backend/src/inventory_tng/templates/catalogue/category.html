@@ -12,7 +12,7 @@ name refused; a refused retire puts its problem there with nothing sent
 <form method="post" action="{{ here }}/name" class="actions">
   <input type="hidden" name="version" value="{{ values.get('version', category.edit_version) }}">
   <label>{% trans %}Name{% endtrans %}
-    <input name="name" inputmode="text" value="{{ values.get('name', category.name) }}" required {% if retired %}disabled{% endif %}{{ described_by("name", labelled=true, sent=form_sent_back) }}>
+    <input name="name" inputmode="text"{{ most_characters("name") }} value="{{ values.get('name', category.name) }}" required {% if retired %}disabled{% endif %}{{ described_by("name", labelled=true, sent=form_sent_back) }}>
     {{ field_problem("name") }}
   </label>
   {% if not retired %}<button class="primary">{% trans %}Rename{% endtrans %}</button>{% endif %}

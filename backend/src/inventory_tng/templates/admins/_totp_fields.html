@@ -10,7 +10,7 @@ Authenticator or a password manager:{% endtrans %}</p>
 It isn't shown again once saved.{% endtrans %}</p>
 <input type="hidden" name="key" value="{{ key }}">
 <label>{% trans %}Name for it{% endtrans %} <span class="hint">{% trans %}such as the phone or app{% endtrans %}</span>
-  <input name="authenticator_name" inputmode="text" value="{{ values.get('authenticator_name', _('Phone')) }}" required{{ described_by("authenticator_name", labelled=true) }}>
+  <input name="authenticator_name" inputmode="text"{{ most_characters("authenticator_name") }} value="{{ values.get('authenticator_name', _('Phone')) }}" required{{ described_by("authenticator_name", labelled=true) }}>
   {{ field_problem("authenticator_name") }}
 </label>
 <label>{% trans %}The 6-digit code it shows{% endtrans %}{% if totp_optional %} <span class="hint">{% trans %}leave blank to sign in with your password alone{% endtrans %}</span>{% endif %}

@@ -5,7 +5,8 @@
  * (inventory-tng-vxxc, inventory-tng-f8kw). Hidden by the `hidden`
  * attribute the script would remove, not by a style. A password link's
  * pages say their deadlines in the site's zone, which the script says in
- * the browser's own.
+ * the browser's own. A name too long is sent, and the server refuses it,
+ * as the script would have held it back (inventory-tng-k3ku).
  */
 import { expect, type Page } from "@playwright/test";
 import { assertNone, test, watch } from "./csp-violations";
@@ -93,4 +94,24 @@ test("a link's pages say their deadlines in the site's zone, and its form offers
   } finally {
     await context.close();
   }
+});
+
+test("a name too long is sent, refused by the server and marked", async ({
+  page,
+}) => {
+  await page.goto("/admin/volunteers");
+  const box = page.getByLabel(/^Name/);
+  const most = Number(await box.getAttribute("data-most-characters"));
+  expect(most).toBeGreaterThan(1);
+  // An emoji is one character, as the server counts.
+  await box.fill("\u{1F600}".repeat(most + 1));
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(
+    page.getByText(`Give it a name of up to ${most} characters.`),
+  ).toBeVisible();
+  await expect(page.getByLabel(/^Name/)).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.getByText(/^Too long:/)).toHaveCount(0);
 });

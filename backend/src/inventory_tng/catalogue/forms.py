@@ -165,12 +165,14 @@ def read_alike(session: Session, typed: Typed) -> Words:
 
 @dataclass(frozen=True)
 class Typed:
-    """A name as it will be stored, the units in it still to ask about, the
-    answers and corrections given, to keep as reading rules, the rules it
-    is read by (those held, with the answers), and the rules the answers
-    wrote, once written."""
+    """A name as it will be stored, and as typed, stripped and in canonical
+    spelling, before any rule respells it (`as_typed`); the units in it still
+    to ask about, the answers and corrections given, to keep as reading
+    rules, the rules it is read by (those held, with the answers), and the
+    rules the answers wrote, once written."""
 
     name: str
+    as_typed: str
     asked: list[units.Found]
     answered: dict[str, units.Rule]
     rules: units.Rules
@@ -203,20 +205,25 @@ def read(typed: str, rules: units.Rules, form: Mapping[str, str]) -> Typed:
     rules = {**rules, **answered}
     found = units.found_in(name, rules)
     asked = [each for each in found if each.asks]
-    return Typed(units.spell(name, found), asked, answered, rules)
+    return Typed(units.spell(name, found), name, asked, answered, rules)
 
 
 def item_name_problem(
-    name: str, asked: Sequence[units.Found], item_id: int | None
+    typed: Typed, item_id: int | None, stored: str | None = None
 ) -> Words | None:
-    """What is wrong with an item's or a package's name, compared as items'
-    are (name_keys.name_key), or a unit in it to ask about."""
-    if problem := name_problem(name):
+    """What is wrong with an item's, an alias's or a package's name,
+    compared as items' are (name_keys.name_key), or a unit in it to ask
+    about. Its length is counted as typed, before any rule respells it, as
+    the page counts it: a name that fits only once respelt is refused (Ali,
+    2026-11-30, New York time, inventory-tng-k3ku). The name `stored` now,
+    sent back as it is, is not counted: a rule may have respelt it
+    longer than NAME_MAX, and it stays, as the page lets it."""
+    if typed.as_typed != stored and (problem := name_problem(typed.as_typed)):
         return problem
-    if nameless(name):
+    if nameless(typed.name):
         return Problem(NO_LETTERS, "not_valid")
-    if asked:
-        log.debug("unit asked about", item_id=item_id, asked=len(asked))
+    if typed.asked:
+        log.debug("unit asked about", item_id=item_id, asked=len(typed.asked))
         return ASK_UNIT
     return None
 
@@ -351,7 +358,8 @@ def item_fields(
     typed = typed_name(session, form.get("name", ""), form)
     name = typed.name
     problems: dict[str, Words] = {}
-    if problem := item_name_problem(name, typed.asked, item_id):
+    stored = item.name if item is not None else None
+    if problem := item_name_problem(typed, item_id, stored):
         problems["name"] = problem
     category = chosen(session, Category, form.get("category_id", ""))
     if category is None:
@@ -415,20 +423,22 @@ def size_required(unit: str) -> str:
 
 def package_fields(
     item: Item,
-    name: str,
-    asked: Sequence[units.Found],
+    typed: Typed,
     size: str,
     *,
     kept: Decimal | None = None,
+    stored_name: str | None = None,
     separator: Separator,
 ) -> tuple[Decimal | None, dict[str, Words]]:
     """A package's size as typed, and what is wrong with its name or size:
-    its name compared as items' are, so it needs a letter or a digit, with
-    no unit in it `asked` about; its size whole, for an item counted each.
-    A blank size is `kept`, if given: a size fixed is not on the form, and
-    stays as it is, whatever its item's unit has become since."""
+    its name as item_name_problem checks it, so it needs a letter or a
+    digit, with no unit in it to ask about; its size whole, for an item
+    counted each. A blank size is `kept`, if given: a size fixed is not on
+    the form, and stays as it is, whatever its item's unit has become
+    since. Its name stored now, `stored_name`, sent back as it is, is not
+    counted (item_name_problem)."""
     problems: dict[str, Words] = {}
-    if problem := item_name_problem(name, asked, item.id):
+    if problem := item_name_problem(typed, item.id, stored_name):
         problems["package_name"] = problem
     if kept is not None and not size.strip():
         return kept, problems

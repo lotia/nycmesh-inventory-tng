@@ -37,3 +37,11 @@ test.each([
     "aria-describedby": describedBy,
   });
 });
+
+test("a box refused by a problem inside its label is only marked invalid", () => {
+  expect(refusedBox("problem", ["hint"], true)).toEqual({
+    // biome-ignore lint/plugin: what refusedBox writes, checked
+    "aria-invalid": true,
+    "aria-describedby": "hint",
+  });
+});

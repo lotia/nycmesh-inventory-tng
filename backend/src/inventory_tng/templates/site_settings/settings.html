@@ -72,13 +72,15 @@
           <input type="hidden" name="version" value="{{ reason.edit_version }}">
           {#- Its problem follows the form, so the box points at it;
           refused, it shows what was typed. #}
-          <input name="name" inputmode="text" value="{{ values.get(field, reason.name) }}" aria-label="{% trans %}Reason{% endtrans %}" required{{ described_by(field) }}>
+          <input name="name" inputmode="text"{{ most_characters("name") }} value="{{ values.get(field, reason.name) }}" aria-label="{% trans %}Reason{% endtrans %}" required{{ described_by(field) }}>
           {% if reason.retired_at %}<span class="tag">{% trans %}Retired{% endtrans %}</span>{% endif %}
           <button name="action" value="rename">{% trans %}Rename{% endtrans %}<span class="sr-only"> {{ reason.name }}</span></button>
+          {#- Retire and Bring it back use nothing in the box, so are sent
+          whatever it holds, too long or blank (inventory-tng-j4ao). #}
           {% if reason.retired_at %}
-          <button name="action" value="restore">{% trans %}Bring it back{% endtrans %}<span class="sr-only"> {{ reason.name }}</span></button>
+          <button name="action" value="restore" formnovalidate>{% trans %}Bring it back{% endtrans %}<span class="sr-only"> {{ reason.name }}</span></button>
           {% else %}
-          <button name="action" value="retire">{% trans %}Retire{% endtrans %}<span class="sr-only"> {{ reason.name }}</span></button>
+          <button name="action" value="retire" formnovalidate>{% trans %}Retire{% endtrans %}<span class="sr-only"> {{ reason.name }}</span></button>
           {% endif %}
         </form>
         {{ field_problem(field) }}
@@ -87,7 +89,7 @@
     {% endfor %}
   {% endcall %}
   <form method="post" action="{{ here }}/reasons" class="actions">
-    <label>{% trans %}New reason{% endtrans %} <input name="name" inputmode="text" value="{{ values.get('reason', '') }}" required{{ described_by("reason", labelled=true) }}>
+    <label>{% trans %}New reason{% endtrans %} <input name="name" inputmode="text"{{ most_characters("name") }} value="{{ values.get('reason', '') }}" required{{ described_by("reason", labelled=true) }}>
       {{ field_problem("reason") }}
     </label>
     <button class="primary">{% trans %}Add{% endtrans %}</button>
