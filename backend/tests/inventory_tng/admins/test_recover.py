@@ -20,7 +20,7 @@ from inventory_tng.models.admins import PasswordLink
 from helpers.mail import NO_MAIL, SentMail
 from helpers.markup import text
 from helpers.rows import history
-from helpers.sign_in import choose_password, new_admin, sign_in_with
+from helpers.sign_in import choose_password, link_hashes, new_admin, sign_in_with
 
 TOKEN: Final = "the operator's recovery token, long enough"
 NEW_PASSWORD: Final = "a long passphrase of their own"
@@ -66,6 +66,22 @@ def test_each_token_works_once(client: TestClient, session: Session) -> None:
     assert again.status_code == HTTPStatus.BAD_REQUEST
     assert str(REFUSED["used"][1]) in text(again)
     assert len(session.scalars(select(PasswordLink)).all()) == 1
+
+
+def test_a_token_used_up_still_works_once(client: TestClient, session: Session) -> None:
+    """Using its link clears the link's own hashes but keeps the recovery
+    token's, so the token is still refused."""
+    new_admin(session)
+    client.post(RECOVER, data={"token": TOKEN, "username": "ada"})
+    assert choose_password(client, None, NEW_PASSWORD).status_code == (
+        HTTPStatus.SEE_OTHER
+    )
+    link = session.scalars(select(PasswordLink)).one()
+    assert link_hashes(link) == (None, None)
+    assert link.recovery_token_hash is not None
+    again = client.post(RECOVER, data={"token": TOKEN, "username": "ada"})
+    assert again.status_code == HTTPStatus.BAD_REQUEST
+    assert str(REFUSED["used"][1]) in text(again)
 
 
 @pytest.mark.parametrize(

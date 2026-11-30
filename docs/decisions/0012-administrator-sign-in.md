@@ -5,7 +5,8 @@ production) · amended 2026-11-10 (retiring removes the sign-in; nobody is
 deleted; a recent code for each change to another administrator, and
 everyone told; new recovery codes need an authenticator's code), 2026-11-10 by 0018
 (the operator's commands; a code asked for while recovery codes remain),
-2026-11-29, New York time (a password link opened once, on one device)
+2026-11-29, New York time (a password link opened once, on one device; a
+finished link's hashes cleared)
 
 ## Context
 
@@ -186,6 +187,16 @@ without a deployment.
 - **Only hashes of tokens and codes are stored.** TOTP keys cannot be hashed,
   so they are stored as they are, and wiped when an authenticator is
   removed. No secret goes into the history.
+- **A finished password link keeps its row but not its hashes** (Ali,
+  2026-11-29, New York time). Once it is used, voided, or past its time
+  and its handle's, its token and handle hashes are cleared and
+  `cleared_at` set; the row
+  stays as the record of who let whom in, and when. A link past its time
+  is cleared the next time a link of that administrator's is made,
+  opened, used or voided, so no job is needed. A recovery link keeps its recovery
+  token's hash, whose uniqueness is what makes each token work once.
+  We rejected deleting finished rows: they are the only record of an
+  invite or reset.
 
 We rejected email as the sign-in name (more personal data, and no mail to
 rely on), a two-step sign-in (it tells a guesser the password was right),

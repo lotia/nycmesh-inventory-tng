@@ -29,6 +29,7 @@ from inventory_tng.models.admins import (
     AdminPassword,
     AdminSession,
     Authenticator,
+    PasswordLink,
     PasswordLinkKind,
 )
 from inventory_tng.models.site_settings import CONFIRM_IDLE_MINUTES, SignInSettings
@@ -215,6 +216,11 @@ def password_link(
         made_by_id=made_by.id if made_by else None,
         recovery_token_hash=b"token" if kind == "recovery" else None,
     )
+
+
+def link_hashes(link: PasswordLink) -> tuple[bytes | None, bytes | None]:
+    """A link's token and handle hashes, both None once it is cleared."""
+    return link.token_hash, link.handle_hash
 
 
 def token_of(link: str) -> str:

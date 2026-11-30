@@ -884,13 +884,14 @@ def upgrade() -> None:
         sa.Column("admin_id", sa.Integer(), nullable=False),
         sa.Column("made_by_id", sa.Integer(), nullable=True),
         sa.Column("recovery_token_hash", sa.LargeBinary(), nullable=True),
-        sa.Column("token_hash", sa.LargeBinary(), nullable=False),
+        sa.Column("token_hash", sa.LargeBinary(), nullable=True),
         sa.Column("kind", sa.Text(), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("opened_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("handle_hash", sa.LargeBinary(), nullable=True),
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("voided_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("cleared_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
             "(recovery_token_hash IS NOT NULL) = (kind = 'recovery')",
             name=op.f("ck_password_link_recovery"),
@@ -904,8 +905,17 @@ def upgrade() -> None:
             name=op.f("ck_password_link_made_by"),
         ),
         sa.CheckConstraint(
-            "(handle_hash IS NULL) = (opened_at IS NULL)",
+            "(handle_hash IS NOT NULL) = (opened_at IS NOT NULL AND cleared_at IS NULL)",
             name=op.f("ck_password_link_opened"),
+        ),
+        sa.CheckConstraint(
+            "(token_hash IS NULL) = (cleared_at IS NOT NULL)",
+            name=op.f("ck_password_link_cleared"),
+        ),
+        sa.CheckConstraint(
+            "cleared_at IS NULL OR used_at IS NOT NULL OR voided_at IS NOT NULL"
+            " OR cleared_at >= expires_at",
+            name=op.f("ck_password_link_cleared_once_finished"),
         ),
         sa.CheckConstraint(
             "made_by_id <> admin_id", name=op.f("ck_password_link_not_made_for_oneself")

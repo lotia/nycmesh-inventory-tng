@@ -32,10 +32,12 @@ from inventory_tng.models.admins import (
 
 from helpers.mail import NO_MAIL, SITE_MAIL, SentMail
 from helpers.markup import hidden_fields, read, text
+from helpers.rows import add
 from helpers.sign_in import (
     TOTP_KEYS,
     choose_password,
     landing,
+    link_hashes,
     new_admin,
     open_link,
     password_link,
@@ -535,7 +537,11 @@ def test_no_log_holds_the_token_or_the_handle(
         choose_password(client, None, NEW_PASSWORD)
     events = {entry["event"]: entry for entry in logs}
     link = session.query(PasswordLink).one()
-    for event in ("password link opened", "password link used"):
+    for event in (
+        "password link opened",
+        "password link used",
+        "password link cleared",
+    ):
         assert events[event]["link_id"] == link.id
         assert events[event]["kind"] == "emailed"
     assert events["password link not opened"]["outcome"] == "already_opened"
@@ -558,3 +564,97 @@ def test_another_sites_page_cannot_post_them(
     setting = client.post(paths.PASSWORD, data=form, headers=cross)
     assert setting.status_code == HTTPStatus.FORBIDDEN
     assert not accounts.check_password(session, admin.id, NEW_PASSWORD)
+
+
+# Finished links: their hashes go, their rows stay
+
+
+def test_a_used_link_keeps_its_row_but_not_its_hashes(
+    client: TestClient, session: Session
+) -> None:
+    admin, _ = with_email(session)
+    choose_password(client, password_link(session, admin), NEW_PASSWORD)
+    link = session.query(PasswordLink).one()
+    assert link_hashes(link) == (None, None)
+    assert link.used_at is not None
+    assert link.cleared_at == link.used_at
+    assert link.opened_at is not None
+    assert link.created_at < link.expires_at
+
+
+def test_a_voided_link_keeps_its_row_but_not_its_hashes(
+    client: TestClient, session: Session
+) -> None:
+    """Opened, then replaced by a reset another administrator made."""
+    admin, _ = with_email(session)
+    open_link(client, password_link(session, admin))
+    made_link(session, admin)
+    older, newer = session.query(PasswordLink).order_by(PasswordLink.id)
+    assert link_hashes(older) == (None, None)
+    assert older.voided_at is not None
+    assert older.cleared_at == older.voided_at
+    assert older.opened_at is not None
+    assert newer.token_hash is not None
+
+
+def test_an_expired_links_hashes_go_when_their_links_are_next_touched(
+    session: Session,
+) -> None:
+    """An emailed link made voids only emailed ones, but clears the hashes
+    of any link of theirs past its time and its handle's. One opened just
+    before its time keeps its handle while that still lasts."""
+    admin, _ = with_email(session)
+    colleague, _ = new_admin(session, "colleague")
+    now = datetime.now(UTC)
+    unopened = run_out_link(session, admin, colleague, token_hash=b"unopened")
+    opened = run_out_link(
+        session,
+        admin,
+        colleague,
+        token_hash=b"opened",
+        opened_at=now - timedelta(minutes=1),
+        handle_hash=b"h",
+    )
+    accounts.make_password_link(session, admin.id, now, kind="emailed")
+    assert link_hashes(unopened) == (None, None)
+    assert unopened.cleared_at == now
+    assert unopened.voided_at is None
+    assert link_hashes(opened) == (b"opened", b"h")
+    opened.opened_at = now - accounts.HANDLE_LIFETIME
+    session.flush()
+    accounts.make_password_link(session, admin.id, now, kind="emailed")
+    assert link_hashes(opened) == (None, None)
+
+
+def run_out_link(
+    session: Session, admin: Admin, made_by: Admin, **fields: object
+) -> PasswordLink:
+    """A reset made_by made, past its time, never opened unless fields say."""
+    values = {
+        "admin_id": admin.id,
+        "made_by_id": made_by.id,
+        "kind": "reset",
+        "token_hash": b"run out",
+        "expires_at": datetime.now(UTC) - timedelta(seconds=1),
+    } | fields
+    return add(session, PasswordLink(**values))
+
+
+def test_a_link_opened_clears_one_run_out(client: TestClient, session: Session) -> None:
+    admin, _ = with_email(session)
+    token = password_link(session, admin)
+    run_out = run_out_link(session, admin, new_admin(session, "maker")[0])
+    open_link(client, token)
+    assert link_hashes(run_out) == (None, None)
+    assert run_out.cleared_at is not None
+
+
+def test_a_reset_clears_a_run_out_link_without_voiding_it(
+    session: Session,
+) -> None:
+    """Nothing was left of it to void: the row says it ran out."""
+    admin, _ = with_email(session)
+    run_out = run_out_link(session, admin, new_admin(session, "maker")[0])
+    made_link(session, admin)
+    assert link_hashes(run_out) == (None, None)
+    assert run_out.voided_at is None

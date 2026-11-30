@@ -241,7 +241,10 @@ class PasswordLink(Base):
     kinds resets their authenticators too (RESETS_AUTHENTICATORS). Opening
     it trades its token, which travels in its address, for a handle kept in
     a cookie (accounts.open_password_link): from then on only the handle
-    works."""
+    works. Once it is finished, its token and handle hashes are cleared and
+    the row stays, a record of who was let in and when: when it is used or
+    voided, or, past its time and its handle's, when their links are next
+    touched (accounts.clear_password_link)."""
 
     __tablename__ = "password_link"
     __table_args__ = (
@@ -254,7 +257,18 @@ class PasswordLink(Base):
             "(recovery_token_hash IS NOT NULL) = (kind = 'recovery')",
             name="recovery",
         ),
-        CheckConstraint("(handle_hash IS NULL) = (opened_at IS NULL)", name="opened"),
+        CheckConstraint(
+            "(handle_hash IS NOT NULL) = (opened_at IS NOT NULL AND cleared_at IS NULL)",
+            name="opened",
+        ),
+        CheckConstraint(
+            "(token_hash IS NULL) = (cleared_at IS NOT NULL)", name="cleared"
+        ),
+        CheckConstraint(
+            "cleared_at IS NULL OR used_at IS NOT NULL OR voided_at IS NOT NULL"
+            " OR cleared_at >= expires_at",
+            name="cleared_once_finished",
+        ),
         CheckConstraint("made_by_id <> admin_id", name="not_made_for_oneself"),
         protection(owner="admins/accounts.py", lock="row", history=True),
     )
@@ -264,10 +278,12 @@ class PasswordLink(Base):
     admin_id: Mapped[int] = reference("admin.id")
     made_by_id: Mapped[int | None] = reference("admin.id")
     # Made with the operator's recovery token: its hash, so it works once.
+    # Kept when the link's other hashes are cleared: only its uniqueness
+    # stops the same recovery token making a second link.
     recovery_token_hash: Mapped[bytes | None] = mapped_column(
         LargeBinary, unique=True, info={"secret": True}
     )
-    token_hash: Mapped[bytes] = mapped_column(
+    token_hash: Mapped[bytes | None] = mapped_column(
         LargeBinary, unique=True, info={"secret": True}
     )
     kind: Mapped[PasswordLinkKind] = mapped_column(Text)
@@ -280,6 +296,8 @@ class PasswordLink(Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set when a newer link for the same administrator replaces it.
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When its token and handle hashes were cleared, once it was finished.
+    cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     @property
     def resets_authenticators(self) -> bool:

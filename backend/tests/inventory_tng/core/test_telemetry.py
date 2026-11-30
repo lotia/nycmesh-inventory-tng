@@ -43,6 +43,7 @@ from inventory_tng.devices import devices
 from inventory_tng.devices.guards import RegisteredDevice
 from inventory_tng.devices.paths import CODES
 from inventory_tng.labels import labels
+from inventory_tng.models.admins import PasswordLink
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
 from inventory_tng.models.devices import Device
 from inventory_tng.models.places import Location
@@ -74,6 +75,7 @@ from helpers.rows import add, breaks, item_fields, shown, tag
 from helpers.sign_in import (
     PASSWORD,
     TOTP_KEYS,
+    choose_password,
     codes_with_left,
     new_admin,
     new_admin_id,
@@ -511,6 +513,33 @@ def test_counts_password_links_opened_and_refused(
         (("kind", "unknown"), ("outcome", "not_usable")): 1,
     }
     assert forms() == {(("reason", "not_open"),): 1}
+
+
+def test_counts_password_links_cleared(rolled_back: Recorded, session: Session) -> None:
+    """By kind and why: one replaced by a newer, one used, and one past its
+    time when an emailed link, which replaces none of its kind, is made."""
+    client, _, reader, _ = rolled_back
+    cleared = since(reader, "inventory.admin.password_links.cleared")
+    ada, _ = new_admin(session)
+    ben, _ = new_admin(session, "ben")
+    password_link(session, ada)
+    token = password_link(session, ada)
+    session.commit()  # Counted once committed.
+    assert choose_password(
+        client, token, "a long passphrase of their own"
+    ).status_code == (HTTPStatus.SEE_OTHER)
+    password_link(session, ada, "reset", made_by=ben)
+    reset = session.scalars(
+        select(PasswordLink).where(PasswordLink.cleared_at.is_(None))
+    ).one()
+    reset.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+    password_link(session, ada)
+    session.commit()
+    assert cleared() == {
+        (("kind", "emailed"), ("reason", "voided")): 1,
+        (("kind", "emailed"), ("reason", "used")): 1,
+        (("kind", "reset"), ("reason", "expired")): 1,
+    }
 
 
 def test_counts_sign_in_resets(rolled_back: Recorded, session: Session) -> None:

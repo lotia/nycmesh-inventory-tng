@@ -158,6 +158,42 @@ def test_a_password_links_kind_says_who_made_it(
     add(session, link(made_by_id=None, token_hash=b"o"))
 
 
+def test_only_a_finished_password_links_hashes_are_cleared(
+    session: Session, admin: Admin, other: Admin
+) -> None:
+    """Cleared together, and only once it was used, voided or ran out; a
+    recovery link keeps its recovery token's hash."""
+    now = datetime.now(UTC)
+
+    def cleared(**fields: object) -> PasswordLink:
+        values = {
+            "admin_id": admin.id,
+            "made_by_id": other.id,
+            "kind": "reset",
+            "expires_at": LATER,
+            "cleared_at": now,
+        } | fields
+        return PasswordLink(**values)
+
+    with violates(session, "ck_password_link_cleared"):
+        session.add(cleared(token_hash=b"1", used_at=now))
+    with violates(session, "ck_password_link_cleared"):
+        session.add(cleared(cleared_at=None, token_hash=None))
+    with violates(session, "ck_password_link_cleared_once_finished"):
+        session.add(cleared())
+    with violates(session, "ck_password_link_opened"):
+        session.add(cleared(used_at=now, opened_at=now, handle_hash=b"handle"))
+    add(session, cleared(used_at=now, opened_at=now))
+    add(session, cleared(voided_at=now))
+    add(session, cleared(expires_at=now))
+    add(
+        session,
+        cleared(
+            made_by_id=None, kind="recovery", used_at=now, recovery_token_hash=b"r"
+        ),
+    )
+
+
 def test_history_holds_no_secret(session: Session, admin: Admin, other: Admin) -> None:
     password = add(session, AdminPassword(id=admin.id, password_hash="$argon2id$x"))
     password.password_hash = "$argon2id$y"
@@ -180,6 +216,10 @@ def test_history_holds_no_secret(session: Session, admin: Admin, other: Admin) -
     )
     accounts.retire(authenticator, datetime.now(UTC))
     session.flush()
+    link = session.scalars(select(PasswordLink)).one()
+    link.voided_at = voided = datetime.now(UTC)
+    accounts.clear_password_link(session, link, voided, "voided")
+    session.flush()
     # Which those are is test_history.py's to pin; each has rows here.
     for table, columns in flagged_columns("secret").items():
         rows = history(session, table)
@@ -192,6 +232,11 @@ def test_history_holds_no_secret(session: Session, admin: Admin, other: Admin) -
     assert [row.action for row in changes] == ["insert", "update"]
     assert changes[-1].new_row is not None
     assert changes[-1].new_row["id"] == admin.id
+    # So is a link's hashes being cleared.
+    cleared = history(session, "password_link")[-1]
+    assert cleared.action == "update"
+    assert cleared.new_row is not None
+    assert cleared.new_row["cleared_at"] is not None
 
 
 @pytest.mark.usefixtures("admin")

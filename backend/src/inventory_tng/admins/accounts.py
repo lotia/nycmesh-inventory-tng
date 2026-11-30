@@ -283,7 +283,13 @@ def _live(now: datetime) -> tuple[ColumnElement[bool], ...]:
 
 
 def _usable_links() -> tuple[ColumnElement[bool], ...]:
-    return (PasswordLink.used_at.is_(None), PasswordLink.voided_at.is_(None))
+    """Not used, voided or cleared; a link cleared as run out has neither
+    used_at nor voided_at."""
+    return (
+        PasswordLink.used_at.is_(None),
+        PasswordLink.voided_at.is_(None),
+        PasswordLink.cleared_at.is_(None),
+    )
 
 
 def admin_named(
@@ -1113,10 +1119,12 @@ def _make_link(
 def void_password_links(
     session: Session, admin_id: int, now: datetime, *, emailed_only: bool = False
 ) -> None:
-    """Their unused links void, opened or not; their own row first
-    (lock_admin), so making or voiding links waits for a reset, a sign-in
-    or a link being used."""
+    """Their unused links void, opened or not, and their hashes cleared,
+    after those run out are cleared (_clear_run_out_links). Their own row
+    first (lock_admin), so making or voiding links waits for a reset, a
+    sign-in or a link being used."""
     lock_admin(session, admin_id)
+    _clear_run_out_links(session, admin_id, now)
     query = select(PasswordLink).where(
         PasswordLink.admin_id == admin_id, *_usable_links()
     )
@@ -1124,6 +1132,68 @@ def void_password_links(
         query = query.where(PasswordLink.emailed())
     for link in session.scalars(locked(query.order_by(PasswordLink.id))):
         link.voided_at = now
+        clear_password_link(session, link, now, "voided")
+
+
+def _clear_run_out_links(session: Session, admin_id: int, now: datetime) -> None:
+    """Clear the hashes of their links past their time and their handle's
+    (_past_handle). Done whenever their links are made, opened, used or
+    voided, so with no job of its own; one never touched again keeps its
+    hashes, which no lookup can match. The caller has locked them
+    (lock_admin)."""
+    run_out = select(PasswordLink).where(
+        PasswordLink.admin_id == admin_id,
+        PasswordLink.cleared_at.is_(None),
+        *_past_handle(now),
+    )
+    for link in session.scalars(locked(run_out.order_by(PasswordLink.id))):
+        clear_password_link(session, link, now, "expired")
+
+
+def _past_handle(now: datetime) -> tuple[ColumnElement[bool], ...]:
+    """A link past its own time and, if opened, its handle's: neither its
+    token nor its handle can work again."""
+    return (
+        PasswordLink.expires_at <= now,
+        or_(
+            PasswordLink.opened_at.is_(None),
+            PasswordLink.opened_at <= now - HANDLE_LIFETIME,
+        ),
+    )
+
+
+# Why a finished link's hashes were cleared.
+ClearedBecause = Literal["used", "voided", "expired"]
+
+links_cleared = WriteMetric(
+    log,
+    meter.create_counter(
+        "inventory.admin.password_links.cleared",
+        unit="{link}",
+        description="Password links finished whose token and handle hashes "
+        "were cleared, by kind and why",
+    ),
+)
+
+
+def clear_password_link(
+    session: Session, link: PasswordLink, now: datetime, because: ClearedBecause
+) -> None:
+    """A finished link's token and handle hashes go; its row and dates stay.
+    A recovery link keeps its recovery token's hash, so that token never
+    makes another link (recover). The caller has locked it and commits."""
+    link.token_hash = None
+    link.handle_hash = None
+    link.cleared_at = now
+    links_cleared.on_commit(
+        session,
+        "password link cleared",
+        attributes={"kind": link.kind, "reason": because},
+        admin_id=link.admin_id,
+        link_id=link.id,
+        kind=link.kind,
+        reason=because,
+    )
 
 
 @dataclass(frozen=True)
@@ -1311,6 +1381,7 @@ def open_password_link(
     token stops working, and a new handle, for a cookie, works instead
     until the sooner of HANDLE_LIFETIME and the link's own time. The caller
     has checked it was not opened already, and commits."""
+    _clear_run_out_links(session, link.admin_id, now)
     handle, handle_hash = _new_token()
     link.opened_at = now
     link.handle_hash = handle_hash
@@ -1337,6 +1408,7 @@ def use_password_link(
     if link.resets_authenticators:
         _reset_authenticators(session, link.admin_id, now)
     link.used_at = now
+    clear_password_link(session, link, now, "used")
     # Any other link for them, of whatever kind, would undo what this did.
     void_password_links(session, link.admin_id, now)
     ended = end_sessions(session, link.admin_id, now)

@@ -58,7 +58,12 @@ from inventory_tng.core.settings import RateLimits
 from inventory_tng.devices import devices, devices_routes
 from inventory_tng.devices.paths import DEVICES
 from inventory_tng.labels import labels
-from inventory_tng.models.admins import Admin, AdminPassword, AdminSession
+from inventory_tng.models.admins import (
+    Admin,
+    AdminPassword,
+    AdminSession,
+    PasswordLink,
+)
 from inventory_tng.models.catalogue import Category, Item, ItemPackage, ReadingRule
 from inventory_tng.models.core import SentForm
 from inventory_tng.models.labels import Label
@@ -103,6 +108,7 @@ from helpers.sign_in import (
     PASSWORD,
     TOTP_KEYS,
     code,
+    link_hashes,
     new_admin,
     new_admin_id,
     password_link,
@@ -480,6 +486,76 @@ def test_a_link_opened_twice_at_once_opens_once(
     again = worker.finished().result
     assert isinstance(again, tuple)
     assert again[0].opened_at is not None
+
+
+@pytest.mark.concurrency
+def test_a_link_used_twice_at_once_is_used_once_and_its_hashes_go(
+    committed: Committed, admins: Admins
+) -> None:
+    """The second waits for the first, then finds it used: nothing matches
+    its token, whose hash is gone."""
+    _, ben, _ = admins
+    token = emailed_link(committed, ben)
+    first = using(committed, token)
+    second = committed.session()
+    worker = committed.blocked(
+        second,
+        lambda: accounts.find_password_link(
+            second, token, datetime.now(UTC), lock=True
+        ),
+    )
+    first.commit()
+    assert worker.finished().result is None
+    link = (
+        committed.session()
+        .scalars(select(PasswordLink).where(PasswordLink.admin_id == ben))
+        .one()
+    )
+    assert link_hashes(link) == (None, None)
+    assert link.used_at == link.cleared_at
+
+
+@pytest.mark.concurrency
+def test_a_link_run_out_is_cleared_once_by_two_at_once(
+    committed: Committed, admins: Admins
+) -> None:
+    """Two emailed links asked for at once, neither of which voids the reset
+    Ada made, which has run out: the first clears its hashes, the second
+    waits for Ben's lock, then finds nothing of his left to clear."""
+    ada, ben, _ = admins
+    setup = committed.session()
+    accounts.make_password_link(
+        setup, ben, datetime.now(UTC), kind="reset", made_by_id=ada
+    )
+    setup.execute(
+        update(PasswordLink)
+        .where(PasswordLink.admin_id == ben)
+        .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+    )
+    setup.commit()
+    first, first_at = committed.session(), datetime.now(UTC)
+    accounts.make_password_link(first, ben, first_at, kind="emailed")
+    second = committed.session()
+    worker = committed.blocked(
+        second,
+        lambda: accounts.make_password_link(
+            second, ben, first_at + timedelta(seconds=1), kind="emailed"
+        ),
+    )
+    first.commit()
+    assert worker.finished().error is None
+    second.commit()
+    run_out = (
+        committed.session()
+        .scalars(
+            select(PasswordLink).where(
+                PasswordLink.admin_id == ben, PasswordLink.kind == "reset"
+            )
+        )
+        .one()
+    )
+    assert (run_out.token_hash, run_out.voided_at) == (None, None)
+    assert run_out.cleared_at == first_at
 
 
 @pytest.mark.concurrency
