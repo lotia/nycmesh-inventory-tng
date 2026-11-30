@@ -1336,6 +1336,11 @@ browser reaches the app through the tests' connection.
 Playwright starts the backend itself, twice, each with a database of its
 own, on ports chosen for the run, so runs from two clones do not meet.
 
+After a run, `browser-tests/skip-reasons.ts` lists each test that
+`test.skip` or `test.fixme` skipped, with its project, place and reason; a
+skip with no reason fails a run that passed. Its test, beside it, runs with
+the unit tests.
+
 CI runs each check as a job named for its task, on pushes to `main` and on
 pull requests, calling each tool directly, not through mise, and builds the
 frontend. So a task named `check-…` is one CI runs; one that only makes

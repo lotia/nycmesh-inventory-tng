@@ -105,8 +105,9 @@ export default defineConfig({
     strictPort: true,
   },
   test: {
-    // Unit tests only: browser-tests/ is Playwright's (playwright.config.ts).
-    include: ["src/**/*.test.{ts,tsx}"],
+    // Unit tests only: browser-tests/*.spec.ts are Playwright's
+    // (playwright.config.ts); its *.test.ts test its reporter.
+    include: ["src/**/*.test.{ts,tsx}", "browser-tests/**/*.test.ts"],
     environment: "happy-dom",
     setupFiles: ["src/testing/setup.ts"],
     // Files and tests in a random order, its seed printed, so none can
@@ -115,7 +116,8 @@ export default defineConfig({
     // The floors and how they are measured: CONTRIBUTING.md, Coverage.
     coverage: {
       provider: "v8",
-      include: ["src/**/*.{ts,tsx}"],
+      // The browser tests' reporter, which its own test runs, with the app.
+      include: ["src/**/*.{ts,tsx}", "browser-tests/skip-reasons.ts"],
       exclude: [
         // Test helpers, not the app.
         "src/testing/**",

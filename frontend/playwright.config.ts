@@ -114,7 +114,13 @@ export default defineConfig({
     gracefulShutdown: { signal: "SIGTERM" as const, timeout: 10_000 },
   })),
   forbidOnly: Boolean(process.env.CI),
-  reporter: process.env.CI ? "github" : "list",
+  // Only *.spec.ts: browser-tests/*.test.ts are Vitest's.
+  testMatch: /\.spec\.ts$/,
+  // Every skip and why, after the run (browser-tests/skip-reasons.ts).
+  reporter: [
+    [process.env.CI ? "github" : "list"],
+    ["./browser-tests/skip-reasons.ts"],
+  ],
   use: phone,
   projects: [
     {
