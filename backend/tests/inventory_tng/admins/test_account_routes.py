@@ -34,6 +34,7 @@ from inventory_tng.models.admins import (
     PasswordLink,
 )
 from inventory_tng.models.site_settings import PASSWORD_MIN_DEFAULT
+from inventory_tng.web.typed_emails import PLAIN_ONLY
 
 from helpers.mail import SentMail
 from helpers.markup import (
@@ -129,6 +130,19 @@ def test_changing_the_email(
         == HTTPStatus.SEE_OTHER
     )
     assert admin.email is None
+
+
+def test_an_email_is_stored_as_email_validator_spells_it_and_only_in_ascii(
+    client: TestClient,
+    ada: tuple[Admin, str],
+) -> None:
+    admin, _ = ada
+    client.post(f"{ACCOUNT}/email", data={"email": " Ada@EXAMPLE.org "})
+    assert admin.email == "Ada@example.org"
+    refused = client.post(f"{ACCOUNT}/email", data={"email": "jürgen@example.com"})
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert str(PLAIN_ONLY) in text(refused)
+    assert admin.email == "Ada@example.org"
 
 
 @pytest.mark.usefixtures("ada")

@@ -1,0 +1,10 @@
+{% from "_described_by.html" import described_by with context %}
+{#- An email address's box: a text box with the email keyboard, never the
+browser's own email box (docs/decisions/0025, inventory-tng-0nz2). Every
+email box is written by this macro (tests/codebase/test_email_boxes.py).
+`own`, for the admin's own address, which the browser may fill in. Its
+problem is said inside its label. Imported with context, for
+described_by. -#}
+{% macro email_box(value, own=false) -%}
+<input name="email" type="text" inputmode="email" autocapitalize="none" spellcheck="false"{{ most_characters("email") }} value="{{ value }}"{% if own %} autocomplete="email"{% endif %}{{ described_by("email", labelled=true) }}>
+{%- endmacro %}

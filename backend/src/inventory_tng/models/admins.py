@@ -31,12 +31,12 @@ from inventory_tng.models.base import (
     reference,
     unique_current_name,
 )
+from inventory_tng.models.email_addresses import EmailAddress, email_check
 
 # How long a username and an authenticator's name may be, in characters,
-# lowest and highest, and an email address at most: what their check
-# constraints hold and admins/accounts.py checks as they are typed.
+# lowest and highest: what their check constraints hold and
+# admins/accounts.py checks as they are typed.
 USERNAME_LENGTH: Final = (1, 64)
-EMAIL_MAX: Final = 254
 AUTHENTICATOR_NAME_LENGTH: Final = (1, 64)
 # The longest password taken: room for any passphrase or password
 # manager's, and a bound on what a form may post. The shortest is a sign-in
@@ -95,7 +95,7 @@ ActivityKind = Literal[
 ACTIVITY_KINDS: Final[tuple[ActivityKind, ...]] = get_args(ActivityKind)
 
 
-class Admin(Base):
+class Admin(EmailAddress, Base):
     """Someone who signs in to change things (docs/decisions/0004, 0012).
     Their password, authenticators and sessions are rows of their own, so
     this row's history holds no secret."""
@@ -111,11 +111,7 @@ class Admin(Base):
             postgresql_where=text("email IS NOT NULL"),
         ),
         CheckConstraint(f"username ~ '^{USERNAME_PATTERN}$'", name="username"),
-        CheckConstraint(
-            "email ~ '^[^@[:space:]]+@[^@[:space:]]+$'"
-            f" AND length(email) <= {EMAIL_MAX}",
-            name="email",
-        ),
+        email_check(),
         protection(owner="admins/accounts.py", lock="row", history=True),
     )
 

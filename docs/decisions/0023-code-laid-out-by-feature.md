@@ -80,9 +80,10 @@ decided the structure below on 2026-11-17.
 - **Imports go one way**, held by
   `backend/tests/codebase/test_import_directions.py`:
   - rules, queries and forms import neither FastAPI nor `web/`, but for
-    `web/formatting.py`, `web/forms.py` and `web/form_problems.py`, which
-    import neither themselves (inventory-tng-atmx.2, inventory-tng-atmx.7,
-    inventory-tng-v8sq);
+    `web/formatting.py`, `web/forms.py`, `web/form_problems.py` and
+    `web/typed_emails.py`, which import neither themselves
+    (inventory-tng-atmx.2, inventory-tng-atmx.7, inventory-tng-v8sq,
+    inventory-tng-0nz2);
   - route files run no queries (`select`, `execute`, `scalar`, `scalars`);
   - core imports nothing of the app but core and `models/`;
   - no feature's routes import another feature's routes; they link

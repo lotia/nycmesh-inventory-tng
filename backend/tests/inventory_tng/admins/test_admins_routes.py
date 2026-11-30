@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
 from inventory_tng.admins import accounts, activity, guards, mail_messages, paths
-from inventory_tng.admins.accounts import NOT_AN_EMAIL, username_problem
+from inventory_tng.admins.accounts import username_problem
 from inventory_tng.admins.admins_routes import LINK_FINISHED
 from inventory_tng.admins.forms import OWN_RESET, OWN_RETIRE, TAKEN
 from inventory_tng.admins.paths import ADMINS
@@ -23,6 +23,7 @@ from inventory_tng.models.admins import ACTIVITY_KINDS, Admin, PasswordLink
 from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.web.qr_codes import qr_svg
 from inventory_tng.web.single_use_forms import FIELD
+from inventory_tng.web.typed_emails import NOT_AN_EMAIL, PLAIN_ONLY
 
 from helpers.mail import NO_MAIL, SentMail
 from helpers.markup import (
@@ -161,6 +162,7 @@ def test_an_invite_needs_a_free_username(
         ({"username": "ADA"}, TAKEN),
         ({"username": "two words"}, username_problem("two words")),
         ({"username": "grace", "email": "nope"}, NOT_AN_EMAIL),
+        ({"username": "grace", "email": "grace@bücher.example"}, PLAIN_ONLY),
     ):
         refused = admin_client.post(ADMINS, data=with_code(session, **form))
         assert refused.status_code == HTTPStatus.BAD_REQUEST

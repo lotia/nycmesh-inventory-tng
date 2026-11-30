@@ -4,6 +4,7 @@
 {% from "_described_by.html" import described_by, field_problem with context %}
 {% from "admins/_email_hint.html" import email_hint with context %}
 {% from "admins/_new_password.html" import new_password_boxes with context %}
+{% from "_email_box.html" import email_box with context %}
 {% block main %}
 <nav aria-label="{% trans %}On this page{% endtrans %}">
   <ul class="actions list-none pl-0">
@@ -21,7 +22,7 @@
   {% with section_id="email" %}{% include "_notice.html" %}{% endwith %}
   <form method="post" action="{{ paths.account }}/email">
     <label>{% trans %}Email{% endtrans %} {{ email_hint() }}
-      <input name="email" type="email"{{ most_characters("email") }} value="{{ values.get('email', admin.email or '') }}" autocomplete="email"{{ described_by("email", labelled=true) }}>
+      {{ email_box(values.get('email', admin.email or ''), own=true) }}
       {{ field_problem("email") }}
     </label>
     <button class="primary">{% trans %}Save email{% endtrans %}</button>

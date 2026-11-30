@@ -370,6 +370,10 @@ msgstr ""
 msgid "From and to must be different places."
 msgstr ""
 
+#: src/admin/email-address.ts
+msgid "That doesn't look like an email address."
+msgstr ""
+
 #: src/scan/Scanner.tsx
 msgid "The label reader didn't load."
 msgstr ""
@@ -556,6 +560,7 @@ msgstr ""
 msgid "Check the device's settings allow this browser to use the camera. This browser isn't keeping the cart, so record it before you restart the browser, or find items in the list."
 msgstr ""
 
+#. Under a box holding more than the server takes; {typed} is how many characters it holds, more than {most}.
 #: src/admin/too-long.ts
 msgid "Too long: {typed} of {most, plural, one {# character} other {# characters}}"
 msgstr ""
@@ -673,6 +678,11 @@ msgstr ""
 
 #: src/scan/OpenPackageCard.tsx
 msgid "{amount} left"
+msgstr ""
+
+#. Under an email box holding an accented letter, or another script's, which mail to it might not reach.
+#: src/admin/email-address.ts
+msgid "Use only letters a to z without accents, digits 0 to 9, and symbols such as . + - _"
 msgstr ""
 
 #: src/scan/Scanner.tsx

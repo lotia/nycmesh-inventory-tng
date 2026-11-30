@@ -13,11 +13,12 @@ from inventory_tng.models.base import (
     reference,
     unique_current_name,
 )
+from inventory_tng.models.email_addresses import EmailAddress, email_check
 from inventory_tng.models.names import CanonicalName
 from inventory_tng.models.search_text import Searchable
 
 
-class Volunteer(CanonicalName, Searchable, Versioned, Base):
+class Volunteer(CanonicalName, EmailAddress, Searchable, Versioned, Base):
     """A name to pick, not a login (docs/decisions/0004)."""
 
     __tablename__ = "volunteer"
@@ -29,6 +30,7 @@ class Volunteer(CanonicalName, Searchable, Versioned, Base):
             unique=True,
             postgresql_where=text("email IS NOT NULL"),
         ),
+        email_check(),
         CheckConstraint("merged_into_id <> id", name="not_merged_into_self"),
         # So "current" is always retired_at IS NULL.
         CheckConstraint(

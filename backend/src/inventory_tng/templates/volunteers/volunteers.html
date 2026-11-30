@@ -2,6 +2,7 @@
 {% from "_table.html" import table %}
 {% from "_listing.html" import search_box, filters, filter_form, sizes, sort_heading, summary, empty, pager %}
 {% from "_described_by.html" import described_by, field_problem with context %}
+{% from "_email_box.html" import email_box with context %}
 {% block main %}
 {% set view = listing.view %}
 {{ search_box(listing, _("Find volunteers")) }}
@@ -49,7 +50,7 @@
       {{ field_problem("name") }}
     </label>
     <label>{% trans %}Email{% endtrans %} <span class="hint">{% trans %}optional{% endtrans %}</span>
-      <input name="email" type="email"{{ most_characters("email") }} value="{{ values.get('email', '') }}"{{ described_by("email", labelled=true) }}>
+      {{ email_box(values.get('email', '')) }}
       {{ field_problem("email") }}
     </label>
     <button class="primary">{% trans %}Add{% endtrans %}</button>

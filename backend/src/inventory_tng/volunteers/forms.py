@@ -7,10 +7,10 @@ from typing import Final
 
 from sqlalchemy.orm import Session
 
-from inventory_tng.admins.accounts import email_problem
 from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.web.forms import chosen, name_problem
+from inventory_tng.web.typed_emails import email_problem
 
 TAKEN: Final = lazy_gettext("Another current volunteer already has that name or email.")
 PICK_INTO: Final = lazy_gettext("Pick who they duplicate.")

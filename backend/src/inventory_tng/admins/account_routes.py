@@ -39,6 +39,7 @@ from inventory_tng.web.admin_pages import admin_page, now
 from inventory_tng.web.form_problems import Problem
 from inventory_tng.web.pages import add_notices, not_found, page, redirect
 from inventory_tng.web.single_use_forms import SingleUseKey, sent_before
+from inventory_tng.web.typed_emails import email_problem
 
 router = APIRouter(include_in_schema=False)
 
@@ -149,7 +150,7 @@ def change_email(
     email = email.strip()
     admin, old = signed.admin, signed.admin.email
     values = {"email": email}
-    if problem := accounts.email_problem(email):
+    if problem := email_problem(email):
         return _refused(request, session, signed, {"email": problem}, values)
     if not unique(
         session,

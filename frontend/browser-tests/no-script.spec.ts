@@ -6,12 +6,15 @@
  * attribute the script would remove, not by a style. A password link's
  * pages say their deadlines in the site's zone, which the script says in
  * the browser's own. A name too long is sent, and the server refuses it,
- * as the script would have held it back (inventory-tng-k3ku).
+ * as the script would have held it back (inventory-tng-k3ku); so is an
+ * accented email address, which the browser's own check, with no type
+ * email, does not stop (inventory-tng-0nz2).
  */
 import { expect, type Page } from "@playwright/test";
+import shared from "../src/admin/email-cases.json" with { type: "json" };
 import { assertNone, test, watch } from "./csp-violations";
 import { mostOf } from "./most-characters";
-import { invite } from "./own-rows";
+import { invite, named } from "./own-rows";
 import { prepared } from "./prepared";
 import { printLabels } from "./print-labels";
 import { makeCode } from "./registration-codes";
@@ -114,4 +117,18 @@ test("a name too long is sent, refused by the server and marked", async ({
     "true",
   );
   await expect(page.getByText(/^Too long:/)).toHaveCount(0);
+});
+
+test("an accented email address is sent, refused by the server and marked", async ({
+  page,
+}) => {
+  await named(page, "/admin/volunteers", "Volunteer");
+  await page.getByLabel(/^Email/).fill("jürgen@example.com");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText(shared.words.plain)).toBeVisible();
+  await expect(page.getByLabel(/^Email/)).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.getByLabel(/^Email/)).toHaveValue("jürgen@example.com");
 });

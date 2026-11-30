@@ -9,6 +9,7 @@ from typing import Final
 from inventory_tng.admins import accounts, authenticator_totp
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.web.form_problems import Problem
+from inventory_tng.web.typed_emails import email_problem
 
 TAKEN: Final = lazy_gettext("Another administrator already has that username or email.")
 OWN_RESET: Final = lazy_gettext("Change your own on your account page.")
@@ -20,7 +21,7 @@ def invite_problems(username: str, email: str) -> dict[str, Words]:
     problems = {}
     if problem := accounts.username_problem(username):
         problems["username"] = problem
-    if problem := accounts.email_problem(email):
+    if problem := email_problem(email):
         problems["email"] = problem
     return problems
 
@@ -51,7 +52,7 @@ def setup_problems(
         field: problem
         for field, problem in (
             ("username", accounts.username_problem(username)),
-            ("email", accounts.email_problem(email)),
+            ("email", email_problem(email)),
         )
         if problem
     }

@@ -837,7 +837,11 @@ utilities. When you style a page:
   room for the button at its bottom (`.back-to-camera-room`).
 - A box a person types into names the keyboard a phone shows for it
   with `inputmode`: `numeric` for whole numbers, `decimal` for numbers
-  with a decimal point, `text` for anything with letters. A number with
+  with a decimal point, `email` for an email address, `text` for anything
+  else with letters. Write an email box with the `email_box` macro
+  (`_email_box.html`): `type="text"`, never `type="email"`, so the app's
+  words are shown, not the browser's (docs/decisions/0025,
+  `test_email_boxes.py`). A number with
   limits keeps `type="number"` and `min`/`max` for the browser's checks,
   with `inputmode="numeric"` too; other number boxes are text boxes the
   server checks. `tests/codebase/test_text_box_keyboards.py` refuses a box
@@ -916,9 +920,13 @@ utilities. When you style a page:
   too long takes `{{ most_characters("name") }}` instead, its kind's limit
   from `web/text_limits.py` (a name's is `NAME_MAX`, docs/decisions/0024),
   which browser tests read from the box rather than write again. Once
-  the text is over it, `admin/too-long.ts` says so under the box, marks
-  it and holds Save back, counting as the server does
-  (`admin/text-length.ts`); without scripts the server's refusal stays.
+  the text is over it, `admin/hold-refused.ts` says so under the box,
+  marks it and holds Save back, its check `admin/too-long.ts` counting as
+  the server does (`admin/text-length.ts`); without scripts the server's
+  refusal stays. An email address the server (`web/typed_emails.py`)
+  would not take is held back the same way, its check
+  `admin/email-address.ts`; `admin/email-cases.json` keeps the page from
+  refusing what the server takes.
   An item's, an alias's or a package's name is counted before a reading
   rule respells it, so page and server agree, and one stored, which a
   rule may have made longer, is taken again as it is. A button

@@ -6,10 +6,11 @@
  * refuses, marked on the box (backend/tests/codebase/
  * test_box_lengths_as_server_counts.py). A box over the server's limit,
  * counted as the server counts, says so and holds Save back until it fits
- * (frontend/src/admin/too-long.ts, inventory-tng-k3ku).
+ * (frontend/src/admin/too-long.ts and hold-refused.ts, inventory-tng-k3ku).
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { assertNone, watch } from "./csp-violations";
+import { heldBackUntilPutRight } from "./held-back";
 import { mostOf } from "./most-characters";
 import { invite, test, unique } from "./own-rows";
 import { settled } from "./taps";
@@ -24,8 +25,7 @@ function oneOver(page: Page, most: number): Locator {
 
 /**
  * Fills `box` with `over`, one character more than it takes, and checks
- * the page says so, marks it and holds `save` back; then with `within`,
- * and checks all that is gone.
+ * the page says so and holds `save` back until it holds `within`.
  */
 async function heldBackUntilItFits(
   page: Page,
@@ -33,23 +33,10 @@ async function heldBackUntilItFits(
   save: Locator,
   { over, within, most }: { over: string; within: string; most: number },
 ): Promise<void> {
-  await box.fill(over);
-  const said = oneOver(page, most);
-  await expect(said).toBeVisible();
-  await expect(box).toHaveAttribute("aria-invalid", "true");
-  const sent = page.url();
-  await save.click();
-  // The browser refuses to send the form, and takes one to the box.
-  await expect(box).toBeFocused();
-  expect(page.url()).toBe(sent);
-  await expect(said).toBeVisible();
-
-  await box.fill(within);
-  await expect(said).toBeHidden();
-  await expect(box).not.toHaveAttribute("aria-invalid");
-  expect(
-    await box.evaluate((input: HTMLInputElement) => input.validity.valid),
-  ).toBe(true);
+  await heldBackUntilPutRight(box, save, oneOver(page, most), {
+    refused: over,
+    right: within,
+  });
 }
 
 test("a name one emoji over says so and holds Add back; one within is saved", async ({

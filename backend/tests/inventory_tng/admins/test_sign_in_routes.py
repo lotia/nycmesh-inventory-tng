@@ -27,7 +27,6 @@ from inventory_tng.admins import (
     sign_in_routes,
 )
 from inventory_tng.admins.accounts import (
-    NOT_AN_EMAIL,
     PASSWORDS_DIFFER,
     password_problems,
     username_problem,
@@ -46,6 +45,7 @@ from inventory_tng.models.labels import LABEL_ALPHABET
 from inventory_tng.models.site_settings import PASSWORD_MIN_DEFAULT, SignInSettings
 from inventory_tng.web.forms import name_up_to
 from inventory_tng.web.navigation import retired_holding
+from inventory_tng.web.typed_emails import NOT_AN_EMAIL, PLAIN_ONLY
 
 from helpers.mail import SentMail
 from helpers.markup import hidden_fields, read, text
@@ -182,6 +182,7 @@ def test_setup_refuses_a_wrong_token_then_too_many(client: TestClient) -> None:
         ),
         ({"password_again": PASSWORD + "!"}, PASSWORDS_DIFFER),
         ({"email": "not an address"}, NOT_AN_EMAIL),
+        ({"email": "jürgen@example.com"}, PLAIN_ONLY),
         ({"code": "000000"}, code_mismatch()),
         ({"code": ""}, code_mismatch()),
     ],

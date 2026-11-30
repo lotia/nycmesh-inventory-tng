@@ -11,8 +11,10 @@ import { signal } from "@preact/signals";
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, expect, test, vi } from "vitest";
 import { suggest } from "./admin/combobox";
+import { notAnEmail } from "./admin/email-address";
+import { holdRefused } from "./admin/hold-refused";
 import { guardRetire } from "./admin/retire";
-import { holdTooLong } from "./admin/too-long";
+import { tooLong } from "./admin/too-long";
 import { messages as pseudo } from "./locales/pseudo.po";
 import { RegisterPage } from "./register/RegisterPage";
 import { DecoderUnavailableError } from "./scan/camera";
@@ -664,10 +666,18 @@ const covered: Record<string, () => Promise<HTMLElement[]>> = {
     return [document.body];
   },
   "an administrator's page, a box holding too much": async () => {
-    document.body.innerHTML = `<input data-most-characters="1" value="ΚΛ">`;
-    holdTooLong(document);
+    document.body.innerHTML = `<input data-most-characters="1" value="ΚΛ" aria-invalid="true">`;
+    holdRefused(document, [tooLong]);
     return [document.body];
   },
+  "an administrator's page, email boxes holding no address and an accent":
+    async () => {
+      document.body.innerHTML = `
+      <input inputmode="email" value="nope" aria-invalid="true">
+      <input inputmode="email" value="Κ@example.org" aria-invalid="true">`;
+      holdRefused(document, [notAnEmail]);
+      return [document.body];
+    },
 };
 
 /** The words an element and those in it say, read or spoken: their text,

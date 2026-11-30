@@ -11,7 +11,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
-from inventory_tng.admins.accounts import NOT_AN_EMAIL
 from inventory_tng.core.local_time import DEFAULT_ZONE
 from inventory_tng.models.catalogue import Category, Item
 from inventory_tng.models.names import NAME_MAX
@@ -21,6 +20,7 @@ from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.volunteers.forms import PICK_INTO, STILL_HOLD, TAKEN
 from inventory_tng.volunteers.paths import VOLUNTEERS
 from inventory_tng.web.forms import RULES, name_up_to
+from inventory_tng.web.typed_emails import NOT_AN_EMAIL, PLAIN_ONLY
 
 from helpers.markup import (
     button,
@@ -79,6 +79,8 @@ def test_names_and_emails_are_unique_and_checked(
         ({"name": "ada"}, TAKEN),
         ({"name": "Ben", "email": "ADA@example.org"}, TAKEN),
         ({"name": "Ben", "email": "nope"}, NOT_AN_EMAIL),
+        ({"name": "Ben", "email": "jürgen@example.com"}, PLAIN_ONLY),
+        ({"name": "Ben", "email": "user@bücher.example"}, PLAIN_ONLY),
     ):
         refused = admin_client.post(VOLUNTEERS, data=form)
         assert refused.status_code == HTTPStatus.BAD_REQUEST

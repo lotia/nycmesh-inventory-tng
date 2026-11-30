@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { say } from "../shared/i18n";
-import { holdTooLong, tooLongMessage } from "./too-long";
+import { holdRefused } from "./hold-refused";
+import { tooLong, tooLongMessage } from "./too-long";
 
 /** A character a browser's maxlength counts twice, the server once. */
 const EMOJI = "\u{1F600}";
@@ -8,7 +9,7 @@ const EMOJI = "\u{1F600}";
 /** `html` as the page, made to follow its boxes; its first box. */
 function page(html: string): HTMLInputElement {
   document.body.innerHTML = html;
-  holdTooLong(document);
+  holdRefused(document, [tooLong]);
   return document.querySelector("input") as HTMLInputElement;
 }
 

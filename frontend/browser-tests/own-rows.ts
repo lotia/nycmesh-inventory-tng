@@ -31,7 +31,11 @@ export function unique(what: string): string {
 }
 
 /** Opens a list's page and fills in a new row's name, unique. The name. */
-async function named(page: Page, path: string, what: string): Promise<string> {
+export async function named(
+  page: Page,
+  path: string,
+  what: string,
+): Promise<string> {
   const name = unique(what);
   await page.goto(path);
   await page.getByLabel(/^Name/).fill(name);

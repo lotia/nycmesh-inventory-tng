@@ -4,8 +4,9 @@ so a box that takes only a number brings up the number keypad by itself
 
 The rule, for the server's templates and the scan and register pages: an
 input with no type, type text or type number has an inputmode, one of
-`numeric` (whole numbers), `decimal` (numbers with a decimal point) or
-`text` (anything with letters), or a value worked out as the page renders.
+`numeric` (whole numbers), `decimal` (numbers with a decimal point),
+`email` (an email address, test_email_boxes.py) or `text` (anything else
+with letters), or a value worked out as the page renders.
 A type number box keeps its type for the browser's own checks of its
 limits, and has inputmode numeric too, as iOS shows a keypad only for that.
 A box whose type picks its keyboard, such as search or password, is left
@@ -27,7 +28,7 @@ pytestmark = pytest.mark.clone
 FRONTEND: Final = CLONE / "frontend/src"
 # The types of box a person types into whose keyboard the box must name.
 TYPED: Final = {None, "text", "number"}
-KEYBOARDS: Final = {"numeric", "decimal", "text"}
+KEYBOARDS: Final = {"numeric", "decimal", "text", "email"}
 # A JSX input, from its tag to the end of its self-closing tag, and its
 # two attributes, `{` for a mode worked out as it renders.
 # Exact markup on purpose: the rule is about how the source writes its
@@ -102,7 +103,7 @@ def test_every_scan_and_register_page_box_says_its_keyboard() -> None:
         (
             None,
             "numbers",
-            "inputmode 'numbers' is none of ['decimal', 'numeric', 'text']",
+            "inputmode 'numbers' is none of ['decimal', 'email', 'numeric', 'text']",
         ),
         (None, "numeric", None),
         (None, "{{ mode }}", None),

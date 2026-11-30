@@ -4344,7 +4344,7 @@ msgstr ""
 msgid "That didn't work"
 msgstr ""
 
-#: src/inventory_tng/admins/accounts.py
+#: src/inventory_tng/web/typed_emails.py
 msgid "That doesn't look like an email address."
 msgstr ""
 
@@ -5033,6 +5033,14 @@ msgstr ""
 #: src/inventory_tng/admins/accounts.py
 #, python-format
 msgid "Use at most %(max)s characters."
+msgstr ""
+
+#. Translators: under an email box holding an accented letter, or another
+#. script's, which mail to it might not reach.
+#: src/inventory_tng/web/typed_emails.py
+msgid ""
+"Use only letters a to z without accents, digits 0 to 9, and symbols such "
+"as . + - _"
 msgstr ""
 
 #. when to use the guided recount; %(item)s is the item's name, %(old)s its

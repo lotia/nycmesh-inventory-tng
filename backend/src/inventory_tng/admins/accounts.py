@@ -50,7 +50,6 @@ from inventory_tng.devices.devices import digest
 from inventory_tng.models.admins import (
     AUTHENTICATOR_NAME_LENGTH,
     CURRENT_TOTP,
-    EMAIL_MAX,
     MAILABLE,
     PASSWORD_MAX,
     USERNAME_LENGTH,
@@ -68,15 +67,13 @@ from inventory_tng.models.labels import mint_code
 from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.web.form_problems import Problem
 from inventory_tng.web.forms import name_up_to
+from inventory_tng.web.typed_emails import email_problem
 
 log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
 
 # A username as models/admins.py allows one.
 USERNAME: Final = re.compile(USERNAME_PATTERN)
-# An address with something either side of one @: whether it works is for
-# the mail to find out.
-EMAIL: Final = re.compile(r"[^@\s]+@[^@\s]+")
 # How many recovery codes an administrator is given at once
 # (docs/decisions/0012).
 RECOVERY_CODES: Final = 10
@@ -213,7 +210,6 @@ def check_password(session: Session, admin_id: int | None, password: str) -> boo
     return True
 
 
-NOT_AN_EMAIL: Final = lazy_gettext("That doesn't look like an email address.")
 PASSWORDS_DIFFER: Final = lazy_gettext("The two passwords are different.")
 
 
@@ -224,12 +220,6 @@ def username_problem(username: str) -> Problem | None:
             max=number(USERNAME_LENGTH[1]),
         )
         return Problem(words, "not_valid" if username else "required")
-    return None
-
-
-def email_problem(email: str) -> Problem | None:
-    if email and (not EMAIL.fullmatch(email) or len(email) > EMAIL_MAX):
-        return Problem(NOT_AN_EMAIL, "not_valid")
     return None
 
 

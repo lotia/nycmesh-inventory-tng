@@ -1,0 +1,321 @@
+{
+  "about": "Email addresses as typed, and whether the server (web/typed_emails.email_problem) and the page's script (admin/email-address.ts) take one (`taken`), refuse it for anything but ASCII (`plain`), or refuse it as no address (`refused`), each saying its `words`, the same on both sides. Where they differ, the page is the laxer: it never refuses what the server takes (inventory-tng-0nz2). backend tests/inventory_tng/web/test_typed_emails.py and frontend src/admin/email-address.test.ts read it; the browser tests take the words from it.",
+  "words": {
+    "plain": "Use only letters a to z without accents, digits 0 to 9, and symbols such as . + - _",
+    "refused": "That doesn't look like an email address."
+  },
+  "cases": [
+    {
+      "typed": "ada@example.org",
+      "why": "a plain address",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "  ada@example.org  ",
+      "why": "spaces around it, which the server strips",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "",
+      "why": "nothing: every email box is optional",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "Ada@EXAMPLE.org",
+      "why": "capitals, the domain's stored in lower case",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "x+y@example.org",
+      "why": "a plus",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "first.last@example.org",
+      "why": "a dot between words (Ali: dots are taken)",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a.b.c@example.org",
+      "why": "several dots, none in a row",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "first.last+tag@example.org",
+      "why": "a dot and a plus tag (Ali: plus signs are taken)",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a+b+c@example.org",
+      "why": "several plus signs",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "!#$%&'*/=?^_`{|}~-@example.org",
+      "why": "every symbol a local part may hold",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a@sub.example.co.uk",
+      "why": "a subdomain",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a@x--y.org",
+      "why": "two hyphens inside a label",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a@xn--bcher-kva.example",
+      "why": "an internationalized domain typed as Punycode, which is ASCII",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.org",
+      "why": "ASCII at the longest the server takes",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "jürgen@example.com",
+      "why": "an accent before the @",
+      "server": "plain",
+      "page": "plain"
+    },
+    {
+      "typed": "user@bücher.example",
+      "why": "an accent after the @",
+      "server": "plain",
+      "page": "plain"
+    },
+    {
+      "typed": "a@x.рф",
+      "why": "another script's domain",
+      "server": "plain",
+      "page": "plain"
+    },
+    {
+      "typed": "ada@example.org ",
+      "why": "a no-break space around it, which the server strips",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "nope",
+      "why": "no @",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@b",
+      "why": "a domain with no dot",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "a..b@example.org",
+      "why": "two dots in a row",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": ".a@example.org",
+      "why": "a dot first",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "a.@example.org",
+      "why": "a dot before the @",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "a@example.org.",
+      "why": "a dot last",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@exa_mple.org",
+      "why": "an underscore in the domain",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@-ex.org",
+      "why": "a hyphen first in a label",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@[1.2.3.4]",
+      "why": "an IP address in brackets",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "\"a b\"@example.org",
+      "why": "a quoted local part",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a b@example.org",
+      "why": "a space inside",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@x.test",
+      "why": "a special-use domain",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "a@localhost",
+      "why": "localhost",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "a@1.2.3.4",
+      "why": "an IP address",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "a@ab--cd.org",
+      "why": "two hyphens third and fourth, not Punycode",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "A@EXAMPLE.ORG",
+      "why": "all capitals",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "-a_@example.org",
+      "why": "a hyphen first and an underscore last before the @",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a@123.example.org",
+      "why": "a label all digits",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a@1--1.org",
+      "why": "two hyphens second and third",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.org",
+      "why": "a label of 63 characters, the longest",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.org",
+      "why": "a label of 64 characters",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@x.xn--p1ai",
+      "why": "a top-level domain in Punycode",
+      "server": "taken",
+      "page": "taken"
+    },
+    {
+      "typed": "a@ex-.org",
+      "why": "a hyphen last in a label",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@exa..mple.org",
+      "why": "two dots in a row after the @",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@.example.org",
+      "why": "a dot first after the @",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a\t@example.org",
+      "why": "a tab inside",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@[IPv6:::1]",
+      "why": "an IPv6 address in brackets",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "Ada <a@example.org>",
+      "why": "a name with the address",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a(note)@example.org",
+      "why": "a comment",
+      "server": "refused",
+      "page": "refused"
+    },
+    {
+      "typed": "a@example.123",
+      "why": "a top-level domain all digits",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "a@xn--abc.org",
+      "why": "Punycode that spells nothing",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "a@example",
+      "why": "a domain of one label",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "a@example.local",
+      "why": "the special-use .local",
+      "server": "refused",
+      "page": "taken"
+    },
+    {
+      "typed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.org",
+      "why": "a local part over 64 characters, which email-validator takes",
+      "server": "taken",
+      "page": "taken"
+    }
+  ]
+}

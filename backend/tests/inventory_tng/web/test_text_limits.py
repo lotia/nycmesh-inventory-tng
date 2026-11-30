@@ -18,7 +18,7 @@ from inventory_tng.core.phrases import Words
 from inventory_tng.devices import forms as device_forms
 from inventory_tng.models.names import CANONICAL_SIGNS, canonical
 from inventory_tng.stock import forms as stock_forms
-from inventory_tng.web import forms
+from inventory_tng.web import forms, typed_emails
 from inventory_tng.web.form_problems import Problem
 from inventory_tng.web.text_limits import TEXT_LIMITS, most_characters
 
@@ -34,7 +34,7 @@ CHECKS: Final[dict[str, Check]] = {
         typed.strip()
     ),
     "username": lambda typed: accounts.username_problem(typed.strip()),
-    "email": lambda typed: accounts.email_problem(typed.strip()),
+    "email": lambda typed: typed_emails.email_problem(typed.strip()),
     # A new password, as long as the shortest allowed: only its longest here.
     "password": lambda typed: accounts.password_problems(typed, typed, 1).get(
         "password"
@@ -52,10 +52,17 @@ def item_name_check(typed: str) -> Words | None:
     )
 
 
-# A character each kind takes; a username takes only ASCII.
-TAKEN: Final = {kind: "\N{GRINNING FACE}" for kind in CHECKS} | {"username": "a"}
-# What each kind's text starts with, to be taken at all: an email's @.
-START: Final = {"email": "a@"}
+# A character each kind takes; a username and an email only ASCII.
+TAKEN: Final = {kind: "\N{GRINNING FACE}" for kind in CHECKS} | {
+    "username": "a",
+    "email": "a",
+}
+# A domain of three labels as long as each may be.
+DOMAIN: Final = ".".join(["b" * 63] * 3) + ".org"
+# An address as long as an email takes, as no run of one character is.
+LONGEST: Final = {
+    "email": "a" * (TEXT_LIMITS["email"].most - len(DOMAIN) - 1) + "@" + DOMAIN
+}
 # e and a combining acute accent: one character as a name is spelt, two as
 # typed.
 ACCENTED: Final = "e\N{COMBINING ACUTE ACCENT}"
@@ -112,20 +119,18 @@ def test_each_kind_is_held_to_its_checks_limit(kind: str) -> None:
     most = TEXT_LIMITS[kind].most
     check = CHECKS[kind]
     unstripped = TEXT_LIMITS[kind].unstripped
-    start = START.get(kind, "")
-    longest = start + TAKEN[kind] * (most - len(start))
+    longest = LONGEST.get(kind, TAKEN[kind] * most)
     assert check(longest) is None
     assert check(longest + TAKEN[kind]) is not None
     # The spaces around it count only if unstripped.
     assert (check(f" {longest} ") is None) != unstripped
 
 
-@pytest.mark.parametrize("kind", CHECKS.keys() - {"username"})
+@pytest.mark.parametrize("kind", CHECKS.keys() - {"username", "email"})
 def test_each_kind_counts_a_name_as_spelt_only_if_canonical(kind: str) -> None:
     limit = TEXT_LIMITS[kind]
-    start = START.get(kind, "")
-    # As spelt, `most` characters; as typed, nearly twice that.
-    typed = start + ACCENTED * (limit.most - len(start))
+    # As spelt, `most` characters; as typed, twice that.
+    typed = ACCENTED * limit.most
     assert (CHECKS[kind](typed) is None) == limit.canonical
 
 
