@@ -12,6 +12,7 @@ import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { prepared } from "./prepared";
 import { CAMERA_READ_MS, looseBox, pick, startMove } from "./scan-page";
+import { labelledCamera } from "./stubbed-camera";
 import { settled } from "./taps";
 
 const NOT_ADDED = "Not added. Fix the incorrect amount below, then scan again.";
@@ -37,7 +38,7 @@ test("too old, the camera's line says to upgrade in its room, and its link goes 
   page,
   browserName,
 }) => {
-  test.skip(browserName !== "chromium", "only Chromium has a fake camera");
+  await labelledCamera(page, browserName);
   // The server holds back the cart's save as from a build too old.
   await page.route("**/api/transactions", (route) =>
     route.fulfill({
@@ -84,7 +85,7 @@ test("the camera's status line keeps its room as a refusal appears and clears", 
   page,
   browserName,
 }) => {
-  test.skip(browserName !== "chromium", "only Chromium has a fake camera");
+  await labelledCamera(page, browserName);
   await page.goto("/scan");
   const scan = page.getByRole("button", { name: "Scan with the camera" });
   const camera = page.getByRole("region", { name: "Camera" });

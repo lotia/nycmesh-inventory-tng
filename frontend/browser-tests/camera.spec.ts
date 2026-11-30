@@ -1,20 +1,21 @@
 /**
- * Scanning a label with the camera (inventory-tng-8i4.13.7), in Chromium,
- * whose fake camera shows the seed's labelled item (playwright.config.ts):
- * the camera, the decoder from this origin and the cart, together, and the
- * session reported as the camera closes.
+ * Scanning a label with the camera (inventory-tng-8i4.13.7), which shows
+ * the seed's labelled item (stubbed-camera.ts): the camera, the decoder
+ * from this origin and the cart, together, and the session reported as the
+ * camera closes.
  */
 import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { prepared } from "./prepared";
 import { CAMERA_READ_MS } from "./scan-page";
+import { labelledCamera } from "./stubbed-camera";
 
 test("a label shown to the camera adds its item to the cart", async ({
   page,
   browserName,
   baseURL,
 }) => {
-  test.skip(browserName !== "chromium", "only Chromium has a fake camera");
+  await labelledCamera(page, browserName);
   // The decoder's WebAssembly comes from this site, never another.
   const site = new URL(baseURL ?? "").origin;
   const elsewhere: string[] = [];
@@ -40,8 +41,12 @@ test("a label shown to the camera adds its item to the cart", async ({
   ).toEqual([
     expect.objectContaining({
       outcome: "opened",
-      // Chromium reads with its own decoder only where the system has one.
-      decoder: expect.stringMatching(/^(native|ponyfill)$/),
+      // Chromium reads with its own decoder only where the system has one;
+      // WebKit, as on an iPhone, has none, so the ponyfill reads.
+      decoder:
+        browserName === "webkit"
+          ? "ponyfill"
+          : expect.stringMatching(/^(native|ponyfill)$/),
       labels: expect.objectContaining({ package: 0, place: 0, unknown: 0 }),
     }),
   ]);

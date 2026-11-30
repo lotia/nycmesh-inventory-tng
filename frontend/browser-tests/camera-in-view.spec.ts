@@ -6,80 +6,15 @@
  * screen, and off the screen it reads no labels (Ali, 2026-11-24,
  * inventory-tng-rj2g). The alert that a newer build is out, which the
  * first scan takes away, sits below it (Ali, 2026-11-24,
- * inventory-tng-oaao). Chromium's camera here is a canvas this test draws
- * each label on, in place of its fake camera's one label.
+ * inventory-tng-oaao). The camera here is a canvas this test draws each
+ * label on (stubbed-camera.ts), in place of a fake camera's one label.
  */
 import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { prepared } from "./prepared";
-import { printLabels } from "./print-labels";
+import { type Label, labelOf } from "./print-labels";
 import { CAMERA_READ_MS, looseBox, startMove } from "./scan-page";
-
-/** A label's QR code, as its print page draws it: the path of its dark
- * modules, and how many modules across, its border with them. */
-type Drawn = { d: string; modules: number };
-
-/** The label of the item named `name`, printed once from its page. */
-async function labelOf(page: Page, name: string): Promise<Drawn> {
-  await printLabels(page, 1, name);
-  return page
-    .locator(".print-label .qr svg")
-    .first()
-    .evaluate((svg) => {
-      const path = svg.querySelector("path") as SVGPathElement;
-      const scale = Number(
-        /scale\(([\d.]+)\)/.exec(path.getAttribute("transform") ?? "")?.[1] ??
-          1,
-      );
-      return {
-        d: path.getAttribute("d") ?? "",
-        modules: (svg as SVGSVGElement).viewBox.baseVal.width / scale,
-      };
-    });
-}
-
-/** The camera, a canvas showing whatever label the test draws on it. */
-async function drawnCamera(page: Page) {
-  await page.addInitScript(() => {
-    const side = 480;
-    const margin = 40;
-    const canvas = document.createElement("canvas");
-    canvas.width = side;
-    canvas.height = side;
-    const context = canvas.getContext("2d") as CanvasRenderingContext2D;
-    let shown: Drawn | null = null;
-    const draw = () => {
-      context.setTransform(1, 0, 0, 1, 0, 0);
-      context.fillStyle = "#fff";
-      context.fillRect(0, 0, side, side);
-      if (shown !== null) {
-        const scale = (side - 2 * margin) / shown.modules;
-        context.setTransform(scale, 0, 0, scale, margin, margin);
-        context.strokeStyle = "#000";
-        context.lineWidth = 1;
-        context.stroke(new Path2D(shown.d));
-      }
-    };
-    // Drawn again and again, so the stream always has a frame.
-    setInterval(draw, 100);
-    Object.assign(window, {
-      showLabel: (label: Drawn | null) => {
-        shown = label;
-        draw();
-      },
-    });
-    navigator.mediaDevices.getUserMedia = async () => canvas.captureStream(10);
-  });
-}
-
-/** Shows the camera `label`. */
-async function show(page: Page, label: Drawn) {
-  await page.evaluate((drawn) => {
-    (window as unknown as { showLabel: (each: Drawn) => void }).showLabel(
-      drawn,
-    );
-  }, label);
-}
+import { drawnCamera, show } from "./stubbed-camera";
 
 /** Where the camera's picture's top is on the screen, and how far the page
  * is scrolled. */
@@ -112,9 +47,7 @@ async function settled(page: Page) {
 
 test("the camera stays put as labels are scanned, reads none off the screen, and Back to camera brings it back", async ({
   page,
-  browserName,
 }) => {
-  test.skip(browserName !== "chromium", "only Chromium's camera is faked");
   const radio = prepared().labelled;
   const other = "NanoStation 5AC Loco";
   const cable = "Outdoor Cat6 cable";
@@ -157,7 +90,7 @@ test("the camera stays put as labels are scanned, reads none off the screen, and
   const before = await cameraPlace(page);
 
   for (const [at, name] of [radio, other, cable].entries()) {
-    await show(page, labels[at] as Drawn);
+    await show(page, labels[at] as Label);
     await expect(camera.getByRole("status")).toHaveText(`Added one: ${name}.`, {
       timeout: CAMERA_READ_MS,
     });
@@ -177,7 +110,10 @@ test("the camera stays put as labels are scanned, reads none off the screen, and
   await page.waitForTimeout(2_500);
 
   // Down to the first scan's line, to type: no Back to camera meanwhile.
+  // Scrolled to first, as a volunteer does to tap it: filling scrolls
+  // nowhere in WebKit.
   const loose = looseBox(page, radio);
+  await loose.scrollIntoViewIfNeeded();
   await loose.fill("3");
   await expect(picture).not.toBeInViewport({ ratio: 1 });
   await expect(back).toBeHidden();
@@ -189,7 +125,7 @@ test("the camera stays put as labels are scanned, reads none off the screen, and
   // taken once read. The camera's line says to point the camera, as
   // typing put that over what the last label did (inventory-tng-0w3n).
   const status = camera.getByRole("status");
-  await show(page, labels[0] as Drawn);
+  await show(page, labels[0] as Label);
   await page.waitForTimeout(2_500);
   await expect(loose).toHaveValue("3");
   await expect(status).toHaveText("Point the camera at a label.");

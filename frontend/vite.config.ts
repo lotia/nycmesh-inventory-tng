@@ -127,7 +127,7 @@ export default defineConfig({
         "src/api/types.typecheck.ts",
         // Pages' entries: wiring that runs only in a browser.
         ...pages,
-        // The camera itself: browser-tests/camera.spec.ts runs it, in Chromium.
+        // The camera itself: browser-tests/camera.spec.ts runs it.
         "src/scan/camera.ts",
       ],
       reporter: ["text-summary", "cobertura"],

@@ -12,6 +12,7 @@ import { test } from "./csp-violations";
 import { ownCable, unique } from "./own-rows";
 import { prepared } from "./prepared";
 import { CAMERA_READ_MS, fillMove, pick } from "./scan-page";
+import { labelledCamera } from "./stubbed-camera";
 import { doubleTap, middleOf, settled } from "./taps";
 
 /** The scan page's cart lines. */
@@ -97,7 +98,7 @@ test("a double tap on the camera's Done closes it, and Scan with the camera has 
   page,
   browserName,
 }) => {
-  test.skip(browserName !== "chromium", "only Chromium has a fake camera");
+  await labelledCamera(page, browserName);
   await page.goto("/scan");
   await page.getByRole("button", { name: "Scan with the camera" }).click();
   await expect(

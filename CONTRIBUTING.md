@@ -1293,7 +1293,9 @@ Those are unit tests: Vitest runs the frontend's in a page it simulates
 `frontend/browser-tests/`, are another kind: Playwright drives a real
 browser engine against the whole app, built frontend and all, from
 databases of their own (`backend/tests/helpers/browser_database.py`), at
-a phone's width, with a fake camera in Chromium that shows a seeded label.
+a phone's width, with a camera that shows a seeded label: Chromium's own
+fake one, else a canvas (`browser-tests/stubbed-camera.ts`), which a test
+showing several labels draws on in every engine.
 They check what only a real browser can, such as that no page scrolls
 sideways:
 
