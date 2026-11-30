@@ -4,7 +4,8 @@
 
 Issues are tracked with [beads](https://github.com/gastownhall/beads) (`bd`).
 For version control, use git or [jj](https://jj-vcs.github.io/jj/), whichever
-you prefer. Coding agents always use jj.
+you prefer in your clone. Coding agents use jj where the clone has a `.jj`
+directory, and git otherwise.
 
 ### Setup, once per clone
 
@@ -13,7 +14,17 @@ git clone <url>           # or: jj git clone <url>
 bd bootstrap              # fetch the issue database; never `bd init`
 ```
 
-To use jj in a git clone, run `jj git init --colocate` in it.
+To use jj in a git clone, run `jj git init --colocate` in it. To keep your
+agents off git there, deny it in your own settings. Those under `~` cover
+every project:
+
+- Claude Code: `{"permissions": {"deny": ["Bash(git:*)"]}}` in
+  `~/.claude/settings.json`, or in `.claude/settings.local.json` for this
+  working copy alone (it is ignored, so each jj workspace needs its own).
+- Codex: a `prefix_rule` with `pattern = ["git"]` and
+  `decision = "forbidden"` in a `.rules` file under `~/.codex/rules/`.
+- Cursor CLI: `"Shell(git)"` in `permissions.deny` in
+  `~/.cursor/cli-config.json`.
 
 Issues live in a database under `.beads/`, not in commits, and travel through
 the same remote on a ref of their own. `bd sync` pulls and pushes them. Run it

@@ -5,13 +5,12 @@ is, read [README.md](README.md).
 
 ## Rules
 
-1. **Use `jj`, never `git`.** That includes read-only commands: use `jj st`,
-   `jj diff` and `jj log`. `git` is denied in this repository's Claude Code,
-   Codex and Cursor settings. People may use either, so if the clone has no
-   `.jj` directory, ask before running `jj git init --colocate`. How to work
-   with jj and beads here is in
-   [CONTRIBUTING.md](CONTRIBUTING.md#version-control-and-issues). It is written
-   for people and agents alike, so follow it as written.
+1. **Use the clone's version control.** In a clone with a `.jj` directory,
+   use `jj`, never `git`, read-only commands included: `jj st`, `jj diff`
+   and `jj log`. Otherwise use `git`, and ask before running
+   `jj git init --colocate`. How to work with either and with beads is in
+   [CONTRIBUTING.md](CONTRIBUTING.md#version-control-and-issues); follow it
+   as written.
 2. **Track work in beads (`bd`)**, not in TODO lists or a harness's own task
    tool. Run `bd prime` if beads context is missing. Label every bead you
    file: run `bd label list-all` first and reuse a label that fits before
@@ -29,7 +28,9 @@ is, read [README.md](README.md).
 5. **Review, then simplify, before pushing code.** First a review for bugs,
    then fix what it finds. Then a simplification pass, then fix again. Push
    only after both. In Claude Code, run `/code-review` and then `/simplify`
-   yourself. In another harness, use its equivalents, or ask the person.
+   yourself. In a jj clone, hand each the change's `jj diff --git` written to
+   a file and tell it not to run git. In another harness, use its
+   equivalents, or ask the person.
    Then check and push as [Working on an issue](CONTRIBUTING.md#working-on-an-issue)
    says, every time.
 6. **Code you write logs what it does**, at the right level. Log ids, not

@@ -36,6 +36,7 @@ frontend/playwright-report/
 
 # Local settings
 .env
+.claude/settings.local.json
 
 # bv (b9s) local config and caches
 .bv/
