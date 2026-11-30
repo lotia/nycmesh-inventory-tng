@@ -453,18 +453,19 @@ of `--unreadable`, and remove the leaked version.
 
 ## Mail
 
-The app mails administrators the password links they ask for. It tells them when
-they are invited, when another administrator resets their sign-in or
-brings their account back, when the recovery token is used for them, and
-when their password changes, an authenticator is added or removed, a
-recovery code is used or new ones are made. An administrator who asks for
-it on Your account (off by default) is also mailed, even for what they did
-themselves, when one is invited, reset, retired, brought back or given a
-link with the recovery token, and when the sign-in settings change.
-Every administrator sees these on the Administrators page, counted on the
-other admin pages and listed on Home until they look.
-It sends through a provider's authenticated SMTP, such as Mailgun's or
-Gmail's:
+The app mails administrators the password links they ask for, and an
+invite's or bring-back's link when the administrator who made it mails it
+from its page. It tells them when they are invited, when another
+administrator resets their sign-in or brings their account back, when the
+recovery token is used for them, and when their password changes, an
+authenticator is added or removed, a recovery code is used or new ones are
+made. An administrator who asks for it on Your account (off by default) is
+also mailed, even for what they did themselves, when one is invited, reset,
+retired, brought back or given a link with the recovery token, and when the
+sign-in settings change. Every administrator sees these on the
+Administrators page, counted on the other admin pages and listed on Home
+until they look. It sends through a provider's authenticated SMTP, such as
+Mailgun's or Gmail's:
 
 - `MAIL_HOST`, such as `smtp.mailgun.org`.
 - `MAIL_FROM`: the sender, such as `inventory@nycmesh.net`. Its domain needs

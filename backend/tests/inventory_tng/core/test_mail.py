@@ -9,6 +9,7 @@ from typing import Final, Self
 
 import pytest
 from fastapi import BackgroundTasks
+from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 
 from inventory_tng.core import mail
@@ -16,6 +17,7 @@ from inventory_tng.core.phrases import number, writing_numbers
 from inventory_tng.core.settings import MailConfig, Settings, SettingsError
 
 from helpers.mail import SITE_MAIL, FailingMail, SentMail
+from helpers.sign_in import new_admin
 
 # Mail set up as a site would, for the settings tests.
 MAIL_ENV: Final = {
@@ -245,3 +247,10 @@ def test_mail_writes_numbers_with_a_point_ungrouped_whatever_the_page() -> None:
         notify.later(lambda mailer: mail.deliver(mailer, _with_a_number("b", 2)))
         asyncio.run(tasks())
     assert [message.body for message in kept] == ["1500.5"] * 3
+
+
+def test_without_mail_no_administrator_is_told(session: Session) -> None:
+    new_admin(session, email="ada@example.org", activity_mail=True)
+    tasks = BackgroundTasks()
+    mail.Notifier(None, tasks).tell_admins(session, _with_a_number)
+    assert tasks.tasks == []

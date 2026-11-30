@@ -2940,6 +2940,40 @@ def test_a_form_sent_twice_at_once_waits_then_makes_nothing(
 
 
 @pytest.mark.concurrency
+def test_a_link_mailed_twice_at_once_is_mailed_once(
+    committed: Committed, admins: Admins, real_client: tuple[TestClient, SentMail]
+) -> None:
+    """Two presses of Mail it as two forms (two keys), at once: the second
+    waits for the first, then finds it mailed (accounts.mail_made_link), so
+    the link's day starts again once and one mail goes."""
+    client, sent = real_client
+    _, ben, _ = admins
+    changes_open(committed, signed_in_as_ben(committed, client, admins[2]))
+    setup = committed.session()
+    grace, token = accounts.invite(
+        setup, "grace", "grace@example.org", ben, datetime.now(UTC), NO_MAIL
+    )
+    (link_id,) = setup.scalars(
+        select(PasswordLink.id).where(PasswordLink.admin_id == grace.id)
+    )
+    setup.commit()
+    first = committed.session()
+    accounts.mail_made_link(
+        first, grace.id, link_id, token, ben, datetime.now(UTC), NO_MAIL, "link"
+    )
+    worker = committed.blocked(
+        None,
+        lambda: client.post(
+            f"{ADMINS}/{grace.id}/links/{link_id}/mail",
+            data={FIELD: str(uuid.uuid4()), "link_token": token},
+        ),
+    )
+    first.commit()
+    assert cast(Answer, worker.finished().result).status_code == HTTPStatus.NOT_FOUND
+    assert sent == []
+
+
+@pytest.mark.concurrency
 def test_the_catalogue_reads_one_snapshot(
     own_committed: Committed, monkeypatch: pytest.MonkeyPatch
 ) -> None:

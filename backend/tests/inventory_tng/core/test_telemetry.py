@@ -557,6 +557,36 @@ def test_counts_sign_in_resets(rolled_back: Recorded, session: Session) -> None:
     assert resets[(("action", "reset"),)] >= 1
 
 
+def test_counts_links_mailed_and_refused(
+    rolled_back: Recorded, session: Session
+) -> None:
+    """Mailed from its page, then again once it was replaced."""
+    _, _, reader, _ = rolled_back
+    refused = since(reader, "inventory.admin.actions.refused")
+    ada, _ = new_admin(session)
+    now = datetime.now(UTC)
+    grace, token = accounts.invite(
+        session, "grace", "grace@example.org", ada.id, now, NO_MAIL
+    )
+    (link_id,) = session.scalars(
+        select(PasswordLink.id).where(PasswordLink.admin_id == grace.id)
+    )
+    accounts.mail_made_link(
+        session, grace.id, link_id, token, ada.id, now, NO_MAIL, "the link"
+    )
+    session.commit()  # Counted once committed.
+    assert (
+        counted(reader, "inventory.admin.password_links.mailed")[(("kind", "invite"),)]
+        >= 1
+    )
+    accounts.reset_admin_sign_in(session, grace.id, ada.id, now, NO_MAIL)
+    with pytest.raises(accounts.AdminRefused, match="finished"):
+        accounts.mail_made_link(
+            session, grace.id, link_id, token, ada.id, now, NO_MAIL, "the link"
+        )
+    assert refused() == {(("action", "mail_link"), ("why", "finished")): 1}
+
+
 def test_counts_recovery_codes_made_and_reminders(
     rolled_back: Recorded, session: Session
 ) -> None:

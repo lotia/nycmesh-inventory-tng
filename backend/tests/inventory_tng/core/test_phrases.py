@@ -901,12 +901,23 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
                     {
                         "brought_back": True,
                         "kind": kind,
-                        "other": SimpleNamespace(username=NOT_ENGLISH),
+                        "other": SimpleNamespace(
+                            id=1, username=NOT_ENGLISH, email=NOT_ENGLISH
+                        ),
                         "link": "/",
                         "qr": "",
+                        # Mail it, then said mailed.
+                        "mail_on": True,
+                        "mail_to": None if mailed else "/",
+                        "mailed": mailed,
+                        "their_page": "/",
+                        "token": "",
+                        "code_needed": True,
+                        "code_totp": True,
                     },
                 )
                 for kind in ("reset", "invite", "restore")
+                for mailed in (False, True)
             ),
             ("sent_again.html", {"made": "change", "back": "/"}),
         )

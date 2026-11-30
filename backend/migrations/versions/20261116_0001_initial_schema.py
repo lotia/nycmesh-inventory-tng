@@ -523,7 +523,7 @@ def upgrade() -> None:
             name=op.f("ck_activity_changes"),
         ),
         sa.CheckConstraint(
-            "kind IN ('invited', 'sign_in_reset', 'retired', 'restored', 'recovery_link_made', 'sign_in_settings_changed', 'locked_down', 'let_in', 'authenticators_retired')",
+            "kind IN ('invited', 'sign_in_reset', 'retired', 'restored', 'recovery_link_made', 'sign_in_settings_changed', 'locked_down', 'let_in', 'authenticators_retired', 'link_mailed')",
             name=op.f("ck_activity_kind"),
         ),
         sa.ForeignKeyConstraint(
@@ -957,6 +957,7 @@ def upgrade() -> None:
         sa.Column("handle_hash", sa.LargeBinary(), nullable=True),
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("voided_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("mailed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("cleared_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
             "(recovery_token_hash IS NOT NULL) = (kind = 'recovery')",
@@ -994,6 +995,11 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint(
             "made_by_id <> admin_id", name=op.f("ck_password_link_not_made_for_oneself")
+        ),
+        sa.CheckConstraint(
+            "mailed_at IS NULL OR "
+            "(made_by_id IS NOT NULL AND kind IN ('invite', 'restore'))",
+            name=op.f("ck_password_link_mailed"),
         ),
         sa.ForeignKeyConstraint(
             ["admin_id"],

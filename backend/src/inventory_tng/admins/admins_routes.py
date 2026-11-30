@@ -6,7 +6,9 @@ for every administrator to see, and mailed to those who asked
 (activity.py). Opening the list marks its changes seen.
 
 A link is shown once, to pass on however the administrator likes; only its
-hash is kept. Whoever it is for is told by mail, if they gave an address.
+hash is kept. Whoever it is for is told by mail, if they gave an address,
+and an invite's or a bring-back's maker may mail them the link itself from
+its page (models.admins.MAILABLE), when the server can send mail.
 """
 
 from collections.abc import Mapping
@@ -21,8 +23,10 @@ from inventory_tng.admins import accounts, activity, queries
 from inventory_tng.admins.forms import OWN_RESET, OWN_RETIRE, TAKEN, invite_problems
 from inventory_tng.admins.guards import (
     ACCOUNT_CHANGE,
+    MAIL_LINK,
     AdminSignedIn,
     ConfirmedAccountChange,
+    ConfirmedLinkMail,
     SignedIn,
     changed,
     code_field,
@@ -31,7 +35,7 @@ from inventory_tng.admins.paths import ADMINS, PASSWORD
 from inventory_tng.core.db.errors import attempt
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.local_time import site_zone
-from inventory_tng.core.mail import Notify
+from inventory_tng.core.mail import MailOn, Notify, can_send_mail
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.models.admins import Admin, MadeByAdminKind
 from inventory_tng.web.admin_pages import admin_page, now, retirement, site_link
@@ -51,6 +55,10 @@ ADMIN_RETIRED: Final = lazy_gettext(
     "and recovery codes are removed."
 )
 add_notices({"admin_retired": ADMIN_RETIRED})
+LINK_FINISHED: Final = lazy_gettext(
+    "That link wasn't mailed: it was used, replaced or ran out. Make another "
+    "here if they still need one."
+)
 
 
 def link_title(username: str) -> str:
@@ -140,14 +148,24 @@ def _admin_page(
 
 def _link_page(
     request: Request,
+    session: Session,
     signed: SignedIn,
     other: Admin,
     token: str,
     kind: MadeByAdminKind,
     *,
     brought_back: bool = False,
+    mailed: bool = False,
 ) -> HTMLResponse:
+    """The link made, to pass on; Mail it, if its maker may mail it
+    (accounts.mailable_link_id), it has not been mailed, the server can
+    send mail and they have an address."""
     link = site_link(request, PASSWORD, token=token)
+    offered = not mailed and can_send_mail(request) and other.email is not None
+    mail_id = (
+        accounts.mailable_link_id(session, token, signed.admin.id) if offered else None
+    )
+    their_page = f"{ADMINS}/{other.id}"
     return admin_page(
         request,
         signed,
@@ -160,6 +178,14 @@ def _link_page(
             "qr": qr_svg(link),
             "kind": kind,
             "brought_back": brought_back,
+            "mailed": mailed,
+            "mail_to": None
+            if mail_id is None
+            else f"{their_page}/links/{mail_id}/mail",
+            # Where a form sent again goes back to: this page has no address.
+            "their_page": their_page,
+            "token": token,
+            **code_field(signed, MAIL_LINK),
         },
     )
 
@@ -232,7 +258,7 @@ def invite(
         return _list_page(request, session, signed, problems=problems, values=values)
     other, token = invited[0]
     changed(signed, session)
-    return _link_page(request, signed, other, token, "invite")
+    return _link_page(request, session, signed, other, token, "invite")
 
 
 @router.get(f"{ADMINS}/{{admin_id}}")
@@ -289,7 +315,7 @@ def reset(
     except accounts.AdminRefused as refused:
         return _refused(request, session, signed, refused, OWN_RESET)
     changed(signed, session)
-    return _link_page(request, signed, other, token, kind)
+    return _link_page(request, session, signed, other, token, kind)
 
 
 @router.post(f"{ADMINS}/{{admin_id}}/retire")
@@ -334,4 +360,49 @@ def restore(
         # Whatever the reason: oneself is never retired, so never found here.
         return not_found()
     changed(signed, session)
-    return _link_page(request, signed, other, token, "restore", brought_back=True)
+    return _link_page(
+        request,
+        session,
+        signed,
+        other,
+        token,
+        "restore",
+        brought_back=True,
+    )
+
+
+@router.post(f"{ADMINS}/{{admin_id}}/links/{{link_id}}/mail")
+def mail_link(
+    request: Request,
+    signed: ConfirmedLinkMail,
+    session: DbSession,
+    notify: Notify,
+    mail_on: MailOn,
+    admin_id: int,
+    link_id: int,
+    link_token: Annotated[str, Form()] = "",
+    single_use: SingleUseKey = "",
+) -> Response:
+    """Mail the link just made to whoever it is for, from its page, which
+    sends the token it shows (accounts.mail_made_link). The page again,
+    saying so, so the link can still be copied."""
+    if not mail_on:
+        return not_found()
+    if again := sent_before(
+        request, session, signed, single_use, MAIL_LINK.made, f"{ADMINS}/{admin_id}"
+    ):
+        return again
+    link = site_link(request, PASSWORD, token=link_token)
+    try:
+        other, kind = accounts.mail_made_link(
+            session, admin_id, link_id, link_token, signed.admin.id, now(), notify, link
+        )
+    except accounts.AdminRefused as refused:
+        if (
+            refused.reason != "finished"
+            or (other := session.get(Admin, admin_id)) is None
+        ):
+            return not_found()
+        return _admin_page(request, session, signed, other, LINK_FINISHED)
+    changed(signed, session)
+    return _link_page(request, session, signed, other, link_token, kind, mailed=True)

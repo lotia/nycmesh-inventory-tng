@@ -40,6 +40,8 @@ Kind = Literal[
     "reset_link",
     "reset_link_made",
     "invited",
+    "invite_link",
+    "restore_link",
     "restored",
     "recovery_link_made",
     "password_changed",

@@ -23,7 +23,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from limits import RateLimitItem, RateLimitItemPerHour, RateLimitItemPerMinute
 from opentelemetry import metrics
 from sqlalchemy import ColumnElement, and_, exists, func, or_, select, text, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from inventory_tng.admins import activity, mail_messages
 from inventory_tng.admins.authenticator_totp import (
@@ -51,6 +51,7 @@ from inventory_tng.models.admins import (
     AUTHENTICATOR_NAME_LENGTH,
     CURRENT_TOTP,
     EMAIL_MAX,
+    MAILABLE,
     PASSWORD_MAX,
     USERNAME_LENGTH,
     USERNAME_PATTERN,
@@ -1702,7 +1703,7 @@ MADE_LINK_LIFETIME: Final = timedelta(hours=24)
 
 
 # Why an invite, or an action on another administrator, was refused.
-AdminRefusal = Literal["not_found", "themselves"]
+AdminRefusal = Literal["not_found", "themselves", "finished"]
 
 
 class AdminRefused(Exception):  # noqa: N818 - an outcome the person is told about
@@ -1711,10 +1712,15 @@ class AdminRefused(Exception):  # noqa: N818 - an outcome the person is told abo
         self.reason: AdminRefusal = reason
 
 
-AdminAction = Literal["invite", "reset", "retire", "restore"]
+AdminAction = Literal["invite", "reset", "retire", "restore", "mail_link"]
 # Why, for the log: the page says only not found, but an operator should
 # tell a session cut off meanwhile (signed_out, a warning) from a stale id.
-Why = Literal["themselves", "no_such_admin", "signed_out"]
+# A link to mail: none of theirs by that id and token (no_such_link), no
+# longer usable (finished), which the page says, or mailed once already
+# (mailed), which no page offers again.
+Why = Literal[
+    "themselves", "no_such_admin", "signed_out", "no_such_link", "finished", "mailed"
+]
 
 
 @refusals(
@@ -1722,8 +1728,9 @@ Why = Literal["themselves", "no_such_admin", "signed_out"]
     meter.create_counter(
         "inventory.admin.actions.refused",
         unit="{action}",
-        description="Invitations, resets, retires and bring-backs of an "
-        "administrator refused, nothing changed, by the action and why",
+        description="Invitations, resets, retires, bring-backs and links "
+        "mailed to an administrator refused, nothing changed, by the action "
+        "and why",
     ),
 )
 def action_refused(
@@ -1745,7 +1752,7 @@ def _refuse_action(
         by_admin_id=by_admin_id,
         target_admin_id=target_admin_id,
     )
-    raise AdminRefused("themselves" if why == "themselves" else "not_found")
+    raise AdminRefused(why if why in ("themselves", "finished") else "not_found")
 
 
 sign_in_resets = WriteMetric(
@@ -2030,6 +2037,126 @@ def restore_admin(
         them=mail_messages.restored(_username(session, by_admin_id)),
     )
     return admin, token
+
+
+links_mailed = WriteMetric(
+    log,
+    meter.create_counter(
+        "inventory.admin.password_links.mailed",
+        unit="{link}",
+        description="Password links mailed by the administrator who made "
+        "them to the one they were made for, by kind",
+    ),
+)
+
+
+def mailable_link_id(session: Session, token: str, by_admin_id: int) -> int | None:
+    """The id of the link `token` opens, for its page's Mail it button, if
+    its maker may mail it (_mailable); None if not, or once it no longer
+    opens. mail_made_link holds to the same rule."""
+    return session.scalar(
+        select(PasswordLink.id).where(
+            PasswordLink.token_hash == digest(token), *_mailable(by_admin_id)
+        )
+    )
+
+
+def _mailable(by_admin_id: int) -> tuple[ColumnElement[bool], ...]:
+    """A link `by_admin_id` may mail from its page: an invite or a
+    bring-back (MAILABLE) they made, never a reset's (_from_a_reset)."""
+    return (
+        PasswordLink.made_by_id == by_admin_id,
+        PasswordLink.kind.in_(MAILABLE),
+        ~_from_a_reset(),
+    )
+
+
+def _from_a_reset() -> ColumnElement[bool]:
+    """A link of kind invite that a reset made (_reissue), for one who never
+    set a password, which stays copy-only as every reset does (Ali,
+    2026-11-29, New York time). Without a column for it: inviting someone
+    makes their account and its first link together, so a later invite
+    link of theirs came from a reset. Bringing back makes the only
+    restores another administrator makes."""
+    earlier = aliased(PasswordLink)
+    return (PasswordLink.kind == "invite") & exists().where(
+        earlier.admin_id == PasswordLink.admin_id, earlier.id < PasswordLink.id
+    )
+
+
+def mail_made_link(
+    session: Session,
+    admin_id: int,
+    link_id: int,
+    token: str,
+    by_admin_id: int,
+    now: datetime,
+    notify: Notifier,
+    link: str,
+) -> tuple[Admin, MadeByAdminKind]:
+    """Mail `link`, which opens with `token`, to the administrator it was
+    made for, from its page, by the one who made it: an invite or a
+    bring-back with an address (MAILABLE), still unopened and within its
+    time, and only once. Never a reset's, however sent (_from_a_reset). The mail says it works for a day after it was
+    sent, so it does: its time starts again now, once, so it lasts two days
+    at most. Only the token's hash is kept, so the page sends the token it
+    shows; only the mail carries it on. Recorded in the activity list.
+    Returns them and its kind. AdminRefused: 'finished' if it was used,
+    voided, opened or ran out; 'not_found' if there is no such link of
+    theirs, the token isn't its (while it is kept to compare), it was
+    mailed already, or the one acting can no longer sign in."""
+    if not lock_admins(session, by_admin_id):
+        _refuse_action("mail_link", "signed_out", by_admin_id, admin_id)
+    found = session.scalar(
+        locked(
+            select(PasswordLink).where(
+                PasswordLink.id == link_id,
+                PasswordLink.admin_id == admin_id,
+                *_mailable(by_admin_id),
+            )
+        )
+    )
+    admin = session.get(Admin, admin_id)
+    if found is None or admin is None or admin.email is None:
+        _refuse_action("mail_link", "no_such_link", by_admin_id, admin_id)
+    # The token first, while its hash is kept: a wrong one learns nothing
+    # of the link. Once cleared, its maker is told it is finished.
+    if found.token_hash is not None and not secrets.compare_digest(
+        found.token_hash, digest(token)
+    ):
+        _refuse_action("mail_link", "no_such_link", by_admin_id, admin_id)
+    if (
+        found.token_hash is None
+        or found.opened_at is not None
+        or found.expires_at <= now
+    ):
+        # A used or voided link, retiring's too, is cleared at once; one
+        # past its time may not be cleared yet.
+        _refuse_action("mail_link", "finished", by_admin_id, admin_id)
+    if found.mailed_at is not None:
+        _refuse_action("mail_link", "mailed", by_admin_id, admin_id)
+    kind: MadeByAdminKind = "invite" if found.kind == "invite" else "restore"
+    found.mailed_at = now
+    found.expires_at = now + MADE_LINK_LIFETIME
+    links_mailed.on_commit(
+        session,
+        "password link mailed",
+        attributes={"kind": kind},
+        link_id=found.id,
+        target_admin_id=admin_id,
+        by_admin_id=by_admin_id,
+        kind=kind,
+    )
+    by = _username(session, by_admin_id)
+    activity.record(
+        session,
+        "link_mailed",
+        by_admin_id,
+        admin_id,
+        notify,
+        them=mail_messages.made_link(by, kind, link),
+    )
+    return admin, kind
 
 
 # The operator's break-glass (docs/decisions/0018), from python -m

@@ -1,4 +1,5 @@
 {% extends "admin_base.html" %}
+{% from "admins/_code_field.html" import code_field %}
 {% block main %}
 {% if brought_back %}<p>{% trans %}Brought back. Retiring removed anything they signed
 in with, so they start again with this link.{% endtrans %}</p>{% endif %}
@@ -6,22 +7,33 @@ in with, so they start again with this link.{% endtrans %}</p>{% endif %}
 <p>{% trans %}Their sign-in is reset: they are signed out everywhere, and their
 password, authenticators and recovery codes no longer work.{% endtrans %}</p>
 {% endif %}
-<p><strong>{% trans %}Shown only now.{% endtrans %}</strong> {% if kind != "reset" %}{% trans name=other.username %}Pass this link on to {{ name }}
-yourself, in person or in a message only they read. It works once,
-within a day, and with it they set their password.{% endtrans %}
-{%- else %}{% trans name=other.username %}Pass this link on to {{ name }}
-yourself, in person or in a message only they read. It works once,
-within a day, and with it they set a new password.{% endtrans %}{% endif %}</p>
+<p><strong>{% trans %}Shown only now.{% endtrans %}</strong> {% if mail_to or mailed %}{% trans name=other.username %}Copy this link and share it with {{ name }},
+or mail it to them from here. It can be used once and is valid for a
+day.{% endtrans %}
+{%- else %}{% trans name=other.username %}Copy this link and share it with {{ name }}.
+It can be used once and is valid for a day.{% endtrans %}{% endif %}</p>
 <p id="link" class="key">{{ link }}</p>
+{% if mailed %}<p role="status">{% trans address=other.email %}Mailed to {{ address }}. It works once, for a
+day from now.{% endtrans %}</p>{% endif %}
 {#- Copying needs the clipboard, so the button shows only where it can be
 used (frontend/src/admin/buttons.ts); the link above can always be copied
-by hand. #}
-<p class="actions">
+by hand. Mailing it is offered only where the server can send mail, for an
+invite or a bring-back with an address, once (admins_routes.mail_link); the
+link stays here whatever. #}
+<div class="actions">
   <button type="button" data-copy="link" data-status="copied"
     data-copied="{{ _("Copied.") }}"
     data-failed="{{ _("Couldn't copy: select it and copy it by hand.") }}" hidden>{% trans %}Copy the link{% endtrans %}</button>
+  {% if mail_to %}
+  <form method="post" action="{{ mail_to }}" class="actions">
+    {{ single_use_field(back=their_page) }}
+    <input type="hidden" name="link_token" value="{{ token }}" autocomplete="off">
+    {% if code_needed %}{{ code_field(code_totp) }}{% endif %}
+    <button>{% trans address=other.email %}Mail it to {{ address }}{% endtrans %}</button>
+  </form>
+  {% endif %}
   <span id="copied" aria-live="polite"></span>
-</p>
+</div>
 <p class="hint">{% trans %}A copied link stays in any clipboard history: once it is
 passed on, copy something else.{% endtrans %}</p>
 <details>

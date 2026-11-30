@@ -2,7 +2,7 @@
 (admins/admins_routes.py)."""
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from typing import Final, NoReturn
 
@@ -15,20 +15,23 @@ from structlog.testing import capture_logs
 
 from inventory_tng.admins import accounts, activity, guards, mail_messages, paths
 from inventory_tng.admins.accounts import NOT_AN_EMAIL, username_problem
+from inventory_tng.admins.admins_routes import LINK_FINISHED
 from inventory_tng.admins.forms import OWN_RESET, OWN_RETIRE, TAKEN
 from inventory_tng.admins.paths import ADMINS
 from inventory_tng.core.settings import RateLimits
-from inventory_tng.models.admins import ACTIVITY_KINDS, Admin
+from inventory_tng.models.admins import ACTIVITY_KINDS, Admin, PasswordLink
 from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.web.qr_codes import qr_svg
 from inventory_tng.web.single_use_forms import FIELD
 
 from helpers.mail import NO_MAIL, SentMail
 from helpers.markup import (
+    Element,
     addresses,
     box_values,
     button,
     forms,
+    hidden_fields,
     links,
     read,
     row_links,
@@ -41,9 +44,11 @@ from helpers.sign_in import (
     code_typed_ago,
     confirmed_long_ago,
     new_admin,
+    open_link,
     password_link,
     save_password,
     sign_in_with,
+    signed_in_admin,
     single_use,
     token_of,
     with_code,
@@ -126,7 +131,8 @@ def test_resetting_an_invite_replaces_its_link(
     made = admin_client.post(f"{ADMINS}/{grace.id}/reset", data=with_code(session))
     assert made.status_code == HTTPStatus.OK
     # Nothing to reset: a new invite, which tells them nothing changed.
-    assert "they set their password" in text(made)
+    assert "Their sign-in is reset" not in text(made)
+    assert "Copy this link and share it with grace" in text(made)
     assert accounts.find_password_link(session, first, now) is None
     assert accounts.find_password_link(session, token_of(link_on(made.text)), now)
 
@@ -263,7 +269,7 @@ def test_bringing_one_back_starts_their_sign_in_again(
     )
     made = admin_client.post(f"{ADMINS}/{ben.id}/restore", data=with_code(session))
     assert "Brought back. Retiring removed anything they" in text(made)
-    assert "they set their password" in text(made)
+    assert "Copy this link and share it with" in text(made)
     assert ben.retired_at is None
     assert [m.kind for m in sent_mail] == ["retired", "restored"]
     theirs = make_client(admin_client.app, address="192.0.2.72")
@@ -339,6 +345,8 @@ def test_one_who_cannot_sign_in_changes_nobody(session: Session) -> None:
         accounts.restore_admin(session, carol.id, ada.id, now, NO_MAIL)
     with pytest.raises(accounts.AdminRefused, match="not_found"):
         accounts.invite(session, "mallory", None, ada.id, now, NO_MAIL)
+    with pytest.raises(accounts.AdminRefused, match="not_found"):
+        accounts.mail_made_link(session, ben.id, 1, "t", ada.id, now, NO_MAIL, "l")
     # Two resetting each other at once: the second finds itself reset.
     with (
         capture_logs() as logs,
@@ -777,3 +785,370 @@ def test_administrators_sort_by_each_heading_and_show_25_50_100_or_all(
     assert ("Authenticator", f"{ADMINS}?sort=authenticator") in links(page)
     assert read(page).one("a", "50", aria_current="page").attrs["href"] == ADMINS
     assert len(listed(per="25")) == len(rows)
+
+
+# Mailing a link from its page (Ali, 2026-11-29, New York time): an invite
+# or a bring-back with an address, where the server can send mail.
+
+MAILED_FOR: Final = "It works once, for a day after this mail was sent."
+
+
+def mail_forms(page: str) -> list[Element]:
+    """The forms on a link's page that mail it."""
+    return [f for f in read(page).all("form") if f.attrs["action"].endswith("/mail")]
+
+
+def mail_form(page: str) -> Element:
+    (form,) = mail_forms(page)
+    return form
+
+
+def mail_it(client: TestClient, session: Session, made: Response) -> Response:
+    """Mail it, as its page's form sends it, with a code."""
+    form = mail_form(made.text)
+    fields = dict(hidden_fields(form))
+    return client.post(form.attrs["action"], data=with_code(session, **fields))
+
+
+def mailing_client(
+    make_client: Callable[..., TestClient],
+    session: Session,
+    sent_mail: SentMail | None,
+) -> TestClient:
+    """Signed in as Ada, mail going to `sent_mail`; none sent if None."""
+    return signed_in_admin(session, make_client(mailer=sent_mail))
+
+
+def invited_page(client: TestClient, session: Session) -> Response:
+    form = {"username": "grace", "email": "grace@example.org"}
+    return client.post(ADMINS, data=with_code(session, **form))
+
+
+def finish(
+    how: str,
+    make_client: Callable[..., TestClient],
+    client: TestClient,
+    session: Session,
+    made: Response,
+) -> None:
+    """Finish the link `made` shows: replaced, opened or ran out."""
+    if how == "replaced":
+        grace = admin_named(session, "grace")
+        client.post(f"{ADMINS}/{grace.id}/reset", data=with_code(session))
+    elif how == "opened":
+        theirs = make_client(client.app, address="192.0.2.74")
+        open_link(theirs, token_of(link_on(made.text)))
+    else:
+        for row in session.scalars(select(PasswordLink)):
+            row.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        session.flush()
+
+
+def test_mailing_an_invite_from_its_page(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    link = link_on(made.text)
+    assert button(made.text, "Mail it to grace@example.org")
+    grace = admin_named(session, "grace")
+    with capture_logs() as logs:
+        mailed = mail_it(client, session, made)
+    assert mailed.status_code == HTTPStatus.OK
+    assert mailed.headers["cache-control"] == "no-store"
+    # The link stays, to copy, and is not offered by mail again.
+    assert link_on(mailed.text) == link
+    assert "Mailed to grace@example.org." in text(mailed)
+    assert not mail_forms(mailed.text)
+    assert [m.kind for m in sent_mail] == ["invited", "invite_link"]
+    assert sent_mail[1] == mail_messages.made_link("ada", "invite", link)(
+        "grace@example.org", grace.id
+    )
+    body = sent_mail[1].body
+    assert f"\n\n{link}\n\n" in body
+    assert MAILED_FOR in body
+    assert body.endswith("If you don't know ada, ignore this mail.")
+    # Only the mail carries the token: no log line does.
+    assert token_of(link) not in repr(logs)
+    assert {"event": "password link mailed", "kind": "invite"}.items() <= next(
+        line for line in logs if line["event"] == "password link mailed"
+    ).items()
+    assert activity.recent(session)[0].words == (
+        "ada mailed grace the link they made for them"
+    )
+    # It still works, for a day from the mail.
+    (row,) = session.scalars(
+        select(PasswordLink).where(PasswordLink.admin_id == grace.id)
+    )
+    assert row.expires_at > datetime.now(UTC) + accounts.MADE_LINK_LIFETIME - timedelta(
+        minutes=1
+    )
+    theirs = make_client(client.app, address="192.0.2.73")
+    done = save_password(theirs, token_of(link), NEW_PASSWORD)
+    assert done.status_code == HTTPStatus.SEE_OTHER
+
+
+def test_mailing_a_bring_back_from_its_page(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    client = mailing_client(make_client, session, sent_mail)
+    ben, _ = new_admin(session, "ben", email="ben@example.org")
+    ben.retired_at = datetime.now(UTC)
+    session.flush()
+    made = client.post(f"{ADMINS}/{ben.id}/restore", data=with_code(session))
+    link = link_on(made.text)
+    mailed = mail_it(client, session, made)
+    assert "Mailed to ben@example.org." in text(mailed)
+    assert [m.kind for m in sent_mail] == ["restored", "restore_link"]
+    assert sent_mail[1].subject == sent_mail[0].subject
+    assert f"\n\n{link}\n\n" in sent_mail[1].body
+    assert MAILED_FOR in sent_mail[1].body
+    assert sent_mail[1].body.startswith("ada, another administrator,")
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["no mail", "a reset", "a reset of one never set up", "no address"],
+    ids=lambda case: case,
+)
+def test_mail_it_is_offered_only_for_an_invite_or_bring_back_with_an_address(
+    make_client: Callable[..., TestClient], session: Session, case: str
+) -> None:
+    """A reset stays copy-only: one is often made as the account, and its
+    mailbox, may be compromised."""
+    client = mailing_client(
+        make_client, session, SentMail() if case != "no mail" else None
+    )
+    if case == "a reset":
+        ben, _ = new_admin(session, "ben", email="ben@example.org")
+        made = client.post(f"{ADMINS}/{ben.id}/reset", data=with_code(session))
+    elif case == "a reset of one never set up":
+        # Which makes an invite (accounts._reissue): a reset still.
+        invited_page(client, session)
+        grace = admin_named(session, "grace")
+        made = client.post(f"{ADMINS}/{grace.id}/reset", data=with_code(session))
+    else:
+        email = "" if case == "no address" else "grace@example.org"
+        made = client.post(
+            ADMINS, data=with_code(session, username="grace", email=email)
+        )
+    assert made.status_code == HTTPStatus.OK
+    assert "Mail it" not in text(made)
+    assert not mail_forms(made.text)
+
+
+def test_a_resets_invite_is_not_mailed_when_sent_by_hand(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    """Its page offers no Mail it, and a form made by hand, with the link's
+    id and token, is not found either: a reset stays copy-only."""
+    client = mailing_client(make_client, session, sent_mail)
+    invited_page(client, session)
+    grace = admin_named(session, "grace")
+    made = client.post(f"{ADMINS}/{grace.id}/reset", data=with_code(session))
+    link_id = max(
+        session.scalars(
+            select(PasswordLink.id).where(PasswordLink.admin_id == grace.id)
+        )
+    )
+    with capture_logs() as logs:
+        sent = client.post(
+            f"{ADMINS}/{grace.id}/links/{link_id}/mail",
+            data=with_code(session, link_token=token_of(link_on(made.text))),
+        )
+    assert sent.status_code == HTTPStatus.NOT_FOUND
+    assert "invite_link" not in [m.kind for m in sent_mail]
+    assert session.get_one(PasswordLink, link_id).mailed_at is None
+    assert any(
+        {"action": "mail_link", "why": "no_such_link"}.items() <= line.items()
+        for line in logs
+    )
+
+
+def test_without_mail_mailing_is_not_found(
+    make_client: Callable[..., TestClient], session: Session
+) -> None:
+    """Sent anyway, as from a page shown before mail was turned off."""
+    client = mailing_client(make_client, session, None)
+    made = invited_page(client, session)
+    grace = admin_named(session, "grace")
+    (link_id,) = session.scalars(
+        select(PasswordLink.id).where(PasswordLink.admin_id == grace.id)
+    )
+    sent = client.post(
+        f"{ADMINS}/{grace.id}/links/{link_id}/mail",
+        data=with_code(session, link_token=token_of(link_on(made.text))),
+    )
+    assert sent.status_code == HTTPStatus.NOT_FOUND
+
+
+@pytest.mark.parametrize("how", ["replaced", "opened", "ran out"])
+def test_a_finished_link_is_not_mailed(
+    make_client: Callable[..., TestClient],
+    session: Session,
+    sent_mail: SentMail,
+    how: str,
+) -> None:
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    finish(how, make_client, client, session, made)
+    sent_mail.clear()
+    refused = mail_it(client, session, made)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST, how
+    assert str(LINK_FINISHED) in text(refused)
+    assert sent_mail == []
+
+
+def test_another_link_or_token_is_not_found(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    form = mail_form(made.text)
+    fields = dict(hidden_fields(form))
+    action = form.attrs["action"]
+    other = action.replace("/links/", "/links/9")
+    for path, token in ((action, "not-its-token"), (other, fields["link_token"])):
+        # Each with a key of its own (with_code).
+        sent = client.post(path, data=with_code(session, link_token=token))
+        assert sent.status_code == HTTPStatus.NOT_FOUND
+    assert [m.kind for m in sent_mail] == ["invited"]
+
+
+@pytest.mark.parametrize("window_open", [True, False])
+def test_mailing_is_sent_once(
+    make_client: Callable[..., TestClient],
+    session: Session,
+    sent_mail: SentMail,
+    window_open: bool,
+) -> None:
+    """Sent again with the same form, as a double press or Back then
+    Forward does: said so, in the mailing form's own words
+    (guards.MAIL_LINK), and mailed once. With the window closed, answered
+    before a code is asked for (guards._confirmed)."""
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    form = mail_form(made.text)
+    data = with_code(session, **dict(hidden_fields(form)))
+    assert client.post(form.attrs["action"], data=data).status_code == HTTPStatus.OK
+    if not window_open:
+        code_typed_ago(session, 31, window_open=False)
+    again = client.post(form.attrs["action"], data=data)
+    assert again.status_code == HTTPStatus.CONFLICT
+    assert "mailed the link then. It wasn't mailed again." in text(again)
+    grace = admin_named(session, "grace")
+    assert ("Go back", f"{ADMINS}/{grace.id}") in links(again.text)
+    assert [m.kind for m in sent_mail] == ["invited", "invite_link"]
+
+
+def test_mailing_from_another_site_is_refused(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    form = mail_form(made.text)
+    sent = client.post(
+        form.attrs["action"],
+        data=with_code(session, **dict(hidden_fields(form))),
+        headers={"sec-fetch-site": "cross-site"},
+    )
+    assert sent.status_code == HTTPStatus.FORBIDDEN
+    assert [m.kind for m in sent_mail] == ["invited"]
+
+
+def test_mailing_once_the_window_closed_asks_for_a_code_carrying_the_link(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    """The token is carried into the code page as the link's page showed
+    it (guards.MAIL_LINK), and the mail goes once the code is typed."""
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    form = mail_form(made.text)
+    fields = dict(hidden_fields(form))
+    code_typed_ago(session, 31, window_open=False)
+    asked = client.post(form.attrs["action"], data=fields)
+    assert asked.status_code == HTTPStatus.FORBIDDEN
+    carried = dict(hidden_fields(asked.text))
+    assert carried["link_token"] == fields["link_token"]
+    mailed = client.post(form.attrs["action"], data=with_code(session, **carried))
+    assert "Mailed to grace@example.org." in text(mailed)
+    assert [m.kind for m in sent_mail] == ["invited", "invite_link"]
+
+
+def test_a_link_is_mailed_once(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    """Sent again as a new form, as no page offers: refused, so mailing
+    can't keep a link alive by starting its day again and again."""
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    form = mail_form(made.text)
+    fields = dict(hidden_fields(form))
+    assert mail_it(client, session, made).status_code == HTTPStatus.OK
+    grace = admin_named(session, "grace")
+    (row,) = session.scalars(
+        select(PasswordLink).where(PasswordLink.admin_id == grace.id)
+    )
+    mailed_until = row.expires_at
+    with capture_logs() as logs:
+        again = client.post(
+            form.attrs["action"],
+            data=with_code(session, link_token=fields["link_token"]),
+        )
+    assert again.status_code == HTTPStatus.NOT_FOUND
+    assert [m.kind for m in sent_mail] == ["invited", "invite_link"]
+    session.refresh(row)
+    assert row.expires_at == mailed_until
+    assert {"action": "mail_link", "why": "mailed"}.items() <= next(
+        line for line in logs if line.get("action") == "mail_link"
+    ).items()
+
+
+def test_only_its_maker_may_mail_a_link(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    """Another administrator, with the link's id and token, is not found."""
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    form = mail_form(made.text)
+    fields = dict(hidden_fields(form))
+    _, ben_key = new_admin(session, "ben")
+    bens = make_client(client.app, address="192.0.2.75", mailer=sent_mail)
+    sign_in_with(bens, "ben", key=ben_key)
+    sent = bens.post(
+        form.attrs["action"],
+        data=with_code(session, "ben", link_token=fields["link_token"]),
+    )
+    assert sent.status_code == HTTPStatus.NOT_FOUND
+    assert [m.kind for m in sent_mail] == ["invited"]
+
+
+@pytest.mark.parametrize("how", ["opened", "ran out"])
+def test_a_wrong_token_is_not_found_even_for_a_finished_link(
+    make_client: Callable[..., TestClient],
+    session: Session,
+    sent_mail: SentMail,
+    how: str,
+) -> None:
+    """While its hash is kept, a token not its learns nothing of it."""
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    finish(how, make_client, client, session, made)
+    sent = client.post(
+        mail_form(made.text).attrs["action"],
+        data=with_code(session, link_token="not-its-token"),
+    )
+    assert sent.status_code == HTTPStatus.NOT_FOUND, how
+
+
+def test_only_mailing_a_link_may_carry_its_token(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    """Any other confirmed form sending link_token is refused, window open
+    or not, as with any other secret field (guards._confirmed)."""
+    client = mailing_client(make_client, session, sent_mail)
+    ben, _ = new_admin(session, "ben", email="ben@example.org")
+    sent = client.post(
+        f"{ADMINS}/{ben.id}/reset", data=with_code(session, link_token="anything")
+    )
+    assert sent.status_code == HTTPStatus.BAD_REQUEST

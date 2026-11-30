@@ -1,5 +1,6 @@
 """Forms that make something shown only once: a registration code, recovery
-codes, a sign-in link (inventory-tng-8i4.74).
+codes, a sign-in link (inventory-tng-8i4.74); and the one that mails a
+sign-in link, once.
 
 Such a page is the form's own answer, never kept (pages.page), so Back then
 Forward offers to send the form again. Each form carries a key made when it
@@ -43,7 +44,12 @@ SingleUseKey = Annotated[str, Form(alias=FIELD)]
 # form that showed nothing made, or what one sent again is answered with
 # before its route says more (guards.ConfirmedAccountChange).
 Made = Literal[
-    "registration_code", "registration_codes", "recovery_codes", "link", "change"
+    "registration_code",
+    "registration_codes",
+    "recovery_codes",
+    "link",
+    "mailed_link",
+    "change",
 ]
 
 
@@ -87,6 +93,9 @@ SENT_AGAIN: Final[dict[Made, LazyProxy]] = {
         "Nothing new was made. It can't be shown again: Back and Forward don't "
         "keep it."
     ),
+    "mailed_link": lazy_gettext(
+        "That form was already sent, and mailed the link then. It wasn't mailed again."
+    ),
 }
 ALREADY_SENT: Final = lazy_gettext("Already sent")
 
@@ -97,14 +106,16 @@ BACK: Final = "back"
 
 
 @pass_context
-def single_use_field(context: Context) -> Markup:
+def single_use_field(context: Context, back: str | None = None) -> Markup:
     """The hidden field with a new key, for a single-use form, and the page
-    it is on (BACK). Never filled in by the browser, which may otherwise put
-    back a spent key when the form's page is shown again."""
+    to go `back` to, by default the one it is on (BACK): another for a page
+    that answered a form, which has no address of its own. Never filled in
+    by the browser, which may otherwise put back a spent key when the
+    form's page is shown again."""
     return Markup(
         '<input type="hidden" name="{}" value="{}" autocomplete="off">'
         '<input type="hidden" name="{}" value="{}">'
-    ).format(FIELD, uuid.uuid4(), BACK, context["request"].url.path)
+    ).format(FIELD, uuid.uuid4(), BACK, back or context["request"].url.path)
 
 
 cast(dict[str, Any], templates.env.globals)["single_use_field"] = single_use_field

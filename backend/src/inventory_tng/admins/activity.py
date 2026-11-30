@@ -71,6 +71,9 @@ WORDS: Final[Mapping[ActivityKind, Callable[[str, str], str]]] = {
     "authenticators_retired": lambda by, _: gettext(
         "%(by)s retired the authenticators a lost or leaked key sealed", by=by
     ),
+    "link_mailed": lambda by, admin: gettext(
+        "%(by)s mailed %(admin)s the link they made for them", by=by, admin=admin
+    ),
 }
 # How a change to one sign-in setting reads, by its name, from its old and
 # new values, in the settings page's order: what a "sign_in_settings_changed"

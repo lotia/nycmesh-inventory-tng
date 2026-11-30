@@ -7,7 +7,7 @@ from typing import Final
 
 from inventory_tng.core.mail import Message, Told
 from inventory_tng.core.phrases import BRAND, Words, gettext, lazy_gettext, ngettext
-from inventory_tng.models.admins import running_low
+from inventory_tng.models.admins import MadeByAdminKind, running_low
 from inventory_tng.models.site_settings import SignInSettings
 
 # What each says, through the catalogue (core/phrases.py), in the locale active
@@ -18,6 +18,7 @@ from inventory_tng.models.site_settings import SignInSettings
 IF_NOT_YOU: Final = lazy_gettext(
     "If it wasn't you, ask another administrator to reset your account at once."
 )
+WORKS_ONCE: Final = lazy_gettext("It works once, for a day after this mail was sent.")
 NOT_EXPECTING: Final = lazy_gettext("If you weren't expecting this, ignore this mail.")
 NOT_AGREED: Final = lazy_gettext(
     "If this was not agreed, check with the other administrators."
@@ -52,6 +53,10 @@ def _sign_in_reset() -> str:
 
 def _invited() -> str:
     return branded("You were invited to administer %(brand)s")
+
+
+def _brought_back() -> str:
+    return branded("Your %(brand)s account was brought back")
 
 
 def codes_running_low(left: int) -> str:
@@ -159,7 +164,7 @@ def restored(by: str) -> Told:
     def build(to: str, admin_id: int) -> Message:
         return Message(
             to,
-            branded("Your %(brand)s account was brought back"),
+            _brought_back(),
             _paragraphs(
                 # Translators: %(by)s is the other administrator's username.
                 branded(
@@ -173,6 +178,45 @@ def restored(by: str) -> Told:
                 IF_NOT_YOU,
             ),
             "restored",
+            admin_id,
+        )
+
+    return build
+
+
+def made_link(by: str, kind: MadeByAdminKind, link: str) -> Told:
+    """An invite's or a bring-back's link, mailed from its page by the one
+    who made it (Ali, 2026-11-29, New York time). Its day starts again as
+    it is mailed (accounts.mail_made_link)."""
+
+    def build(to: str, admin_id: int) -> Message:
+        if kind == "invite":
+            subject, kind_of_mail = _invited(), "invite_link"
+            # Translators: %(by)s is the inviting administrator's username;
+            # the link follows on a line of its own.
+            said = branded(
+                "%(by)s, an administrator of %(brand)s, invited you to be one "
+                "too. Set your password here:",
+                by=by,
+            )
+            # Translators: %(by)s is the inviting administrator's username.
+            last = gettext("If you don't know %(by)s, ignore this mail.", by=by)
+        else:
+            subject, kind_of_mail = _brought_back(), "restore_link"
+            # Translators: %(by)s is the other administrator's username; the
+            # link follows on a line of its own.
+            said = branded(
+                "%(by)s, another administrator, brought back your "
+                "administrator account on %(brand)s. Anything you signed in "
+                "with was removed when it was retired. Set a password here:",
+                by=by,
+            )
+            last = IF_NOT_YOU
+        return Message(
+            to,
+            subject,
+            _paragraphs(said, link, WORKS_ONCE, last),
+            kind_of_mail,
             admin_id,
         )
 

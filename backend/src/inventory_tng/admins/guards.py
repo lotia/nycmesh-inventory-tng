@@ -13,6 +13,8 @@ An administrator page takes one of:
   within the sign-in settings' account_change_minutes
   (accounts.account_change_open), so a stolen session gets at most that
   long.
+- `ConfirmedLinkMail`: that, for mailing a link just made from its page,
+  which alone may carry the link's token into the code page (MAIL_LINK).
 - `ConfirmedByAuthenticator`: that, for making new recovery codes, with a
   code from an authenticator each time, never a recovery code.
 
@@ -256,7 +258,8 @@ AdminSignedIn = Annotated[SignedIn, Depends(admin_signed_in)]
 # again, empty, in the new-password boxes every page shares
 # (admins/_new_password.html). Every other field is carried as sent, in
 # plain HTML, so a confirmed form that sends any other field the log masker
-# calls secret (masking.is_secret_name) is refused (_confirmed).
+# calls secret (masking.is_secret_name) is refused (_confirmed), but for
+# its Need's `shown`.
 RETYPED: Final = frozenset({"password", "password_again"})
 
 
@@ -300,13 +303,16 @@ def _never(*_: object) -> bool:
 class Need:
     """What a form's confirmation needs: a code typed within `window`;
     whether a recovery code will do; whether a code typed for it opens the
-    window for changes to other administrators; and what a form sent again
-    is said to have made (single_use_forms.Made)."""
+    window for changes to other administrators; what a form sent again
+    is said to have made (single_use_forms.Made); and the secret fields it
+    carries into the code page as sent, as its own page showed them
+    already."""
 
     window: Callable[[AdminSession, SignInSettings, datetime], bool]
     recovery: bool
     account_change: bool
     made: single_use_forms.Made
+    shown: frozenset[str] = frozenset()
 
 
 # Sensitive actions.
@@ -316,6 +322,12 @@ ACCOUNT_CHANGE: Final = Need(accounts.account_change_open, True, True, "change")
 # Making new recovery codes, which void the old: one who signed in with a
 # stolen code must not lock its owner's printed ones out.
 BY_AUTHENTICATOR: Final = Need(_never, False, False, "recovery_codes")
+# Mailing a link from its page (admins_routes.mail_link): a change to another
+# administrator, whose form sends the token the page shows, as only its hash
+# is kept. The one Need that carries a secret into the code page.
+MAIL_LINK: Final = dataclasses.replace(
+    ACCOUNT_CHANGE, made="mailed_link", shown=frozenset({"link_token"})
+)
 
 
 def code_field(signed: SignedIn, need: Need) -> dict[str, object]:
@@ -376,8 +388,10 @@ async def _confirmed(
     ]
     # A secret it would carry into the confirm page as a hidden field: a
     # bad request, window open or not, so any test of a form that gains one
-    # fails until it joins RETYPED. The name stays out: the browser chose it.
-    if any(masking.is_secret_name(n) and n not in RETYPED for n, _ in carried):
+    # fails until it joins RETYPED, or its Need's `shown`. The name stays
+    # out: the browser chose it.
+    allowed = RETYPED | need.shown
+    if any(masking.is_secret_name(n) and n not in allowed for n, _ in carried):
         form_refused(
             "secret field refused",
             level="warning",
@@ -532,6 +546,7 @@ ConfirmedAdmin = Annotated[SignedIn, Depends(_for_admins(confirmed))]
 ConfirmedAccountChange = Annotated[
     SignedIn, Depends(_for_admins(_confirming(ACCOUNT_CHANGE)))
 ]
+ConfirmedLinkMail = Annotated[SignedIn, Depends(_for_admins(_confirming(MAIL_LINK)))]
 ConfirmedByAuthenticator = Annotated[
     SignedIn, Depends(_for_admins(_confirming(BY_AUTHENTICATOR)))
 ]

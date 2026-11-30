@@ -680,7 +680,7 @@ def test_each_kind_has_its_heading(
     ("made_by", "said"),
     [
         ("colleague", "Another administrator reset your sign-in."),
-        (None, "Whoever runs the server reset your sign-in."),
+        (None, "The administrator reset your sign-in."),
     ],
 )
 def test_a_reset_says_who_made_it(

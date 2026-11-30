@@ -74,6 +74,11 @@ PASSWORD_LINK_KINDS: Final[tuple[PasswordLinkKind, ...]] = get_args(PasswordLink
 MadeByAdminKind = Literal["invite", "reset", "restore"]
 MADE_BY_ADMIN: Final[tuple[MadeByAdminKind, ...]] = get_args(MadeByAdminKind)
 RESETS_AUTHENTICATORS: Final[tuple[PasswordLinkKind, ...]] = ("reset", "recovery")
+# The links made for another administrator that their maker may mail them
+# from the link's page (Ali, 2026-11-29, New York time): an invite or a
+# bring-back. Never a reset: one is often made because the account, and its
+# mailbox, may be compromised.
+MAILABLE: Final[tuple[MadeByAdminKind, ...]] = ("invite", "restore")
 # What administrators are told of (admins/activity.py): changes to who may sign
 # in. A new kind is added here, to activity.WORDS and to its migration's
 # check.
@@ -87,6 +92,7 @@ ActivityKind = Literal[
     "locked_down",
     "let_in",
     "authenticators_retired",
+    "link_mailed",
 ]
 ACTIVITY_KINDS: Final[tuple[ActivityKind, ...]] = get_args(ActivityKind)
 
@@ -306,6 +312,11 @@ class PasswordLink(Base):
             name="finished_is_cleared",
         ),
         CheckConstraint("made_by_id <> admin_id", name="not_made_for_oneself"),
+        CheckConstraint(
+            "mailed_at IS NULL OR "
+            f"(made_by_id IS NOT NULL AND {one_of('kind', MAILABLE)})",
+            name="mailed",
+        ),
         protection(owner="admins/accounts.py", lock="row", history=True),
     )
 
@@ -335,6 +346,9 @@ class PasswordLink(Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set when a newer link for the same administrator replaces it.
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When its maker mailed it from its page (accounts.mail_made_link): once
+    # at most, as mailing starts its day again.
+    mailed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When its token and handle hashes were cleared, once it was finished.
     cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

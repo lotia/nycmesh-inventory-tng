@@ -1,15 +1,15 @@
 # 0012 — How administrators sign in
 
 **Status:** accepted · 2026-11-02 · amends 0004 (TOTP may be optional in
-production) · amended 2026-11-10 (retiring removes the sign-in; nobody is
-deleted; a recent code for each change to another administrator, and
-everyone told; new recovery codes need an authenticator's code), 2026-11-10 by 0018
-(the operator's commands; a code asked for while recovery codes remain),
-2026-11-29, New York time (a password link opened once, on one device; a
-finished link's hashes cleared; a password link's words, its time after
-Continue, and its mails; every finished secret's hash cleared; activity
-mail opt-in; the shortest new password a sign-in setting), 2026-11-30, New
-York time (changes counted since you last looked, and listed on Home)
+production) · amended 2026-11-09 and 2026-11-12 (rate limits), 2026-11-10
+(retiring removes the sign-in; nobody is deleted; a recent code for each
+change to another administrator, and everyone told; new recovery codes
+need an authenticator's code), 2026-11-10 by 0018 (the operator's
+commands; a code asked for while recovery codes remain), 2026-11-29 and
+2026-11-30, New York time (password links opened once, their words, time
+and mail, and mailed from their page; finished secrets' hashes cleared;
+activity mail opt-in, and changes counted since you last looked; the
+shortest new password a setting: the amendments below)
 
 ## Context
 
@@ -397,3 +397,48 @@ Ali decided on 2026-11-29, New York time:
   that.
 - **It applies when a password is saved.** A password already set keeps
   working when the setting is raised, until it is changed.
+
+## Amendment: an invite's or bring-back's link mailed from its page (2026-11-29)
+
+A link made for another administrator was only shown, to pass on however
+its maker liked; the mail to its owner said only that one was coming
+(inventory-tng-kznu). Ali decided on 2026-11-29, New York time:
+
+- **The link's page offers "Mail it to \<address\>"** beside "Copy the
+  link", for an invite or a bring-back whose account has an address,
+  and only when the server can send mail. The link stays on the page,
+  to copy, whatever.
+- **A reset stays copy-only.** One is often made because the account,
+  and its mailbox, may be compromised.
+- **The mail carries the link** and "It works once, for a day after this
+  mail was sent.", and names its maker as the other link mails do.
+
+How it works, settled while building it (2026-11-30, New York time):
+
+- **The page sends the token it shows.** Only the token's hash is kept,
+  so nothing else could mail it. It goes in the form's body, never an
+  address or a log, and the mail is the only place it goes on to. The
+  form names the link by id too, so one used, replaced or run out is
+  said so rather than not found. We rejected keeping the token, sealed
+  or not, until it is mailed: a database read would then hold live
+  links.
+- **It is guarded as making the link is**: the code for changing another
+  administrator, a form sent once, and the same-site check. Asked for a
+  code there, the confirm page carries the token as the link's page
+  showed it: this form's confirmation (`guards.MAIL_LINK`) is the only
+  one that may carry a secret field.
+- **Only its maker can mail it**, only while unopened and within its
+  time, and once (`password_link.mailed_at`): a form sent again is said
+  so and mails nothing.
+- **Its day starts again as it is mailed**, so the mail's words are true
+  however long the page stayed open. As it is mailed once, a link lasts
+  two days at most. We rejected keeping its first day and wording the
+  mail with the time left: the words Ali chose would then be untrue.
+- **A reset never offers it**, even one that makes an invite for someone
+  who never set a password, and the server refuses a form sent by hand
+  for one. Such a link is an invite, but never its account's first link:
+  inviting someone makes the account and its link together. We rejected
+  a column saying which links came from a reset: the order of the links
+  already says it.
+- **The activity list records it** ("ada mailed grace the link they made
+  for them"), and those who asked are mailed that.
