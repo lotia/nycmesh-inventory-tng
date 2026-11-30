@@ -247,6 +247,7 @@ with no form sent, so it marks nothing (inventory-tng-qwjj). #}
       {% endif %}</td>
       <td>{% if not package.retired_at and not retired %}
         <form method="post" action="{{ here }}/packages/{{ package.id }}/settings" class="actions">
+          <input type="hidden" name="package_version" value="{{ sent.get('package_version', package.edit_version) }}">
           {#- Only where opened ones are followed, as it only says when an
           open package is a short end; one hidden keeps its value. #}
           {% if package.id in short_shown %}

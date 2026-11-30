@@ -42,6 +42,7 @@ def test_a_save_after_another_since_the_form_was_shown_is_refused(
 WRONG: Final[dict[str, dict[str, str]]] = {
     "item": {"minimum": "-1"},
     "package": {"size": "-5"},
+    "package_settings": {"minimum_sealed": "1.5"},
     "category": {"name": ""},
     "location": {"name": ""},
     "reading": {"reading": "xx"},

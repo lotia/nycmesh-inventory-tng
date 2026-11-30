@@ -292,7 +292,10 @@ def test_a_refused_package_amount_is_marked_invalid_and_keeps_its_unit(
     own, settings = f"{here}/packages/{reel.id}", f"{here}/packages/{reel.id}/settings"
     action, data = {
         "reel": (own, {"package_name": "Reel", "package_version": shown(reel)}),
-        "reel settings": (settings, {"minimum_sealed": ""}),
+        "reel settings": (
+            settings,
+            {"minimum_sealed": "", "package_version": shown(reel)},
+        ),
         "add": (f"{here}/packages", {"package_name": "Box"}),
     }[sent_to]
     refused = admin_client.post(action, data=data | {box: "lots", "unit_shown": "m"})

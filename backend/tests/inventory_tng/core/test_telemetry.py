@@ -1398,13 +1398,17 @@ def test_counts_a_package_amount_with_the_other_separator_once_in_a_unit_left(
     before = counted(reader, OTHER_SEPARATOR)
     cable = Place(session).cable
     reel = add(session, ItemPackage(item_id=cable.id, name="Reel", size=305))
+    drawn = shown(reel)
     items.save(session, cable, item_fields(cable, unit="ft"), seen=None)
     _, key = new_admin(session)
     sign_in_with(client, key=key)
     add_form = f"{ITEMS}/{cable.id}/packages"
     for action, typed in (
         (add_form, {"package_name": "Drum", "size": "1,5"}),
-        (f"{add_form}/{reel.id}/settings", {"short_below": "1,5"}),
+        (
+            f"{add_form}/{reel.id}/settings",
+            {"short_below": "1,5", "package_version": drawn},
+        ),
     ):
         answer = client.post(action, data=typed | {"unit_shown": "m"})
         assert answer.status_code == HTTPStatus.BAD_REQUEST
@@ -1798,9 +1802,11 @@ def test_counts_package_forms_refused_as_shown_in_a_unit_left_by_form(
     with breaks(session, rule):
         items.add_package(session, cable, "Drum", Decimal(300), shown_unit="m")
     with breaks(session, rule):
-        items.package_settings(session, reel, Decimal(5), None, shown_unit="m")
+        items.package_settings(
+            session, reel, Decimal(5), None, shown_unit="m", seen=None
+        )
     items.add_package(session, cable, "Box", Decimal(300), shown_unit="ft")
-    items.package_settings(session, reel, Decimal(5), None, shown_unit=None)
+    items.package_settings(session, reel, Decimal(5), None, shown_unit=None, seen=None)
     assert added(reader, name, before) == {
         (("changed", "unit"), ("save", "add_package")): 1,
         (("changed", "unit"), ("save", "package_settings")): 1,

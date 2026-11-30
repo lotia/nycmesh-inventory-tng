@@ -64,7 +64,7 @@ def test_a_refused_package_box_is_marked_invalid(
     }
     sent = {
         "box": {"size": "4", "package_version": shown(box)},
-        "box settings": {},
+        "box settings": {"package_version": shown(box)},
         "add": {"size": "3"},
     }[sent_to]
     path, refused_box = boxes[sent_to]
@@ -453,7 +453,12 @@ def test_a_too_short_length_refused_as_resized_meanwhile_says_so_beside_it(
     monkeypatch.setattr(items, "package_settings", resized_meanwhile)
     refused = admin_client.post(
         f"{ITEMS}/{item.id}/packages/{box.id}/settings",
-        data={"short_below": "5", "minimum_sealed": "", "unit_shown": box.unit},
+        data={
+            "short_below": "5",
+            "minimum_sealed": "",
+            "unit_shown": box.unit,
+            "package_version": shown(box),
+        },
     )
     assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert str(SHORTER_THAN_WHOLE) in text(refused)

@@ -30,7 +30,7 @@ from inventory_tng.catalogue.items_routes import (
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.catalogue.units import changes
 from inventory_tng.core.db.errors import refusal
-from inventory_tng.core.db.locking import stale_as_read
+from inventory_tng.core.db.locking import stale_as_read, stale_since
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.phrases import Separator, Words, lazy_gettext
 from inventory_tng.models.catalogue import Item
@@ -399,18 +399,37 @@ def package_settings(
 ) -> Response:
     """A package's too-short-to-use length and minimum sealed, each blank
     for none; the length kept as it is where the page has no box for it
-    (_short_shown), so none is sent."""
+    (_short_shown), so none is sent. Refused if the package changed since
+    the form was shown (inventory-tng-ddg4)."""
     short_below = form.get("short_below")
     minimum_sealed = form.get("minimum_sealed", "")
+    package_version = form.get("package_version", "")
     package = package_of_item(session, item_id, package_id)
     if package is None:
         return not_found()
     found = session.get_one(Item, item_id)
+    seen = form_version(package_version)
+    if changes.only_unit_changed(session, package, seen):
+        # Only its item's unit switched, which moves its packages' versions
+        # (inventory-tng-74f3) but nothing this form shows: saved at the
+        # version as read, before the history that covers it, so a change
+        # after it is still refused, and only that counted as stale. A
+        # length typed in the unit left is asked again in the new one, as
+        # below.
+        seen = package.edit_version
+    # Changed since it was shown: said before what is wrong with what was
+    # typed (inventory-tng-ryjv). Not found if retired, as the save would
+    # be, though retiring it changed it too.
+    stale = stale_since(session, package, seen)
+    if package.retired_at is not None:
+        return not_found()
+    if stale:
+        return item_page(request, session, signed, found, alert=RULES[CHANGED])
     separator = decimal_separator(request)
     short, minimum, problems = forms.package_settings_fields(
         package, found.unit, short_below, minimum_sealed, separator=separator
     )
-    values = {"minimum_sealed": minimum_sealed}
+    values = {"minimum_sealed": minimum_sealed, "package_version": str(seen)}
     if short_below is not None:
         values["short_below"] = short_below
     if not problems:
@@ -423,15 +442,16 @@ def package_settings(
                 minimum,
                 shown_unit=form.get(UNIT_SHOWN, ""),
                 keep_short=short_below is None,
+                seen=seen,
             ),
-            RETIRED,
+            *ALERTS,
             SHORT_UNDER_SIZE,
             items.PACKAGE_WHOLE,
             changes.UNIT_CHANGED,
             item_package_id=package.id,
         )
-        if broken == RETIRED:
-            return item_page(request, session, signed, found, alert=RULES[RETIRED])
+        if broken in ALERTS:
+            return item_page(request, session, signed, found, alert=RULES[broken])
         if not broken:
             session.commit()
             return redirect(

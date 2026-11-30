@@ -20,10 +20,10 @@ from inventory_tng.catalogue import items
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
 from inventory_tng.web import forms as web_forms
-from inventory_tng.web.forms import WHOLE_UNITS
+from inventory_tng.web.forms import CHANGED, RULES, WHOLE_UNITS
 
 from helpers.items import NOW, new_item, shown_item_form
-from helpers.markup import problem, read
+from helpers.markup import problem, read, text
 from helpers.rows import add, history, item_fields, shown
 
 
@@ -253,7 +253,12 @@ def test_a_fraction_on_a_package_meanwhile_refuses_a_change_to_each(
 
     def short(s: Session) -> None:
         items.package_settings(
-            s, s.get_one(ItemPackage, reel.id), Decimal("1.5"), None, shown_unit=None
+            s,
+            s.get_one(ItemPackage, reel.id),
+            Decimal("1.5"),
+            None,
+            shown_unit=None,
+            seen=None,
         )
 
     _first(monkeypatch, "save", short)
@@ -266,47 +271,60 @@ def test_a_fraction_on_a_package_meanwhile_refuses_a_change_to_each(
     assert cable.unit == "m"
 
 
-@pytest.mark.parametrize(
-    ("name", "path", "sent", "field"),
-    [
-        ("add_package", "packages", {"package_name": "Drum", "size": "30.5"}, "size"),
-        (
-            "package_settings",
-            "packages/{id}/settings",
-            {"short_below": "1.5", "minimum_sealed": ""},
-            "short_below",
-        ),
-    ],
-)
 def test_a_package_fraction_is_refused_once_its_item_is_each_meanwhile(
     admin_client: TestClient,
     session: Session,
     radios: Category,
     monkeypatch: pytest.MonkeyPatch,
-    name: str,
-    path: str,
-    sent: dict[str, str],
-    field: str,
 ) -> None:
     """Its form checked the amount against the unit before the lock: the
-    unit is read again under it. A package's own form is refused before
-    that, as changed since: the switch moved its unit, and so its version
+    unit is read again under it."""
+    cable, reel = _packaged(session, radios)
+    _first(monkeypatch, "add_package", _to_each(cable))
+    refused = admin_client.post(
+        f"{ITEMS}/{cable.id}/packages",
+        data={"package_name": "Drum", "size": "30.5", "unit_shown": "m"},
+    )
+    session.refresh(reel)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert problem(refused.text, "size") == str(WHOLE_UNITS)
+    assert (reel.size, reel.short_below) == (Decimal(305), None)
+
+
+def test_a_package_settings_form_is_refused_once_its_item_is_each_meanwhile(
+    admin_client: TestClient,
+    session: Session,
+    radios: Category,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A package's own form is refused before its amounts are checked, as
+    changed since: the switch moved its unit, and so its version
     (test_items_routes_editing)."""
     cable, reel = _packaged(session, radios)
+    _first(monkeypatch, "package_settings", _to_each(cable))
+    refused = admin_client.post(
+        f"{ITEMS}/{cable.id}/packages/{reel.id}/settings",
+        data={
+            "short_below": "1.5",
+            "minimum_sealed": "",
+            "package_version": shown(reel),
+            "unit_shown": "m",
+        },
+    )
+    session.refresh(reel)
+    assert refused.status_code == HTTPStatus.CONFLICT
+    assert str(RULES[CHANGED]) in text(refused)
+    assert (reel.size, reel.short_below) == (Decimal(305), None)
+
+
+def _to_each(cable: Item) -> Callable[[Session], None]:
+    """A save switching `cable` to each, as another admin's meanwhile."""
 
     def to_each(s: Session) -> None:
         item = s.get_one(Item, cable.id)
         items.save(s, item, item_fields(item, unit="each"), seen=None)
 
-    _first(monkeypatch, name, to_each)
-    data = sent | {"package_version": shown(reel), "unit_shown": "m"}
-    refused = admin_client.post(
-        f"{ITEMS}/{cable.id}/" + path.format(id=reel.id), data=data
-    )
-    session.refresh(reel)
-    assert refused.status_code == HTTPStatus.BAD_REQUEST
-    assert problem(refused.text, field) == str(WHOLE_UNITS)
-    assert (reel.size, reel.short_below) == (Decimal(305), None)
+    return to_each
 
 
 def test_a_switch_to_each_clears_a_too_short_length_no_whole_number_fits(
@@ -373,7 +391,11 @@ def test_a_retired_package_too_short_to_use_below_a_fraction_comes_back_to_set(
     assert beside == "Set it to a whole number from 1 to 304."
     refused = admin_client.post(
         f"{here}/packages/{reel.id}/settings",
-        data={"short_below": "1.5", "unit_shown": reel.unit},
+        data={
+            "short_below": "1.5",
+            "unit_shown": reel.unit,
+            "package_version": shown(reel),
+        },
     )
     assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert problem(refused.text, "short_below") == str(WHOLE_UNITS)

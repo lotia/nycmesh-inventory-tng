@@ -211,7 +211,7 @@ def _package_saved(session: Session, make_client: MakeClient) -> Sent:
 def _package_settings(session: Session, make_client: MakeClient) -> Sent:
     box = _box(session)
     path = f"{ITEMS}/{box.item_id}/packages/{box.id}/settings"
-    data = {"minimum_sealed": "x"}
+    data = {"minimum_sealed": "x", "package_version": shown(box)}
     return Sent(
         signed_in_admin(session, make_client()), path, data, ("minimum_sealed",)
     )

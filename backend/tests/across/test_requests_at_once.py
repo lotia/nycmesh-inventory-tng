@@ -1917,7 +1917,7 @@ def test_a_change_to_each_and_a_fraction_on_its_package_go_one_at_a_time(
         ItemPackage,
         reel.id,
         lambda s, package: items.package_settings(
-            s, package, Decimal("1.5"), None, shown_unit=None
+            s, package, Decimal("1.5"), None, shown_unit=None, seen=None
         ),
     )
     assert either_first(committed, to_each, short, swapped=swapped) == refused
@@ -1956,7 +1956,7 @@ def test_a_package_amount_and_a_unit_switch_go_one_at_a_time(
             ItemPackage,
             reel.id,
             lambda s, package: items.package_settings(
-                s, package, Decimal(5), None, shown_unit="m"
+                s, package, Decimal(5), None, shown_unit="m", seen=None
             ),
         )
     )

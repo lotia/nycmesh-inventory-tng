@@ -111,9 +111,9 @@ def require_unit_shown(
     enforce(UNIT_CHANGED)
 
 
-# What a package's form shows besides its unit, which no switch of its
+# What a package's forms show besides its unit, which no switch of its
 # item's unit changes (follow).
-SHOWN_ON_FORM: Final = ("name", "size", "short_below")
+SHOWN_ON_FORM: Final = ("name", "size", "short_below", "minimum_sealed")
 
 
 def only_unit_changed(session: Session, package: ItemPackage, seen: int) -> bool:
@@ -122,9 +122,11 @@ def only_unit_changed(session: Session, package: ItemPackage, seen: int) -> bool
     can keep what was typed, at its version now, and undo no one's change
     unseen; a rename or resize since cannot, with its unit or without, as
     a guided recount gives a size with the unit (recounts._resize;
-    inventory-tng-hnta)."""
+    inventory-tng-hnta). Never for a form sent with no version, `seen` 0
+    (web/forms.form_version), which no row has: it showed nothing; nor for
+    one past the package's version, which it never showed either."""
     old, new = CatalogueHistory.old_row, CatalogueHistory.new_row
-    return not exists_where(
+    return 0 < seen < package.edit_version and not exists_where(
         session,
         CatalogueHistory.table_name == ItemPackage.__tablename__,
         CatalogueHistory.row_id == package.id,

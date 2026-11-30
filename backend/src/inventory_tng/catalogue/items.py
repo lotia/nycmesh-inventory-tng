@@ -712,14 +712,15 @@ def package_settings(
     *,
     shown_unit: str | None,
     keep_short: bool = False,
+    seen: Seen,
 ) -> None:
     """A package's too-short-to-use length and minimum sealed in the
     stores (docs/decisions/0020), each optional, a length in the
     package's unit, the one its form showed (`shown_unit`;
     changes.require_unit_shown); with `keep_short`, the length as it
     is once locked, whatever `short_below` says, for a page that showed no
-    box for it. Gone for a retired one."""
-    relock(session, package, current=True)
+    box for it. Gone for a retired one; stale if changed since `seen`."""
+    relock(session, package, current=True, seen=seen)
     _item_current(session, package)
     if keep_short:
         short_below = package.short_below

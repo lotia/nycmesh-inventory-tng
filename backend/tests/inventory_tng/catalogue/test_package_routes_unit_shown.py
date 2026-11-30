@@ -24,7 +24,7 @@ from inventory_tng.web.forms import ABOVE_ZERO, CHANGED, RULES
 
 from helpers.items import new_item
 from helpers.markup import box_values, problem, read, text
-from helpers.rows import item_fields
+from helpers.rows import item_fields, shown
 from helpers.stock import Spools
 
 
@@ -121,6 +121,8 @@ def test_a_too_short_length_in_a_unit_left_since_is_asked_again(
     assert _hidden(refused.text, action)[UNIT_SHOWN] == "ft"
     session.refresh(reel)
     assert (reel.unit, reel.short_below, reel.minimum_sealed) == ("ft", None, None)
+    # Asked again at its version now: the switch alone moved it.
+    assert _hidden(refused.text, action)["package_version"] == shown(reel)
     again = _drawn(admin_client, cable, action)
     assert (
         admin_client.post(action, data=again | typed).status_code
@@ -151,6 +153,74 @@ def test_a_too_short_length_in_its_packages_own_unit_is_kept_once_converted(
     assert (spool.unit, spool.short_below) == ("m", Decimal(15))
 
 
+def test_a_unit_switch_alone_since_keeps_what_is_not_in_a_unit(
+    admin_client: TestClient, session: Session, radios: Category
+) -> None:
+    """The switch moved the package's version, but nothing the settings
+    form shows: a Keep sealed sent with no length is saved, not refused
+    as changed since, nor logged as one (inventory-tng-ddg4)."""
+    cable, reel = _cable(session, radios)
+    action = f"{ITEMS}/{cable.id}/packages/{reel.id}/settings"
+    drawn = _drawn(admin_client, cable, action)
+    _switch(session, cable)
+    sent = drawn | {"short_below": "", "minimum_sealed": "3"}
+    with capture_logs() as logs:
+        saved = admin_client.post(action, data=sent)
+    assert saved.status_code == HTTPStatus.SEE_OTHER
+    assert "edit refused: changed since shown" not in [line["event"] for line in logs]
+    session.refresh(reel)
+    assert (reel.unit, reel.short_below, reel.minimum_sealed) == ("ft", None, 3)
+
+
+@pytest.mark.parametrize("switched_first", [False, True])
+def test_a_unit_switch_does_not_hide_anothers_minimum_sealed(
+    admin_client: TestClient, session: Session, radios: Category, switched_first: bool
+) -> None:
+    """Another administrator set minimum sealed 10, and the item's unit
+    switched, in either order: the form still showing none is refused as
+    changed since, and their 10 kept (inventory-tng-ddg4)."""
+    cable, reel = _cable(session, radios)
+    action = f"{ITEMS}/{cable.id}/packages/{reel.id}/settings"
+    drawn = _drawn(admin_client, cable, action)
+    if switched_first:
+        _switch(session, cable)
+    items.package_settings(session, reel, None, 10, shown_unit=None, seen=None)
+    session.flush()
+    if not switched_first:
+        _switch(session, cable)
+    sent = drawn | {"short_below": "", "minimum_sealed": "3"}
+    refused = admin_client.post(action, data=sent)
+    assert refused.status_code == HTTPStatus.CONFLICT
+    assert str(RULES[CHANGED]) in text(refused)
+    session.refresh(reel)
+    assert (reel.unit, reel.minimum_sealed) == ("ft", 10)
+
+
+@pytest.mark.parametrize("switched", [False, True])
+@pytest.mark.parametrize("version", ["", "99"])
+def test_a_settings_form_sent_with_no_version_or_one_never_shown_is_refused(
+    admin_client: TestClient,
+    session: Session,
+    radios: Category,
+    switched: bool,
+    version: str,
+) -> None:
+    """Version 0, which no row has, or one past the package's, is never
+    only a unit switch since: a package never changed, or changed only by
+    a switch, keeps what it had (inventory-tng-ddg4)."""
+    cable, reel = _cable(session, radios)
+    action = f"{ITEMS}/{cable.id}/packages/{reel.id}/settings"
+    drawn = _drawn(admin_client, cable, action)
+    if switched:
+        _switch(session, cable)
+    sent = drawn | {"package_version": version, "minimum_sealed": "3"}
+    refused = admin_client.post(action, data=sent)
+    assert refused.status_code == HTTPStatus.CONFLICT
+    assert str(RULES[CHANGED]) in text(refused)
+    session.refresh(reel)
+    assert reel.minimum_sealed is None
+
+
 def test_a_cleared_or_unshown_length_needs_no_unit(
     admin_client: TestClient, session: Session, radios: Category
 ) -> None:
@@ -158,13 +228,18 @@ def test_a_cleared_or_unshown_length_needs_no_unit(
     the page shows no box for it, saves whatever the form showed."""
     cable, reel = _cable(session, radios)
     reel.short_below = Decimal(5)
+    session.flush()
     action = f"{ITEMS}/{cable.id}/packages/{reel.id}/settings"
-    stale = {UNIT_SHOWN: "each"}
+    stale = {UNIT_SHOWN: "each", "package_version": shown(reel)}
     kept = admin_client.post(action, data=stale | {"minimum_sealed": "1"})
     assert kept.status_code == HTTPStatus.SEE_OTHER
     session.refresh(reel)
     assert (reel.short_below, reel.minimum_sealed) == (Decimal(5), 1)
-    cleared = stale | {"short_below": "", "minimum_sealed": ""}
+    cleared = stale | {
+        "short_below": "",
+        "minimum_sealed": "",
+        "package_version": shown(reel),
+    }
     assert admin_client.post(action, data=cleared).status_code == HTTPStatus.SEE_OTHER
     session.refresh(reel)
     assert (reel.short_below, reel.minimum_sealed) == (None, None)

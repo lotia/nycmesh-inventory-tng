@@ -29,7 +29,7 @@ from inventory_tng.web.forms import RULES
 from helpers import markup
 from helpers.items import new_item, shown_item_form
 from helpers.markup import box_values, words_on
-from helpers.rows import add
+from helpers.rows import add, shown
 from helpers.stock import Spools
 
 
@@ -59,10 +59,8 @@ def test_too_short_to_use_is_shown_only_where_opened_ones_are_followed(
     page = f"{ITEMS}/{spools.cable.id}"
     assert box_values(admin_client.get(page).text, "short_below") == []
     settings = f"{page}/packages/{spools.spool.id}/settings"
-    assert (
-        admin_client.post(settings, data={"minimum_sealed": "2"}).status_code
-        == HTTPStatus.SEE_OTHER
-    )
+    sent = {"minimum_sealed": "2", "package_version": shown(spools.spool)}
+    assert admin_client.post(settings, data=sent).status_code == HTTPStatus.SEE_OTHER
     session.refresh(spools.spool)
     assert (spools.spool.short_below, spools.spool.minimum_sealed) == (Decimal(5), 2)
     tracking = f"{page}/packages/{spools.spool.id}/tracking"
@@ -94,10 +92,8 @@ def test_a_hidden_too_short_to_use_keeps_what_was_set_meanwhile(
         then(forms.package_settings_fields, set_meanwhile),
     )
     page = f"{ITEMS}/{spools.cable.id}/packages/{spools.spool.id}/settings"
-    assert (
-        admin_client.post(page, data={"minimum_sealed": "2"}).status_code
-        == HTTPStatus.SEE_OTHER
-    )
+    sent = {"minimum_sealed": "2", "package_version": shown(spools.spool)}
+    assert admin_client.post(page, data=sent).status_code == HTTPStatus.SEE_OTHER
     session.refresh(spools.spool)
     assert (spools.spool.short_below, spools.spool.minimum_sealed) == (Decimal(7), 2)
 

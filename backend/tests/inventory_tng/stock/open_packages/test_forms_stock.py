@@ -15,9 +15,11 @@ from inventory_tng.models.catalogue import Item, ItemPackage
 from inventory_tng.stock import balance, stock_routes
 from inventory_tng.stock.ledger import Entry, Form
 from inventory_tng.stock.open_packages import forms
+from inventory_tng.web.forms import RETIRED, RULES
 
 from helpers.markup import read, text, words_on
 from helpers.package_forms import BOX, FRESH, GONE, OPEN, SPOOL
+from helpers.rows import shown
 from helpers.stock import Spools
 
 # Stock by form, short ends, minimum sealed and reorder (8i4.133.7).
@@ -213,8 +215,13 @@ def test_a_packages_settings_are_set_on_its_items_page(
     spools: Spools,
 ) -> None:
     path = f"/admin/items/{spools.cable.id}/packages/{spools.spool.id}/settings"
+
+    def sent(**typed: str) -> dict[str, str]:
+        """What the form sends, at the package's version now."""
+        return typed | {"package_version": shown(spools.spool)}
+
     done = admin_client.post(
-        path, data={"short_below": "15", "minimum_sealed": "2", "unit_shown": "m"}
+        path, data=sent(short_below="15", minimum_sealed="2", unit_shown="m")
     )
     assert done.headers["location"].endswith(
         "notice=package_settings&section=packages#packages"
@@ -228,7 +235,7 @@ def test_a_packages_settings_are_set_on_its_items_page(
     assert [entry["shortBelow"] for entry in listed if entry["id"] == made.id] == [
         "15.000"
     ]
-    admin_client.post(path, data={"short_below": "", "minimum_sealed": ""})
+    admin_client.post(path, data=sent(short_below="", minimum_sealed=""))
     session.refresh(spools.spool)
     assert (spools.spool.short_below, spools.spool.minimum_sealed) == (None, None)
     for bad, words in (
@@ -236,7 +243,7 @@ def test_a_packages_settings_are_set_on_its_items_page(
         ({"short_below": "305"}, SHORTER_THAN_WHOLE),
         ({"minimum_sealed": "lots"}, WHOLE_PACKAGES),
     ):
-        refused = admin_client.post(path, data=bad | {"unit_shown": "m"})
+        refused = admin_client.post(path, data=sent(**bad, unit_shown="m"))
         assert refused.status_code == HTTPStatus.BAD_REQUEST
         assert words is None or str(words) in text(refused)
     other = f"/admin/items/{spools.place.item.id}/packages/{spools.spool.id}/settings"
@@ -244,7 +251,9 @@ def test_a_packages_settings_are_set_on_its_items_page(
     # Its item retired: read only.
     spools.cable.retired_at = datetime.now(UTC)
     session.flush()
-    assert admin_client.post(path, data={}).status_code == HTTPStatus.CONFLICT
+    refused = admin_client.post(path, data=sent())
+    assert refused.status_code == HTTPStatus.CONFLICT
+    assert str(RULES[RETIRED]) in text(refused)
     spools.cable.retired_at = None
     spools.spool.retired_at = datetime.now(UTC)
     session.flush()

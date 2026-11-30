@@ -84,7 +84,12 @@ def test_an_unchanged_box_posts_back_valid_in_a_comma_locale(
     assert item.minimum == Decimal("2.5")
     settings = admin_client.post(
         f"{path}/packages/{package.id}/settings",
-        data={"short_below": "10,25", "minimum_sealed": "", "unit_shown": "m"},
+        data={
+            "short_below": "10,25",
+            "minimum_sealed": "",
+            "unit_shown": "m",
+            "package_version": str(package.edit_version),
+        },
         headers=GERMAN,
     )
     assert settings.status_code == HTTPStatus.SEE_OTHER

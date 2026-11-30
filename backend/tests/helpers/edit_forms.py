@@ -58,6 +58,12 @@ def _package(session: Session) -> Form:
     return Form(path, form, box, "package_version")
 
 
+def _package_settings(session: Session) -> Form:
+    package = _package(session)
+    path = f"{package.path}/settings"
+    return Form(path, {"minimum_sealed": "2"}, package.row, "package_version")
+
+
 def category_form(session: Session) -> Form:
     radios = add(session, Category(name="Radios"))
     return Form(f"{CATEGORIES}/{radios.id}/name", {"name": "Antennas"}, radios)
@@ -118,6 +124,7 @@ def _device(session: Session) -> Form:
 FORMS: Final[dict[str, tuple[Callable[[Session], Form], str, object]]] = {
     "item": (_item, "notes", "Outdoor only"),
     "package": (_package, "name", "Carton"),
+    "package_settings": (_package_settings, "minimum_sealed", 10),
     "category": (category_form, "name", "Wireless"),
     "location": (_location, "name", "Depot"),
     "reading": (_reading, "reading", "g"),
