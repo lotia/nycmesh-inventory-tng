@@ -42,3 +42,33 @@ export function copyButtons(document: Document): void {
     button.hidden = false;
   }
 }
+
+/**
+ * `data-show-passwords`: shows what is typed in its form's new-password
+ * boxes, both at once, and hides it again (Ali, 2026-11-29, New York time), saying which
+ * in `aria-pressed`, so its words stay put. Hidden again as the form is
+ * sent, so the browser offers to keep the password as it would. Without
+ * this the boxes stay hidden and the form works.
+ */
+export function showPasswordsButtons(document: Document): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "button[data-show-passwords]",
+  )) {
+    const form = button.form;
+    if (form === null) continue;
+    const boxes = [
+      ...form.querySelectorAll<HTMLInputElement>(
+        'input[autocomplete="new-password"]',
+      ),
+    ];
+    const show = (shown: boolean) => {
+      for (const box of boxes) box.type = shown ? "text" : "password";
+      button.setAttribute("aria-pressed", String(shown));
+    };
+    button.addEventListener("click", () =>
+      show(button.getAttribute("aria-pressed") !== "true"),
+    );
+    form.addEventListener("submit", () => show(false));
+    button.hidden = false;
+  }
+}

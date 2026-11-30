@@ -228,7 +228,7 @@ export const test = base.extend<{
     // here, trading its token for a cookie, at an address without it.
     await admin.goto(link);
     await expect(
-      admin.getByRole("heading", { name: "Choose a password" }),
+      admin.getByRole("heading", { name: "Set a password" }),
     ).toBeVisible();
     await admin.getByRole("button", { name: "Continue" }).click();
     await expect(admin).toHaveURL(/\/admin\/password$/);

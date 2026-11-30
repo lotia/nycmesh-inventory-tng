@@ -2,6 +2,7 @@
 {% from "admins/_code_field.html" import code_field %}
 {% from "_table.html" import table %}
 {% from "_described_by.html" import described_by, field_problem with context %}
+{% from "admins/_new_password.html" import new_password_boxes with context %}
 {% block main %}
 <nav aria-label="{% trans %}On this page{% endtrans %}">
   <ul class="actions list-none pl-0">
@@ -29,13 +30,7 @@
   <h2>{% trans %}Password{% endtrans %}</h2>
   {% with section_id="password" %}{% include "_notice.html" %}{% endwith %}
   <form method="post" action="{{ paths.account }}/password">
-    <label>{% trans %}New password{% endtrans %} {% include "admins/_password_hint.html" %}
-      <input name="password" type="password" autocomplete="new-password" minlength="{{ limits.password_min }}" required{{ described_by("password", labelled=true) }}>
-      {{ field_problem("password") }}
-    </label>
-    <label>{% trans %}New password again{% endtrans %}
-      <input name="password_again" type="password" autocomplete="new-password" required{{ described_by("password_again", said_by="password") }}>
-    </label>
+    {{ new_password_boxes() }}
     <button class="primary">{% trans %}Change password{% endtrans %}</button>
   </form>
   <p class="hint">{% trans %}Changing it signs you out everywhere else.{% endtrans %}</p>

@@ -75,12 +75,12 @@ from helpers.rows import add, breaks, item_fields, shown, tag
 from helpers.sign_in import (
     PASSWORD,
     TOTP_KEYS,
-    choose_password,
     codes_with_left,
     new_admin,
     new_admin_id,
     open_link,
     password_link,
+    save_password,
     sign_in_with,
 )
 from helpers.stock import (
@@ -493,23 +493,27 @@ def test_counts_recoveries(rolled_back: Recorded, session: Session) -> None:
 def test_counts_password_links_opened_and_refused(
     rolled_back: Recorded, session: Session
 ) -> None:
-    """By kind and outcome: one opened, then the same address again, and
-    one that names no link."""
+    """By kind and outcome: one opened, then the same address again, in
+    this browser and in another, and one that names no link."""
     client, _, reader, _ = rolled_back
     openings = since(reader, "inventory.admin.password_link_openings")
     forms = since(reader, "inventory.admin.password_forms.refused")
     ada, _ = new_admin(session)
     token = password_link(session, ada)
     assert open_link(client, token).status_code == HTTPStatus.SEE_OTHER
-    assert open_link(client, token).status_code == HTTPStatus.NOT_FOUND
+    # Its address, then Continue, both back to the form: this client
+    # follows the first redirect.
+    assert open_link(client, token).headers["location"] == "/admin/password"
     assert open_link(client, "no such token").status_code == HTTPStatus.NOT_FOUND
     client.cookies.clear()
+    assert open_link(client, token).status_code == HTTPStatus.NOT_FOUND
     form = {"password": "x", "password_again": "x"}
     refused = client.post("/admin/password", data=form)
     assert refused.status_code == HTTPStatus.NOT_FOUND
     assert openings() == {
         (("kind", "emailed"), ("outcome", "opened")): 1,
-        (("kind", "emailed"), ("outcome", "already_opened")): 1,
+        (("kind", "emailed"), ("outcome", "reopened_here")): 2,
+        (("kind", "emailed"), ("outcome", "already_used")): 1,
         (("kind", "unknown"), ("outcome", "not_usable")): 1,
     }
     assert forms() == {(("reason", "not_open"),): 1}
@@ -525,7 +529,7 @@ def test_counts_password_links_cleared(rolled_back: Recorded, session: Session) 
     password_link(session, ada)
     token = password_link(session, ada)
     session.commit()  # Counted once committed.
-    assert choose_password(
+    assert save_password(
         client, token, "a long passphrase of their own"
     ).status_code == (HTTPStatus.SEE_OTHER)
     password_link(session, ada, "reset", made_by=ben)

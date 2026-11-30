@@ -146,12 +146,26 @@ def test_a_password_links_kind_says_who_made_it(
         session.add(link(kind="invite", recovery_token_hash=b"r"))
     with violates(session, "ck_password_link_not_made_for_oneself"):
         session.add(link(made_by_id=admin.id))
-    # Opened with a handle, or neither.
+    # Opened with a handle, or neither; its handle ends after it opened.
+    ends = LATER + timedelta(minutes=5)
     with violates(session, "ck_password_link_opened"):
-        session.add(link(token_hash=b"1", opened_at=LATER))
+        session.add(link(token_hash=b"1", opened_at=LATER, handle_ends_at=ends))
     with violates(session, "ck_password_link_opened"):
         session.add(link(token_hash=b"2", handle_hash=b"handle"))
-    opened = {"opened_at": LATER, "handle_hash": b"handle"}
+    with violates(session, "ck_password_link_handle_ends"):
+        session.add(link(token_hash=b"4", opened_at=LATER, handle_hash=b"h4"))
+    with violates(session, "ck_password_link_handle_ends"):
+        session.add(link(token_hash=b"5", handle_ends_at=ends))
+    with violates(session, "ck_password_link_handle_ends"):
+        session.add(
+            link(
+                token_hash=b"6",
+                opened_at=LATER,
+                handle_ends_at=LATER,
+                handle_hash=b"h6",
+            )
+        )
+    opened = {"opened_at": LATER, "handle_ends_at": ends, "handle_hash": b"handle"}
     add(session, link(kind="restore", token_hash=b"3", **opened))
     add(session, link(made_by_id=None, kind="emailed"))
     # The operator's (accounts.let_in).
@@ -182,8 +196,10 @@ def test_only_a_finished_password_links_hashes_are_cleared(
     with violates(session, "ck_password_link_cleared_once_finished"):
         session.add(cleared())
     with violates(session, "ck_password_link_opened"):
-        session.add(cleared(used_at=now, opened_at=now, handle_hash=b"handle"))
-    add(session, cleared(used_at=now, opened_at=now))
+        session.add(
+            cleared(used_at=now, opened_at=now, handle_ends_at=LATER, handle_hash=b"h")
+        )
+    add(session, cleared(used_at=now, opened_at=now, handle_ends_at=LATER))
     add(session, cleared(voided_at=now))
     add(session, cleared(expires_at=now))
     add(

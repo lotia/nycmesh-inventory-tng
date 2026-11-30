@@ -26,6 +26,10 @@ CONFIRM_HOURS: Final = (1, 7 * 24)
 CONFIRM_IDLE_MINUTES: Final = (1, 7 * 24 * 60)
 # 0: a code each time. At most an hour: longer is what confirm_hours is for.
 ACCOUNT_CHANGE_MINUTES: Final = (0, 60)
+# After Continue on a password link, its form works this long: long enough
+# to think of a password and type it twice, short enough that a stolen
+# opening is soon of no use (Ali, 2026-11-29, New York time).
+PASSWORD_LINK_MINUTES: Final = (2, 30)
 
 
 class ScanSettings(Versioned, Base):
@@ -61,6 +65,7 @@ class SignInSettings(Versioned, Base):
         between("confirm_hours", CONFIRM_HOURS),
         between("confirm_idle_minutes", CONFIRM_IDLE_MINUTES),
         between("account_change_minutes", ACCOUNT_CHANGE_MINUTES),
+        between("password_link_minutes", PASSWORD_LINK_MINUTES),
         protection(owner=None, lock="row", history=True),
     )
 
@@ -78,6 +83,10 @@ class SignInSettings(Versioned, Base):
     # needs a code typed this many minutes ago at most, whatever the above:
     # a stolen session gets at most this long (inventory-tng-8i4.50.11).
     account_change_minutes: Mapped[int] = mapped_column(server_default=text("30"))
+    # Once Continue is pressed on a password link, its form works for this
+    # many minutes, whatever is left of the link's own time
+    # (admins/accounts.py, open_password_link).
+    password_link_minutes: Mapped[int] = mapped_column(server_default=text("5"))
 
     @property
     def totp_required(self) -> bool:

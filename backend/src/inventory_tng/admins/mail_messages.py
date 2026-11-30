@@ -86,10 +86,10 @@ def reset_link(to: str, admin_id: int, link: str) -> Message:
         branded("Reset your %(brand)s password"),
         branded(
             "Someone asked to reset the password of your administrator account "
-            "on %(brand)s. If it was you, choose a new one here, within the "
-            "hour:\n\n%(link)s\n\nThe link works once. If you use an "
-            "authenticator app, signing in still asks for its code.\n\nIf it "
-            "wasn't you, ignore this mail: your password stays as it is.",
+            "on %(brand)s. If it was you, set a new one here:\n\n%(link)s\n\n"
+            "The link works once, for an hour after this mail was sent. If you "
+            "use an authenticator app, signing in still asks for its code.\n\n"
+            "If it wasn't you, ignore this mail: your password stays as it is.",
             link=link,
         ),
         "reset_link",
@@ -97,57 +97,82 @@ def reset_link(to: str, admin_id: int, link: str) -> Message:
     )
 
 
-def reset_link_made(to: str, admin_id: int) -> Message:
-    return Message(
-        to,
-        _sign_in_reset(),
-        _paragraphs(
-            branded(
-                "Another administrator just reset your sign-in on %(brand)s: you "
-                "were signed out everywhere, and your password, authenticators "
-                "and recovery codes no longer work. They will pass on a link for "
-                "you to choose a new password, which works once, within a day.",
+# A link another administrator made, named by username (fixed at invite,
+# models/admins.py), as the mail about it says it (Ali, 2026-11-29, New York time): the
+# one it was made for knows who to expect it from, or that it is not
+# theirs. Each counts the day from sending: no clock time, no zone.
+
+
+def reset_link_made(by: str) -> Told:
+    def build(to: str, admin_id: int) -> Message:
+        return Message(
+            to,
+            _sign_in_reset(),
+            _paragraphs(
+                # Translators: %(by)s is the other administrator's username.
+                branded(
+                    "%(by)s, another administrator, just reset your sign-in on "
+                    "%(brand)s: you were signed out everywhere, and your "
+                    "password, authenticators and recovery codes no longer "
+                    "work. They will pass on a link for you to set a new "
+                    "password, which works once, for a day after this mail was "
+                    "sent.",
+                    by=by,
+                ),
+                IF_NOT_YOU,
             ),
-            IF_NOT_YOU,
-        ),
-        "reset_link_made",
-        admin_id,
-    )
+            "reset_link_made",
+            admin_id,
+        )
+
+    return build
 
 
-def invited(to: str, admin_id: int) -> Message:
-    return Message(
-        to,
-        _invited(),
-        _paragraphs(
-            branded(
-                "An administrator of %(brand)s just invited you to be one too, "
-                "and will pass you a link to choose your password with. It works "
-                "once, within a day.",
+def invited(by: str) -> Told:
+    def build(to: str, admin_id: int) -> Message:
+        return Message(
+            to,
+            _invited(),
+            _paragraphs(
+                # Translators: %(by)s is the inviting administrator's username.
+                branded(
+                    "%(by)s, an administrator of %(brand)s, just invited you to "
+                    "be one too, and will pass you a link to set your password "
+                    "with. It works once, for a day after this mail was sent.",
+                    by=by,
+                ),
+                # Translators: %(by)s is the inviting administrator's username.
+                gettext("If you don't know %(by)s, ignore this mail.", by=by),
             ),
-            NOT_EXPECTING,
-        ),
-        "invited",
-        admin_id,
-    )
+            "invited",
+            admin_id,
+        )
+
+    return build
 
 
-def restored(to: str, admin_id: int) -> Message:
-    return Message(
-        to,
-        branded("Your %(brand)s account was brought back"),
-        _paragraphs(
-            branded(
-                "Another administrator just brought back your administrator "
-                "account on %(brand)s. Anything you signed in with was removed "
-                "when it was retired. They will pass on a link for you to choose "
-                "a password with, which works once, within a day.",
+def restored(by: str) -> Told:
+    def build(to: str, admin_id: int) -> Message:
+        return Message(
+            to,
+            branded("Your %(brand)s account was brought back"),
+            _paragraphs(
+                # Translators: %(by)s is the other administrator's username.
+                branded(
+                    "%(by)s, another administrator, just brought back your "
+                    "administrator account on %(brand)s. Anything you signed in "
+                    "with was removed when it was retired. They will pass on a "
+                    "link for you to set a password with, which works once, for "
+                    "a day after this mail was sent.",
+                    by=by,
+                ),
+                IF_NOT_YOU,
             ),
-            IF_NOT_YOU,
-        ),
-        "restored",
-        admin_id,
-    )
+            "restored",
+            admin_id,
+        )
+
+    return build
 
 
 def recovery_link_made(to: str, admin_id: int) -> Message:
@@ -158,7 +183,7 @@ def recovery_link_made(to: str, admin_id: int) -> Message:
             branded(
                 "Someone with the recovery token that whoever runs %(brand)s set "
                 "just made a link that resets your password and authenticators. "
-                "It works once, within the hour.",
+                "It works once, for an hour after this mail was sent.",
             ),
             IF_NOT_YOU,
         ),
@@ -174,8 +199,8 @@ def invited_by_operator(to: str, admin_id: int) -> Message:
         _paragraphs(
             branded(
                 "Whoever runs %(brand)s just invited you to be one of its "
-                "administrators, and will pass you a link to choose your "
-                "password with. It works once, within the hour.",
+                "administrators, and will pass you a link to set your password "
+                "with. It works once, for an hour after this mail was sent.",
             ),
             NOT_EXPECTING,
         ),
@@ -191,9 +216,10 @@ def let_in(to: str, admin_id: int) -> Message:
         branded(
             "Whoever runs %(brand)s just made a link that lets you back in to "
             "your administrator account: anything you signed in with no longer "
-            "works. With the link they pass on, you choose a new password and "
-            "set up TOTP again. It works once, within the hour.\n\nIf you "
-            "weren't expecting this, tell whoever runs %(brand)s at once.",
+            "works. With the link they pass on, you set a new password and set "
+            "up TOTP again. It works once, for an hour after this mail was "
+            "sent.\n\nIf you weren't expecting this, tell whoever runs "
+            "%(brand)s at once.",
         ),
         "let_in",
         admin_id,
@@ -386,6 +412,7 @@ def sign_in_settings_changed(settings: SignInSettings) -> Told:
     confirm_hours = settings.confirm_hours
     confirm_idle_minutes = settings.confirm_idle_minutes
     account_change_minutes = settings.account_change_minutes
+    password_link_minutes = settings.password_link_minutes
 
     def build(to: str, admin_id: int) -> Message:
         values = {
@@ -393,6 +420,7 @@ def sign_in_settings_changed(settings: SignInSettings) -> Told:
             "days": days(session_days),
             "hours": hours(confirm_hours),
             "idle": minutes(confirm_idle_minutes),
+            "link": minutes(password_link_minutes),
         }
         if account_change_minutes:
             said = branded(
@@ -400,7 +428,8 @@ def sign_in_settings_changed(settings: SignInSettings) -> Told:
                 "%(brand)s. TOTP is now %(totp)s; sessions last %(days)s; a code "
                 "typed for a sensitive change lasts %(hours)s, or %(idle)s "
                 "unused; changing another administrator needs a code typed "
-                "within %(minutes)s.",
+                "within %(minutes)s; a password link's form works for %(link)s "
+                "after Continue.",
                 minutes=minutes(account_change_minutes),
                 **values,
             )
@@ -410,7 +439,7 @@ def sign_in_settings_changed(settings: SignInSettings) -> Told:
                 "%(brand)s. TOTP is now %(totp)s; sessions last %(days)s; a code "
                 "typed for a sensitive change lasts %(hours)s, or %(idle)s "
                 "unused; changing another administrator needs a code typed each "
-                "time.",
+                "time; a password link's form works for %(link)s after Continue.",
                 **values,
             )
         return Message(

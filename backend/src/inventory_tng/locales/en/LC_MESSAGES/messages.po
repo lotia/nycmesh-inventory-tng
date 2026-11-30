@@ -94,6 +94,35 @@ msgstr ""
 msgid "%(by)s retired the authenticators a lost or leaked key sealed"
 msgstr ""
 
+#. Translators: %(by)s is the inviting administrator's username.
+#: src/inventory_tng/admins/mail_messages.py
+#, python-format
+msgid ""
+"%(by)s, an administrator of %(brand)s, just invited you to be one too, "
+"and will pass you a link to set your password with. It works once, for a "
+"day after this mail was sent."
+msgstr ""
+
+#. Translators: %(by)s is the other administrator's username.
+#: src/inventory_tng/admins/mail_messages.py
+#, python-format
+msgid ""
+"%(by)s, another administrator, just brought back your administrator "
+"account on %(brand)s. Anything you signed in with was removed when it was"
+" retired. They will pass on a link for you to set a password with, which "
+"works once, for a day after this mail was sent."
+msgstr ""
+
+#. Translators: %(by)s is the other administrator's username.
+#: src/inventory_tng/admins/mail_messages.py
+#, python-format
+msgid ""
+"%(by)s, another administrator, just reset your sign-in on %(brand)s: you "
+"were signed out everywhere, and your password, authenticators and "
+"recovery codes no longer work. They will pass on a link for you to set a "
+"new password, which works once, for a day after this mail was sent."
+msgstr ""
+
 #: src/inventory_tng/templates/stock/count.html
 #, python-format
 msgid "%(came)s in, %(went)s out; you typed %(typed)s"
@@ -609,6 +638,21 @@ msgstr ""
 msgid "%(state)s: %(uses)s of %(most)s used, until %(until)s."
 msgstr ""
 
+#. Translators: %(time)s is a time of day, as "14:30"; %(day)s a
+#. day, as "2 Dec".
+#: src/inventory_tng/templates/admins/_deadline.html
+#: src/inventory_tng/web/deadlines.py
+#, python-format
+msgid "%(time)s on %(day)s"
+msgstr ""
+
+#. Translators: %(time)s is a time of day, as "14:30".
+#: src/inventory_tng/templates/admins/_deadline.html
+#: src/inventory_tng/web/deadlines.py
+#, python-format
+msgid "%(time)s tomorrow"
+msgstr ""
+
 #. %(until)s says why, as "until both its printed labels are revoked";
 #. %(revoke)s is the link to revoke them, as "Revoke its 2 labels".
 #: src/inventory_tng/templates/catalogue/item.html
@@ -701,6 +745,11 @@ msgid ""
 "registered, and revoke many at once."
 msgstr ""
 
+#: src/inventory_tng/templates/admins/password_link_refused.html
+#, python-format
+msgid "<a href=\"%(link)s\">Request a new one</a>."
+msgstr ""
+
 #. a link to the item's labels, each of which can be revoked there; it opens a
 #. sentence, as "Revoke its 2 labels to change it."
 #: src/inventory_tng/templates/catalogue/_revoke_labels.html
@@ -727,8 +776,8 @@ msgstr ""
 
 #: src/inventory_tng/templates/admins/admin.html
 msgid ""
-"<span class=\"tag\">Invited</span> No password yet: they choose one with "
-"the link they were given."
+"<span class=\"tag\">Invited</span> No password yet: they set one with the"
+" link they were given."
 msgstr ""
 
 #: src/inventory_tng/templates/_retired_record.html
@@ -923,6 +972,11 @@ msgstr ""
 msgid "Administrators"
 msgstr ""
 
+#. Translators: before a box for a number of minutes.
+#: src/inventory_tng/site_settings/forms.py
+msgid "After Continue on a password link, its form works for"
+msgstr ""
+
 #: src/inventory_tng/templates/catalogue/reading_rules.html
 #: src/inventory_tng/templates/catalogue/reading_seed.html
 msgid "After a number"
@@ -992,7 +1046,8 @@ msgid ""
 "An administrator just changed how administrators sign in to %(brand)s. "
 "TOTP is now %(totp)s; sessions last %(days)s; a code typed for a "
 "sensitive change lasts %(hours)s, or %(idle)s unused; changing another "
-"administrator needs a code typed each time."
+"administrator needs a code typed each time; a password link's form works "
+"for %(link)s after Continue."
 msgstr ""
 
 #: src/inventory_tng/admins/mail_messages.py
@@ -1001,15 +1056,8 @@ msgid ""
 "An administrator just changed how administrators sign in to %(brand)s. "
 "TOTP is now %(totp)s; sessions last %(days)s; a code typed for a "
 "sensitive change lasts %(hours)s, or %(idle)s unused; changing another "
-"administrator needs a code typed within %(minutes)s."
-msgstr ""
-
-#: src/inventory_tng/admins/mail_messages.py
-#, python-format
-msgid ""
-"An administrator of %(brand)s just invited you to be one too, and will "
-"pass you a link to choose your password with. It works once, within a "
-"day."
+"administrator needs a code typed within %(minutes)s; a password link's "
+"form works for %(link)s after Continue."
 msgstr ""
 
 #: src/inventory_tng/web/forms.py
@@ -1072,24 +1120,6 @@ msgstr ""
 #: src/inventory_tng/admins/mail_messages.py
 #, python-format
 msgid ""
-"Another administrator just brought back your administrator account on "
-"%(brand)s. Anything you signed in with was removed when it was retired. "
-"They will pass on a link for you to choose a password with, which works "
-"once, within a day."
-msgstr ""
-
-#: src/inventory_tng/admins/mail_messages.py
-#, python-format
-msgid ""
-"Another administrator just reset your sign-in on %(brand)s: you were "
-"signed out everywhere, and your password, authenticators and recovery "
-"codes no longer work. They will pass on a link for you to choose a new "
-"password, which works once, within a day."
-msgstr ""
-
-#: src/inventory_tng/admins/mail_messages.py
-#, python-format
-msgid ""
 "Another administrator just retired your administrator account on "
 "%(brand)s: you can no longer sign in, and anything you signed in with was"
 " removed. Another administrator can bring you back.\n"
@@ -1100,6 +1130,10 @@ msgstr ""
 
 #: src/inventory_tng/admins/forms.py
 msgid "Another administrator must retire you."
+msgstr ""
+
+#: src/inventory_tng/templates/admins/password_continue.html
+msgid "Another administrator reset your sign-in."
 msgstr ""
 
 #: src/inventory_tng/admins/account_routes.py
@@ -1322,18 +1356,6 @@ msgstr ""
 msgid "Checked"
 msgstr ""
 
-#: src/inventory_tng/admins/password_link_routes.py
-msgid "Choose a new password"
-msgstr ""
-
-#: src/inventory_tng/admins/password_link_routes.py
-msgid "Choose a password"
-msgstr ""
-
-#: src/inventory_tng/admins/password_link_routes.py
-msgid "Choose a password to come back"
-msgstr ""
-
 #: src/inventory_tng/catalogue/forms.py
 msgid "Choose how to read each one marked “Choose…” first."
 msgstr ""
@@ -1442,17 +1464,9 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#. Continue is the button below, whose words are translated alike.
-#: src/inventory_tng/templates/admins/password_continue.html
-#, python-format
-msgid ""
-"Continue opens this link here, on this device, once. It then works only "
-"on this device, for up to %(count)s minute, and nowhere else."
-msgid_plural ""
-"Continue opens this link here, on this device, once. It then works only "
-"on this device, for up to %(count)s minutes, and nowhere else."
-msgstr[0] ""
-msgstr[1] ""
+#: src/inventory_tng/templates/admins/password_link_refused.html
+msgid "Continue was pressed for this link in another browser."
+msgstr ""
 
 #: src/inventory_tng/templates/admins/link_made.html
 msgid "Copied."
@@ -1912,39 +1926,30 @@ msgstr ""
 msgid "I've kept them: carry on"
 msgstr ""
 
-#: src/inventory_tng/admins/mail_messages.py
-msgid "If it wasn't you, ask another administrator to reset your account at once."
-msgstr ""
-
 #: src/inventory_tng/templates/admins/password_link_refused.html
 #, python-format
 msgid ""
-"If it wasn't you, someone else may have the link. A new one stops it "
-"working: <a href=\"%(link)s\">ask for a new one</a>, or ask another "
-"administrator. If nobody else can help, ask whoever runs the server for a"
-" new recovery token."
-msgstr ""
+"If it was you, carry on in that browser, within %(count)s minute of "
+"pressing Continue."
+msgid_plural ""
+"If it was you, carry on in that browser, within %(count)s minutes of "
+"pressing Continue."
+msgstr[0] ""
+msgstr[1] ""
 
-#: src/inventory_tng/templates/admins/password_link_refused.html
-msgid ""
-"If it wasn't you, someone else may have the link. A new one stops it "
-"working: ask whoever gave you the link, or another administrator, for a "
-"new one. If nobody else can help, ask whoever runs the server for a new "
-"recovery token."
+#: src/inventory_tng/admins/mail_messages.py
+msgid "If it wasn't you, ask another administrator to reset your account at once."
 msgstr ""
 
 #: src/inventory_tng/admins/password_link_routes.py
 msgid ""
 "If that account has an email address, a link to reset its password is on "
-"its way. It works once, within the hour. If none comes, ask another "
+"its way. It works once, for an hour. If none comes, ask another "
 "administrator to reset your sign-in."
 msgstr ""
 
 #: src/inventory_tng/templates/admins/password_link_refused.html
-#, python-format
-msgid ""
-"If that was you, on this device, <a href=\"%(link)s\">carry on choosing "
-"your password</a>."
+msgid "If that wasn't you, ask an administrator to reset your sign-in now."
 msgstr ""
 
 #. follows "The stock at Shelf A would change from 305 m to 1000.656 ft.";
@@ -2005,6 +2010,12 @@ msgstr ""
 msgid "If this was not agreed, check with the other administrators."
 msgstr ""
 
+#. Translators: %(by)s is the inviting administrator's username.
+#: src/inventory_tng/admins/mail_messages.py
+#, python-format
+msgid "If you don't know %(by)s, ignore this mail."
+msgstr ""
+
 #: src/inventory_tng/templates/admins/recovery_codes.html
 msgid ""
 "If you lose your authenticator, each of these codes signs you in once in "
@@ -2020,22 +2031,9 @@ msgstr ""
 msgid "If you weren't expecting this, ignore this mail."
 msgstr ""
 
-#: src/inventory_tng/templates/admins/password_continue.html
-#, python-format
-msgid ""
-"If you're told it was opened already, and that wasn't you on this device,"
-" <a href=\"%(link)s\">ask for a new link</a>."
-msgstr ""
-
-#: src/inventory_tng/templates/admins/password_continue.html
-msgid ""
-"If you're told it was opened already, and that wasn't you on this device,"
-" ask whoever gave you the link for a new one."
-msgstr ""
-
 #: src/inventory_tng/templates/admins/forgot.html
 msgid ""
-"If your account has an email address, we'll send a link to choose a new "
+"If your account has an email address, we'll send a link to set a new "
 "password. If it doesn't, ask another administrator to reset your sign-in."
 msgstr ""
 
@@ -2114,15 +2112,6 @@ msgid ""
 "register again with a new code. You'll be asked first."
 msgstr ""
 
-#: src/inventory_tng/templates/admins/password_link_refused.html
-#, python-format
-msgid ""
-"It has been used, a newer one replaced it, or its time ran out. <a "
-"href=\"%(link)s\">Ask for a new one</a>, or ask another administrator. If"
-" nobody else can help, ask whoever runs the server for a new recovery "
-"token."
-msgstr ""
-
 #: src/inventory_tng/catalogue/forms.py
 msgid "It is retired."
 msgstr ""
@@ -2139,15 +2128,8 @@ msgid "It was"
 msgstr ""
 
 #: src/inventory_tng/templates/admins/password_link_refused.html
-#, python-format
-msgid ""
-"It works only on the device that opened it, for up to %(count)s minute "
-"after."
-msgid_plural ""
-"It works only on the device that opened it, for up to %(count)s minutes "
-"after."
-msgstr[0] ""
-msgstr[1] ""
+msgid "It was used, a newer one replaced it, or its time ran out."
+msgstr ""
 
 #: src/inventory_tng/templates/admins/authenticator_remove.html
 msgid ""
@@ -2505,13 +2487,11 @@ msgstr ""
 msgid "New category"
 msgstr ""
 
-#: src/inventory_tng/templates/admins/account.html
-#: src/inventory_tng/templates/admins/password.html
+#: src/inventory_tng/templates/admins/_new_password.html
 msgid "New password"
 msgstr ""
 
-#: src/inventory_tng/templates/admins/account.html
-#: src/inventory_tng/templates/admins/password.html
+#: src/inventory_tng/templates/admins/_new_password.html
 msgid "New password again"
 msgstr ""
 
@@ -2583,6 +2563,10 @@ msgstr ""
 
 #: src/inventory_tng/stock/open_packages/length_checks_routes.py
 msgid "Nobody said what is on those: type what is on each, and set it on its own."
+msgstr ""
+
+#: src/inventory_tng/templates/admins/password_link_refused.html
+msgid "Nobody to ask? Whoever runs the server can make a recovery token."
 msgstr ""
 
 #: src/inventory_tng/templates/stock/count.html
@@ -3143,7 +3127,7 @@ msgstr ""
 #, python-format
 msgid ""
 "Pass this link on to %(name)s yourself, in person or in a message only "
-"they read. It works once, within a day, and with it they choose a new "
+"they read. It works once, within a day, and with it they set a new "
 "password."
 msgstr ""
 
@@ -3151,19 +3135,17 @@ msgstr ""
 #, python-format
 msgid ""
 "Pass this link on to %(name)s yourself, in person or in a message only "
-"they read. It works once, within a day, and with it they choose their "
+"they read. It works once, within a day, and with it they set their "
 "password."
 msgstr ""
 
-#: src/inventory_tng/admins/guards.py
+#: src/inventory_tng/templates/admins/_new_password.html
 #: src/inventory_tng/templates/admins/account.html
-#: src/inventory_tng/templates/admins/setup.html
 #: src/inventory_tng/templates/admins/sign_in.html
 msgid "Password"
 msgstr ""
 
-#: src/inventory_tng/admins/guards.py
-#: src/inventory_tng/templates/admins/setup.html
+#: src/inventory_tng/templates/admins/_new_password.html
 msgid "Password again"
 msgstr ""
 
@@ -3273,6 +3255,13 @@ msgstr ""
 msgid ""
 "Places that show less than nothing of an item: the records are wrong "
 "there until someone counts it."
+msgstr ""
+
+#. Continue is the button below, whose words are translated alike; the time is
+#. as "14:30 tomorrow".
+#: src/inventory_tng/templates/admins/password_continue.html
+#, python-format
+msgid "Press Continue by %(by)s."
 msgstr ""
 
 #: src/inventory_tng/templates/_listing.html
@@ -3560,6 +3549,10 @@ msgstr ""
 msgid "Reported used up"
 msgstr ""
 
+#: src/inventory_tng/templates/admins/password_link_refused.html
+msgid "Request a new one."
+msgstr ""
+
 #: src/inventory_tng/templates/site_settings/settings.html
 msgid "Required of every administrator"
 msgstr ""
@@ -3593,7 +3586,7 @@ msgid ""
 "Resetting %(name)s's sign-in signs them out everywhere at once: their "
 "password, authenticators and recovery codes stop working. It can't be "
 "undone. You get a link to pass on, which works once, within a day, for "
-"them to choose a new password. Every administrator is told."
+"them to set a new password. Every administrator is told."
 msgstr ""
 
 #: src/inventory_tng/templates/admins/forgot.html
@@ -3605,9 +3598,9 @@ msgstr ""
 #: src/inventory_tng/templates/admins/admin.html
 msgid ""
 "Resetting their sign-in signs them out everywhere at once, and gives you "
-"a link to pass on for them to choose a new password. You'll be asked "
-"first. Changing another administrator asks for your code, unless you "
-"typed one recently, and every administrator is told."
+"a link to pass on for them to set a new password. You'll be asked first. "
+"Changing another administrator asks for your code, unless you typed one "
+"recently, and every administrator is told."
 msgstr ""
 
 #: src/inventory_tng/templates/catalogue/reading_rule.html
@@ -3680,7 +3673,7 @@ msgstr ""
 #: src/inventory_tng/templates/admins/admin.html
 msgid ""
 "Retiring removed anything they signed in with, so you get a link to pass "
-"on, which works once, within a day, for them to choose a password."
+"on, which works once, within a day, for them to set a password."
 msgstr ""
 
 #: src/inventory_tng/templates/catalogue/reading_seed.html
@@ -3776,6 +3769,12 @@ msgstr ""
 #: src/inventory_tng/templates/site_settings/settings.html
 #: src/inventory_tng/templates/volunteers/volunteer.html
 msgid "Save"
+msgstr ""
+
+#. the time is as "14:37", or "14:37 tomorrow".
+#: src/inventory_tng/templates/admins/password.html
+#, python-format
+msgid "Save by %(by)s."
 msgstr ""
 
 #: src/inventory_tng/templates/admins/account.html
@@ -3917,6 +3916,14 @@ msgstr ""
 msgid "Sessions last"
 msgstr ""
 
+#: src/inventory_tng/admins/password_link_routes.py
+msgid "Set a new password"
+msgstr ""
+
+#: src/inventory_tng/admins/password_link_routes.py
+msgid "Set a password"
+msgstr ""
+
 #: src/inventory_tng/templates/stock/length_checks.html
 msgid "Set it"
 msgstr ""
@@ -4008,6 +4015,10 @@ msgstr ""
 #: src/inventory_tng/templates/_listing.html
 #: src/inventory_tng/templates/stock/count.html
 msgid "Show all"
+msgstr ""
+
+#: src/inventory_tng/templates/admins/_new_password.html
+msgid "Show passwords"
 msgstr ""
 
 #: src/inventory_tng/templates/devices/device_list.html
@@ -4103,23 +4114,27 @@ msgid "Skip"
 msgstr ""
 
 #: src/inventory_tng/templates/admins/password_continue.html
-msgid ""
-"Someone asked for this link from the sign-in page. It lets you choose a "
-"new password."
+msgid "Someone asked for this link from the sign-in page."
 msgstr ""
 
 #: src/inventory_tng/admins/mail_messages.py
 #, python-format
 msgid ""
 "Someone asked to reset the password of your administrator account on "
-"%(brand)s. If it was you, choose a new one here, within the hour:\n"
+"%(brand)s. If it was you, set a new one here:\n"
 "\n"
 "%(link)s\n"
 "\n"
-"The link works once. If you use an authenticator app, signing in still "
-"asks for its code.\n"
+"The link works once, for an hour after this mail was sent. If you use an "
+"authenticator app, signing in still asks for its code.\n"
 "\n"
 "If it wasn't you, ignore this mail: your password stays as it is."
+msgstr ""
+
+#: src/inventory_tng/templates/admins/password_link_refused.html
+msgid ""
+"Someone else may have the link, and a reset stops it working, along with "
+"any password set with it."
 msgstr ""
 
 #: src/inventory_tng/templates/stock/length_checks.html
@@ -4131,8 +4146,8 @@ msgstr ""
 #, python-format
 msgid ""
 "Someone with the recovery token that whoever runs %(brand)s set just made"
-" a link that resets your password and authenticators. It works once, "
-"within the hour."
+" a link that resets your password and authenticators. It works once, for "
+"an hour after this mail was sent."
 msgstr ""
 
 #: src/inventory_tng/templates/stock/count.html
@@ -4716,7 +4731,7 @@ msgid "This link doesn't work"
 msgstr ""
 
 #: src/inventory_tng/admins/password_link_routes.py
-msgid "This link was opened already"
+msgid "This link has already been used"
 msgstr ""
 
 #: src/inventory_tng/stock/forms.py
@@ -5062,8 +5077,8 @@ msgstr ""
 #, python-format
 msgid ""
 "Whoever runs %(brand)s just invited you to be one of its administrators, "
-"and will pass you a link to choose your password with. It works once, "
-"within the hour."
+"and will pass you a link to set your password with. It works once, for an"
+" hour after this mail was sent."
 msgstr ""
 
 #: src/inventory_tng/admins/mail_messages.py
@@ -5071,8 +5086,8 @@ msgstr ""
 msgid ""
 "Whoever runs %(brand)s just made a link that lets you back in to your "
 "administrator account: anything you signed in with no longer works. With "
-"the link they pass on, you choose a new password and set up TOTP again. "
-"It works once, within the hour.\n"
+"the link they pass on, you set a new password and set up TOTP again. It "
+"works once, for an hour after this mail was sent.\n"
 "\n"
 "If you weren't expecting this, tell whoever runs %(brand)s at once."
 msgstr ""
@@ -5091,6 +5106,10 @@ msgid ""
 "Whoever runs %(brand)s retired your authenticator, as the key it was kept"
 " with was lost or leaked. You had no recovery code left, so your password"
 " was removed too: ask them to let you back in."
+msgstr ""
+
+#: src/inventory_tng/templates/admins/password_continue.html
+msgid "Whoever runs the server reset your sign-in."
 msgstr ""
 
 #: src/inventory_tng/site_settings/forms.py
@@ -5161,8 +5180,8 @@ msgstr ""
 
 #: src/inventory_tng/templates/admins/admins.html
 msgid ""
-"You get a link to pass on. With it they choose a password, then set up an"
-" authenticator when they first sign in. It works once, within a day."
+"You get a link to pass on. With it they set a password, then set up an "
+"authenticator when they first sign in. It works once, within a day."
 msgstr ""
 
 #: src/inventory_tng/templates/admins/account.html
@@ -5191,9 +5210,7 @@ msgid ""
 msgstr ""
 
 #: src/inventory_tng/templates/admins/password_continue.html
-msgid ""
-"You're invited to be an administrator. This link lets you choose the "
-"password you sign in with."
+msgid "You're invited to be an administrator."
 msgstr ""
 
 #: src/inventory_tng/admins/home_routes.py
@@ -5203,9 +5220,7 @@ msgid ""
 msgstr ""
 
 #: src/inventory_tng/templates/admins/password_continue.html
-msgid ""
-"You've been brought back as an administrator. This link lets you choose a"
-" password to sign in with again."
+msgid "You've been brought back as an administrator."
 msgstr ""
 
 #: src/inventory_tng/admins/mail_messages.py
@@ -5280,10 +5295,6 @@ msgstr ""
 
 #: src/inventory_tng/admins/guards.py
 msgid "Your recovery codes"
-msgstr ""
-
-#: src/inventory_tng/templates/admins/password_continue.html
-msgid "Your sign-in was reset. This link lets you choose a new password."
 msgstr ""
 
 #: src/inventory_tng/templates/admins/recover.html
@@ -5584,6 +5595,12 @@ msgstr ""
 msgid ""
 "minutes, and only while the code above lasts; 0 asks each time, and an "
 "authenticator gives a new code only every 30 seconds"
+msgstr ""
+
+#. Translators: after a box for a number of minutes.
+#: src/inventory_tng/site_settings/forms.py
+#, python-format
+msgid "minutes, from %(low)s to %(high)s, even past the link's own time"
 msgstr ""
 
 #. Translators: a kind of save, a noun.

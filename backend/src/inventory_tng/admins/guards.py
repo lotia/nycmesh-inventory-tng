@@ -250,15 +250,13 @@ def admin_signed_in(signed: AnySignedIn) -> SignedIn:
 AdminSignedIn = Annotated[SignedIn, Depends(admin_signed_in)]
 
 
-# The fields of a form a confirmation carries that hold a password the person
-# typed, by name, with their labels, in the order asked: never written into
-# the confirm page, but asked for again, empty. Every other field is carried
-# as sent, in plain HTML, so a confirmed form that sends any other field the
-# log masker calls secret (masking.is_secret_name) is refused (_confirmed).
-RETYPED: Final[dict[str, LazyProxy]] = {
-    "password": lazy_gettext("Password"),
-    "password_again": lazy_gettext("Password again"),
-}
+# The fields of a form a confirmation carries that hold a new password the
+# person typed, by name: never written into the confirm page, but asked for
+# again, empty, in the new-password boxes every page shares
+# (admins/_new_password.html). Every other field is carried as sent, in
+# plain HTML, so a confirmed form that sends any other field the log masker
+# calls secret (masking.is_secret_name) is refused (_confirmed).
+RETYPED: Final = frozenset({"password", "password_again"})
 
 
 class Answered(Exception):  # noqa: N818 - control flow
@@ -576,7 +574,7 @@ def _confirm_page(
             "alert": alert,
             "action": action,
             "carried": [(n, v) for n, v in carried if n not in RETYPED],
-            "retype": [(n, label) for n, label in RETYPED.items() if n in sent],
+            "retype": not RETYPED.isdisjoint(sent),
             "totp_only": not recovery,
             "sections": navigation,
         },

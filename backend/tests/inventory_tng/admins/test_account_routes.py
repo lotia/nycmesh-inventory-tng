@@ -591,9 +591,11 @@ def test_a_late_password_form_never_writes_the_password_into_the_page(
     assert NEW_PASSWORD not in asked.text
     page = text(asked)
     assert "type the passwords you gave again" in page
-    # Asked for again under their own names, empty.
+    # Asked for again under their own names, empty, in the shared boxes,
+    # with their Show passwords button.
     for name in ("password", "password_again"):
         assert read(asked.text).one("input", name=name, type="password")
+    assert read(asked.text).one("button", "Show passwords", type="button")
 
 
 SECRET_FIELDS: Final = ["current_password", "api_token", "totp_secret"]

@@ -82,7 +82,13 @@ def show(moment: datetime, zone: ZoneInfo | str) -> str:
     zone an event recorded (zone_named)."""
     if isinstance(zone, str):
         zone = zone_named(zone)
-    return f"{local(moment, zone):%Y-%m-%d %H:%M %Z}"
+    return f"{local(moment, zone):%Y-%m-%d} {show_time(moment, zone)}"
+
+
+def show_time(moment: datetime, zone: ZoneInfo) -> str:
+    """ "13:05 EST": the time of day in `zone`, with its abbreviation, as
+    show says it."""
+    return f"{local(moment, zone):%H:%M %Z}"
 
 
 def show_day(moment: datetime, zone: ZoneInfo) -> str:

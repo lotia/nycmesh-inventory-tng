@@ -34,11 +34,11 @@ from helpers.mail import NO_MAIL, SentMail
 from helpers.sign_in import (
     TOTP_KEYS,
     app_clock,
-    choose_password,
     code,
     codes_with_left,
     new_admin,
     policy,
+    save_password,
     sign_in_with,
 )
 
@@ -103,13 +103,13 @@ def test_let_in_brings_one_back_with_a_link_that_resets_everything(
     link = session.scalars(
         select(PasswordLink).where(PasswordLink.admin_id == ada.id)
     ).one()
-    # Locked out, so retired: brought back to choose a password.
+    # Locked out, so retired: brought back to set a password.
     assert (link.kind, link.made_by_id) == ("restore", None)
     assert link.expires_at - NOW == timedelta(hours=1)
     # Ben is retired, so not told; Ada is, in her own words.
     assert [(m.to, m.kind) for m in sent_mail] == [("ada@example.org", "let_in")]
     client = make_client()
-    assert choose_password(client, token, NEW_PASSWORD).status_code == (
+    assert save_password(client, token, NEW_PASSWORD).status_code == (
         HTTPStatus.SEE_OTHER
     )
     # The old authenticator is gone: in with the password, then set one up.

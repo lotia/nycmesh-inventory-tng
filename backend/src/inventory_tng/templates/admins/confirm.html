@@ -1,5 +1,6 @@
 {% extends "admin_base.html" %}
 {% from "admins/_code_field.html" import code_field %}
+{% from "admins/_new_password.html" import new_password_boxes with context %}
 {% block main %}
 <p>{% if uses_totp %}{% trans %}This changes something that matters, so it needs a fresh
 code.{% endtrans %}{% else %}{% trans %}This changes something that matters, so it needs a fresh
@@ -10,11 +11,7 @@ password.{% endtrans %}{% endif %}{% if retype %}
   <input type="hidden" name="{{ name }}" value="{{ value }}">
   {% endfor %}
   {{ code_field(uses_totp, totp_only=totp_only, autofocus=true) }}
-  {% for name, label in retype %}
-  <label>{{ label }}
-    <input name="{{ name }}" type="password" autocomplete="new-password" required>
-  </label>
-  {% endfor %}
+  {% if retype %}{{ new_password_boxes(new=false) }}{% endif %}
   <button class="primary">{% trans %}Confirm{% endtrans %}</button>
 </form>
 {% endblock %}

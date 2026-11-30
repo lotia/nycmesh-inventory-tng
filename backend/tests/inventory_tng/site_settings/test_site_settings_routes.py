@@ -90,6 +90,7 @@ SIGN_IN_FORM: Final = {
     "confirm_hours": "12",
     "confirm_idle_minutes": "30",
     "account_change_minutes": "5",
+    "password_link_minutes": "7",
 }
 
 
@@ -115,7 +116,8 @@ def test_sign_in_settings_change_and_everyone_is_told(
         settings.confirm_hours,
         settings.confirm_idle_minutes,
         settings.account_change_minutes,
-    ) == ("optional", 3, 12, 30, 5)
+        settings.password_link_minutes,
+    ) == ("optional", 3, 12, 30, 5, 7)
     assert sorted(m.to for m in sent_mail) == ["ada@example.org", "ben@example.org"]
     assert sent_mail[0] == mail_messages.sign_in_settings_changed(settings)(
         sent_mail[0].to, sent_mail[0].admin_id
@@ -137,6 +139,8 @@ def test_sign_in_settings_change_and_everyone_is_told(
         ("confirm_idle_minutes", ""),
         ("session_days", "²"),
         ("confirm_hours", "9" * 5000),
+        ("password_link_minutes", "1"),
+        ("password_link_minutes", "31"),
     ],
 )
 def test_sign_in_settings_refuse_what_cannot_be(
@@ -147,6 +151,14 @@ def test_sign_in_settings_refuse_what_cannot_be(
     refused = admin_client.post(f"{SETTINGS}/sign-in", data=form)
     assert refused.status_code == HTTPStatus.BAD_REQUEST
     assert session.get_one(SignInSettings, 1).totp_policy == "required"
+
+
+def test_the_password_links_minutes_say_their_limits(admin_client: TestClient) -> None:
+    """From 2 to 30 (Ali, 2026-11-29, New York time), on the page as in its check."""
+    page = read(admin_client.get(SETTINGS).text)
+    box = page.one("input", name="password_link_minutes")
+    assert (box.get("min"), box.get("max"), box.get("value")) == ("2", "30", "5")
+    assert "minutes, from 2 to 30, even past the link's own time" in page.text
 
 
 def test_refused_totp_policy_radios_are_tied_to_their_problem(
@@ -352,7 +364,7 @@ def test_saving_the_same_sign_in_settings_tells_nobody(
     sign_in_with(client, key=key)
     same = SIGN_IN_FORM | {"totp_policy": "required", "session_days": "7"}
     same |= {"confirm_hours": "24", "confirm_idle_minutes": "60"}
-    same |= {"account_change_minutes": "30"}
+    same |= {"account_change_minutes": "30", "password_link_minutes": "5"}
     same |= {"sign_in_version": shown(session.get_one(SignInSettings, 1))}
     assert (
         client.post(f"{SETTINGS}/sign-in", data=same).status_code

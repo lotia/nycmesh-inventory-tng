@@ -350,6 +350,12 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column(
+            "password_link_minutes",
+            sa.Integer(),
+            server_default=sa.text("5"),
+            nullable=False,
+        ),
+        sa.Column(
             "edit_version", sa.Integer(), server_default=sa.text("1"), nullable=False
         ),
         sa.CheckConstraint(
@@ -369,6 +375,10 @@ def upgrade() -> None:
             name=op.f("ck_sign_in_settings_confirm_idle_minutes"),
         ),
         sa.CheckConstraint("id = 1", name=op.f("ck_sign_in_settings_one_row")),
+        sa.CheckConstraint(
+            "password_link_minutes BETWEEN 2 AND 30",
+            name=op.f("ck_sign_in_settings_password_link_minutes"),
+        ),
         sa.CheckConstraint(
             "session_days BETWEEN 1 AND 400",
             name=op.f("ck_sign_in_settings_session_days"),
@@ -888,6 +898,7 @@ def upgrade() -> None:
         sa.Column("kind", sa.Text(), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("opened_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("handle_ends_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("handle_hash", sa.LargeBinary(), nullable=True),
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("voided_at", sa.DateTime(timezone=True), nullable=True),
@@ -907,6 +918,11 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "(handle_hash IS NOT NULL) = (opened_at IS NOT NULL AND cleared_at IS NULL)",
             name=op.f("ck_password_link_opened"),
+        ),
+        sa.CheckConstraint(
+            "(opened_at IS NULL) = (handle_ends_at IS NULL)"
+            " AND handle_ends_at > opened_at",
+            name=op.f("ck_password_link_handle_ends"),
         ),
         sa.CheckConstraint(
             "(token_hash IS NULL) = (cleared_at IS NOT NULL)",

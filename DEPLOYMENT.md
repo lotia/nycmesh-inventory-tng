@@ -348,14 +348,16 @@ restart. Later administrators are invited from the administrator pages
 
 Another administrator can reset a locked-out one's sign-in, which shows a
 link to pass on, and one with an email can reset their own password. A
-link's address holds its token until it is opened: a proxy that logs
-addresses holds a copy, which stops working once the link is opened. When
+link's address holds its token until Continue is pressed on it: a proxy
+that logs addresses holds a copy, which stops working then. After Continue,
+the link's form works only in that browser, for as long as the Site
+settings page's sign-in settings say. When
 neither can, make a token as above, set it as `RECOVERY_TOKEN` and restart.
 On Kubernetes, put it in the deployment's Secret and roll out; nobody needs
 to exec into a pod.
 
 Give it to them. They open `/recover`, type it and their username, and
-choose a new password. Their authenticators are removed: while TOTP is
+set a new password. Their authenticators are removed: while TOTP is
 required they set up a new one at sign-in; while it is optional, until they
 add one, the password is all that protects the account. Each token works
 once, so make a new one for another try. `/recover` exists only
@@ -385,7 +387,7 @@ is told.
 
 `let-in` brings one administrator back, retired or not, with everything
 they signed in with removed, and prints a link for them, which works once,
-within the hour: pass it on yourself. With it they choose a password and
+within the hour: pass it on yourself. With it they set a password and
 set up TOTP. They then bring back, or invite, the others from the
 administrator pages. `let-in` also works without a lockdown, for one
 administrator nobody else can let back in. `invite USERNAME [--email

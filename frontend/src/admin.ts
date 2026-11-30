@@ -2,7 +2,11 @@
  * What the administrator pages do in the browser beyond plain HTML, which
  * they still work as without it (docs/decisions/0019).
  */
-import { copyButtons, printButtons } from "./admin/buttons";
+import {
+  copyButtons,
+  printButtons,
+  showPasswordsButtons,
+} from "./admin/buttons";
 import { suggest } from "./admin/combobox";
 import {
   followPicks,
@@ -10,6 +14,7 @@ import {
   followUnits,
   followWas,
 } from "./admin/hints";
+import { showLocalTimes } from "./admin/local-times";
 import { guardRetire } from "./admin/retire";
 import { followTotals } from "./admin/running-totals";
 import { settleOnLoad } from "./admin/settle-on-load";
@@ -23,6 +28,8 @@ guardRetire(document);
 sendOnce(window);
 printButtons(document);
 copyButtons(document);
+showPasswordsButtons(document);
+showLocalTimes(document);
 followPicks(document);
 followTyped(document);
 followUnits(document);

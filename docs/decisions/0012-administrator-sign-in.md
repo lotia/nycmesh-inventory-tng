@@ -6,7 +6,8 @@ deleted; a recent code for each change to another administrator, and
 everyone told; new recovery codes need an authenticator's code), 2026-11-10 by 0018
 (the operator's commands; a code asked for while recovery codes remain),
 2026-11-29, New York time (a password link opened once, on one device; a
-finished link's hashes cleared)
+finished link's hashes cleared; a password link's words, its time after
+Continue, and its mails)
 
 ## Context
 
@@ -110,7 +111,7 @@ without a deployment.
   password can reset it by mail. Asking by mail is a separate flow that
   changes nothing until its link is used, as anyone may ask, and makes no
   link while the account has no password: otherwise a mailbox alone would
-  undo the reset. One who never chose a password has nothing to reset and
+  undo the reset. One who never set a password has nothing to reset and
   gets a new invite instead.
 - **Administrators are retired, never deleted**, and can always be brought
   back. Their counts, adjustments, links and history keep pointing at the
@@ -121,7 +122,7 @@ without a deployment.
   voids their links, so a retired account holds no password hash to crack
   and no TOTP key, even in a backup. They are mailed, in case it was not
   agreed. Bringing them back makes a link that
-  works as an invite: they choose a new password and set up TOTP again,
+  works as an invite: they set a new password and set up TOTP again,
   whatever they were retired for. We rejected keeping the password until
   they come back: nothing could use it meanwhile, but a leaked database
   would still hold it.
@@ -264,7 +265,8 @@ usable: whoever read a copy first could set that administrator's password
   `/admin/password`, with a new random handle in an `HttpOnly`,
   `SameSite=Strict` cookie kept to that page, which works for 30 minutes,
   or less if the link runs out first. The address then says the link was
-  opened already, so a second tab or a forwarded copy is refused.
+  opened already, so a second tab or a forwarded copy is refused. The
+  next amendment changed the cookie, its time and the second tab.
 - **A button, not the address itself, opens it**, so a mail scanner that
   follows links before the person does uses nothing up, at the cost of
   one tap.
@@ -281,3 +283,42 @@ app; that copy is useless once the link is opened. Only a fragment
 (`#token`) would keep it from the proxy, and that needs JavaScript, which
 the pages work without. We rejected opening the link on the address's
 `GET` (one tap fewer, but a scanner would use it up).
+
+## Amendment: a password link's words, its time after Continue, and its mails (2026-11-29)
+
+The amendment above had pages say a link was "opened" on "this device", and
+gave its form 30 minutes, cut short by the link's own time
+(inventory-tng-i2ut). Ali decided on 2026-11-29, New York time:
+
+- **Pages say "set" a password.** An invite's heading is "Set a password";
+  every other kind's, "Set a new password". The Continue page says what
+  the link is, then only its deadline ("Press Continue by 14:30
+  tomorrow."), with no hint below.
+- **After Continue, the form works for a sign-in setting**,
+  `password_link_minutes` on the Site settings page (2 to 30, 5 by
+  default), which asks for a fresh code like the others. It runs its full
+  time even past the link's own; nobody presses Continue after that. The
+  form says when it ends ("Save by 14:37."). Its end is kept on the link
+  as it opens, as its cookie's expiry is, so changing the setting moves
+  no opened link's end.
+- **The link opened again in the browser that pressed Continue goes back
+  to its form.** The handle's cookie is therefore `SameSite=Lax`, not
+  `Strict`: a link followed from webmail is another site's, which a
+  `Strict` cookie is never sent with. A `GET` changes nothing, the cookie
+  is still kept to `/admin/password` and never sent with another site's
+  frames or `POST`, which is refused anyway. We rejected keeping `Strict`
+  behind a page that sends the browser on again from this site: a page
+  more for the same answer. In any other browser
+  (another profile, a private window), the page says the link has already
+  been used, warns in an alert to ask for a reset at once if that wasn't
+  them, and offers no way to carry on.
+- **Times on pages are in the browser's own zone**, by a small script;
+  without it, in the site's zone, named.
+- **"Show passwords"** shows both new-password boxes at once, on the
+  password form, the setup page and the account page, and so on the
+  confirm page that asks for them again. Without scripts the boxes stay
+  hidden.
+- **Mails count from sending** ("for a day after this mail was sent"), with
+  no clock time or zone. An invite, a reset or bringing back names the
+  administrator who made it, by username, which never changes; an invite
+  adds "If you don't know alex, ignore this mail."

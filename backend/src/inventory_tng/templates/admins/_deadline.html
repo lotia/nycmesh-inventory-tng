@@ -1,0 +1,6 @@
+{#- A deadline (web/deadlines.py): in the site's zone as the page is sent,
+then, with the script, in the browser's own (frontend/src/admin/local-times.ts),
+which fills {time} and {day} in these same phrases. -#}
+{% macro deadline(by) -%}
+<time datetime="{{ by.moment }}" data-local-time data-tomorrow="{{ _('%(time)s tomorrow', time='{time}') }}" data-on-day="{{ _('%(time)s on %(day)s', time='{time}', day='{day}') }}">{{ by.words }}</time>
+{%- endmacro %}

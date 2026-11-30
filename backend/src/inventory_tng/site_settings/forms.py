@@ -9,13 +9,14 @@ from typing import Final, NamedTuple
 
 from babel.support import LazyProxy
 
-from inventory_tng.core.phrases import Words, gettext, lazy_gettext, number
+from inventory_tng.core.phrases import Words, gettext, lazy, lazy_gettext, number
 from inventory_tng.models.base import whole
 from inventory_tng.models.site_settings import (
     ACCOUNT_CHANGE_MINUTES,
     CONFIRM_HOURS,
     CONFIRM_IDLE_MINUTES,
     NAME_CHECK_MINUTES,
+    PASSWORD_LINK_MINUTES,
     SESSION_DAYS,
     TOTP_POLICIES,
 )
@@ -93,6 +94,21 @@ NUMBERS: Final = (
         lazy_gettext(
             "minutes, and only while the code above lasts; 0 asks each time, "
             "and an authenticator gives a new code only every 30 seconds"
+        ),
+    ),
+    Number(
+        "password_link_minutes",
+        *PASSWORD_LINK_MINUTES,
+        "minutes",
+        # Translators: before a box for a number of minutes.
+        lazy_gettext("After Continue on a password link, its form works for"),
+        # Translators: after a box for a number of minutes.
+        lazy(
+            lambda: gettext(
+                "minutes, from %(low)s to %(high)s, even past the link's own time",
+                low=number(PASSWORD_LINK_MINUTES[0]),
+                high=number(PASSWORD_LINK_MINUTES[1]),
+            )
         ),
     ),
 )

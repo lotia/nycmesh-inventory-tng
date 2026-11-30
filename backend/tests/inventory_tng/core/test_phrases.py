@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from http import HTTPStatus
 from io import StringIO
@@ -30,7 +30,6 @@ from inventory_tng.admins import (
     accounts,
     activity,
     admins_routes,
-    guards,
     mail_messages,
 )
 from inventory_tng.admins.password_link_routes import PASSWORD_SET_NOTICE
@@ -88,6 +87,7 @@ from inventory_tng.stock.open_packages import (
 from inventory_tng.volunteers import volunteers_routes
 from inventory_tng.web import formatting
 from inventory_tng.web.admin_pages import revoke_title
+from inventory_tng.web.deadlines import deadline
 from inventory_tng.web.forms import at_most_places, name_up_to, up_to
 from inventory_tng.web.listing import Lapsed
 from inventory_tng.web.navigation import retired_holding
@@ -106,6 +106,10 @@ ACCENTS: Final = str.maketrans(
 PLACEHOLDER: Final = re.compile(r"(%\(\w+\)[sd]|%%)")
 # Those, a tag and a character reference: what a translator keeps.
 KEPT: Final = re.compile(rf"({PLACEHOLDER.pattern[1:-1]}|<[^>]*>|&\w+;)")
+
+# A deadline the password pages say, in a zone of its own.
+MOMENT: Final = datetime(2026, 11, 30, 19, 30, tzinfo=UTC)
+UTC_ZONE: Final = ZoneInfo("UTC")
 
 
 def accented(message: str) -> str:
@@ -238,9 +242,9 @@ def all_mail() -> list[mail.Message]:
         *(
             build(NOT_ENGLISH, 1)
             for build in (
-                mail_messages.reset_link_made,
-                mail_messages.invited,
-                mail_messages.restored,
+                mail_messages.reset_link_made(NOT_ENGLISH),
+                mail_messages.invited(NOT_ENGLISH),
+                mail_messages.restored(NOT_ENGLISH),
                 mail_messages.recovery_link_made,
                 mail_messages.invited_by_operator,
                 mail_messages.let_in,
@@ -265,6 +269,7 @@ def all_mail() -> list[mail.Message]:
                             confirm_hours=days,
                             confirm_idle_minutes=days,
                             account_change_minutes=change,
+                            password_link_minutes=days + 1,
                         )
                     )
                     for policy, days, change in (
@@ -822,6 +827,7 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
                     "admins/password.html",
                     {
                         "link": SimpleNamespace(resets_authenticators=True, kind=kind),
+                        "save_by": deadline(MOMENT, MOMENT, UTC_ZONE),
                         "totp_required": True,
                         "problems": {},
                     },
@@ -831,9 +837,15 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
             *(
                 (
                     "admins/password_continue.html",
-                    {"link": SimpleNamespace(kind=kind), "token": "", "minutes": 30},
+                    {
+                        "link": SimpleNamespace(kind=kind),
+                        "token": "",
+                        "press_by": deadline(MOMENT, MOMENT - ahead, UTC_ZONE),
+                    },
                 )
                 for kind in ("invite", "restore", "emailed", "reset")
+                # Tomorrow, and a later day.
+                for ahead in (timedelta(days=1), timedelta(days=2))
             ),
             *(
                 (
@@ -842,8 +854,8 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
                 )
                 for why, kind in (
                     ("not_usable", None),
-                    ("already_opened", "emailed"),
-                    ("already_opened", "invite"),
+                    ("not_usable", "emailed"),
+                    ("already_used", "invite"),
                 )
             ),
             *(
@@ -854,7 +866,8 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
                         "carried": [],
                         "uses_totp": totp,
                         "totp_only": False,
-                        "retype": list(guards.RETYPED.items()),
+                        "retype": True,
+                        "problems": {},
                     },
                 )
                 for totp in (True, False)

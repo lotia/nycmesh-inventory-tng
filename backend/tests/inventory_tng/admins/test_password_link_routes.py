@@ -35,13 +35,13 @@ from helpers.markup import hidden_fields, read, text
 from helpers.rows import add
 from helpers.sign_in import (
     TOTP_KEYS,
-    choose_password,
     landing,
     link_hashes,
     new_admin,
     open_link,
     password_link,
     policy,
+    save_password,
     sign_in_with,
     token_of,
 )
@@ -87,9 +87,13 @@ def test_an_emailed_link_resets_the_password(
 
     landing = client.get(link.removeprefix(SITE_MAIL.site_url))
     assert landing.status_code == HTTPStatus.OK
-    done = choose_password(client, token_of(link), NEW_PASSWORD)
+    done = save_password(client, token_of(link), NEW_PASSWORD)
     assert done.headers["location"] == f"{paths.SIGN_IN}?notice=password_set"
-    assert str(PASSWORD_SET_NOTICE) in text(client.get(done.headers["location"]))
+    signing_in = read(client.get(done.headers["location"]).text)
+    notice = signing_in.one("p", role="status")
+    # No link: the notice is on the sign-in page already.
+    assert notice.text == "Your password is set: sign in."
+    assert notice.all("a") == []
     assert signed_in.ended_at is not None
     assert accounts.check_password(session, admin.id, NEW_PASSWORD)
     # The owner is told.
@@ -121,12 +125,12 @@ def test_a_link_works_once(
     with_email(session)
     ask(client)
     token = token_of(the_link(sent_mail))
-    assert choose_password(client, token, NEW_PASSWORD).status_code == (
+    assert save_password(client, token, NEW_PASSWORD).status_code == (
         HTTPStatus.SEE_OTHER
     )
-    again = choose_password(client, None, NEW_PASSWORD)
+    again = save_password(client, None, NEW_PASSWORD)
     assert again.status_code == HTTPStatus.NOT_FOUND
-    assert "has been used" in text(client.get(paths.PASSWORD, params={"token": token}))
+    assert "It was used" in text(landing(client, token))
 
 
 def test_a_newer_link_voids_the_older(
@@ -169,7 +173,7 @@ def test_a_short_password_is_refused_and_the_link_kept(
     with_email(session)
     ask(client)
     token = token_of(the_link(sent_mail))
-    short = choose_password(client, token, "short")
+    short = save_password(client, token, "short")
     assert short.status_code == HTTPStatus.BAD_REQUEST
     assert client.get(paths.PASSWORD).status_code == HTTPStatus.OK
 
@@ -232,7 +236,7 @@ def test_a_made_link_sets_a_password_and_tells_the_owner(
     """Its password went when it was made, so none is "changed": told anyway."""
     admin, _ = with_email(session)
     token = made_link(session, admin)
-    done = choose_password(client, token, NEW_PASSWORD)
+    done = save_password(client, token, NEW_PASSWORD)
     assert done.status_code == HTTPStatus.SEE_OTHER
     assert accounts.check_password(session, admin.id, NEW_PASSWORD)
     assert not accounts.uses_totp(session, admin.id)
@@ -258,7 +262,7 @@ def test_an_authenticator_added_after_a_reset_goes_when_its_link_is_used(
     admin, _ = with_email(session)
     token = made_link(session, admin)
     accounts.add_authenticator(session, TOTP_KEYS, admin.id, "thief", "KEY", 0)
-    done = choose_password(client, token, NEW_PASSWORD)
+    done = save_password(client, token, NEW_PASSWORD)
     assert done.status_code == HTTPStatus.SEE_OTHER
     assert not accounts.uses_totp(session, admin.id)
 
@@ -310,13 +314,13 @@ def test_using_password_links_is_rate_limited(
 
 
 def test_opening_password_links_is_rate_limited(
-    client: TestClient, session: Session
+    client: TestClient, session: Session, make_client: Callable[..., TestClient]
 ) -> None:
     admin, _ = with_email(session)
     ben, _ = new_admin(session, "ben", email="ben@example.org")
     opened = password_link(session, ben)
-    open_link(client, opened)
-    for _ in range(9):
+    open_link(make_client(client.app, address="192.0.2.80"), opened)
+    for _ in range(10):
         client.post(paths.PASSWORD_OPEN, data={"token": "no such token"})
     token = password_link(session, admin)
     limited = client.post(paths.PASSWORD_OPEN, data={"token": token})
@@ -327,7 +331,17 @@ def test_opening_password_links_is_rate_limited(
     unknown = client.post(paths.PASSWORD_OPEN, data={"token": "no such token"})
     assert unknown.status_code == HTTPStatus.NOT_FOUND
     again = client.post(paths.PASSWORD_OPEN, data={"token": opened})
-    assert "This link was opened already" in text(again)
+    assert "This link has already been used" in text(again)
+    # The browser that opened it goes back to its form, limited or not.
+    mine = password_link(session, admin, "reset", made_by=ben)
+    with_cookie = make_client(client.app, address="192.0.2.81")
+    open_link(with_cookie, mine)
+    for _ in range(10):
+        with_cookie.post(paths.PASSWORD_OPEN, data={"token": "no such token"})
+    back = with_cookie.post(
+        paths.PASSWORD_OPEN, data={"token": mine}, follow_redirects=False
+    )
+    assert back.headers["location"] == paths.PASSWORD
 
 
 # Opening a link: its token traded for a handle in a cookie
@@ -343,7 +357,7 @@ def test_the_address_shows_only_a_continue_page(
         shown = landing(client, token)
         assert shown.status_code == HTTPStatus.OK
         assert "set-cookie" not in shown.headers
-        assert "Continue opens this link here, on this device, once" in text(shown)
+        assert "Press Continue by" in text(shown)
     (link,) = session.query(PasswordLink).all()
     assert link.opened_at is None
 
@@ -362,32 +376,62 @@ def test_opening_sends_the_browser_to_an_address_with_no_token(
     assert "token" not in dict(hidden_fields(form.text))
 
 
-def test_the_address_is_refused_once_opened(
+def test_the_address_is_refused_once_opened_in_another_browser(
     client: TestClient,
     session: Session,
     make_client: Callable[..., TestClient],
 ) -> None:
-    """Opened again here, in a second tab, or by whoever it was forwarded
-    to: said so, with no cookie."""
+    """Opened again by whoever it was forwarded to, or in a private window:
+    said so, with no cookie and no way to carry on."""
     admin, _ = with_email(session)
     token = password_link(session, admin)
     open_link(client, token)
     elsewhere = make_client(client.app)
-    for browser in (client, elsewhere):
-        again = landing(browser, token)
-        assert again.status_code == HTTPStatus.NOT_FOUND
-        assert "This link was opened already" in text(again)
-        posted = browser.post(paths.PASSWORD_OPEN, data={"token": token})
-        assert posted.status_code == HTTPStatus.NOT_FOUND
-        assert "This link was opened already" in text(posted)
-        assert COOKIE not in posted.cookies
-    # Only the browser that opened it can choose the password.
+    again = landing(elsewhere, token)
+    assert again.status_code == HTTPStatus.NOT_FOUND
+    assert "This link has already been used" in text(again)
+    assert "within 5 minutes of pressing Continue" in text(again)
+    assert read(again.text).all("a", href=paths.PASSWORD) == []
+    posted = elsewhere.post(paths.PASSWORD_OPEN, data={"token": token})
+    assert posted.status_code == HTTPStatus.NOT_FOUND
+    assert "This link has already been used" in text(posted)
+    assert COOKIE not in posted.cookies
+    # Only the browser that opened it can set the password.
     assert elsewhere.get(paths.PASSWORD).status_code == HTTPStatus.NOT_FOUND
-    refused = choose_password(elsewhere, None, NEW_PASSWORD)
+    refused = save_password(elsewhere, None, NEW_PASSWORD)
     assert refused.status_code == HTTPStatus.NOT_FOUND
-    done = choose_password(client, None, NEW_PASSWORD)
+    done = save_password(client, None, NEW_PASSWORD)
     assert done.status_code == HTTPStatus.SEE_OTHER
     assert accounts.check_password(session, admin.id, NEW_PASSWORD)
+
+
+def test_the_address_opened_again_here_goes_back_to_the_form(
+    client: TestClient, session: Session
+) -> None:
+    """From the mail again, or Continue in a second tab: the cookie is
+    sent, so this browser carries on, at the address with no token."""
+    admin, _ = with_email(session)
+    token = password_link(session, admin)
+    open_link(client, token)
+    with capture_logs() as logs:
+        again = client.get(
+            paths.PASSWORD, params={"token": token}, follow_redirects=False
+        )
+        pressed = client.post(
+            paths.PASSWORD_OPEN, data={"token": token}, follow_redirects=False
+        )
+    for answer in (again, pressed):
+        assert answer.status_code == HTTPStatus.SEE_OTHER
+        assert answer.headers["location"] == paths.PASSWORD
+        assert answer.headers["cache-control"] == "no-store"
+    again_here = [
+        line for line in logs if line["event"] == "password link opened again here"
+    ]
+    assert [line["outcome"] for line in again_here] == ["reopened_here"] * 2
+    # Another link's cookie is no use for this one.
+    other, _ = new_admin(session, "ben", email="ben@example.org")
+    theirs = password_link(session, other)
+    assert "Press Continue by" in text(landing(client, theirs))
 
 
 def test_the_handles_cookie_is_kept_to_the_page(
@@ -399,42 +443,109 @@ def test_the_handles_cookie_is_kept_to_the_page(
     cookie = SimpleCookie(opened.headers["set-cookie"])[COOKIE]
     assert cookie["httponly"] is True
     assert cookie["secure"] is True
-    assert cookie["samesite"] == "strict"
+    # Lax, so a link followed again from a mail goes back to the form.
+    assert cookie["samesite"] == "lax"
     assert cookie["path"] == paths.PASSWORD
     expires = parsedate_to_datetime(cookie["expires"])
-    assert expires <= before + accounts.HANDLE_LIFETIME + timedelta(seconds=5)
-    assert expires >= before + accounts.HANDLE_LIFETIME - timedelta(seconds=5)
+    lifetime = timedelta(minutes=5)  # The sign-in settings' default.
+    assert expires <= before + lifetime + timedelta(seconds=5)
+    assert expires >= before + lifetime - timedelta(seconds=5)
     # Cleared once the password is set.
-    done = choose_password(client, None, NEW_PASSWORD)
+    done = save_password(client, None, NEW_PASSWORD)
     cleared = SimpleCookie(done.headers["set-cookie"])[COOKIE]
     assert cleared.value == ""
     assert cleared["path"] == paths.PASSWORD
 
 
-def test_the_cookie_lasts_no_longer_than_its_link(
-    client: TestClient, session: Session
+def test_the_form_works_its_full_time_past_its_links(
+    client: TestClient, session: Session, make_client: Callable[..., TestClient]
 ) -> None:
+    """Continue pressed just before the link's time runs out: the form
+    still works for the sign-in settings' minutes, but nobody can press
+    Continue again, and another browser is told it was used (Ali,
+    2026-11-29, New York time)."""
     admin, _ = with_email(session)
+    accounts.sign_in_settings(session).password_link_minutes = 12
     token = password_link(session, admin)
     link = session.query(PasswordLink).one()
-    link.expires_at = datetime.now(UTC) + timedelta(minutes=5)
+    link.expires_at = datetime.now(UTC) + timedelta(minutes=1)
     session.flush()
     opened = open_link(client, token)
     expires = parsedate_to_datetime(
         SimpleCookie(opened.headers["set-cookie"])[COOKIE]["expires"]
     )
-    assert abs(expires - link.expires_at) < timedelta(seconds=2)
+    assert link.opened_at is not None
+    assert abs(expires - (link.opened_at + timedelta(minutes=12))) < timedelta(
+        seconds=2
+    )
+    link.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+    session.flush()
+    elsewhere = make_client(client.app)
+    assert "This link has already been used" in text(landing(elsewhere, token))
+    pressed = elsewhere.post(paths.PASSWORD_OPEN, data={"token": token})
+    assert "This link has already been used" in text(pressed)
+    assert COOKIE not in elsewhere.cookies
+    assert client.get(paths.PASSWORD).status_code == HTTPStatus.OK
+    assert save_password(client, None, NEW_PASSWORD).status_code == (
+        HTTPStatus.SEE_OTHER
+    )
+    assert accounts.check_password(session, admin.id, NEW_PASSWORD)
+
+
+def test_changing_the_minutes_moves_no_opened_links_end(
+    client: TestClient, session: Session
+) -> None:
+    """Its cookie's expiry was set as it opened: raising the minutes later
+    neither brings back a handle that ran out nor promises a time the
+    cookie is gone by."""
+    admin, _ = with_email(session)
+    open_link(client, password_link(session, admin))
+    link = session.query(PasswordLink).one()
+    ends = link.handle_ends_at
+    assert ends is not None
+    accounts.sign_in_settings(session).password_link_minutes = 30
+    session.flush()
+    assert link.handle_ends_at == ends
+    run_out_handle(session, link)
+    assert client.get(paths.PASSWORD).status_code == HTTPStatus.NOT_FOUND
+
+
+def test_another_browser_is_told_the_minutes_its_link_was_given(
+    client: TestClient,
+    session: Session,
+    make_client: Callable[..., TestClient],
+) -> None:
+    """The minutes it was given at Continue, not the setting's now."""
+    admin, _ = with_email(session)
+    token = password_link(session, admin)
+    open_link(client, token)
+    accounts.sign_in_settings(session).password_link_minutes = 30
+    session.flush()
+    again = landing(make_client(client.app), token)
+    assert "within 5 minutes of pressing Continue" in text(again)
+
+
+def test_a_rate_limited_form_forgets_a_handle_that_ran_out(
+    client: TestClient, session: Session
+) -> None:
+    admin, _ = with_email(session)
+    open_link(client, password_link(session, admin))
+    for _ in range(10):
+        save_password(client, None, "short")
+    run_out_handle(session, session.query(PasswordLink).one())
+    assert COOKIE in client.cookies
+    refused = save_password(client, None, NEW_PASSWORD)
+    assert refused.status_code == HTTPStatus.NOT_FOUND
+    assert COOKIE not in client.cookies
 
 
 def test_the_handle_stops_working_in_time(client: TestClient, session: Session) -> None:
     admin, _ = with_email(session)
     open_link(client, password_link(session, admin))
     link = session.query(PasswordLink).one()
-    assert link.opened_at is not None
-    link.opened_at -= accounts.HANDLE_LIFETIME + timedelta(seconds=1)
-    session.flush()
+    run_out_handle(session, link)
     assert client.get(paths.PASSWORD).status_code == HTTPStatus.NOT_FOUND
-    late = choose_password(client, None, NEW_PASSWORD)
+    late = save_password(client, None, NEW_PASSWORD)
     assert late.status_code == HTTPStatus.NOT_FOUND
     assert not accounts.check_password(session, admin.id, NEW_PASSWORD)
 
@@ -448,9 +559,7 @@ def test_a_link_opened_longer_ago_than_its_handle_lasts_does_not_work(
     token = password_link(session, admin)
     open_link(client, token)
     link = session.query(PasswordLink).one()
-    assert link.opened_at is not None
-    link.opened_at -= accounts.HANDLE_LIFETIME + timedelta(seconds=1)
-    session.flush()
+    run_out_handle(session, link)
     again = landing(client, token)
     assert again.status_code == HTTPStatus.NOT_FOUND
     assert "This link doesn't work" in text(again)
@@ -468,24 +577,42 @@ def test_a_link_opened_longer_ago_than_its_handle_lasts_does_not_work(
     ("kind", "asks_by_mail"),
     [("emailed", True), ("invite", False), ("reset", False), ("restore", False)],
 )
-def test_opened_already_says_who_can_make_a_new_link(
+def test_a_link_that_doesnt_work_says_where_to_ask(
     client: TestClient,
     session: Session,
-    make_client: Callable[..., TestClient],
     kind: PasswordLinkKind,
     asks_by_mail: bool,
 ) -> None:
     """Asking by mail replaces only an emailed link, and makes none for an
-    account with no password, so only an emailed one's page offers it."""
+    account with no password, so only an emailed one's page links to it."""
     admin, _ = new_admin(session, "ada", email="ada@example.org")
     made_by = None if kind == "emailed" else new_admin(session, "colleague")[0]
     token = password_link(session, admin, kind, made_by=made_by)
-    open_link(make_client(client.app), token)
+    open_link(client, token)
+    link = session.query(PasswordLink).filter_by(admin_id=admin.id).one()
+    run_out_handle(session, link)
     shown = landing(client, token)
-    assert "This link was opened already" in text(shown)
+    assert "This link doesn't work" in text(shown)
+    assert "Request a new one." in read(shown.text).text
     hrefs = [a.get("href") for a in read(shown.text).all("a")]
     assert (paths.FORGOT in hrefs) is asks_by_mail
-    assert ("ask whoever gave you the link" in text(shown)) is not asks_by_mail
+    assert "Whoever runs the server can make a recovery token" in text(shown)
+
+
+def test_a_link_used_in_another_browser_warns_to_reset(
+    client: TestClient, session: Session, make_client: Callable[..., TestClient]
+) -> None:
+    admin, _ = with_email(session)
+    accounts.sign_in_settings(session).password_link_minutes = 2
+    token = password_link(session, admin)
+    open_link(make_client(client.app), token)
+    shown = read(landing(client, token).text)
+    warning = shown.one("div", role="alert")
+    assert warning.one("strong").text == (
+        "If that wasn't you, ask an administrator to reset your sign-in now."
+    )
+    assert "a reset stops it working" in warning.text
+    assert "within 2 minutes of pressing Continue" in shown.text
 
 
 def test_a_link_voided_once_opened_stops_working(
@@ -495,7 +622,7 @@ def test_a_link_voided_once_opened_stops_working(
     admin, _ = with_email(session)
     open_link(client, password_link(session, admin))
     made_link(session, admin)
-    assert choose_password(client, None, NEW_PASSWORD).status_code == (
+    assert save_password(client, None, NEW_PASSWORD).status_code == (
         HTTPStatus.NOT_FOUND
     )
 
@@ -513,6 +640,23 @@ def test_each_kind_has_its_heading(
     assert read(client.get(paths.PASSWORD).text).one("h1").text == title
 
 
+@pytest.mark.parametrize(
+    ("made_by", "said"),
+    [
+        ("colleague", "Another administrator reset your sign-in."),
+        (None, "Whoever runs the server reset your sign-in."),
+    ],
+)
+def test_a_reset_says_who_made_it(
+    client: TestClient, session: Session, made_by: str | None, said: str
+) -> None:
+    """The operator's let-in makes a reset no administrator made."""
+    admin, _ = with_email(session)
+    maker = new_admin(session, made_by)[0] if made_by else None
+    token = password_link(session, admin, "reset", made_by=maker)
+    assert said in text(landing(client, token))
+
+
 def test_the_pages_are_never_cached(client: TestClient, session: Session) -> None:
     admin, _ = with_email(session)
     token = password_link(session, admin)
@@ -524,7 +668,7 @@ def test_the_pages_are_never_cached(client: TestClient, session: Session) -> Non
 
 
 def test_no_log_holds_the_token_or_the_handle(
-    client: TestClient, session: Session
+    client: TestClient, session: Session, make_client: Callable[..., TestClient]
 ) -> None:
     """The link's id and kind are logged as it is opened, refused and used;
     never what opens it."""
@@ -533,8 +677,9 @@ def test_no_log_holds_the_token_or_the_handle(
     with capture_logs() as logs:
         open_link(client, token)
         handle = client.cookies[COOKIE]
+        landing(make_client(client.app), token)
         landing(client, token)
-        choose_password(client, None, NEW_PASSWORD)
+        save_password(client, None, NEW_PASSWORD)
     events = {entry["event"]: entry for entry in logs}
     link = session.query(PasswordLink).one()
     for event in (
@@ -544,7 +689,8 @@ def test_no_log_holds_the_token_or_the_handle(
     ):
         assert events[event]["link_id"] == link.id
         assert events[event]["kind"] == "emailed"
-    assert events["password link not opened"]["outcome"] == "already_opened"
+    assert events["password link not opened"]["outcome"] == "already_used"
+    assert events["password link opened again here"]["outcome"] == "reopened_here"
     for entry in logs:
         assert token not in repr(entry)
         assert handle not in repr(entry)
@@ -573,7 +719,7 @@ def test_a_used_link_keeps_its_row_but_not_its_hashes(
     client: TestClient, session: Session
 ) -> None:
     admin, _ = with_email(session)
-    choose_password(client, password_link(session, admin), NEW_PASSWORD)
+    save_password(client, password_link(session, admin), NEW_PASSWORD)
     link = session.query(PasswordLink).one()
     assert link_hashes(link) == (None, None)
     assert link.used_at is not None
@@ -613,6 +759,7 @@ def test_an_expired_links_hashes_go_when_their_links_are_next_touched(
         colleague,
         token_hash=b"opened",
         opened_at=now - timedelta(minutes=1),
+        handle_ends_at=now + timedelta(minutes=4),
         handle_hash=b"h",
     )
     accounts.make_password_link(session, admin.id, now, kind="emailed")
@@ -620,10 +767,20 @@ def test_an_expired_links_hashes_go_when_their_links_are_next_touched(
     assert unopened.cleared_at == now
     assert unopened.voided_at is None
     assert link_hashes(opened) == (b"opened", b"h")
-    opened.opened_at = now - accounts.HANDLE_LIFETIME
+    opened.handle_ends_at = now
     session.flush()
     accounts.make_password_link(session, admin.id, now, kind="emailed")
     assert link_hashes(opened) == (None, None)
+
+
+def run_out_handle(session: Session, link: PasswordLink) -> None:
+    """The opened `link`'s handle, opened a second longer ago than it lasts."""
+    assert link.opened_at is not None
+    assert link.handle_ends_at is not None
+    gone = link.handle_ends_at - datetime.now(UTC) + timedelta(seconds=1)
+    link.opened_at -= gone
+    link.handle_ends_at -= gone
+    session.flush()
 
 
 def run_out_link(

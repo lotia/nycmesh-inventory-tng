@@ -244,7 +244,7 @@ def open_link(client: TestClient, token: str) -> Response:
     )
 
 
-def choose_password(
+def save_password(
     client: TestClient, token: str | None, password: str, again: str | None = None
 ) -> Response:
     """The password sent with a link, opened first unless `token` is None,

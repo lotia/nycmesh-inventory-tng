@@ -57,7 +57,7 @@ SECRET_PARTS: Final = (
 # other words ("otp" is in "footprint").
 SECRET_WORDS: Final = frozenset({"otp", "pass"})
 # Whole names kept though they contain a secret part: sign-in settings.
-NOT_SECRETS: Final = frozenset({"session_days", "totp_policy"})
+NOT_SECRETS: Final = frozenset({"password_link_minutes", "session_days", "totp_policy"})
 # Personal data, masked only when redacting: whole words, from snake_case and
 # camelCase alike, so `volunteer_email` matches but `username`
 # (administrators' usernames may be logged) and `hostname` do not.

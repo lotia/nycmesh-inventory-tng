@@ -64,7 +64,7 @@ def running_low(left: int) -> bool:
 # properly; then reset can go).
 PasswordLinkKind = Literal["invite", "emailed", "reset", "restore", "recovery"]
 PASSWORD_LINK_KINDS: Final[tuple[PasswordLinkKind, ...]] = get_args(PasswordLinkKind)
-# What a link made for another administrator does: lets them choose a first
+# What a link made for another administrator does: lets them set a first
 # password, a new one, or one to come back with.
 MadeByAdminKind = Literal["invite", "reset", "restore"]
 MADE_BY_ADMIN: Final[tuple[MadeByAdminKind, ...]] = get_args(MadeByAdminKind)
@@ -262,6 +262,11 @@ class PasswordLink(Base):
             name="opened",
         ),
         CheckConstraint(
+            "(opened_at IS NULL) = (handle_ends_at IS NULL)"
+            " AND handle_ends_at > opened_at",
+            name="handle_ends",
+        ),
+        CheckConstraint(
             "(token_hash IS NULL) = (cleared_at IS NOT NULL)", name="cleared"
         ),
         CheckConstraint(
@@ -288,8 +293,11 @@ class PasswordLink(Base):
     )
     kind: Mapped[PasswordLinkKind] = mapped_column(Text)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # When it was opened, and the hash of the handle its cookie holds.
+    # When it was opened, when its handle stops working (the sign-in
+    # settings' password_link_minutes then, so changing them later moves
+    # no handle's end), and the hash of the handle its cookie holds.
     opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    handle_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     handle_hash: Mapped[bytes | None] = mapped_column(
         LargeBinary, unique=True, info={"secret": True}
     )

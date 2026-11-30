@@ -1,7 +1,6 @@
 """Small things every route that talks to a browser needs alike."""
 
 from datetime import datetime
-from typing import Literal
 
 from fastapi import Request, Response
 from limits import RateLimitItemPerMinute
@@ -38,12 +37,11 @@ def set_private_cookie(
     max_age: int | None = None,
     expires: datetime | None = None,
     path: str = "/",
-    samesite: Literal["lax", "strict"] = "lax",
 ) -> None:
     """A cookie only this site's pages send, under `path`, never readable
-    by script, and only over https outside development: "strict" also
-    keeps it from a link followed from another site. The answer carrying
-    it is never cached."""
+    by script, only over https outside development, and SameSite=Lax: sent
+    on a link followed from another site, never on its POST. The answer
+    carrying it is never cached."""
     response.headers["Cache-Control"] = "no-store"
     response.set_cookie(
         name,
@@ -53,7 +51,7 @@ def set_private_cookie(
         path=path,
         httponly=True,
         secure=not request.app.state.settings.development,
-        samesite=samesite,
+        samesite="lax",
     )
 
 
@@ -63,7 +61,6 @@ def clear_private_cookie(
     name: str,
     *,
     path: str = "/",
-    samesite: Literal["lax", "strict"] = "lax",
 ) -> None:
     """Remove a cookie set_private_cookie set, with the same attributes, as
     browsers need to replace it."""
@@ -72,5 +69,5 @@ def clear_private_cookie(
         path=path,
         httponly=True,
         secure=not request.app.state.settings.development,
-        samesite=samesite,
+        samesite="lax",
     )

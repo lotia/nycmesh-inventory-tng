@@ -20,7 +20,7 @@ from inventory_tng.models.admins import PasswordLink
 from helpers.mail import NO_MAIL, SentMail
 from helpers.markup import text
 from helpers.rows import history
-from helpers.sign_in import choose_password, link_hashes, new_admin, sign_in_with
+from helpers.sign_in import link_hashes, new_admin, save_password, sign_in_with
 
 TOKEN: Final = "the operator's recovery token, long enough"
 NEW_PASSWORD: Final = "a long passphrase of their own"
@@ -41,7 +41,7 @@ def test_a_locked_out_administrator_gets_back_in(
     # Opened already: no token in any address.
     assert made.headers["location"] == paths.PASSWORD
     assert COOKIE in made.cookies
-    done = choose_password(client, None, NEW_PASSWORD)
+    done = save_password(client, None, NEW_PASSWORD)
     assert done.status_code == HTTPStatus.SEE_OTHER
     assert accounts.check_password(session, ada.id, NEW_PASSWORD)
     assert theirs.ended_at is not None
@@ -73,7 +73,7 @@ def test_a_token_used_up_still_works_once(client: TestClient, session: Session) 
     token's, so the token is still refused."""
     new_admin(session)
     client.post(RECOVER, data={"token": TOKEN, "username": "ada"})
-    assert choose_password(client, None, NEW_PASSWORD).status_code == (
+    assert save_password(client, None, NEW_PASSWORD).status_code == (
         HTTPStatus.SEE_OTHER
     )
     link = session.scalars(select(PasswordLink)).one()

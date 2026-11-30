@@ -8,10 +8,10 @@ password, authenticators and recovery codes no longer work.{% endtrans %}</p>
 {% endif %}
 <p><strong>{% trans %}Shown only now.{% endtrans %}</strong> {% if kind != "reset" %}{% trans name=other.username %}Pass this link on to {{ name }}
 yourself, in person or in a message only they read. It works once,
-within a day, and with it they choose their password.{% endtrans %}
+within a day, and with it they set their password.{% endtrans %}
 {%- else %}{% trans name=other.username %}Pass this link on to {{ name }}
 yourself, in person or in a message only they read. It works once,
-within a day, and with it they choose a new password.{% endtrans %}{% endif %}</p>
+within a day, and with it they set a new password.{% endtrans %}{% endif %}</p>
 <p id="link" class="key">{{ link }}</p>
 {#- Copying needs the clipboard, so the button shows only where it can be
 used (frontend/src/admin/buttons.ts); the link above can always be copied

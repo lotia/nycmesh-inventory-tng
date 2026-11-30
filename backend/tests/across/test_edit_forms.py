@@ -87,6 +87,7 @@ def _sign_in(session: Session) -> Form:
         "confirm_hours": "12",
         "confirm_idle_minutes": "30",
         "account_change_minutes": "5",
+        "password_link_minutes": "5",
     }
     row = session.get_one(SignInSettings, 1)
     return Form(f"{SETTINGS}/sign-in", form, row, "sign_in_version")

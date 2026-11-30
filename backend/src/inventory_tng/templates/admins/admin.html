@@ -7,7 +7,7 @@
 {% call retired_record(other, person=true, restore=false) %}{% trans %}They can't sign in.{% endtrans %}{% if other.email %} {% trans %}They gave an email address.{% endtrans %}{% endif %}{% endcall %}
 {% else %}
 <p>
-  {% if not has_password %}{% trans %}<span class="tag">Invited</span> No password yet: they choose one with the link they were given.{% endtrans %}
+  {% if not has_password %}{% trans %}<span class="tag">Invited</span> No password yet: they set one with the link they were given.{% endtrans %}
   {% elif uses_totp %}{% trans %}Signs in with a password and an authenticator.{% endtrans %}
   {% else %}{% trans %}Signs in with a password.{% endtrans %}{% endif %}
   {% if other.email %}{% trans %}They gave an email address.{% endtrans %}{% endif %}
@@ -18,7 +18,7 @@
 <section>
   <h2>{% trans %}Locked out, or a password or phone stolen?{% endtrans %}</h2>
   <p class="hint">{% trans %}Resetting their sign-in signs them out everywhere at once,
-  and gives you a link to pass on for them to choose a new password. You'll be
+  and gives you a link to pass on for them to set a new password. You'll be
   asked first. Changing another administrator asks for your code, unless you
   typed one recently, and every administrator is told.{% endtrans %}</p>
   <form method="get" action="{{ here }}/reset"><button>{% trans %}Reset their sign-in{% endtrans %}</button></form>
@@ -29,7 +29,7 @@
 <section>
   <h2>{% trans %}Bring them back{% endtrans %}</h2>
   <p class="hint">{% trans %}Retiring removed anything they signed in with, so you get
-  a link to pass on, which works once, within a day, for them to choose a
+  a link to pass on, which works once, within a day, for them to set a
   password.{% endtrans %}</p>
   <form method="post" action="{{ here }}/restore">
     {{ single_use_field() }}

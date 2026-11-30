@@ -35,7 +35,7 @@ after a key rotation. NYC Mesh's clusters allow `kubectl exec`
   everything they signed in with removed, as a reset and bringing back do
   (`accounts._reissue`), and prints a link made by nobody (`made_by_id`
   NULL), which lasts an hour: a restore, for one retired, as after a
-  lockdown; an invite, for one who never chose a password; else a reset.
+  lockdown; an invite, for one who never set a password; else a reset.
   `invite` makes an invite link the same way. A link's kind says what it
   does, and its maker who made it, so the pages and mails need nothing new for these.
   `lockdown` asks for how many administrators are current, so a slip

@@ -1047,12 +1047,10 @@ def end_sessions(
 
 # An emailed link, which only the mailbox's owner should have, lasts an hour.
 EMAILED_LINK_LIFETIME: Final = timedelta(hours=1)
-# How long an opened link's handle works, within the link's own time.
-HANDLE_LIFETIME: Final = timedelta(minutes=30)
 # Emailed links asked for, per account, whoever asks: enough for someone who
 # lost the first mail, too few to fill a mailbox.
 EMAILED_PER_ACCOUNT: Final = RateLimitItemPerHour(3)
-# The links that choose a password where none was: nothing changed to warn
+# The links that set a password where none was: nothing changed to warn
 # its owner of by mail.
 FIRST_PASSWORD: Final[tuple[PasswordLinkKind, ...]] = ("invite", "restore")
 
@@ -1151,13 +1149,13 @@ def _clear_run_out_links(session: Session, admin_id: int, now: datetime) -> None
 
 
 def _past_handle(now: datetime) -> tuple[ColumnElement[bool], ...]:
-    """A link past its own time and, if opened, its handle's: neither its
-    token nor its handle can work again."""
+    """A link past its own time and, if opened, its handle's, which may run
+    past the link's: neither its token nor its handle can work again."""
     return (
         PasswordLink.expires_at <= now,
         or_(
-            PasswordLink.opened_at.is_(None),
-            PasswordLink.opened_at <= now - HANDLE_LIFETIME,
+            PasswordLink.handle_ends_at.is_(None),
+            PasswordLink.handle_ends_at <= now,
         ),
     )
 
@@ -1267,8 +1265,9 @@ def may_use_password_link(session: Session, address: str, limits: RateLimits) ->
     return limiter(session).hit(_per_address(limits), "password_link", address)
 
 
-# Why opening a link from its address was refused.
-OpenRefusal = Literal["not_usable", "already_opened", "rate_limited"]
+# How opening a link from its address ended, but for opened (links_opened):
+# refused, or, opened again in the browser that opened it, back to its form.
+OpenOutcome = Literal["not_usable", "already_used", "rate_limited", "reopened_here"]
 
 
 @refusals(
@@ -1276,20 +1275,21 @@ OpenRefusal = Literal["not_usable", "already_opened", "rate_limited"]
     meter.create_counter(
         "inventory.admin.password_link_openings",
         unit="{attempt}",
-        description="Password links opened from their address, and those "
-        "refused, by kind and outcome",
+        description="Password links opened from their address, opened again "
+        "in the browser that opened them, and those refused, by kind and "
+        "outcome",
     ),
 )
-def opening_refused(
+def count_opening(
     event: str,
     *,
     kind: PasswordLinkKind | Literal["unknown"],
-    outcome: OpenRefusal,
+    outcome: OpenOutcome,
     **fields: Unpack[Fields],
 ) -> None: ...
 
 
-links_opened = opening_refused.written()
+links_opened = count_opening.written()
 
 
 @refusals(
@@ -1310,20 +1310,21 @@ def password_form_refused(
 
 
 def _find_link(
-    session: Session, found_by: ColumnElement[bool], now: datetime, *, lock: bool
+    session: Session, found_by: ColumnElement[bool], *, lock: bool
 ) -> tuple[PasswordLink, Admin] | None:
     """The link `found_by` finds, if it can still be used, and its current
     administrator; locked when it is about to be opened or used, so that
     happens once, and so a sign-in or a reset of theirs waits for it.
     An emailed link needs a password still there: one made just as another
-    administrator reset the account must not undo the reset."""
+    administrator reset the account must not undo the reset. `found_by`
+    says how long it lasts: a token, the link's own time; a handle, its
+    own (find_opened_link)."""
     query = (
         select(PasswordLink, Admin)
         .join(Admin, Admin.id == PasswordLink.admin_id)
         .where(
             found_by,
             *_usable_links(),
-            PasswordLink.expires_at > now,
             Admin.retired_at.is_(None),
             or_(
                 ~PasswordLink.emailed(),
@@ -1343,25 +1344,48 @@ def _find_link(
 def find_password_link(
     session: Session, token: str, now: datetime, *, lock: bool = False
 ) -> tuple[PasswordLink, Admin] | None:
-    """The link this token, from its address, names, opened or not, if it
-    can still be used (_find_link)."""
-    return _find_link(session, PasswordLink.token_hash == digest(token), now, lock=lock)
+    """The link this token, from its address, names, if it can still be
+    used (_find_link): unopened, within its own time, so nobody presses
+    Continue after it; opened, within that time or while its handle works,
+    past it or not, so another browser is told it was used. One whose handle
+    ran out is found until its own time ends: the caller says it doesn't
+    work."""
+    return _find_link(
+        session,
+        (PasswordLink.token_hash == digest(token))
+        & or_(PasswordLink.expires_at > now, PasswordLink.handle_ends_at > now),
+        lock=lock,
+    )
 
 
 def find_opened_link(
     session: Session, handle: str, now: datetime, *, lock: bool = False
 ) -> tuple[PasswordLink, Admin] | None:
     """The link opened with this handle, from its cookie, while the handle
-    works (HANDLE_LIFETIME) and the link can still be used (_find_link);
-    None with no handle."""
+    works (handle_ends_at), past the link's own time or not, and the link
+    can still be used (_find_link); None with no handle."""
     if not handle:
         return None
-    return _find_link(
-        session,
-        (PasswordLink.handle_hash == digest(handle))
-        & (PasswordLink.opened_at > now - HANDLE_LIFETIME),
-        now,
-        lock=lock,
+    return _find_link(session, _handle_works(handle, now), lock=lock)
+
+
+def opened_with(link: PasswordLink, handle: str, now: datetime) -> bool:
+    """Whether the link its token found was opened with this handle, from
+    this browser's cookie, which still works: opening it again here goes
+    straight to its form."""
+    return (
+        bool(handle)
+        and link.handle_hash is not None
+        and link.handle_ends_at is not None
+        and link.handle_ends_at > now
+        and secrets.compare_digest(link.handle_hash, digest(handle))
+    )
+
+
+def _handle_works(handle: str, now: datetime) -> ColumnElement[bool]:
+    """The link opened with this handle, before its handle_ends_at."""
+    return (PasswordLink.handle_hash == digest(handle)) & (
+        PasswordLink.handle_ends_at > now
     )
 
 
@@ -1378,13 +1402,15 @@ def open_password_link(
     session: Session, link: PasswordLink, now: datetime
 ) -> OpenedLink:
     """Open a link found by its token and locked (find_password_link): its
-    token stops working, and a new handle, for a cookie, works instead
-    until the sooner of HANDLE_LIFETIME and the link's own time. The caller
-    has checked it was not opened already, and commits."""
+    token stops working, and a new handle, for a cookie, works instead for
+    the sign-in settings' password_link_minutes, even past the link's own
+    time (Ali, 2026-11-29, New York time). Its end is kept on the link (handle_ends_at), so
+    changing the minutes moves no handle's end, which its cookie says too. The caller has checked
+    it was not opened already, and commits."""
     _clear_run_out_links(session, link.admin_id, now)
     handle, handle_hash = _new_token()
-    link.opened_at = now
-    link.handle_hash = handle_hash
+    ends = now + timedelta(minutes=sign_in_settings(session).password_link_minutes)
+    link.opened_at, link.handle_ends_at, link.handle_hash = now, ends, handle_hash
     links_opened.on_commit(
         session,
         "password link opened",
@@ -1393,7 +1419,7 @@ def open_password_link(
         link_id=link.id,
         kind=link.kind,
     )
-    return OpenedLink(handle, min(now + HANDLE_LIFETIME, link.expires_at))
+    return OpenedLink(handle, ends)
 
 
 def use_password_link(
@@ -1503,7 +1529,8 @@ def recover(
 # Other administrators (admins_routes.py)
 
 # A link one administrator makes for another, which they pass on themselves.
-# Mail and the administrator pages say "within a day": change them with it.
+# Mail says "for a day after this mail was sent", and the administrator
+# pages "within a day": change them with it.
 MADE_LINK_LIFETIME: Final = timedelta(hours=24)
 
 
@@ -1591,7 +1618,7 @@ def reset_admin_sign_in(
     """Reset another administrator's sign-in, at once (_remove_sign_in), even
     if the link is never used: never one's own, which the account page
     changes. Returns them, a one-use link that sets a new password, for the
-    one acting to pass on, and its kind: one who never chose a password has
+    one acting to pass on, and its kind: one who never set a password has
     nothing to reset, so is invited again. TOTP is set up again at sign-in
     while required. Raises AdminRefused."""
     admin = _locked_other(session, "reset", admin_id, by_admin_id, retired=False)
@@ -1607,8 +1634,9 @@ def reset_admin_sign_in(
         kind=kind,
         sessions_ended=ended,
     )
-    # One who never chose a password is invited again instead.
-    them = mail_messages.invited if kind == "invite" else mail_messages.reset_link_made
+    # One who never set a password is invited again instead.
+    told = mail_messages.invited if kind == "invite" else mail_messages.reset_link_made
+    them = told(_username(session, by_admin_id))
     activity.record(session, "sign_in_reset", by_admin_id, admin.id, notify, them=them)
     return admin, token, kind
 
@@ -1618,7 +1646,7 @@ def _reissue(
 ) -> tuple[str, MadeByAdminKind, int]:
     """Current again if retired, with everything they signed in with removed
     (_remove_sign_in), and a one-use link to start again with: a restore
-    for one retired, a reset, or an invite for one who never chose a
+    for one retired, a reset, or an invite for one who never set a
     password. Made by `by_admin_id`, or by the operator (None; an hour). For
     reset, bring back and let in. The caller holds the administrators lock.
     Returns the link, its kind and how many sessions ended."""
@@ -1646,7 +1674,7 @@ def invite(
     notify: Notifier,
 ) -> tuple[Admin, str]:
     """A new administrator, with no password yet, so nobody can sign in as
-    them, and the one-use link that lets them choose one: made by another
+    them, and the one-use link that lets them set one: made by another
     administrator, or by the operator (None), whose link lasts an hour. They
     set up TOTP at their first sign-in while it is required. A username or
     email already taken is an IntegrityError on flush; AdminRefused if the
@@ -1670,12 +1698,18 @@ def invite(
         made_by_id=made_by_id,
     )
     them = (
-        mail_messages.invited
+        mail_messages.invited(_username(session, made_by_id))
         if made_by_id is not None
         else mail_messages.invited_by_operator
     )
     activity.record(session, "invited", made_by_id, admin.id, notify, them=them)
     return admin, token
+
+
+def _username(session: Session, admin_id: int) -> str:
+    """The username of the administrator who acts, whom the mail to the
+    one they acted on names."""
+    return session.get_one(Admin, admin_id).username
 
 
 def has_password(session: Session, admin_id: int) -> bool:
@@ -1807,7 +1841,7 @@ def restore_admin(
 ) -> tuple[Admin, str]:
     """Bring a retired administrator back (_reissue). Retiring removed
     everything they signed in with, so they start again as if invited:
-    returns them and a one-use link that lets them choose a password, for
+    returns them and a one-use link that lets them set a password, for
     the one acting to pass on. Raises AdminRefused."""
     admin = _locked_other(session, "restore", admin_id, by_admin_id, retired=True)
     token, _, _ = _reissue(session, admin, by_admin_id, now)
@@ -1819,7 +1853,12 @@ def restore_admin(
         by_admin_id=by_admin_id,
     )
     activity.record(
-        session, "restored", by_admin_id, admin.id, notify, them=mail_messages.restored
+        session,
+        "restored",
+        by_admin_id,
+        admin.id,
+        notify,
+        them=mail_messages.restored(_username(session, by_admin_id)),
     )
     return admin, token
 
@@ -1875,7 +1914,7 @@ def let_in(
     """Let one administrator back in, retired or not, with everything they
     signed in with removed (_remove_sign_in): returns them and a one-use
     password link, lasting an hour, for the operator to pass on, with which
-    they choose a password and set up TOTP again. Raises OperatorRefused."""
+    they set a password and set up TOTP again. Raises OperatorRefused."""
     _lock_every_admin(session)
     admin = admin_named(session, username)
     if admin is None:

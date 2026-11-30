@@ -3,10 +3,12 @@
  * script shows them (frontend/src/admin/buttons.ts), and what they act on is
  * still shown: a code or labels to print by hand, a link to copy by hand
  * (inventory-tng-vxxc, inventory-tng-f8kw). Hidden by the `hidden`
- * attribute the script would remove, not by a style.
+ * attribute the script would remove, not by a style. A password link's
+ * pages say their deadlines in the site's zone, which the script says in
+ * the browser's own.
  */
 import { expect, type Page } from "@playwright/test";
-import { test } from "./csp-violations";
+import { assertNone, test, watch } from "./csp-violations";
 import { invite } from "./own-rows";
 import { prepared } from "./prepared";
 import { printLabels } from "./print-labels";
@@ -60,4 +62,35 @@ test("a made link's page offers no Copy the link, and shows the link", async ({
   const shown = page.locator("#link");
   await expect(shown).toBeVisible();
   await expect(shown).toHaveText(link);
+});
+
+test("a link's pages say their deadlines in the site's zone, and its form offers no Show passwords", async ({
+  page,
+  browser,
+}) => {
+  const { link } = await invite(page);
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: { cookies: [], origins: [] },
+  });
+  const violations = await watch(context, false);
+  try {
+    const theirs = await context.newPage();
+    await theirs.goto(link);
+    // The site's zone, named, as no script says it in the browser's.
+    const zoned = /^\d\d:\d\d [A-Z]{3,4}( |$)/;
+    await expect(theirs.locator("time")).toHaveText(zoned);
+    await theirs.getByRole("button", { name: "Continue" }).click();
+    await expect(theirs).toHaveURL(/\/admin\/password$/);
+    await expect(theirs.locator("time")).toHaveText(zoned);
+    await expectHiddenButton(theirs, "Show passwords");
+    for (const box of await theirs
+      .locator('input[autocomplete="new-password"]')
+      .all()) {
+      await expect(box).toHaveAttribute("type", "password");
+    }
+    await assertNone(context, violations);
+  } finally {
+    await context.close();
+  }
 });

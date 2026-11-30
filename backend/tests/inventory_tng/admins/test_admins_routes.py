@@ -38,11 +38,11 @@ from helpers.markup import (
 )
 from helpers.sign_in import (
     admin_named,
-    choose_password,
     code_typed_ago,
     confirmed_long_ago,
     new_admin,
     password_link,
+    save_password,
     sign_in_with,
     single_use,
     token_of,
@@ -75,7 +75,7 @@ def assert_sign_in_was_reset(
         sign_in_with(theirs, admin.username, key=key).status_code
         == HTTPStatus.BAD_REQUEST
     )
-    done = choose_password(theirs, token_of(link_on(made.text)), NEW_PASSWORD)
+    done = save_password(theirs, token_of(link_on(made.text)), NEW_PASSWORD)
     assert done.status_code == HTTPStatus.SEE_OTHER
     assert (
         sign_in_with(theirs, admin.username, NEW_PASSWORD).status_code
@@ -98,13 +98,13 @@ def test_inviting_an_administrator(
     assert f"{paths.PASSWORD}?token=" in link
     grace = admin_named(session, "grace")
     assert not accounts.has_password(session, grace.id)
-    assert "No password yet: they choose one with the link" in text(
+    assert "No password yet: they set one with the link" in text(
         admin_client.get(f"{ADMINS}/{grace.id}")
     )
-    # Grace opens it, chooses a password, signs in, and is asked for an
+    # Grace opens it, sets a password, signs in, and is asked for an
     # authenticator, as TOTP is required.
     theirs = make_client(admin_client.app, address="192.0.2.70")
-    done = choose_password(theirs, token_of(link), NEW_PASSWORD)
+    done = save_password(theirs, token_of(link), NEW_PASSWORD)
     assert done.status_code == HTTPStatus.SEE_OTHER
     assert (
         sign_in_with(theirs, "grace", NEW_PASSWORD).status_code == HTTPStatus.SEE_OTHER
@@ -112,7 +112,9 @@ def test_inviting_an_administrator(
     assert theirs.get(paths.HOME).headers["location"] == paths.NEW_AUTHENTICATOR
     # Told they were invited; not warned that their first password "changed".
     assert [m.kind for m in sent_mail] == ["invited"]
-    assert sent_mail[0] == mail_messages.invited("grace@example.org", grace.id)
+    # Naming who invited them.
+    assert sent_mail[0] == mail_messages.invited("ada")("grace@example.org", grace.id)
+    assert sent_mail[0].body.startswith("ada, an administrator of")
 
 
 def test_resetting_an_invite_replaces_its_link(
@@ -124,7 +126,7 @@ def test_resetting_an_invite_replaces_its_link(
     made = admin_client.post(f"{ADMINS}/{grace.id}/reset", data=with_code(session))
     assert made.status_code == HTTPStatus.OK
     # Nothing to reset: a new invite, which tells them nothing changed.
-    assert "they choose their password" in text(made)
+    assert "they set their password" in text(made)
     assert accounts.find_password_link(session, first, now) is None
     assert accounts.find_password_link(session, token_of(link_on(made.text)), now)
 
@@ -261,7 +263,7 @@ def test_bringing_one_back_starts_their_sign_in_again(
     )
     made = admin_client.post(f"{ADMINS}/{ben.id}/restore", data=with_code(session))
     assert "Brought back. Retiring removed anything they" in text(made)
-    assert "they choose their password" in text(made)
+    assert "they set their password" in text(made)
     assert ben.retired_at is None
     assert [m.kind for m in sent_mail] == ["retired", "restored"]
     theirs = make_client(admin_client.app, address="192.0.2.72")
