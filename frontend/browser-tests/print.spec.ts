@@ -6,12 +6,15 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { mostOf } from "./most-characters";
+import { choose, expectFitsEachPaper, papersOf } from "./paper";
 import { makeCode } from "./registration-codes";
 
-/** Each paper a code prints on, and its page's size in points. */
-const papers = new Map([
-  ["US Letter", "612x792"],
-  ["A4", "595x842"],
+/** Each paper a code prints on, by its radio button's value, and its
+ * page's size in points: written here, not read from styles.css, so a
+ * wrong size there fails. */
+const points = new Map([
+  ["letter", "612x792"],
+  ["a4", "595x842"],
 ]);
 
 const sheet = (page: Page) =>
@@ -59,16 +62,35 @@ function pages(pdf: Buffer): string[] {
   );
 }
 
-test("the code fits one page of each paper", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "only Chromium prints to PDF");
-  await makeCode(page, await longLabel(page));
-  for (const [paper, size] of papers) {
-    await page.getByLabel(paper).check();
-    // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
-    const pdf = await page.pdf({ preferCSSPageSize: true });
-    expect(pages(pdf), paper).toEqual([size]);
-  }
-});
+// A code alone, and four made together, each fit one page of each paper:
+// printed to PDF where the engine can, and measured in every engine (not
+// where pages break, nor whether @page's paper and margins are used: the
+// manual print test).
+for (const [copies, codes, fit] of [
+  [1, "the code", "fits"],
+  [4, "four codes", "fit"],
+] as const) {
+  test(`${codes} ${fit} one page of each paper`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "needs PDF printing");
+    await makeCode(page, await longLabel(page), undefined, copies);
+    const papers = await papersOf(page);
+    expect(papers.map(({ name }) => name)).toEqual([...points.keys()]);
+    for (const paper of papers) {
+      await choose(page, paper);
+      // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      expect(pages(pdf), paper.name).toEqual([points.get(paper.name)]);
+    }
+  });
+
+  test(`${codes} ${fit} inside each paper's margins`, async ({ page }) => {
+    await makeCode(page, await longLabel(page), undefined, copies);
+    await expectFitsEachPaper(page, sheet(page));
+  });
+}
 
 test("four codes made together share a page, two by two", async ({ page }) => {
   await makeCode(page, await longLabel(page), undefined, 4);
@@ -83,17 +105,6 @@ test("four codes made together share a page, two by two", async ({ page }) => {
   expect(lefts[0]).toBe(lefts[2]);
   expect(lefts[1]).toBe(lefts[3]);
   expect(lefts[0]).not.toBe(lefts[1]);
-});
-
-test("four codes fit one page of each paper", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "only Chromium prints to PDF");
-  await makeCode(page, await longLabel(page), undefined, 4);
-  for (const [paper, size] of papers) {
-    await page.getByLabel(paper).check();
-    // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
-    const pdf = await page.pdf({ preferCSSPageSize: true });
-    expect(pages(pdf), paper).toEqual([size]);
-  }
 });
 
 test("a long label with no spaces wraps on the page", async ({ page }) => {

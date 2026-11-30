@@ -466,15 +466,17 @@
  * Printing a QR code (inventory-tng-8i4.61, 8i4.60.9). A page with a
  * .printable, a child of its main, prints only that .printable's
  * .print-sheet, black on white, on the paper its radio buttons name
- * (letter, a4). Other pages print as they are.
+ * (letter, a4). Other pages print as they are. Each size is given as
+ * lengths, not a keyword, so the browser tests read it from here
+ * (frontend/browser-tests/paper.ts).
  */
 @page letter {
-  size: letter;
+  size: 8.5in 11in;
   margin: 0.5in;
 }
 
 @page a4 {
-  size: A4;
+  size: 210mm 297mm;
   margin: 12mm;
 }
 

@@ -46,14 +46,14 @@ describe("the skip reasons reporter", () => {
     const { output, status } = await run([
       [
         testCase("prints", [
-          { type: "skip", description: "only Chromium prints to PDF" },
+          { type: "skip", description: "needs PDF printing" },
         ]),
         "skipped",
       ],
     ]);
 
     expect(output).toBe(
-      "\n1 skipped by test.skip or test.fixme:\n  [webkit crawl] print.spec.ts:12 a label › prints — why: only Chromium prints to PDF\n",
+      "\n1 skipped by test.skip or test.fixme:\n  [webkit crawl] print.spec.ts:12 a label › prints — why: needs PDF printing\n",
     );
     expect(status).toBeUndefined();
   });

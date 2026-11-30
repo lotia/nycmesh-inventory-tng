@@ -1345,6 +1345,11 @@ After a run, `browser-tests/skip-reasons.ts` lists each test that
 skip with no reason fails a run that passed. Its test, beside it, runs with
 the unit tests.
 
+Only Chromium prints to PDF, so a print page is also measured in every
+engine, under print styles, against the papers its `@page` rules give
+(`browser-tests/paper.ts`). Where pages break, and whether the paper and
+margins are used, only printing by hand shows.
+
 CI runs each check as a job named for its task, on pushes to `main` and on
 pull requests, calling each tool directly, not through mise, and builds the
 frontend. So a task named `check-…` is one CI runs; one that only makes
