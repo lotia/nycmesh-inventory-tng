@@ -13,6 +13,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { prepared } from "./prepared";
 import { type Label, labelOf } from "./print-labels";
+import { samePlace } from "./same-place";
 import { CAMERA_READ_MS, looseBox, startMove } from "./scan-page";
 import { drawnCamera, show } from "./stubbed-camera";
 
@@ -25,23 +26,37 @@ async function cameraPlace(page: Page) {
   }));
 }
 
-/** Waits for the page to stop scrolling: the same place two frames
- * running. */
+/** How long the page keeps its place before it counts as still: Firefox's
+ * smooth scroll may keep one place for a few frames before it ends. */
+const STILL_MS = 300;
+/** How long the page may take to come to rest, its scrolling and STILL_MS. */
+const SCROLL_LIMIT_MS = 5000;
+
+/** Waits for the page to stop scrolling: the same place for STILL_MS. */
 async function settled(page: Page) {
   await page.evaluate(
-    () =>
-      new Promise<void>((done) => {
-        let last = Number.NaN;
-        const check = () => {
-          if (window.scrollY === last) {
-            done();
-          } else {
+    ({ stillMs, limitMs }) =>
+      new Promise<void>((done, fail) => {
+        const start = performance.now();
+        let last = window.scrollY;
+        let since = start;
+        const check = (now: number) => {
+          if (window.scrollY !== last) {
             last = window.scrollY;
-            requestAnimationFrame(check);
+            since = now;
+          } else if (now - since >= stillMs) {
+            done();
+            return;
           }
+          if (now - start >= limitMs) {
+            fail(new Error(`still scrolling after ${limitMs} ms`));
+            return;
+          }
+          requestAnimationFrame(check);
         };
         requestAnimationFrame(check);
       }),
+    { stillMs: STILL_MS, limitMs: SCROLL_LIMIT_MS },
   );
 }
 
@@ -95,7 +110,7 @@ test("the camera stays put as labels are scanned, reads none off the screen, and
       timeout: CAMERA_READ_MS,
     });
     const now = await cameraPlace(page);
-    expect(now.scrolled).toBe(before.scrolled);
+    expect(now.scrolled).toEqual(samePlace(before.scrolled));
     expect(Math.abs(now.top - before.top)).toBeLessThanOrEqual(2);
     await expect(alert).toBeHidden();
   }

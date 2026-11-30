@@ -12,6 +12,9 @@ import {
   type Page,
 } from "@playwright/test";
 
+/** The policy, as each engine names it in a refusal on its console. */
+export const POLICY_NAMED = /Content[ -]Security[ -]Policy/;
+
 /** What a page's securitypolicyviolation event says. */
 type Violation = { directive: string; blocked: string; target: string };
 
@@ -38,9 +41,9 @@ export async function watch(
   if (!javaScriptEnabled) {
     context.on("console", (message) => {
       // Chromium's "violates the following Content Security Policy
-      // directive" and WebKit's "directive of the Content Security Policy",
-      // for every kind of refusal.
-      if (/Content Security Policy/.test(message.text())) {
+      // directive", WebKit's "directive of the Content Security Policy"
+      // and Firefox's "Content-Security-Policy:", for every kind of refusal.
+      if (POLICY_NAMED.test(message.text())) {
         found.push(`${message.text()} on ${message.page()?.url()}`);
       }
     });

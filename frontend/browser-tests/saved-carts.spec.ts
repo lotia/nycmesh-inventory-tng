@@ -10,6 +10,7 @@ import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { holdSaves } from "./held-saves";
 import { ownCable } from "./own-rows";
+import { samePlace } from "./same-place";
 import { fillMove, newestCart } from "./scan-page";
 import { doubleTap, middleOf, settled } from "./taps";
 
@@ -34,7 +35,9 @@ test("a save's entry keeps its height, Dismiss's room kept unseen, as it is sent
     entry.getByText(/^Recorded \(transaction \d+\)\.$/),
   ).toBeVisible();
   await expect(entry.getByRole("button", { name: "Dismiss" })).toBeVisible();
-  expect((await entry.boundingBox())?.height).toBe(sending?.height);
+  expect((await entry.boundingBox())?.height).toEqual(
+    samePlace(sending?.height),
+  );
 });
 
 test("a double tap on a refused save's Dismiss dismisses that one only, and focuses the entry that moved up (inventory-tng-34ns)", async ({

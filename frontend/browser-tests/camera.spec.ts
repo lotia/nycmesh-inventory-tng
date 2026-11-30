@@ -42,11 +42,12 @@ test("a label shown to the camera adds its item to the cart", async ({
     expect.objectContaining({
       outcome: "opened",
       // Chromium reads with its own decoder only where the system has one;
-      // WebKit, as on an iPhone, has none, so the ponyfill reads.
+      // WebKit, as on an iPhone, and Firefox have none, so the ponyfill
+      // reads.
       decoder:
-        browserName === "webkit"
-          ? "ponyfill"
-          : expect.stringMatching(/^(native|ponyfill)$/),
+        browserName === "chromium"
+          ? expect.stringMatching(/^(native|ponyfill)$/)
+          : "ponyfill",
       labels: expect.objectContaining({ package: 0, place: 0, unknown: 0 }),
     }),
   ]);

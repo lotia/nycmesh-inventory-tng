@@ -8,25 +8,21 @@
  * tests check (test_items_routes_units.py, units/test_reading_rules.py).
  *
  * Rules are kept by the unit as typed after a number, for every test at
- * once, so each browser's test reads a unit of its own (`units`), which no
- * other test's name has, and starts by deleting its unit's rule, if a run
- * before left one (forget).
+ * once, so the test reads a unit (UNIT) no other test's name has, and
+ * starts by deleting its rule, if a run before left one (forget). Every
+ * browser's copy of the test reads that unit, so the steps from forgetting
+ * the rule to reading by it run in turn (in-turn.ts), and the test may
+ * wait out another browser's.
  */
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
+import { inTurn } from "./in-turn";
 import { addItem, unique } from "./own-rows";
 import { settled } from "./taps";
 
 /** A unit the form asks about with no word near it (a data rate, or
  * not), and the data rate it is read as. */
-type Unit = [unit: string, rate: string];
-const chromium: Unit = ["g", "Gbps"];
-/** Each browser's own. */
-const units: Record<string, Unit> = {
-  chromium,
-  webkit: ["M", "Mbps"],
-};
-const unitOf = (info: TestInfo): Unit => units[info.project.name] ?? chromium;
+const [UNIT, RATE] = ["g", "Gbps"];
 
 /** Its unit's reading rule deleted, if there is one. */
 async function forget(page: Page, unit: string): Promise<void> {
@@ -41,24 +37,27 @@ async function forget(page: Page, unit: string): Promise<void> {
 
 test("a unit nothing settles is asked once, and the answer saves the item, read so", async ({
   page,
-}, info) => {
-  const [unit, rate] = unitOf(info);
-  await forget(page, unit);
-  const n = 100 + Math.floor(Math.random() * 900);
-  const name = unique(`Box ${n}${unit}`);
-  await page.goto("/admin/items");
-  await page.getByLabel(/^Name/).fill(name);
-  await page.getByLabel(/^Category/).selectOption({ label: "Cables" });
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  const asked = page.getByRole("group", {
-    name: `“${n}${unit}” is new. Is it a unit?`,
+}) => {
+  // Its own steps, and any it waits out.
+  test.slow();
+  await inTurn(async () => {
+    await forget(page, UNIT);
+    const n = 100 + Math.floor(Math.random() * 900);
+    const name = unique(`Box ${n}${UNIT}`);
+    await page.goto("/admin/items");
+    await page.getByLabel(/^Name/).fill(name);
+    await page.getByLabel(/^Category/).selectOption({ label: "Cables" });
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const asked = page.getByRole("group", {
+      name: `“${n}${UNIT}” is new. Is it a unit?`,
+    });
+    // A form's answer, whose taps wait a moment (docs/decisions/0019).
+    await settled(page);
+    await asked.getByLabel(`${n}${RATE} · data rate`).check();
+    // Shown with the unit spaced from its number (docs/decisions/0021).
+    await addItem(page, name.replace(`${n}${UNIT}`, `${n} ${UNIT}`));
+    await expect(
+      page.getByText(`Read as ${n}${RATE} · data rate. Saved as typed.`),
+    ).toBeVisible();
   });
-  // A form's answer, whose taps wait a moment (docs/decisions/0019).
-  await settled(page);
-  await asked.getByLabel(`${n}${rate} · data rate`).check();
-  // Shown with the unit spaced from its number (docs/decisions/0021).
-  await addItem(page, name.replace(`${n}${unit}`, `${n} ${unit}`));
-  await expect(
-    page.getByText(`Read as ${n}${rate} · data rate. Saved as typed.`),
-  ).toBeVisible();
 });

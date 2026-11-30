@@ -106,7 +106,7 @@ export default defineConfig({
   },
   test: {
     // Unit tests only: browser-tests/*.spec.ts are Playwright's
-    // (playwright.config.ts); its *.test.ts test its reporter.
+    // (playwright.config.ts); its *.test.ts test its reporter and turns.
     include: ["src/**/*.test.{ts,tsx}", "browser-tests/**/*.test.ts"],
     environment: "happy-dom",
     setupFiles: ["src/testing/setup.ts"],
@@ -116,8 +116,13 @@ export default defineConfig({
     // The floors and how they are measured: CONTRIBUTING.md, Coverage.
     coverage: {
       provider: "v8",
-      // The browser tests' reporter, which its own test runs, with the app.
-      include: ["src/**/*.{ts,tsx}", "browser-tests/skip-reasons.ts"],
+      // The browser tests' reporter and turns, which their own tests run,
+      // with the app.
+      include: [
+        "src/**/*.{ts,tsx}",
+        "browser-tests/skip-reasons.ts",
+        "browser-tests/in-turn.ts",
+      ],
       exclude: [
         // Test helpers, not the app.
         "src/testing/**",
@@ -135,9 +140,9 @@ export default defineConfig({
       thresholds: {
         autoUpdate: (reached: number, previous: number) =>
           Math.max(previous, Math.floor(reached) - 1),
-        statements: 98,
-        branches: 98,
-        functions: 98,
+        statements: 99,
+        branches: 99,
+        functions: 99,
         lines: 99,
       },
     },

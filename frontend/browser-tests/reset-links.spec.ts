@@ -43,7 +43,12 @@ test("resetting another administrator asks for the password, then shows the link
   if (browserName === "webkit") {
     return;
   }
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  // Chromium reads the clipboard only when given leave; Firefox, always.
+  if (browserName === "chromium") {
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+  }
   await page.getByRole("button", { name: "Copy the link" }).click();
   await expect(page.locator("#copied")).toHaveText("Copied.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);

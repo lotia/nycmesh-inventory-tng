@@ -3,11 +3,19 @@
  * the browser puts the value back by itself, on Back (inventory-tng-r86h):
  * Chromium does so after the page's script has run, with no input or
  * change event, so each follower checks again on pageshow
- * (admin/follow-fields.ts).
+ * (admin/follow-fields.ts). Firefox loads a page the server sent with
+ * no-store again instead, with its fields empty, so what it shows is not
+ * stale either; real browsers are checked by hand (inventory-tng-1hbg).
  */
 import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { ownCable } from "./own-rows";
+
+/** Whether `browserName` puts a page's field values back on Back, rather
+ * than loading the page again with its fields empty. */
+function putsValuesBack(browserName: string): boolean {
+  return browserName !== "firefox";
+}
 
 /** Leaves the page for another, and comes back to it with Back. */
 async function awayAndBack(page: Page): Promise<void> {
@@ -17,28 +25,44 @@ async function awayAndBack(page: Page): Promise<void> {
 
 test("the unit of the item picked is still beside its box after Back", async ({
   page,
+  browserName,
 }) => {
   const cable = await ownCable(page);
   await page.goto("/admin/counts");
   const adjust = page.locator("#adjust");
   const item = adjust.getByLabel(/^Item/);
   const howMuch = adjust.getByRole("textbox", { name: /^How much/ });
+  const picked = item.locator("option:checked");
+  await expect(picked).toHaveText("Pick one");
+  await expect(howMuch).toHaveAccessibleDescription("");
   await item.selectOption({ label: `${cable} (m)` });
   await expect(howMuch).toHaveAccessibleDescription("m");
   await awayAndBack(page);
-  await expect(item.locator("option:checked")).toHaveText(`${cable} (m)`);
-  await expect(howMuch).toHaveAccessibleDescription("m");
+  // The cable and its unit again, or nothing picked and no unit.
+  const [pick, unit] = putsValuesBack(browserName)
+    ? [`${cable} (m)`, "m"]
+    : ["Pick one", ""];
+  await expect(picked).toHaveText(pick);
+  await expect(howMuch).toHaveAccessibleDescription(unit);
 });
 
 test("the Search the web link still follows what is typed after Back", async ({
   page,
+  browserName,
 }) => {
   await page.goto("/admin/items");
   const manufacturer = page.getByLabel(/^Manufacturer/);
-  await manufacturer.fill("Ubiquiti");
   const link = page.getByRole("link", { name: "Search the web" });
+  await expect(link).toBeHidden();
+  await manufacturer.fill("Ubiquiti");
   await expect(link).toBeVisible();
   await awayAndBack(page);
+  if (!putsValuesBack(browserName)) {
+    // Nothing typed, so no link.
+    await expect(manufacturer).toHaveValue("");
+    await expect(link).toBeHidden();
+    return;
+  }
   await expect(manufacturer).toHaveValue("Ubiquiti");
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute(

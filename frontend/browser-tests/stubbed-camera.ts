@@ -2,9 +2,10 @@
  * A camera that shows a label, for the browser tests: a canvas the test
  * draws the label on, streamed to the page as its camera. Chromium's own
  * fake camera shows the seed's labelled item (playwright.config.ts);
- * WebKit has no fake camera. The page plays the stream and its decoder
- * reads the video, as with a real camera. A real iPhone's camera stays a
- * manual test (inventory-tng-8i4.60.10).
+ * WebKit has no fake camera, and Firefox's shows a test pattern. The
+ * page plays the stream and its decoder reads the video, as with a real
+ * camera. A real iPhone's camera stays a manual test
+ * (inventory-tng-8i4.60.10).
  */
 import type { Page } from "@playwright/test";
 import { prepared } from "./prepared";

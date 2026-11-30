@@ -6,7 +6,7 @@
 
 import { expect, type Page } from "@playwright/test";
 import { HTTP_STATUS } from "../src/shared/http-status";
-import { settled, test } from "./csp-violations";
+import { POLICY_NAMED, settled, test } from "./csp-violations";
 
 /** Adds an inline script to `page`, which the policy refuses. */
 async function injectInlineScript(page: Page): Promise<void> {
@@ -62,8 +62,11 @@ test.describe("without scripts", () => {
     await page.goto("/admin/items");
     // What the fixture waits for before it checks.
     await settled(context);
+    // Firefox's message runs over lines.
     expect(violations).toEqual([
-      expect.stringMatching(/Content Security Policy.* on .*\/admin\/items$/),
+      expect.stringMatching(
+        new RegExp(`${POLICY_NAMED.source}.* on .*/admin/items$`, "s"),
+      ),
     ]);
     violations.length = 0;
   });
@@ -135,11 +138,11 @@ test("a <select> is refused nothing, and keeps its ellipsis", async ({
     .poll(() => violations)
     .toEqual([expect.stringMatching(/^style-src-attr refused inline \(P\) /)]);
   violations.length = 0;
-  // WebKit reports ours alone, and the backend counts it; Chromium sends
-  // its reports by the Reporting API, over HTTPS only.
+  // WebKit and Firefox report ours alone, and the backend counts it;
+  // Chromium sends its reports by the Reporting API, over HTTPS only.
   await expect
     .poll(() => answers)
-    .toEqual(browserName === "webkit" ? [HTTP_STATUS.noContent] : []);
+    .toEqual(browserName === "chromium" ? [] : [HTTP_STATUS.noContent]);
   // The reports after ours, the screenshots' below, go to the backend
   // unwatched: WebKit sends them late, and a handler still fetching one
   // when the test ends fails it.

@@ -5,6 +5,7 @@
  */
 import type { Locator, Page } from "@playwright/test";
 import { SETTLE_MS } from "../src/shared/settling";
+import { SAME_PLACE_PX } from "./same-place";
 
 /** How far apart a double tap's two taps land. */
 const DOUBLE_TAP_MS = 150;
@@ -56,7 +57,7 @@ export async function middleOverWhatMovesUp(
 ): Promise<Point> {
   const box = await shownBox(target);
   const over = await gone.evaluate(
-    (it, { box, controls, inside }) => {
+    (it, { box, controls, inside, samePx }) => {
       const each = [...document.querySelectorAll(controls)];
       const before = each.map((control) => control.getBoundingClientRect());
       const { scrollX, scrollY } = window;
@@ -70,7 +71,7 @@ export async function middleOverWhatMovesUp(
       let best: Point | null = null;
       let bestArea = 0;
       for (const [i, moved] of after.entries()) {
-        if (moved.top === before[i]?.top) {
+        if (Math.abs(moved.top - (before[i]?.top ?? Number.NaN)) < samePx) {
           continue;
         }
         const top = Math.max(box.y, moved.top);
@@ -89,7 +90,7 @@ export async function middleOverWhatMovesUp(
       }
       return best;
     },
-    { box, controls, inside: INSIDE_PX },
+    { box, controls, inside: INSIDE_PX, samePx: SAME_PLACE_PX },
   );
   if (over === null) {
     throw new Error(`nothing matching ${controls} moves up under ${target}`);

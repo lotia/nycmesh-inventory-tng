@@ -1323,9 +1323,10 @@ every page (`phone-width.spec.ts`), which reads them all, has a server and
 database of its own, which no other test changes (`browser-tests/prepared.ts`),
 so it runs beside the other tests, and a run of other files skips it.
 
-They run in Chromium; also in WebKit, Safari's engine, in CI and with
-`PLAYWRIGHT_WEBKIT=1`. `mise run setup-browsers` installs any that is
-missing, as after Playwright changes; `mise run check-browser` runs it.
+They run in Chromium and Firefox; also in WebKit, Safari's engine, in CI
+and with `PLAYWRIGHT_WEBKIT=1`. `mise run setup-browsers` installs any
+that is missing, as after Playwright changes; `mise run check-browser`
+runs it.
 Playwright's WebKit is built for Ubuntu and may not start on other systems
 (installing it says what it lacks, as on Arch or CachyOS). There, run them in
 WebKit in Playwright's own container instead:

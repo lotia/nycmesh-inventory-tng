@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #MISE description="Install the browsers the browser tests use, when any is missing"
-# For the Playwright package-lock.json pins: Chromium, and WebKit with
-# PLAYWRIGHT_WEBKIT=1. Each Playwright version wants its own build, so a
-# browser is missing after Playwright changes, as after its cache is
-# cleared. mise run check-browser runs this.
+# For the Playwright package-lock.json pins: Chromium and Firefox, and
+# WebKit with PLAYWRIGHT_WEBKIT=1. Each Playwright version wants its own
+# build, so a browser is missing after Playwright changes, as after its
+# cache is cleared. mise run check-browser runs this.
 set -euo pipefail
 cd "${MISE_PROJECT_ROOT:-$(dirname "$0")/..}/frontend"
 
-browsers=(chromium)
+browsers=(chromium firefox)
 [[ "${PLAYWRIGHT_WEBKIT:-}" = 1 ]] && browsers+=(webkit)
 missing=$(node -e '
   const pw = require("playwright-core");

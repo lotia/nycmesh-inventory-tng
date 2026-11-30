@@ -1,8 +1,8 @@
 /**
- * The browser tests, in browser-tests/ (CONTRIBUTING.md, Running the checks).
- * WebKit runs in CI, and wherever PLAYWRIGHT_WEBKIT=1: on this machine, or
- * in Playwright's container when PLAYWRIGHT_WEBKIT_SERVER names its server
- * (mise run browser-webkit).
+ * The browser tests, in browser-tests/ (CONTRIBUTING.md, Running the checks),
+ * in Chromium and Firefox. WebKit runs too in CI, and wherever
+ * PLAYWRIGHT_WEBKIT=1: on this machine, or in Playwright's container when
+ * PLAYWRIGHT_WEBKIT_SERVER names its server (mise run browser-webkit).
  */
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -25,15 +25,19 @@ process.env.BROWSER_CRAWL_RUN ??= join(
   tmpdir(),
   `inventory-browser-${process.pid}-crawl`,
 );
-if (!process.env.BROWSER_PORT || !process.env.BROWSER_CRAWL_PORT) {
-  const preset = [process.env.BROWSER_PORT, process.env.BROWSER_CRAWL_PORT];
-  // One more than those, so that two are left besides a port set already,
-  // which the system may hand out again while nothing listens on it.
-  const [port, crawlPort] = freePorts(preset.length + 1).filter(
-    (each) => !preset.includes(each),
-  );
-  process.env.BROWSER_PORT ||= port;
-  process.env.BROWSER_CRAWL_PORT ||= crawlPort;
+// And the port a test listens on while it runs steps in turn
+// (browser-tests/in-turn.ts).
+const ports = ["BROWSER_PORT", "BROWSER_CRAWL_PORT", "BROWSER_TURN_PORT"];
+const unset = ports.filter((name) => !process.env[name]);
+if (unset.length > 0) {
+  const preset = ports.map((name) => process.env[name]);
+  // As many as there are, so that enough are left besides the ports set
+  // already, which the system may hand out again while nothing listens on
+  // them.
+  const free = freePorts(ports.length).filter((each) => !preset.includes(each));
+  for (const [at, name] of unset.entries()) {
+    process.env[name] = free[at];
+  }
 }
 // A phone's width, the narrowest the pages are made for.
 const phone = {
@@ -45,8 +49,14 @@ const webkit = Boolean(process.env.CI) || process.env.PLAYWRIGHT_WEBKIT === "1";
 const webkitServer = process.env.PLAYWRIGHT_WEBKIT_SERVER;
 // The pages that follow every link (phone-width.spec.ts).
 const CRAWL = /phone-width\.spec\.ts/;
-// Each browser, at a server, with the administrator's session signed in
-// there once (browser-tests/sign-in.setup.ts).
+// A server's address, with the administrator's session signed in there
+// once (browser-tests/sign-in.setup.ts).
+const signedIn = (server: Server) => ({
+  // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
+  baseURL: baseOf(server),
+  storageState: adminState(server),
+});
+// Each browser, at a server, signed in.
 const browsers = (
   server: Server,
 ): { name: string; use: NonNullable<Project["use"]> }[] => [
@@ -54,9 +64,7 @@ const browsers = (
     name: "chromium",
     use: {
       browserName: "chromium",
-      // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
-      baseURL: baseOf(server),
-      storageState: adminState(server),
+      ...signedIn(server),
       // Full Chromium, headless: Playwright's lighter headless shell has
       // no camera, fake or not.
       channel: "chromium",
@@ -70,15 +78,22 @@ const browsers = (
       },
     },
   },
+  {
+    name: "firefox",
+    use: {
+      browserName: "firefox",
+      ...signedIn(server),
+      // Playwright's Firefox takes no isMobile: a phone's width and touch.
+      isMobile: false,
+    },
+  },
   ...(webkit
     ? [
         {
           name: "webkit",
           use: {
             browserName: "webkit" as const,
-            // biome-ignore lint/style/useNamingConvention: Playwright's option, named by Playwright
-            baseURL: baseOf(server),
-            storageState: adminState(server),
+            ...signedIn(server),
             // In the container, the app on this machine's 127.0.0.1 is
             // reached through this connection.
             ...(webkitServer

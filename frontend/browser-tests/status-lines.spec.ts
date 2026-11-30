@@ -11,6 +11,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { prepared } from "./prepared";
+import { samePlace } from "./same-place";
 import { CAMERA_READ_MS, looseBox, pick, startMove } from "./scan-page";
 import { labelledCamera } from "./stubbed-camera";
 import { settled } from "./taps";
@@ -62,7 +63,7 @@ test("too old, the camera's line says to upgrade in its room, and its link goes 
   const added = await placed(line, below);
   await page.getByRole("button", { name: "Record" }).click();
   await expect(line).toHaveText("Scanner updated. Upgrade to keep saving.");
-  expect(await placed(line, below)).toEqual(added);
+  expect(await placed(line, below)).toEqual(samePlace(added));
   // A moment later, as the page ignores taps once one moved what was
   // below (docs/decisions/0019, Double taps).
   await settled(page);
@@ -108,16 +109,16 @@ test("the camera's status line keeps its room as a refusal appears and clears", 
   await looseBox(page, prepared().labelled).fill("abc");
   await scan.click();
   await expect(line).toHaveText(NOT_ADDED, { timeout: CAMERA_READ_MS });
-  expect(await placed(line, below)).toEqual(added);
+  expect(await placed(line, below)).toEqual(samePlace(added));
   // Fixed while typing in its box, it clears, and once a tap on the
   // picture ends typing, the line says to point the camera
   // (inventory-tng-0w3n, inventory-tng-3pxj).
   await looseBox(page, prepared().labelled).fill("1");
   await expect(line).toHaveText(TYPING);
-  expect(await placed(line, below)).toEqual(added);
+  expect(await placed(line, below)).toEqual(samePlace(added));
   await camera.locator("video").click();
   await expect(line).toHaveText(POINT);
-  expect(await placed(line, below)).toEqual(added);
+  expect(await placed(line, below)).toEqual(samePlace(added));
 });
 
 test("the item search's status line keeps its room as a refusal appears and clears", async ({
@@ -133,8 +134,8 @@ test("the item search's status line keeps its room as a refusal appears and clea
   const empty = await placed(line, below);
   await pick(page, prepared().labelled);
   await expect(line).toHaveText(NOT_ADDED);
-  expect(await placed(line, below)).toEqual(empty);
+  expect(await placed(line, below)).toEqual(samePlace(empty));
   await looseBox(page, prepared().labelled).fill("1");
   await expect(line).toHaveText("");
-  expect(await placed(line, below)).toEqual(empty);
+  expect(await placed(line, below)).toEqual(samePlace(empty));
 });

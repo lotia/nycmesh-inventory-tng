@@ -8,6 +8,7 @@ import { ownPlace } from "./own-rows";
 import { choose, expectFitsEachPaper, papersOf, printOn } from "./paper";
 import { prepared } from "./prepared";
 import { printFromHere, printLabels } from "./print-labels";
+import { samePlace } from "./same-place";
 
 type Box = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
 
@@ -85,7 +86,7 @@ test("a long name of the place it is part of never hides a place's own", async (
     expect(name.y + name.height, paper.name).toBeLessThanOrEqual(
       card.y + card.height,
     );
-    expect(parent.height, paper.name).toBe(name.height);
+    expect(parent.height, paper.name).toEqual(samePlace(name.height));
     expect(
       await own.evaluate((p) => p.scrollHeight <= p.clientHeight),
       paper.name,

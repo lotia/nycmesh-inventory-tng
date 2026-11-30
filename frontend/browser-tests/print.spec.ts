@@ -8,6 +8,7 @@ import { test } from "./csp-violations";
 import { mostOf } from "./most-characters";
 import { choose, expectFitsEachPaper, papersOf } from "./paper";
 import { makeCode } from "./registration-codes";
+import { samePlace } from "./same-place";
 
 /** Each paper a code prints on, by its radio button's value, and its
  * page's size in points: written here, not read from styles.css, so a
@@ -102,9 +103,9 @@ test("four codes made together share a page, two by two", async ({ page }) => {
   );
   // Two columns: the first and third cards in one, the second and fourth
   // in the other.
-  expect(lefts[0]).toBe(lefts[2]);
-  expect(lefts[1]).toBe(lefts[3]);
-  expect(lefts[0]).not.toBe(lefts[1]);
+  expect(lefts[0]).toEqual(samePlace(lefts[2]));
+  expect(lefts[1]).toEqual(samePlace(lefts[3]));
+  expect(lefts[0]).not.toEqual(samePlace(lefts[1]));
 });
 
 test("a long label with no spaces wraps on the page", async ({ page }) => {

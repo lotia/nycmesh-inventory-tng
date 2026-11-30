@@ -182,11 +182,15 @@ jobs:
       - run: diff -r src/locales "$RUNNER_TEMP/locales"
         working-directory: frontend
 
-  # The built app in real browsers, Chromium and WebKit, at a phone's width
-  # (frontend/browser-tests/, CONTRIBUTING.md: Running the checks).
+  # The built app in real browsers, Chromium, Firefox and WebKit, at a
+  # phone's width (frontend/browser-tests/, CONTRIBUTING.md: Running the
+  # checks).
   check-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # The browsers installed, and kept in the cache by their names.
+      PLAYWRIGHT_BROWSERS: chromium firefox webkit
     defaults:
       run:
         working-directory: frontend
@@ -206,16 +210,17 @@ jobs:
         working-directory: backend
       - run: npm ci
       # The browsers, kept between runs for the version package-lock.json
-      # pins; installing skips them when cached, but not the system
-      # libraries they need.
+      # pins and the browsers named; installing skips them when cached, but
+      # not the system libraries they need.
       - id: playwright
         run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ env.PLAYWRIGHT_BROWSERS }}
       # Full Chromium (playwright.config.ts), not its headless shell.
-      - run: npx playwright install --with-deps --no-shell chromium webkit
+      # Each name a word of its own.
+      - run: npx playwright install --with-deps --no-shell $PLAYWRIGHT_BROWSERS
       - run: npm run build
       - run: docker compose up -d --wait db
         working-directory: .
