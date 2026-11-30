@@ -75,13 +75,18 @@ is, read [README.md](README.md).
     says the order of its issues and anything else the batch needs, and
     each issue blocks it (`bd dep add <batch> <issue>`). Every batch bead
     is labelled `batch`, so `bd list --label batch` finds them all.
-    - **The next batch** is the one bead labelled `do-next`. A planned
-      batch gets the label only once the person agrees it comes next.
-      Only one bead ever carries it: move the label, never add a second.
-    - **Starting a batch** takes the label off and marks the batch in
-      progress (`bd label remove <batch> do-next`, then
-      `bd update <batch> --claim`). Mark each issue in progress as its
-      work starts (`bd update <issue> --claim`).
+    - **The next batch** is the one bead labelled `do-next`. Only one
+      bead ever carries it: move the label, never add a second. It moves
+      on when that batch starts (below); otherwise a planned batch gets
+      it only once the person agrees it comes next.
+    - **Starting a batch** claims it (`bd update <batch> --claim`).
+      Starting the `do-next` one also moves the label to the batch
+      waiting on it, listed under BLOCKS in `bd show <batch>`: add
+      `--remove-label do-next` to the claim, then
+      `bd update <next> --add-label do-next` (Ali, 2026-11-30). With
+      none waiting, tell the person at the next check-in and ask them to
+      plan one; with several, ask which comes next. Claim each issue as
+      its work starts (`bd update <issue> --claim`).
     - **After a restart**, `bd list --status in_progress` shows the batch
       under way and its issues being worked. With none,
       `bd list --label do-next` shows what comes next.
@@ -102,10 +107,7 @@ is, read [README.md](README.md).
       agrees it goes first: move the label to it, make the displaced
       batch wait on it (`bd dep add <displaced> <inserted>`), and note
       on the displaced batch what was put ahead of it, when, and who
-      decided. Its plan stays as it was. When the inserted batch is
-      pushed and closed, the label goes back to the displaced one
-      without asking again. Several inserted in a row each wait on the
-      one before.
+      decided. Its plan stays as it was.
     - **An urgent batch while one is in progress:** ask whether to
       finish and push the current batch first or pause it. A paused
       batch stays in progress and waits on the urgent one
