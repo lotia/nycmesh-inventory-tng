@@ -9,6 +9,7 @@
   <ul class="actions list-none pl-0">
     <li><a href="#email">{% trans %}Email{% endtrans %}</a></li>
     <li><a href="#password">{% trans %}Password{% endtrans %}</a></li>
+    {% if mail_on %}<li><a href="#mail">{% trans %}Mail{% endtrans %}</a></li>{% endif %}
     <li><a href="#authenticators">{% trans %}Authenticators{% endtrans %}</a></li>
     {% if authenticators %}<li><a href="#recovery-codes">{% trans %}Recovery codes{% endtrans %}</a></li>{% endif %}
     <li><a href="#sessions">{% trans %}Where you're signed in{% endtrans %}</a></li>
@@ -36,6 +37,21 @@
   </form>
   <p class="hint">{% trans %}Changing it signs you out everywhere else.{% endtrans %}</p>
 </section>
+
+{% if mail_on %}
+<section id="mail">
+  <h2>{% trans %}Mail{% endtrans %}</h2>
+  {% with section_id="mail" %}{% include "_notice.html" %}{% endwith %}
+  <form method="post" action="{{ paths.account }}/mail">
+    <label><input type="checkbox" name="activity_mail" value="on"{% if admin.activity_mail %} checked{% endif %}>
+      {% trans %}Mail me when an administrator account or the sign-in settings change{% endtrans %}</label>
+    <button class="primary">{% trans %}Save{% endtrans %}</button>
+  </form>
+  <p class="hint">{% trans %}Mail about your own account always comes. Every change is listed
+  under Administrators, and pages say how many came since you last looked.{% endtrans %}</p>
+  {% if not admin.email %}<p class="hint">{% trans %}Add an email address above to get this mail.{% endtrans %}</p>{% endif %}
+</section>
+{% endif %}
 
 <section id="authenticators">
   <h2>{% trans %}Authenticators{% endtrans %}</h2>

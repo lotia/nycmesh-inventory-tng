@@ -34,6 +34,7 @@ from structlog.testing import capture_logs
 
 from inventory_tng.admins import (
     accounts,
+    activity,
     authenticator_totp,
     guards,
     mail_messages,
@@ -59,6 +60,7 @@ from inventory_tng.devices import devices, devices_routes
 from inventory_tng.devices.paths import DEVICES
 from inventory_tng.labels import labels
 from inventory_tng.models.admins import (
+    ActivitySeen,
     Admin,
     AdminPassword,
     AdminSession,
@@ -239,6 +241,55 @@ def using(committed: Committed, token: str) -> Session:
     assert found is not None
     accounts.use_password_link(session, found[0], NEW_PASSWORD, now)
     return session
+
+
+@pytest.mark.concurrency
+def test_two_lists_opened_at_once_leave_the_newer_change_seen(
+    committed: Committed, admins: Admins
+) -> None:
+    """The administrators page opened twice at once (activity.mark_seen):
+    one that showed an older change, and waited for the other's mark of a
+    newer, never takes it back to the older (inventory-tng-ru40)."""
+    ada, ben, _ = admins
+    setup = committed.session()
+    old = activity.record(setup, "retired", None, ben, NO_MAIL)
+    activity.mark_seen(setup, ada, old.id)
+    setup.commit()
+    holding = committed.session()
+    holding.get(ActivitySeen, ada, with_for_update=True)
+    older = committed.session()
+    worker = committed.blocked(
+        older, lambda: (activity.mark_seen(older, ada, old.id), older.commit())
+    )
+    newer = activity.record(setup, "restored", None, ben, NO_MAIL)
+    setup.commit()
+    activity.mark_seen(holding, ada, newer.id)
+    holding.commit()
+    assert worker.finished().error is None
+    seen = committed.session().get_one(ActivitySeen, ada)
+    assert seen.activity_id == newer.id
+
+
+@pytest.mark.concurrency
+def test_a_change_committed_while_the_list_is_opened_stays_counted(
+    committed: Committed, admins: Admins
+) -> None:
+    """A change that commits after the administrators page read its changes,
+    and before it marked them seen, was never shown, so the count keeps it
+    (activity.mark_seen, inventory-tng-ru40)."""
+    ada, ben, _ = admins
+    setup = committed.session()
+    activity.record(setup, "retired", None, ben, NO_MAIL)
+    setup.commit()
+    opening = committed.session()
+    shown = activity.recent(opening)
+    other = committed.session()
+    activity.record(other, "restored", None, ben, NO_MAIL)
+    other.commit()
+    activity.mark_seen(opening, ada, shown[0].id)
+    opening.commit()
+    reader = committed.session()
+    assert activity.unseen(reader, ada) == 1
 
 
 @pytest.mark.concurrency

@@ -385,8 +385,9 @@ def recovery_codes_made(to: str, admin_id: int) -> Message:
 
 
 def activity(words: str) -> Told:
-    """Told to every administrator (admins/activity.py): one who could change who
-    may sign in could otherwise do it unseen."""
+    """Told to the administrators who asked (admins/activity.py), and to
+    each one a lockdown retires: one who could change who may sign in could
+    otherwise do it unseen."""
 
     def build(to: str, admin_id: int) -> Message:
         return Message(
@@ -406,8 +407,9 @@ def activity(words: str) -> Told:
 
 
 def sign_in_settings_changed(settings: SignInSettings) -> Told:
-    """Told to every administrator: one who could weaken these could
-    otherwise do it unseen. The values are read now, not when it is sent."""
+    """Told to the administrators who asked (admins/activity.py): one who
+    could weaken these could otherwise do it unseen. The values are read
+    now, not when it is sent."""
     totp, session_days = settings.totp_policy, settings.session_days
     confirm_hours = settings.confirm_hours
     confirm_idle_minutes = settings.confirm_idle_minutes

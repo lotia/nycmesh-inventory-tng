@@ -23,9 +23,12 @@ from helpers.sign_in import signed_in_admin
 # Each signed-in page, and what it says only with mail.
 SAID_WITH_MAIL: Final[dict[str, list[str]]] = {
     paths.HOME: [str(NO_EMAIL)],
-    paths.ACCOUNT: ["optional: lets you reset your own password"],
+    paths.ACCOUNT: [
+        "optional: lets you reset your own password",
+        "Mail me when an administrator account or the sign-in settings change",
+    ],
     paths.ADMINS: ["optional: lets them reset their own password"],
-    SETTINGS: ["every administrator with an email is told"],
+    SETTINGS: ["those who asked are mailed"],
 }
 
 

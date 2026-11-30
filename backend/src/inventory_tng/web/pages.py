@@ -15,14 +15,17 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from jinja2 import StrictUndefined
+from sqlalchemy.orm import object_session
 from starlette.exceptions import HTTPException
 from starlette.types import Scope
 
+from inventory_tng.admins import activity
 from inventory_tng.catalogue.units.amount_rules import counted_whole
 from inventory_tng.core.db.errors import Gone
 from inventory_tng.core.local_time import show, show_day
 from inventory_tng.core.mail import can_send_mail
 from inventory_tng.core.phrases import BRAND, joined, lazy_gettext, number
+from inventory_tng.models.admins import Admin
 from inventory_tng.web.decimal_separator import decimal_separator
 from inventory_tng.web.form_problems import count_shown
 from inventory_tng.web.formatting import (
@@ -124,6 +127,7 @@ NOTICE_SECTIONS: Final = frozenset(
         "count",
         "email",
         "holding",
+        "mail",
         "open-packages",
         "packages",
         "password",
@@ -195,7 +199,10 @@ def page_context(request: Request, context: Mapping[str, Any]) -> dict[str, Any]
     optional names (LAYOUT_NAMES), None unless the context gives them; the
     forms' problems and values; the notice the address names; the decimal
     separator; whether the server can send mail (`mail_on`); and an
-    administrator's navigation. A None in the context
+    administrator's navigation, and how many changes to administrators
+    others made since they last opened the administrators page
+    (`unseen_changes`, activity.unseen), unless the context gives it, as
+    Home does. A None in the context
     leaves any of these defaults as it is."""
     notice = NOTICES.get(request.query_params.get("notice", ""))
     section = request.query_params.get("section", "")
@@ -206,6 +213,7 @@ def page_context(request: Request, context: Mapping[str, Any]) -> dict[str, Any]
         "decimal": decimal_separator(request),
         "settle_on_load": request.method == "POST",
         "mail_on": can_send_mail(request),
+        "unseen_changes": 0,
         # Only its section's heading says it (_notice.html), if there is one.
         "notice_section": section if notice and section in NOTICE_SECTIONS else None,
     }
@@ -214,8 +222,17 @@ def page_context(request: Request, context: Mapping[str, Any]) -> dict[str, Any]
         for key, value in context.items()
         if value is not None or key not in defaults
     }
-    if full.get("admin") is not None and full.get("sections") is None:
-        full["sections"] = sections(full["admin"])
+    admin = full.get("admin")
+    if admin is not None and full.get("sections") is None:
+        full["sections"] = sections(admin)
+    # Read in the session that loaded them, as the badges are; an error
+    # page's administrator is plain values (SignedInAs), and reads nothing.
+    if (
+        context.get("unseen_changes") is None
+        and isinstance(admin, Admin)
+        and (session := object_session(admin)) is not None
+    ):
+        full["unseen_changes"] = activity.unseen(session, admin.id)
     return full
 
 

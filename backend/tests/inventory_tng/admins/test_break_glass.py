@@ -75,7 +75,8 @@ def test_lockdown_retires_everyone_and_revokes_every_code(
         RegistrationCode.revoked_at.is_(None)
     )
     assert session.scalars(current_codes).all() == []
-    # Told by mail, as nobody is left to see it in the app.
+    # Told by mail, as nobody is left to see it in the app, though Ada never
+    # asked for others' changes: it is done to her.
     assert [(m.to, m.kind) for m in sent_mail] == [("ada@example.org", "activity")]
     assert activity.recent(session)[0].words == activity.WORDS["locked_down"](
         str(activity.OPERATOR), ""
@@ -135,7 +136,7 @@ def test_let_in_refuses_nobody(session: Session) -> None:
 def test_the_operator_invites_an_administrator(
     session: Session, sent_mail: SentMail
 ) -> None:
-    new_admin(session, email="ada@example.org")
+    new_admin(session, email="ada@example.org", activity_mail=True)
     notify, send = told(sent_mail)
     grace, _ = accounts.invite_by_operator(
         session, "grace", "grace@example.org", NOW, notify
@@ -360,15 +361,45 @@ GRACE: Final = "g@example.org"
         ),
     ],
 )
-def test_each_account_change_tells_the_one_it_was_done_to_and_everyone(
+def test_each_account_change_tells_the_one_it_was_done_to_and_who_asked(
     session: Session,
     sent_mail: SentMail,
     act: Callable[[Session, Admin, Admin, Notifier], object],
     expected: list[tuple[str, str]],
 ) -> None:
     """From one place (activity.record), each told once: the one it was done
-    to in their own words, every other administrator with an address in
-    the feed's."""
+    to in their own words, every other administrator with an address who
+    asked for it in the feed's. Asked by nobody, only the one it was done
+    to is told."""
+    ada, _ = new_admin(session, email=ADA, activity_mail=True)
+    ben, _ = new_admin(session, "ben", email=BEN, activity_mail=True)
+    new_admin(session, "dan", email="dan@example.org")  # Never asked.
+    notify, send = told(sent_mail)
+    act(session, ada, ben, notify)
+    send()
+    assert sorted((m.to, m.kind) for m in sent_mail) == expected
+
+
+@pytest.mark.parametrize(
+    ("act", "expected"),
+    [
+        (
+            lambda s, ada, _ben, n: accounts.invite(s, "grace", GRACE, ada.id, NOW, n),
+            [(GRACE, "invited")],
+        ),
+        (
+            lambda s, ada, ben, n: accounts.retire_admin(s, ben.id, ada.id, NOW, n),
+            [(BEN, "retired")],
+        ),
+    ],
+)
+def test_unasked_only_the_one_it_was_done_to_is_told(
+    session: Session,
+    sent_mail: SentMail,
+    act: Callable[[Session, Admin, Admin, Notifier], object],
+    expected: list[tuple[str, str]],
+) -> None:
+    """Activity mail is off by default (Ali, 2026-11-29, New York time)."""
     ada, _ = new_admin(session, email=ADA)
     ben, _ = new_admin(session, "ben", email=BEN)
     notify, send = told(sent_mail)
@@ -380,8 +411,8 @@ def test_each_account_change_tells_the_one_it_was_done_to_and_everyone(
 def test_bringing_back_and_a_recovery_link_tell_them_too(
     session: Session, sent_mail: SentMail
 ) -> None:
-    ada, _ = new_admin(session, email="ada@example.org")
-    ben, _ = new_admin(session, "ben", email="ben@example.org")
+    ada, _ = new_admin(session, email="ada@example.org", activity_mail=True)
+    ben, _ = new_admin(session, "ben", email="ben@example.org", activity_mail=True)
     accounts.retire_admin(session, ben.id, ada.id, NOW, NO_MAIL)
     notify, send = told(sent_mail)
     accounts.restore_admin(session, ben.id, ada.id, NOW, notify)

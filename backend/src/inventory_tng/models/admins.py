@@ -2,7 +2,7 @@
 are told of."""
 
 from datetime import datetime
-from typing import Final, Literal, get_args
+from typing import Any, Final, Literal, get_args
 
 from sqlalchemy import (
     BigInteger,
@@ -17,6 +17,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from inventory_tng.core.db.base import Base
@@ -121,6 +122,10 @@ class Admin(Base):
     # one up again, whatever the TOTP policy; with no code left, not with
     # the password alone. Cleared by a new authenticator or a reset.
     must_set_up_totp: Mapped[bool] = mapped_column(server_default=text("false"))
+    # Whether they asked to be mailed what others change of who may sign in
+    # (admins/activity.py), on their account page. Off by default (Ali,
+    # 2026-11-29, New York time): the activity list is the record.
+    activity_mail: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class AdminPassword(Base):
@@ -246,9 +251,6 @@ class AdminSession(Base):
     account_confirmed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
-    # When they last signed in before this session (None: never), kept as
-    # it starts, for "Since you last signed in".
-    signed_in_before: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The browser's User-Agent, to tell sessions apart on the account page.
     user_agent: Mapped[str | None] = mapped_column(Text)
     # When it was ended, or, for one that ran out, its expires_at.
@@ -342,16 +344,18 @@ class PasswordLink(Base):
 
 
 class Activity(Base):
-    """Something every administrator is told of (admins/activity.py), such as an
-    administrator retired: shown on the administrators page and, since
-    their last sign-in, on the home page. Only ever added to, so it is its
-    own history, as the ledger is."""
+    """A change to who may sign in (admins/activity.py), such as an
+    administrator retired: shown on the administrators page and, until
+    they have seen it there, on the home page, and mailed to those who asked.
+    Only ever added to, so it is its own history, as the ledger is."""
 
     __tablename__ = "activity"
     __table_args__ = (
         CheckConstraint(one_of("kind", ACTIVITY_KINDS), name="kind"),
-        # "Since you last signed in" reads from a time on.
-        Index("ix_activity_at", "at"),
+        # Only a change to the sign-in settings says what it changed.
+        CheckConstraint(
+            "changes IS NULL OR kind = 'sign_in_settings_changed'", name="changes"
+        ),
         protection(owner="admins/activity.py", lock=None, history=False),
     )
 
@@ -362,3 +366,23 @@ class Activity(Base):
     by_admin_id: Mapped[int | None] = reference("admin.id")
     # The administrator it was done to, if it was done to one.
     admin_id: Mapped[int | None] = reference("admin.id")
+    # What it changed, for a kind that says so: each setting's name, with
+    # its old and new values, as {"session_days": [7, 14]}
+    # (activity.SETTING_WORDS).
+    changes: Mapped[dict[str, list[Any]] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
+
+
+class ActivitySeen(Base):
+    """The newest activity an administrator has been shown on the
+    administrators page, keyed by their id, so admin pages can say how many
+    came since (activity.unseen). Made the first time they open it."""
+
+    __tablename__ = "activity_seen"
+    __table_args__ = (protection(owner="admins/activity.py", lock=None, history=False),)
+
+    id: Mapped[int] = mapped_column(
+        ForeignKey("admin.id", ondelete="RESTRICT"), primary_key=True
+    )
+    activity_id: Mapped[int] = reference("activity.id")

@@ -59,6 +59,13 @@ msgstr ""
 msgid "%(by)s changed the sign-in settings"
 msgstr ""
 
+#. Translators: %(changes)s lists what changed, such as "TOTP from
+#. required to optional and sessions from 7 days to 14 days".
+#: src/inventory_tng/admins/activity.py
+#, python-format
+msgid "%(by)s changed the sign-in settings: %(changes)s"
+msgstr ""
+
 #: src/inventory_tng/admins/activity.py
 #, python-format
 msgid "%(by)s invited %(admin)s"
@@ -142,6 +149,17 @@ msgstr ""
 #, python-format
 msgid "%(copies)s of each: %(labels)s, on %(pages)s."
 msgstr ""
+
+#: src/inventory_tng/templates/admin_base.html
+#, python-format
+msgid ""
+"%(count)s change to administrators since you last looked. <a "
+"href=\"%(link)s\">See it</a>."
+msgid_plural ""
+"%(count)s changes to administrators since you last looked. <a "
+"href=\"%(link)s\">See them</a>."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/inventory_tng/templates/labels/labels_print.html
 #, python-format
@@ -928,6 +946,10 @@ msgstr ""
 msgid "Add alias"
 msgstr ""
 
+#: src/inventory_tng/templates/admins/account.html
+msgid "Add an email address above to get this mail."
+msgstr ""
+
 #: src/inventory_tng/templates/catalogue/items.html
 msgid "Add an item"
 msgstr ""
@@ -1352,8 +1374,8 @@ msgstr ""
 
 #: src/inventory_tng/templates/site_settings/settings.html
 msgid ""
-"Changing these asks for a fresh code, and every administrator with an "
-"email is told."
+"Changing these asks for a fresh code. Every administrator is told, and "
+"those who asked are mailed."
 msgstr ""
 
 #: src/inventory_tng/stock/open_packages/over_recorded_queries.py
@@ -2367,6 +2389,20 @@ msgstr ""
 
 #: src/inventory_tng/templates/places/locations.html
 msgid "Made and retired with the volunteer."
+msgstr ""
+
+#: src/inventory_tng/templates/admins/account.html
+msgid "Mail"
+msgstr ""
+
+#: src/inventory_tng/templates/admins/account.html
+msgid ""
+"Mail about your own account always comes. Every change is listed under "
+"Administrators, and pages say how many came since you last looked."
+msgstr ""
+
+#: src/inventory_tng/templates/admins/account.html
+msgid "Mail me when an administrator account or the sign-in settings change"
 msgstr ""
 
 #: src/inventory_tng/templates/devices/devices.html
@@ -3765,6 +3801,7 @@ msgstr ""
 msgid "Same as the item"
 msgstr ""
 
+#: src/inventory_tng/templates/admins/account.html
 #: src/inventory_tng/templates/admins/authenticator_new.html
 #: src/inventory_tng/templates/catalogue/item.html
 #: src/inventory_tng/templates/catalogue/reading_rule.html
@@ -4102,7 +4139,7 @@ msgid "Similar: %(items)s."
 msgstr ""
 
 #: src/inventory_tng/templates/admins/admin_home.html
-msgid "Since you last signed in"
+msgid "Since you last looked"
 msgstr ""
 
 #: src/inventory_tng/web/navigation.py
@@ -4204,6 +4241,11 @@ msgstr ""
 
 #: src/inventory_tng/places/forms.py
 msgid "Store"
+msgstr ""
+
+#: src/inventory_tng/admins/activity.py
+#, python-format
+msgid "TOTP from %(old)s to %(new)s"
 msgstr ""
 
 #: src/inventory_tng/admins/account_routes.py
@@ -5305,11 +5347,21 @@ msgstr ""
 msgid "Your username"
 msgstr ""
 
+#: src/inventory_tng/admins/activity.py
+#, python-format
+msgid "a code for a sensitive change from %(old)s to %(new)s"
+msgstr ""
+
 #: src/inventory_tng/templates/catalogue/reading_rule.html
 #, python-format
 msgid ""
 "a name typed with “%(token)s” after a number is saved with the unit's "
 "symbol, joined to its number; otherwise names are saved as typed"
+msgstr ""
+
+#: src/inventory_tng/admins/activity.py
+#, python-format
+msgid "a password link's form from %(old)s to %(new)s"
 msgstr ""
 
 #. Translators: a kind of save, a noun.
@@ -5439,6 +5491,12 @@ msgstr ""
 msgid "degrees Fahrenheit"
 msgstr ""
 
+#. Translators: as in "the code for changing another administrator from
+#. 30 minutes to each time".
+#: src/inventory_tng/admins/activity.py
+msgid "each time"
+msgstr ""
+
 #: src/inventory_tng/catalogue/units/reading_rules.py
 #, python-format
 msgid "elsewhere near %(words)s"
@@ -5519,6 +5577,11 @@ msgstr ""
 
 #: src/inventory_tng/site_settings/forms.py
 msgid "hours"
+msgstr ""
+
+#: src/inventory_tng/admins/activity.py
+#, python-format
+msgid "how long a code lasts unused from %(old)s to %(new)s"
 msgstr ""
 
 #: src/inventory_tng/templates/catalogue/item.html
@@ -5779,6 +5842,11 @@ msgstr[1] ""
 msgid "sealed"
 msgstr ""
 
+#: src/inventory_tng/admins/activity.py
+#, python-format
+msgid "sessions from %(old)s to %(new)s"
+msgstr ""
+
 #: src/inventory_tng/templates/catalogue/item.html
 msgid "set on this package"
 msgstr ""
@@ -5807,6 +5875,11 @@ msgstr ""
 
 #: src/inventory_tng/templates/devices/device_list.html
 msgid "that minute included, optional"
+msgstr ""
+
+#: src/inventory_tng/admins/activity.py
+#, python-format
+msgid "the code for changing another administrator from %(old)s to %(new)s"
 msgstr ""
 
 #: src/inventory_tng/templates/stock/counts.html

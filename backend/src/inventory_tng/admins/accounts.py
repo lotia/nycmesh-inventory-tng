@@ -577,18 +577,11 @@ def start_session(
     session: Session, admin_id: int, user_agent: str | None, now: datetime
 ) -> tuple[AdminSession, str]:
     """A new session, counted as just confirmed: both factors, or the
-    password without TOTP, were just typed. It keeps when they last signed
-    in before, for "Since you last signed in" (home_routes.py)."""
+    password without TOTP, were just typed."""
     token, token_hash = _new_token()
     days = sign_in_settings(session).session_days
-    before = session.scalar(
-        select(func.max(AdminSession.created_at)).where(
-            AdminSession.admin_id == admin_id
-        )
-    )
     row = AdminSession(
         admin_id=admin_id,
-        signed_in_before=before,
         token_hash=token_hash,
         expires_at=now + timedelta(days=days),
         last_seen_at=now,
@@ -947,6 +940,38 @@ def change_email(session: Session, admin: Admin, email: str, now: datetime) -> N
         "email changed",
         admin_id=admin.id,
         has_email=admin.email is not None,
+    )
+
+
+activity_mail_chosen = WriteMetric(
+    log,
+    meter.create_counter(
+        "inventory.admin.activity_mail.changes",
+        unit="{change}",
+        description="Administrators turning on or off the mail of changes to who "
+        "may sign in, by choice",
+    ),
+)
+
+
+def choose_activity_mail(session: Session, admin_id: int, *, on: bool) -> None:
+    """Whether the administrator is mailed what others change of who may
+    sign in (activity.record). Their row is locked for it; nothing is
+    written if it is so already. Not a sensitive change, so no code is
+    asked (inventory-tng-ru40, 2026-11-29, New York time): it is off by
+    default, so turning it off hides nothing from them that an account left
+    as it was would see, and every change is still listed, and counted on
+    every admin page (activity.unseen)."""
+    admin = get_locked(session, Admin, admin_id)
+    if admin is None or admin.activity_mail == on:
+        return
+    admin.activity_mail = on
+    activity_mail_chosen.on_commit(
+        session,
+        "activity mail chosen",
+        attributes={"choice": "on" if on else "off"},
+        admin_id=admin_id,
+        on=on,
     )
 
 
@@ -1846,7 +1871,9 @@ def invite(
         if made_by_id is not None
         else mail_messages.invited_by_operator
     )
-    activity.record(session, "invited", made_by_id, admin.id, notify, them=them)
+    row = activity.record(session, "invited", made_by_id, admin.id, notify, them=them)
+    # What came before them, their invite too, is no news to them.
+    activity.mark_seen(session, admin.id, row.id)
     return admin, token
 
 
@@ -2037,9 +2064,12 @@ def lock_down(
             f"{len(current)} administrators are current, not {expected}."
         )
     set_actor(session, OPERATOR_ACTOR)
-    # Recorded, and so mailed, while they are still current.
-    activity.record(session, "locked_down", None, None, notify)
+    # Done to each of them, so each is told, whatever mail they chose
+    # (activity.record's `them`, for one).
+    row = activity.record(session, "locked_down", None, None, notify, quiet=True)
+    told = mail_messages.activity(activity.words(session, row))
     for admin in current:
+        notify.tell(admin.email, admin.id, told)
         _retire(session, admin, now)
     codes = devices.revoke_every_code(session, now)
     once_committed(

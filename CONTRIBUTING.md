@@ -956,6 +956,10 @@ settings).
 `MAIL_SECURITY=none` works only with `APP_ENV=development`. For the app
 container, set `INVENTORY_APP_MAIL_HOST=mail` too.
 
+Mail about other administrators and the sign-in settings goes only to
+those who ask for it on Your account (`Notifier.tell_admins`); tick it
+there to see that mail. Mail about one's own account always goes.
+
 A page offers anything that mails, or says it will, only when the server
 can send mail. Templates read `mail_on`, which every page has; a route
 takes `MailOn` or `MailSettings` (`core/mail.py`). Nothing else reads the

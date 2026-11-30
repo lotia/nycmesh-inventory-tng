@@ -1,8 +1,9 @@
 """Administrators (docs/decisions/0012): the list and what changed lately,
 inviting one, resetting one's sign-in with a link, retiring, and bringing
 back. Each asks for a code typed within the sign-in settings'
-account_change_minutes (guards.ConfirmedAccountChange), and is told to
-every administrator (activity.py).
+account_change_minutes (guards.ConfirmedAccountChange), and is recorded
+for every administrator to see, and mailed to those who asked
+(activity.py). Opening the list marks its changes seen.
 
 A link is shown once, to pass on however the administrator likes; only its
 hash is kept. Whoever it is for is told by mail, if they gave an address.
@@ -81,6 +82,7 @@ def _list_page(
     view: View | None = None,
     problems: Mapping[str, Words] | None = None,
     values: Mapping[str, str] | None = None,
+    changes: list[activity.Shown] | None = None,
 ) -> HTMLResponse:
     admins = queries.admins_by_username(session)
     with_totp = accounts.admins_using_totp(session)
@@ -102,7 +104,7 @@ def _list_page(
             "with_totp": with_totp,
             "with_password": accounts.admins_with_passwords(session),
             **code_field(signed, ACCOUNT_CHANGE),
-            "changes": activity.recent(session),
+            "changes": activity.recent(session) if changes is None else changes,
             "zone": site_zone(session),
             "problems": problems,
             "values": values,
@@ -184,7 +186,15 @@ def admins(
     asked: AskedView,
 ) -> Response:
     view = View.read(ADMINS, SORTING, asked)
-    return _list_page(request, session, signed, view=view)
+    # The newest, and every older one not yet seen, so none is marked
+    # seen unshown.
+    changes = activity.recent(session, unseen_by=signed.admin.id)
+    if changes:
+        # Seen up to the newest shown, so every admin page stops counting
+        # them, and one committed since is still counted.
+        activity.mark_seen(session, signed.admin.id, changes[0].id)
+        session.commit()
+    return _list_page(request, session, signed, view=view, changes=changes)
 
 
 @router.post(ADMINS)

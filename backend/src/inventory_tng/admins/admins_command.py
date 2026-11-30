@@ -12,7 +12,8 @@ current, and it refuses if that is wrong. `let-in` brings one back, retired
 or not, with everything they signed in with removed; `invite` makes a new
 one. Both print a one-use link, lasting an hour, the only time it is shown:
 pass it on yourself. Links start with --base-url if given, else with
-SITE_URL. Every administrator with an address is told by mail.
+SITE_URL. Each administrator a command changes is told by mail, if they
+have an address, and so are the others who asked for that mail.
 """
 
 import argparse

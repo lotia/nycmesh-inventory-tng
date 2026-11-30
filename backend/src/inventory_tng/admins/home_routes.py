@@ -1,5 +1,5 @@
 """The administrators' home page: where everything is, how much of it, what
-others changed of who may sign in since one last signed in (activity.py),
+others changed of who may sign in that one has not seen (activity.py),
 and what to put right: so nobody is locked out (docs/decisions/0012), and
 stock at a retired place."""
 
@@ -69,14 +69,7 @@ def home(
         warnings.append(Advice(ALONE, ADMINS, INVITE_ANOTHER))
     if not signed.admin.email and mail_on:
         warnings.append(Advice(NO_EMAIL, ACCOUNT, ADD_ONE))
-    # What others changed of who may sign in since this administrator last
-    # signed in, so those without an email hear of it too.
-    since = signed.row.signed_in_before
-    changes = (
-        activity.recent(session, since=since, not_by=signed.admin.id)
-        if since is not None
-        else []
-    )
+    changes = activity.unseen_changes(session, signed.admin.id)
     return admin_page(
         request,
         signed,
@@ -87,10 +80,16 @@ def home(
             "warnings": warnings,
             "retired_places": retired_places_holding_stock(session),
             "counts_path": COUNTS,
+            # What others changed of who may sign in that this
+            # administrator has not seen on the administrators page: the
+            # changes every other admin page counts (Ali, 2026-11-30, New
+            # York time), so those without an email hear of it too.
             "changes": changes,
+            # No count line above them: they are what it counts.
+            "unseen_changes": 0,
             # What waits for an administrator's decision, until it is made
-            # (docs/decisions/0020): unlike changes, shown however often
-            # one signs in, and never mailed.
+            # (docs/decisions/0020): unlike changes, not cleared by
+            # looking, and never mailed.
             "needs": needs_action.needs_action(session),
             "admins_path": ADMINS,
             "zone": site_zone(session),

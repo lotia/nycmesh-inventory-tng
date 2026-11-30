@@ -77,6 +77,8 @@ UNLOCKED: Final = {
     "admin_session",
     "sent_form",
     "activity",
+    # Moved on by one statement that never goes back (activity.mark_seen).
+    "activity_seen",
     # Counted attempts, written by one statement that holds the key's row.
     "rate_limit",
     # Raised or said again by one statement; settled holding its row.

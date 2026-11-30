@@ -18,6 +18,8 @@
     {% if back_link %}<p class="back"><a href="{{ back_link[0] }}"><span aria-hidden="true">‹&nbsp;</span>{% trans page=back_link[1] %}<span class="sr-only">Back to </span>{{ page }}{% endtrans %}</a></p>{% endif %}
     {#- Focusable by script: an ignored tap's target (settle-on-load.ts). #}
     <h1 tabindex="-1">{{ title }}</h1>
+    {#- What others changed of administrators since this one last opened their list (activity.unseen). #}
+    {% if unseen_changes %}<p class="warning">{% trans count=unseen_changes, link=paths.admins ~ "#changes" %}{{ count }} change to administrators since you last looked. <a href="{{ link }}">See it</a>.{% pluralize %}{{ count }} changes to administrators since you last looked. <a href="{{ link }}">See them</a>.{% endtrans %}</p>{% endif %}
     {% if alert %}<p role="alert">{{ alert }}</p>{% endif %}
     {#- A notice about one section is said by its heading; any other, here. #}
     {% with section_id=none %}{% include "_notice.html" %}{% endwith %}

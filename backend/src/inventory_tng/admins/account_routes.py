@@ -1,7 +1,9 @@
 """An administrator's own account page (docs/decisions/0012): email,
-password, authenticators, recovery codes and sessions. Viewing it is not
-sensitive; every change is (guards.ConfirmedAdmin), and is recorded as
-theirs (db/sessions.set_actor). The rules are in accounts.py.
+password, the mail they want of others' changes, authenticators, recovery
+codes and sessions. Viewing it is not sensitive; every change but which
+mail they want is (guards.ConfirmedAdmin; accounts.choose_activity_mail
+says why), and each is recorded as theirs (db/sessions.set_actor). The
+rules are in accounts.py.
 """
 
 from collections.abc import Mapping
@@ -30,7 +32,7 @@ from inventory_tng.admins.paths import ACCOUNT
 from inventory_tng.core.db.errors import unique
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.local_time import site_zone
-from inventory_tng.core.mail import Notify
+from inventory_tng.core.mail import MailOn, Notify
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.models.admins import running_low
 from inventory_tng.web.admin_pages import admin_page, now
@@ -160,6 +162,22 @@ def change_email(
     if old and old.lower() != email.lower():
         notify.tell(old, admin.id, mail_messages.email_changed)
     return response
+
+
+@router.post(f"{ACCOUNT}/mail")
+def choose_mail(
+    signed: AdminSignedIn,
+    session: DbSession,
+    mail_on: MailOn,
+    activity_mail: Annotated[str, Form()] = "",
+) -> Response:
+    """Whether to be mailed what others change of who may sign in: offered
+    only where mail can be sent."""
+    if not mail_on:
+        return not_found()
+    accounts.choose_activity_mail(session, signed.admin.id, on=activity_mail == "on")
+    session.commit()
+    return redirect(ACCOUNT, notice="saved", section="mail")
 
 
 @router.post(f"{ACCOUNT}/password")

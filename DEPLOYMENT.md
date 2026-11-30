@@ -457,9 +457,12 @@ The app mails administrators the password links they ask for. It tells them when
 they are invited, when another administrator resets their sign-in or
 brings their account back, when the recovery token is used for them, and
 when their password changes, an authenticator is added or removed, a
-recovery code is used or new ones are made. Every
-administrator, the one who did it too, is told when one is invited, reset,
-retired, brought back or given a link with the recovery token.
+recovery code is used or new ones are made. An administrator who asks for
+it on Your account (off by default) is also mailed, even for what they did
+themselves, when one is invited, reset, retired, brought back or given a
+link with the recovery token, and when the sign-in settings change.
+Every administrator sees these on the Administrators page, counted on the
+other admin pages and listed on Home until they look.
 It sends through a provider's authenticated SMTP, such as Mailgun's or
 Gmail's:
 

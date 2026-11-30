@@ -641,6 +641,18 @@ def test_counts_activity(rolled_back: Recorded, session: Session) -> None:
     assert told[(("kind", "retired"),)] >= 1
 
 
+def test_counts_activity_mail_chosen(rolled_back: Recorded, session: Session) -> None:
+    """By choice; choosing what is so already writes and counts nothing."""
+    _, _, reader, _ = rolled_back
+    chosen = since(reader, "inventory.admin.activity_mail.changes")
+    ada, _ = new_admin(session)
+    accounts.choose_activity_mail(session, ada.id, on=True)
+    accounts.choose_activity_mail(session, ada.id, on=True)
+    accounts.choose_activity_mail(session, ada.id, on=False)
+    session.commit()  # Counted once committed.
+    assert chosen() == {(("choice", "on"),): 1, (("choice", "off"),): 1}
+
+
 def test_counts_count_lines_withheld(rolled_back: Recorded, session: Session) -> None:
     """Radios counted while three of them moved are not written: they are
     counted again."""

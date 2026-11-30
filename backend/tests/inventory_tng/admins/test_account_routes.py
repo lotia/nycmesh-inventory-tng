@@ -736,3 +736,55 @@ def test_changing_the_password_voids_password_links(
     client.post(f"{ACCOUNT}/password", data=form)
     (link,) = session.scalars(select(PasswordLink)).all()
     assert link.voided_at is not None
+
+
+def test_activity_mail_is_off_until_chosen_and_asks_no_code(
+    make_client: Callable[..., TestClient], session: Session
+) -> None:
+    """Off by default (Ali, 2026-11-29, New York time); turned on and off
+    from its own section, with no code even once the window has closed:
+    which mail one gets is no sensitive change."""
+    client = make_client(mailer=SentMail())
+    admin, key = new_admin(session)
+    sign_in_with(client, key=key)
+    box = read(client.get(ACCOUNT).text).one("input", name="activity_mail")
+    assert "checked" not in box.attrs
+    confirmed_long_ago(session)
+    done = client.post(f"{ACCOUNT}/mail", data={"activity_mail": "on"})
+    assert done.headers["location"] == f"{ACCOUNT}?notice=saved&section=mail#mail"
+    assert admin.activity_mail
+    shown = read(client.get(done.headers["location"]).text)
+    assert "checked" in shown.one("input", name="activity_mail").attrs
+    assert "Saved." in words_on(shown.one("section", id="mail"))
+    # Unticked, the box sends nothing.
+    client.post(f"{ACCOUNT}/mail", data={})
+    assert not admin.activity_mail
+
+
+def test_activity_mail_says_it_needs_an_email_address(
+    make_client: Callable[..., TestClient], session: Session
+) -> None:
+    """Chosen without an address, it would never come: the section says so,
+    until there is one."""
+    client = make_client(mailer=SentMail())
+    admin, key = new_admin(session)
+    sign_in_with(client, key=key)
+    needs = "Add an email address above to get this mail."
+    assert needs in words_on(read(client.get(ACCOUNT).text).one("section", id="mail"))
+    admin.email = "ada@example.org"
+    session.flush()
+    assert needs not in words_on(
+        read(client.get(ACCOUNT).text).one("section", id="mail")
+    )
+
+
+def test_activity_mail_is_not_offered_without_mail(
+    client: TestClient, session: Session, ada: tuple[Admin, str]
+) -> None:
+    admin, _ = ada
+    page = read(client.get(ACCOUNT).text)
+    assert page.all("section", id="mail") == []
+    refused = client.post(f"{ACCOUNT}/mail", data={"activity_mail": "on"})
+    assert refused.status_code == HTTPStatus.NOT_FOUND
+    session.refresh(admin)
+    assert not admin.activity_mail

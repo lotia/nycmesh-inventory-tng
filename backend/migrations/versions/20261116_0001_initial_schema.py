@@ -166,6 +166,12 @@ def upgrade() -> None:
             server_default=sa.text("false"),
             nullable=False,
         ),
+        sa.Column(
+            "activity_mail",
+            sa.Boolean(),
+            server_default=sa.text("false"),
+            nullable=False,
+        ),
         sa.CheckConstraint(
             "email ~ '^[^@[:space:]]+@[^@[:space:]]+$' AND length(email) <= 254",
             name=op.f("ck_admin_email"),
@@ -497,6 +503,15 @@ def upgrade() -> None:
         sa.Column("kind", sa.Text(), nullable=False),
         sa.Column("by_admin_id", sa.Integer(), nullable=True),
         sa.Column("admin_id", sa.Integer(), nullable=True),
+        sa.Column(
+            "changes",
+            postgresql.JSONB(none_as_null=True, astext_type=sa.Text()),
+            nullable=True,
+        ),
+        sa.CheckConstraint(
+            "changes IS NULL OR kind = 'sign_in_settings_changed'",
+            name=op.f("ck_activity_changes"),
+        ),
         sa.CheckConstraint(
             "kind IN ('invited', 'sign_in_reset', 'retired', 'restored', 'recovery_link_made', 'sign_in_settings_changed', 'locked_down', 'let_in', 'authenticators_retired')",
             name=op.f("ck_activity_kind"),
@@ -518,9 +533,32 @@ def upgrade() -> None:
     op.create_index(
         op.f("ix_activity_admin_id"), "activity", ["admin_id"], unique=False
     )
-    op.create_index("ix_activity_at", "activity", ["at"], unique=False)
     op.create_index(
         op.f("ix_activity_by_admin_id"), "activity", ["by_admin_id"], unique=False
+    )
+    op.create_table(
+        "activity_seen",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("activity_id", sa.Integer(), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["activity_id"],
+            ["activity.id"],
+            name=op.f("fk_activity_seen_activity_id_activity"),
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["id"],
+            ["admin.id"],
+            name=op.f("fk_activity_seen_id_admin"),
+            ondelete="RESTRICT",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_activity_seen")),
+    )
+    op.create_index(
+        op.f("ix_activity_seen_activity_id"),
+        "activity_seen",
+        ["activity_id"],
+        unique=False,
     )
     op.create_table(
         "admin_password",
@@ -567,7 +605,6 @@ def upgrade() -> None:
         sa.Column("confirmed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("last_sensitive_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("account_confirmed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("signed_in_before", sa.DateTime(timezone=True), nullable=True),
         sa.Column("user_agent", sa.Text(), nullable=True),
         sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(

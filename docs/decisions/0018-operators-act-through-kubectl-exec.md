@@ -39,8 +39,9 @@ after a key rotation. NYC Mesh's clusters allow `kubectl exec`
   `invite` makes an invite link the same way. A link's kind says what it
   does, and its maker who made it, so the pages and mails need nothing new for these.
   `lockdown` asks for how many administrators are current, so a slip
-  refuses rather than surprises. Both are told to every administrator
-  (0012) and kept in the history as `system:operator`.
+  refuses rather than surprises. Both are shown to every administrator
+  (0012), a lockdown mailed to each it retires, and kept in the history
+  as `system:operator`.
 - **A lost or leaked TOTP key retires authenticators in bulk**, the
   unreadable ones or all, keeping recovery codes, and signs those
   administrators out, as a session may be a thief's. Each is marked to set

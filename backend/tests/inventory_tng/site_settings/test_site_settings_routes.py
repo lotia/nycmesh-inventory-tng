@@ -97,10 +97,12 @@ SIGN_IN_FORM: Final = {
 def test_sign_in_settings_change_and_everyone_is_told(
     make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
 ) -> None:
+    """Mailed to those who asked; in the feed, with what changed, for all."""
     client = make_client(mailer=sent_mail)
-    _, key = new_admin(session, email="ada@example.org")
-    new_admin(session, "ben", email="ben@example.org")
-    new_admin(session, "carol")  # No address: not told.
+    _, key = new_admin(session, email="ada@example.org", activity_mail=True)
+    new_admin(session, "ben", email="ben@example.org", activity_mail=True)
+    new_admin(session, "carol", activity_mail=True)  # No address: not mailed.
+    new_admin(session, "dan", email="dan@example.org")  # Never asked.
     sign_in_with(client, key=key)
     version = shown(session.get_one(SignInSettings, 1))
     done = client.post(
@@ -123,10 +125,16 @@ def test_sign_in_settings_change_and_everyone_is_told(
         sent_mail[0].to, sent_mail[0].admin_id
     )
     assert (history(session, "sign_in_settings")[-1].actor or "").startswith("admin:")
-    # And in the feed, for carol, without an address.
-    assert activity.recent(session)[0].words == activity.WORDS[
-        "sign_in_settings_changed"
-    ]("ada", "")
+    # And in the feed, for carol and dan, old values and new, in the
+    # page's order.
+    assert activity.recent(session)[0].words == (
+        "ada changed the sign-in settings: TOTP from required to optional, "
+        "sessions from 7 days to 3 days, a code for a sensitive change from "
+        "24 hours to 12 hours, how long a code lasts unused from 60 minutes "
+        "to 30 minutes, the code for changing another administrator from 30 "
+        "minutes to 5 minutes, and a password link's form from 5 minutes to "
+        "7 minutes"
+    )
 
 
 @pytest.mark.parametrize(

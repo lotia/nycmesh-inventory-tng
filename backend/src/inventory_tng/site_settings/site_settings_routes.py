@@ -4,8 +4,9 @@ behaves (0011), and the reasons an adjustment may give
 (stock/counts/adjustments_routes.py).
 
 Sign-in settings are sensitive: changing them asks for a fresh code, and
-every administrator with an address is told, since one who could weaken
-them could otherwise do it unseen."""
+the change, old values and new, is recorded for every administrator to
+see and mailed to those who asked (admins/activity.py), since one who
+could weaken them could otherwise do it unseen."""
 
 from typing import Annotated, Final
 
@@ -235,12 +236,18 @@ def save_sign_in_settings(
     chosen, problems = forms.sign_in_fields(form)
     if problems:
         return _page(request, session, signed, problems=problems, values=form)
-    if all(getattr(current, field) == value for field, value in chosen.items()):
+    changes = {
+        field: (getattr(current, field), value)
+        for field, value in chosen.items()
+        if getattr(current, field) != value
+    }
+    if not changes:
         # Nothing to record, and nobody to tell.
         return redirect(SETTINGS, notice="saved", section="sign-in")
-    for field, value in chosen.items():
+    for field, (_, value) in changes.items():
         setattr(current, field, value)
-    # Mailed to every administrator in its own words, with the new values.
+    # Recorded with what changed; mailed to those who asked in its own
+    # words, with the new values.
     activity.record(
         session,
         "sign_in_settings_changed",
@@ -248,6 +255,7 @@ def save_sign_in_settings(
         None,
         notify,
         others=mail_messages.sign_in_settings_changed(current),
+        changes=changes,
     )
     once_committed(session, log.info, "sign-in settings changed", **chosen)
     changed(signed, session)

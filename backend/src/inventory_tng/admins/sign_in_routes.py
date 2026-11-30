@@ -413,6 +413,9 @@ def _new_authenticator_page(
             "title": AUTHENTICATOR_TITLE,
             "admin": signed.admin,
             "required": signed.needs_totp_setup,
+            # No count line while they must set this up: its link, the
+            # list, would send them back here.
+            "unseen_changes": 0 if signed.needs_totp_setup else None,
             # Set up when first signing in, there is nowhere yet to go back to.
             "back_link": None if signed.needs_totp_setup else (ACCOUNT, ACCOUNT_TITLE),
             "values": {} if name is None else {"authenticator_name": name},

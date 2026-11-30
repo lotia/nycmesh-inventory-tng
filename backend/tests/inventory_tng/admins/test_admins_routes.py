@@ -487,14 +487,16 @@ def test_a_code_typed_on_one_change_covers_the_next(
 def test_every_administrator_is_told_of_a_change(
     make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
 ) -> None:
-    """By mail if they gave an address, but not the one it was done to, who
-    is told in their own words; and on the administrators page."""
+    """By mail if they asked and gave an address, but not the one it was
+    done to, who is told in their own words whatever they asked; and on
+    the administrators page."""
     client = make_client(mailer=sent_mail)
-    _, key = new_admin(session, email="ada@example.org")
+    _, key = new_admin(session, email="ada@example.org", activity_mail=True)
     sign_in_with(client, key=key)
     ben, _ = new_admin(session, "ben", email="ben@example.org")
-    new_admin(session, "carol", email="carol@example.org")
-    new_admin(session, "dan")
+    new_admin(session, "carol", email="carol@example.org", activity_mail=True)
+    new_admin(session, "dan", activity_mail=True)
+    new_admin(session, "erin", email="erin@example.org")  # Never asked.
     made = client.post(f"{ADMINS}/{ben.id}/reset", data=with_code(session))
     assert made.status_code == HTTPStatus.OK
     told = {m.to: m for m in sent_mail if m.kind == "activity"}
@@ -509,29 +511,112 @@ def test_every_administrator_is_told_of_a_change(
     assert reset in listed
 
 
-def test_since_you_last_signed_in(
-    make_client: Callable[..., TestClient], session: Session
+def test_home_lists_what_the_line_counts(
+    admin_client: TestClient, session: Session
 ) -> None:
-    """What others changed since one's previous sign-in, on the home page;
-    nothing on a first sign-in, and nothing one did oneself."""
-    ada, _ = new_admin(session)
-    ben, ben_key = new_admin(session, "ben")
+    """Home's "Since you last looked" lists exactly the changes other
+    pages count, and shows no count line itself (Ali, 2026-11-30, New York
+    time): none of one's own, and none once the list has been opened."""
+    ada = admin_named(session, "ada")
+    ben, _ = new_admin(session, "ben")
     carol, _ = new_admin(session, "carol")
-    theirs = make_client(address="192.0.2.80")
-    assert sign_in_with(theirs, "ben", key=ben_key).status_code == HTTPStatus.SEE_OTHER
-    assert "Since you last signed in" not in text(theirs.get(paths.HOME))
+    assert "Since you last looked" not in text(admin_client.get(paths.HOME))
     now = datetime.now(UTC)
-    accounts.retire_admin(session, carol.id, ada.id, now, NO_MAIL)
-    accounts.restore_admin(session, carol.id, ben.id, now, NO_MAIL)
-    later = make_client(address="192.0.2.81")
-    assert (
-        sign_in_with(later, "ben", key=ben_key, later=True).status_code
-        == HTTPStatus.SEE_OTHER
+    accounts.retire_admin(session, carol.id, ben.id, now, NO_MAIL)
+    accounts.restore_admin(session, carol.id, ada.id, now, NO_MAIL)  # Her own.
+    accounts.reset_admin_sign_in(session, carol.id, ben.id, now, NO_MAIL)
+    page = admin_client.get(paths.HOME)
+    assert unseen_line(page) == ""
+    since = read(page.text).one("section", id="since")
+    assert "Since you last looked" in since.text
+    listed = [li.text for li in since.all("li")]
+    assert len(listed) == activity.unseen(session, ada.id)
+    assert unseen_line(admin_client.get(paths.ACCOUNT)).startswith(
+        f"{len(listed)} changes"
     )
-    home = text(later.get(paths.HOME))
-    assert "Since you last signed in" in home
-    assert "ada retired carol" in home
-    assert "ben brought back carol" not in home
+    assert "ben retired carol" in listed[1]
+    assert "ben reset carol's sign-in" in listed[0]
+    assert "ada brought back carol" not in since.text
+    admin_client.get(ADMINS)
+    assert "Since you last looked" not in text(admin_client.get(paths.HOME))
+
+
+def unseen_line(page: Response) -> str:
+    """The line at the top of an admin page counting others' changes since
+    the list was last opened, with where its link goes; "" without one."""
+    found = read(page.text).all("p", class_="warning")
+    lines = [p for p in found if "since you last looked" in p.text]
+    return " ".join(f"{p.text} -> {links(p)[0][1]}" for p in lines)
+
+
+def test_admin_pages_count_others_changes_until_the_list_is_opened(
+    admin_client: TestClient, session: Session
+) -> None:
+    """Counted per administrator (Ali, 2026-11-29, New York time): others'
+    changes since they last opened the administrators page, on every admin
+    page but Home, as a plain link (Ali, 2026-11-30, New York time); their
+    own are not counted, and opening the list clears it, for them alone."""
+    ada = admin_named(session, "ada")
+    ben, _ = new_admin(session, "ben")
+    carol, _ = new_admin(session, "carol")
+    now = datetime.now(UTC)
+    assert activity.unseen(session, ben.id) == 0
+    assert unseen_line(admin_client.get(paths.ACCOUNT)) == ""
+    accounts.retire_admin(session, carol.id, ben.id, now, NO_MAIL)
+    one = "1 change to administrators since you last looked. See it."
+    for path in (paths.ACCOUNT, f"{ADMINS}/{carol.id}"):
+        assert unseen_line(admin_client.get(path)) == f"{one} -> {ADMINS}#changes"
+    accounts.restore_admin(session, carol.id, ada.id, now, NO_MAIL)  # Her own.
+    accounts.reset_admin_sign_in(session, carol.id, ben.id, now, NO_MAIL)
+    assert unseen_line(admin_client.get(paths.ACCOUNT)).startswith(
+        "2 changes to administrators since you last looked. See them."
+    )
+    assert activity.unseen(session, ben.id) == 1  # Ada's restore.
+    assert unseen_line(admin_client.get(ADMINS)) == ""
+    assert unseen_line(admin_client.get(paths.ACCOUNT)) == ""
+    assert activity.unseen(session, ben.id) == 1
+    accounts.retire_admin(session, carol.id, ben.id, now, NO_MAIL)
+    assert unseen_line(admin_client.get(paths.ACCOUNT)).startswith("1 change")
+
+
+def test_the_list_shows_every_change_not_yet_seen_before_clearing_them(
+    admin_client: TestClient, session: Session
+) -> None:
+    """More unseen than a page lists are all shown, so none is cleared
+    unshown; once seen, the list is back to the newest."""
+    ben, _ = new_admin(session, "ben")
+    more = activity.SHOWN + 3
+    for _ in range(more):
+        activity.record(session, "retired", None, ben.id, NO_MAIL)
+    listed = read(admin_client.get(ADMINS).text).one("section", id="changes")
+    assert len(listed.all("li")) == more
+    listed = read(admin_client.get(ADMINS).text).one("section", id="changes")
+    assert len(listed.all("li")) == activity.SHOWN
+
+
+def test_no_count_while_an_authenticator_must_be_set_up(
+    client: TestClient, session: Session
+) -> None:
+    """The list would send them back to the setup page, so it is not
+    linked from there."""
+    ada, _ = new_admin(session, totp=False)
+    ben, _ = new_admin(session, "ben")
+    activity.record(session, "retired", None, ben.id, NO_MAIL)
+    assert activity.unseen(session, ada.id) == 1
+    sign_in_with(client)
+    assert unseen_line(client.get(paths.NEW_AUTHENTICATOR)) == ""
+
+
+def test_one_invited_starts_with_what_came_before_seen(session: Session) -> None:
+    ada, _ = new_admin(session)
+    ben, _ = new_admin(session, "ben")
+    accounts.retire_admin(session, ben.id, ada.id, datetime.now(UTC), NO_MAIL)
+    grace, _ = accounts.invite(
+        session, "grace", None, ada.id, datetime.now(UTC), NO_MAIL
+    )
+    assert activity.unseen(session, grace.id) == 0
+    # Ada's retire and invite.
+    assert activity.unseen(session, ben.id) == len(activity.recent(session))
 
 
 def test_the_operators_changes_say_so(session: Session) -> None:

@@ -7,7 +7,9 @@ everyone told; new recovery codes need an authenticator's code), 2026-11-10 by 0
 (the operator's commands; a code asked for while recovery codes remain),
 2026-11-29, New York time (a password link opened once, on one device; a
 finished link's hashes cleared; a password link's words, its time after
-Continue, and its mails; every finished secret's hash cleared)
+Continue, and its mails; every finished secret's hash cleared; activity
+mail opt-in), 2026-11-30, New York time (changes counted since you last
+looked, and listed on Home)
 
 ## Context
 
@@ -99,8 +101,9 @@ without a deployment.
 
 - **The TOTP policy and the four times live in the database**, in one row
   that administrators change from a page. Changing them is a sensitive
-  action, is recorded in the history, and is emailed to every administrator
-  with an address.
+  action, is recorded in the history and in the activity list with its old
+  and new values, and is emailed to the administrators who asked (see the
+  amendment on activity mail).
 - **Another administrator can reset an account's sign-in.** At once, its
   password goes, its authenticators are retired, its recovery codes and
   other links are voided and its sessions end, so nothing a thief may hold
@@ -143,11 +146,12 @@ without a deployment.
   their own code at all. That is the operator's to stop.
 - **Every administrator is told of these changes**, of an invite, of a
   link made with the recovery token and of a change to the sign-in
-  settings: mailed if they gave an address (the
-  one who did it too, in case it was not them; not the one it was done to,
-  who gets their own mail), and shown on the administrators page ("Recent
-  changes") and, for what others did since they last signed in, on the
-  home page, so those without an address hear of it too. Each is kept in
+  settings: shown on the administrators page ("Recent changes"), and,
+  for what others did that they have not seen there, counted on every
+  other admin page and listed on the home page. Those who asked are mailed
+  too (the one who did it as well, in case it was not them; not the one it
+  was done to, who gets their own mail), as the amendment on activity mail
+  says. Each is kept in
   `activity`, which the app may only add to, by kind, who did it and to
   whom, for good. A new kind is a name, its words (activity.py) and its
   migration's check.
@@ -216,14 +220,15 @@ deployment settings, where administrators could not change it.
   machine can still change the catalogue for a week, unless ended from the
   account page.
 - Any administrator can take over another's account with a password link. The
-  history shows who made it, and every administrator is told.
+  history shows who made it, and every administrator sees it listed.
 - Anyone who reads the database can copy the TOTP keys, until they are
   encrypted at rest (inventory-tng-8i4.48).
 - The page's words never reveal that a password was right, but its timing
   can: a right password goes on to a few more database queries. What that
   tells an attacker is worth at most ten code guesses every 15 minutes.
 - An administrator who could change the TOTP policy could weaken it; the
-  history and the email to every administrator are what make that visible.
+  history and the activity list, counted on every admin page, are what
+  make that visible.
 
 ## Amendment: limits shared by every instance (2026-11-09)
 
@@ -345,3 +350,31 @@ New York time:
   check constraints. A time running out can't be a check, so links and
   sessions past their time are left to the sweep and to sign-in, and no
   lookup matches them meanwhile.
+
+## Amendment: activity mail is opt-in (2026-11-29)
+
+Every change to administrators and the sign-in settings was mailed to
+every administrator with an address, which spams them
+(inventory-tng-ru40). Ali decided on 2026-11-29, New York time:
+
+- **Activity mail is opt-in per administrator, off by default**: "Mail me
+  when an administrator account or the sign-in settings change", on Your
+  account, offered only when the server can send mail. Choosing it asks
+  for no code: it is off by default, so turning it off hides nothing an
+  account left as it was would see.
+- **Mail about one's own account always comes**: the mail to the one a
+  change was done to, and every notice of their own (a reset, a password
+  changed, a recovery code used). A lockdown tells each administrator it
+  retires.
+- **The activity list stays complete, and is the record.**
+- **Admin pages say "N changes to administrators since you last looked.
+  See them."** (these words, Ali, 2026-11-30, New York time), linking to
+  the list: counted per administrator, from
+  the newest change they were shown there, and cleared once they open it.
+  The list then shows every change they had not seen, however many, and
+  one made while it opens stays counted. Changes they made themselves are
+  not counted.
+- **Home lists those changes instead** (Ali, 2026-11-30, New York time):
+  its section "Since you last looked" (once "Since you last signed in")
+  lists exactly the changes the line counts, and Home shows no line. It
+  too clears once they open the list.

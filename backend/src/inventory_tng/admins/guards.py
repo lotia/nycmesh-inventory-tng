@@ -51,6 +51,7 @@ from starlette.exceptions import HTTPException
 from inventory_tng.admins import accounts, authenticator_totp, mail_messages
 from inventory_tng.admins.paths import (
     ACCOUNT,
+    ADMINS,
     CONFIRM,
     FORGOT,
     HOME,
@@ -122,6 +123,7 @@ cast(dict[str, Any], templates.env.globals).update(
         "confirm": CONFIRM,
         "new_authenticator": NEW_AUTHENTICATOR,
         "account": ACCOUNT,
+        "admins": ADMINS,
         "forgot": FORGOT,
         "password": PASSWORD,
         "password_open": PASSWORD_OPEN,

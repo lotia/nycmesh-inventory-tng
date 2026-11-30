@@ -179,11 +179,14 @@ class Notifier:
         *,
         but: int | None = None,
     ) -> None:
-        """Mail every current administrator with an address, `but` one."""
+        """Mail every current administrator with an address who asked for
+        this mail on their account page (Admin.activity_mail), `but` one."""
         if not self.on:
             return
         query = select(Admin.id, Admin.email).where(
-            Admin.retired_at.is_(None), Admin.email.is_not(None)
+            Admin.retired_at.is_(None),
+            Admin.email.is_not(None),
+            Admin.activity_mail.is_(True),
         )
         if but is not None:
             query = query.where(Admin.id != but)

@@ -91,9 +91,11 @@ def new_admin(
     *,
     totp: bool = True,
     email: str | None = None,
+    activity_mail: bool = False,
 ) -> tuple[Admin, str | None]:
-    """An administrator with PASSWORD, and their authenticator's key."""
-    admin = Admin(username=username, email=email)
+    """An administrator with PASSWORD, and their authenticator's key;
+    mailed others' changes to administrators if `activity_mail`."""
+    admin = Admin(username=username, email=email, activity_mail=activity_mail)
     session.add(admin)
     session.flush()
     session.add(
