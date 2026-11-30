@@ -41,8 +41,7 @@ from inventory_tng.admins import (
     paths,
 )
 from inventory_tng.admins.paths import ADMINS
-from inventory_tng.catalogue import categories, items, items_routes
-from inventory_tng.catalogue.paths import ITEMS
+from inventory_tng.catalogue import categories, items, items_routes, package_routes
 from inventory_tng.catalogue.units import changes, reading_rules, recounts, units
 from inventory_tng.core.db import locking
 from inventory_tng.core.db.base import Base
@@ -57,7 +56,6 @@ from inventory_tng.core.db.sessions import (
 from inventory_tng.core.mail import Message, Notify
 from inventory_tng.core.settings import RateLimits
 from inventory_tng.devices import devices, devices_routes
-from inventory_tng.devices.paths import DEVICES
 from inventory_tng.labels import labels
 from inventory_tng.models.admins import (
     ActivitySeen,
@@ -91,6 +89,7 @@ from inventory_tng.stock.open_packages import open_packages, over_recorded
 from inventory_tng.stock.paths import COUNTS, LENGTHS, USED_UP
 from inventory_tng.volunteers import volunteers, volunteers_routes
 from inventory_tng.volunteers.paths import VOLUNTEERS
+from inventory_tng.web.forms import CHANGED, RULES
 from inventory_tng.web.single_use_forms import FIELD
 
 from helpers.api_json import as_sent
@@ -103,7 +102,9 @@ from helpers.concurrency import (
     newest_ids,
 )
 from helpers.devices import new_device
+from helpers.edit_forms import FORMS
 from helpers.mail import NO_MAIL, SentMail
+from helpers.markup import text as page_text
 from helpers.over_recorded import correct_check
 from helpers.rows import item_fields, shown, tag
 from helpers.sign_in import (
@@ -3027,51 +3028,19 @@ def test_the_catalogue_route_reads_one_snapshot(
     assert seen == [("repeatable read", "on")]
 
 
-def _unlocked_forms(
-    session: Session,
-) -> dict[str, tuple[object, str, dict[str, str], Base, str, str]]:
-    """Each form checked first by locking.stale_as_read, which takes no
-    lock: the route's module, where it is sent, what it sends but its
-    version, its row, and a column another administrator saves meanwhile
-    with its new value."""
-    radios = Category(name="Radios")
-    session.add(radios)
-    session.flush()
-    item = Item(name="LiteBeam", category_id=radios.id)
-    ada = Volunteer(name="Ada")
-    session.add_all([item, ada])
-    device, _ = new_device(session)
-    session.flush()
-    return {
-        "item": (
-            items_routes,
-            f"{ITEMS}/{item.id}",
-            {"category_id": str(radios.id), "unit": "each", "name": "LiteBeam 5AC"},
-            item,
-            "notes",
-            "Outdoor only",
-        ),
-        "volunteer": (
-            volunteers_routes,
-            f"{VOLUNTEERS}/{ada.id}",
-            {"name": "Ada L", "email": ""},
-            ada,
-            "email",
-            "ada@example.org",
-        ),
-        "device": (
-            devices_routes,
-            f"{DEVICES}/{device.id}",
-            {"label": "Store tablet"},
-            device,
-            "label",
-            "Lost",
-        ),
-    }
+# Each form whose route checks it first by locking.stale_as_read, which
+# takes no lock, with the module the route calls it from. Every other
+# edit form's route locks its row before it checks.
+UNLOCKED: Final = {
+    "item": items_routes,
+    "package": package_routes,
+    "volunteer": volunteers_routes,
+    "device": devices_routes,
+}
 
 
 @pytest.mark.end_to_end
-@pytest.mark.parametrize("name", ["item", "volunteer", "device"])
+@pytest.mark.parametrize("name", UNLOCKED)
 def test_a_save_after_the_unlocked_check_is_still_refused(
     committed: Committed,
     admins: Admins,
@@ -3086,7 +3055,8 @@ def test_a_save_after_the_unlocked_check_is_still_refused(
     client, _ = real_client
     signed_in_as_ben(committed, client, admins[2])
     setup = committed.session()
-    module, path, sends, row, column, meanwhile = _unlocked_forms(setup)[name]
+    make, column, meanwhile = FORMS[name]
+    path, sends, row, field = make(setup)
     setup.commit()
     model, row_id, version = type(row), getattr(row, "id"), shown(row)  # noqa: B009
     unlocked = locking.stale_as_read
@@ -3098,8 +3068,66 @@ def test_a_save_after_the_unlocked_check_is_still_refused(
         other.commit()
         return stale
 
-    monkeypatch.setattr(module, "stale_as_read", saved_meanwhile)
-    refused = client.post(path, data=sends | {"version": version})
+    monkeypatch.setattr(UNLOCKED[name], "stale_as_read", saved_meanwhile)
+    refused = client.post(path, data=sends | {field: version})
     assert refused.status_code == HTTPStatus.CONFLICT
+    assert str(RULES[CHANGED]) in page_text(refused)
     after = committed.session().get_one(model, row_id)
     assert getattr(after, column) == meanwhile
+
+
+@pytest.mark.end_to_end
+@pytest.mark.parametrize(
+    ("name", "deleting"),
+    [
+        *((name, False) for name in FORMS if name not in UNLOCKED),
+        pytest.param("reading", True, id="reading-deleted"),
+    ],
+)
+def test_a_save_waiting_for_anothers_lock_is_refused_once_it_commits(
+    committed: Committed,
+    admins: Admins,
+    real_client: tuple[TestClient, SentMail],
+    name: str,
+    deleting: bool,
+) -> None:
+    """Another administrator's save holds the row's lock when the form is
+    sent: the route waits for it, then reads the row afresh as it locks
+    it, so the form is refused as changed since it was shown and the
+    other's change kept, not lost (inventory-tng-y2y1)."""
+    client, _ = real_client
+    signed_in_as_ben(committed, client, admins[2])
+    setup = committed.session()
+    make, column, meanwhile = FORMS[name]
+    path, sends, row, field = make(setup)
+    if deleting:
+        path, sends = f"{path}/delete", {}
+    setup.commit()
+    model, row_id, version = type(row), getattr(row, "id"), shown(row)  # noqa: B009
+    # What a save could change, put back however the test ends, as a
+    # settings row outlives it.
+    was = {
+        each: getattr(row, each) for each in [column, *sends] if hasattr(model, each)
+    }
+    other = committed.session()
+    try:
+        setattr(other.get_one(model, row_id), column, meanwhile)
+        other.flush()
+        sent = sends | {field: version}
+        worker = committed.blocked(None, lambda: client.post(path, data=sent))
+        other.commit()
+        refused = cast(Answer, worker.finished().result)
+        assert refused.status_code == HTTPStatus.CONFLICT
+        assert str(RULES[CHANGED]) in page_text(refused)
+        after = committed.session().get_one(model, row_id)
+        assert getattr(after, column) == meanwhile
+    finally:
+        # Its lock let go, if the test failed before it committed, so
+        # restoring does not wait on it.
+        other.rollback()
+        restoring = committed.session()
+        # Gone if a delete was let through.
+        if (kept := restoring.get(model, row_id)) is not None:
+            for each, value in was.items():
+                setattr(kept, each, value)
+            restoring.commit()
