@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
 from fastapi import FastAPI
@@ -10,6 +10,8 @@ from inventory_tng.app import create_app
 from inventory_tng.core.db.sessions import make_engine
 from inventory_tng.core.settings import Redaction, Settings
 from inventory_tng.server import create_server, flush_when_stopped
+
+from helpers.settings import window
 
 
 def test_sets_up_logging_then_builds_the_app(
@@ -84,7 +86,7 @@ def test_starting_warns_while_traces_leave_unredacted(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("LOG_FORMAT", "json")
-    until = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+    until = window()
     monkeypatch.setenv("TRACE_REDACTION_OFF_UNTIL", until)
     create_server()
     lines = [json.loads(out) for out in capsys.readouterr().out.splitlines()]

@@ -13,10 +13,12 @@ from typing import Final
 
 import structlog
 from structlog.typing import EventDict, Processor
+from uvicorn.logging import TRACE_LOG_LEVEL
 
 from inventory_tng.core import request_logging
 from inventory_tng.core.masking import Masker
-from inventory_tng.core.settings import Settings
+from inventory_tng.core.settings import TRACE, Settings
+from inventory_tng.core.uvicorn_lines import ACCESS, ASGI, ERROR, gate
 
 log = structlog.get_logger(__name__)
 
@@ -27,14 +29,9 @@ QUIET: Final = {"sqlalchemy.engine": "WARNING"}
 # `python -m inventory_tng` (bare `uvicorn`): taken back here, in every
 # process that loads the app, so their lines reach our handler. dictConfig
 # drops their own handlers. NOTSET follows LOG_LEVEL; LOG_LEVELS overrides it.
-UVICORN: Final = ("uvicorn", "uvicorn.error", "uvicorn.asgi")
-
-# uvicorn's access log, which prints query strings and client addresses
-# unmasked (our request line replaces it). It is left with no handler and no
-# propagation, so its hasHandlers() is False, which is how uvicorn decides not
-# to write it at all, however uvicorn was started. A LOG_LEVELS entry for it
-# is ignored, with a warning.
-ACCESS: Final = "uvicorn.access"
+# The access, ASGI and TRACE lines pass only while redaction is off
+# (uvicorn_lines).
+UVICORN: Final = ("uvicorn", ERROR, ACCESS, ASGI)
 
 
 def add_process(_logger: object, _method: str, event: EventDict) -> EventDict:
@@ -105,7 +102,15 @@ def configure_logging(settings: Settings) -> Masker:
     }
     for name in UVICORN:
         loggers[name]["propagate"] = True
-    loggers[ACCESS] = {"propagate": False}
+    # uvicorn's access line repeats our request line. Unless LOG_LEVELS names
+    # it, it has no handler and does not propagate, so its hasHandlers() is
+    # False, which is how uvicorn decides not to build it at all, however
+    # uvicorn was started.
+    loggers[ACCESS]["propagate"] = ACCESS in config.levels
+    # Before the access log propagates, so no line passes ungated.
+    gate(masker, client_address=config.client_address)
+    # LOG_LEVELS may name uvicorn's TRACE, which dictConfig looks up by name.
+    logging.addLevelName(TRACE_LOG_LEVEL, TRACE)
     logging.config.dictConfig(
         {
             "version": 1,
@@ -135,8 +140,16 @@ def configure_logging(settings: Settings) -> Masker:
     configure_structlog(masker)
     if config.unmask_secrets:
         log.warning("secrets are not masked", log_unmasked=True)
-    if ACCESS in config.levels:
+    if ACCESS in config.levels and masker.redact:
+        log.info("uvicorn's access line is written only while redaction is off")
+    if logging.getLogger(ERROR).getEffectiveLevel() <= TRACE_LOG_LEVEL:
+        # uvicorn adds its message logger once, as it loads the app, if
+        # uvicorn.error is at TRACE then; the window closing drops its lines
+        # but does not take it out.
         log.warning(
-            "LOG_LEVELS for uvicorn.access is ignored: its access log stays off"
+            "LOG_LEVELS sets TRACE: every ASGI message builds a log record "
+            "until the next restart, even after LOG_REDACTION_OFF_UNTIL; "
+            "remove the setting after the window",
+            trace_loggers=sorted(k for k, v in config.levels.items() if v == TRACE),
         )
     return masker

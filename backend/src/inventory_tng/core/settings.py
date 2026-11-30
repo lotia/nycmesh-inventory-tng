@@ -14,6 +14,9 @@ from sqlalchemy.exc import ArgumentError
 from inventory_tng.core.local_env import CLONE
 
 LEVELS: Final = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+# A single logger may also go down to uvicorn's TRACE (docs/decisions/0005).
+TRACE: Final = "TRACE"
+LOGGER_LEVELS: Final = (TRACE, *LEVELS)
 ENVIRONMENTS: Final = ("development", "production")
 DEFAULT_PORTS: Final = {"http": 80, "https": 443}
 # The highest TCP port: a port number is 16 bits.
@@ -444,10 +447,12 @@ def _database_url(value: str, name: str = "DATABASE_URL") -> str:
     )
 
 
-def _level(value: str, name: str) -> str:
+def _level(value: str, name: str, allowed: tuple[str, ...] = LEVELS) -> str:
     level = value.strip().upper()
-    if level not in LEVELS:
-        raise SettingsError(f"{name} must be one of {', '.join(LEVELS)}, not {value!r}")
+    if level not in allowed:
+        raise SettingsError(
+            f"{name} must be one of {', '.join(allowed)}, not {value!r}"
+        )
     return level
 
 
@@ -460,7 +465,7 @@ def _levels(value: str) -> dict[str, str]:
             raise SettingsError(
                 f"LOG_LEVELS entries look like name=LEVEL, not {pair!r}"
             )
-        levels[logger] = _level(level, f"LOG_LEVELS for {logger}")
+        levels[logger] = _level(level, f"LOG_LEVELS for {logger}", LOGGER_LEVELS)
     return levels
 
 

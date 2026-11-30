@@ -132,8 +132,18 @@ see more of one for a while:
    when, and each warns again hourly. Every log line carries
    `redaction=off`, or every span `inventory.redaction=off`. Secrets stay
    masked.
-3. Past the time, redaction comes back on by itself. Remove the setting at
-   the next deploy.
+3. For uvicorn's access line too, with each request's query string and
+   client address (unless `LOG_CLIENT_ADDRESS=false`), also set
+   `LOG_LEVELS=uvicorn.access=INFO`. It is written only while log
+   redaction is off. Its secrets stay masked: a password link's token, and
+   cookie and Authorization values (docs/decisions/0005).
+4. For each ASGI message and each connection made and lost as well, set
+   `LOG_LEVELS=uvicorn=TRACE` (with the access line,
+   `uvicorn=TRACE,uvicorn.access=INFO`). Each process then warns at
+   start-up: uvicorn adds its message logger once, so every ASGI message
+   costs a log record until the next restart, even after the window.
+5. Past the time, redaction comes back on by itself, and uvicorn's lines
+   stop. Remove the settings, and restart if `uvicorn=TRACE` was set.
 
 A collector in between may keep its own redaction; relax or route it on
 purpose if the unredacted spans are to reach you.

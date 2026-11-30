@@ -36,7 +36,8 @@ that data is often exactly what is needed.
   `TRACE_REDACTION_OFF_UNTIL`, an ISO 8601 time at most
   `REDACTION_OFF_MAX_HOURS` (default 6) away. Past it, redaction comes back on
   by itself. While it is off, each worker warns at startup and hourly, and
-  log lines and spans are marked.
+  log lines and spans are marked. uvicorn's access line, asked for, is
+  written only then (0005).
 - **The OpenTelemetry Collector's redaction processor is a second layer**,
   not wired to these switches, and never the only one: the Datadog Agent has
   no generic allow-list.

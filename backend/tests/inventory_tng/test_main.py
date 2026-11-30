@@ -26,7 +26,6 @@ def test_uvicorn_leaves_logging_to_us(runs: dict[str, object]) -> None:
     assert runs["app"] == "inventory_tng.server:create_server"
     assert runs["factory"] is True
     assert runs["log_config"] is None
-    assert runs["access_log"] is False
     assert (runs["host"], runs["port"], runs["workers"]) == ("127.0.0.1", 8000, 1)
     assert runs["reload"] is False
 

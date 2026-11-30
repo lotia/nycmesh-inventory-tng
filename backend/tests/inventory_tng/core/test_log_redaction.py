@@ -18,7 +18,7 @@ from inventory_tng.core.settings import Redaction, SettingsError
 from inventory_tng.core.telemetry import StructlogBridge, Telemetry
 from inventory_tng.server import create_server
 
-from helpers.settings import settings
+from helpers.settings import settings, window
 
 NOW: Final = datetime(2026, 11, 9, 12, tzinfo=UTC)
 LINE: Final = {"event": "x", "email": "jane@example.org", "password": "hunter2"}
@@ -114,7 +114,7 @@ def test_starting_warns_while_logs_leave_unredacted(
 
 
 def test_the_settings_reach_the_masker(capsys: pytest.CaptureFixture[str]) -> None:
-    until = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+    until = window()
     configure_logging(settings(LOG_FORMAT="json", LOG_REDACTION_OFF_UNTIL=until))
     structlog.get_logger("inventory_tng.test").info("x", email="jane@example.org")
     (line,) = [json.loads(out) for out in capsys.readouterr().out.splitlines()]

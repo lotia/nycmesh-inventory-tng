@@ -1633,11 +1633,13 @@ test it; how to see them in production for a while is in DEPLOYMENT.md.
 
 Logs are colourised on a terminal. `LOG_LEVEL=DEBUG` turns on debug logs,
 `LOG_LEVELS` sets single loggers' levels (`sqlalchemy.engine=INFO` shows SQL,
-with its parameters hidden; one for `uvicorn.access` is ignored, decision
-0005), and `LOG_FORMAT=json` prints the JSON that production emits. Every
-request is logged once, health checks included; `LOG_HEALTH_CHECKS=false`
-moves successful ones to `debug`. In tests, check log lines with
-structlog's `capture_logs()`.
+with its parameters hidden), and `LOG_FORMAT=json` prints the JSON that
+production emits. Every request is logged once, health checks included;
+`LOG_HEALTH_CHECKS=false` moves successful ones to `debug`.
+`LOG_LEVELS=uvicorn.access=INFO` adds uvicorn's access line, with the query
+string (its secrets masked unless `UNMASK_SECRETS`), and `uvicorn=TRACE` each
+ASGI message, both written only while redaction is off (decision 0005). In
+tests, check log lines with structlog's `capture_logs()`.
 
 Exporting logs and metrics over OpenTelemetry stays off unless
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set (or a signal's own endpoint, such as

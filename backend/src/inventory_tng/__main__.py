@@ -2,9 +2,10 @@
 
 uvicorn is told not to configure logging (`log_config=None`), so it leaves
 the setup main has just done (docs/decisions/0005, 0007). Its access log is
-off (`access_log=False`), and configure_logging() keeps it off in every
-process. It reads FORWARDED_ALLOW_IPS from the environment itself: set it to
-the reverse proxy's address, so the logged client address is the real one.
+configure_logging()'s to decide, in every process: off unless asked for, and
+then only while log redaction is off. It reads FORWARDED_ALLOW_IPS from the
+environment itself: set it to the reverse proxy's address, so the logged
+client address is the real one.
 """
 
 import argparse
@@ -51,7 +52,6 @@ def main(argv: Sequence[str] | None = None) -> None:
         reload_dirs=[str(PACKAGE)] if args.reload else None,
         workers=args.workers,
         log_config=None,
-        access_log=False,
     )
 
 

@@ -157,14 +157,16 @@ def restore_logging() -> Iterator[None]:
     """Every logger put back after each test, as a command's main calls
     configure_logging(), which takes over the root and named loggers and
     binds the root's handler to the stdout of the moment (a test's capture,
-    closed after it): left so, later tests' logs print tracebacks. Handlers
-    pytest has put on for the phase are left to it."""
+    closed after it): left so, later tests' logs print tracebacks. Filters
+    go back too (uvicorn_lines.gate). Handlers pytest has put on for the
+    phase are left to it."""
     saved = {
         lg: (
             [h for h in lg.handlers if not _pytests(h)],
             lg.level,
             lg.propagate,
             lg.disabled,
+            list(lg.filters),
         )
         for lg in _loggers()
     }
@@ -173,13 +175,15 @@ def restore_logging() -> Iterator[None]:
         # A logger the test brought into being goes back to a new logger's
         # defaults; a library's own NullHandler, put on as it was imported,
         # stays.
-        handlers, level, propagate, disabled = saved.get(lg) or (
+        handlers, level, propagate, disabled, filters = saved.get(lg) or (
             [h for h in lg.handlers if type(h) is logging.NullHandler],
             logging.NOTSET,
             True,
             False,
+            [],
         )
         lg.handlers[:] = [*filter(_pytests, lg.handlers), *handlers]
+        lg.filters[:] = filters
         lg.level, lg.propagate, lg.disabled = level, propagate, disabled
     configure_structlog()
 
