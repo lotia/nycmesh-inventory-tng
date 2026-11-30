@@ -599,6 +599,22 @@ def test_a_link_that_doesnt_work_says_where_to_ask(
     assert "Whoever runs the server can make a recovery token" in text(shown)
 
 
+def test_without_mail_an_emailed_link_that_doesnt_work_offers_no_mail(
+    make_client: Callable[..., TestClient], session: Session
+) -> None:
+    """Mail turned off since it was sent: asking by mail would be refused."""
+    client = make_client()
+    admin, _ = new_admin(session, "ada", email="ada@example.org")
+    token = password_link(session, admin, "emailed")
+    open_link(client, token)
+    run_out_handle(
+        session, session.query(PasswordLink).filter_by(admin_id=admin.id).one()
+    )
+    shown = read(landing(client, token).text)
+    assert "Request a new one." in shown.text
+    assert paths.FORGOT not in [a.get("href") for a in shown.all("a")]
+
+
 def test_a_link_used_in_another_browser_warns_to_reset(
     client: TestClient, session: Session, make_client: Callable[..., TestClient]
 ) -> None:

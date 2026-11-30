@@ -2,6 +2,7 @@
 {% from "admins/_code_field.html" import code_field %}
 {% from "_table.html" import table %}
 {% from "_described_by.html" import described_by, field_problem with context %}
+{% from "admins/_email_hint.html" import email_hint with context %}
 {% from "admins/_new_password.html" import new_password_boxes with context %}
 {% block main %}
 <nav aria-label="{% trans %}On this page{% endtrans %}">
@@ -18,7 +19,7 @@
   <h2>{% trans %}Email{% endtrans %}</h2>
   {% with section_id="email" %}{% include "_notice.html" %}{% endwith %}
   <form method="post" action="{{ paths.account }}/email">
-    <label>{% trans %}Email{% endtrans %} <span class="hint">{% trans %}optional: lets you reset your own password{% endtrans %}</span>
+    <label>{% trans %}Email{% endtrans %} {{ email_hint() }}
       <input name="email" type="email" value="{{ values.get('email', admin.email or '') }}" autocomplete="email"{{ described_by("email", labelled=true) }}>
       {{ field_problem("email") }}
     </label>

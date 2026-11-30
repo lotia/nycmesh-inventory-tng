@@ -40,7 +40,7 @@ from inventory_tng.admins.paths import (
 )
 from inventory_tng.core.db.sessions import DbSession, SessionFactory, Sessions
 from inventory_tng.core.local_time import site_zone
-from inventory_tng.core.mail import Mailer, Notify, deliver
+from inventory_tng.core.mail import Mailer, MailSettings, Notify, deliver
 from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.models.admins import Admin, PasswordLink, PasswordLinkKind
 from inventory_tng.web.admin_pages import now
@@ -114,7 +114,6 @@ def _forgot_page(
         "admins/forgot.html",
         {
             "title": FORGOT_TITLE,
-            "mail_on": request.app.state.settings.mail is not None,
             "notice": notice,
             "alert": alert,
         },
@@ -133,10 +132,10 @@ def forgot(
     session: DbSession,
     sessions: Sessions,
     notify: Notify,
+    config: MailSettings,
     username: Annotated[str, Form()] = "",
 ) -> Response:
-    config = request.app.state.settings.mail
-    if config is None or not notify.on:
+    if config is None:
         return _forgot_page(request, status_code=HTTPStatus.NOT_FOUND)
     if not accounts.may_ask_for_reset(
         session, rate_key(request), request.app.state.settings.rate_limits

@@ -1,0 +1,7 @@
+{#- An email box's hint: it promises a reset only when the server can send
+mail (`mail_on`; Ali, 2026-11-29, New York time, inventory-tng-af1x).
+`theirs` for another administrator's box, as the invite form's. Imported
+with context, for `mail_on`. -#}
+{% macro email_hint(theirs=false) -%}
+<span class="hint">{% if not mail_on %}{% trans %}optional{% endtrans %}{% elif theirs %}{% trans %}optional: lets them reset their own password{% endtrans %}{% else %}{% trans %}optional: lets you reset your own password{% endtrans %}{% endif %}</span>
+{%- endmacro %}

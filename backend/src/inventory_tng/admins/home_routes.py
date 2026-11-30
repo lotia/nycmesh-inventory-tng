@@ -15,6 +15,7 @@ from inventory_tng.catalogue.paths import CATEGORIES, ITEMS
 from inventory_tng.catalogue.queries import current_count
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.local_time import site_zone
+from inventory_tng.core.mail import MailOn
 from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.models.catalogue import Category, Item
 from inventory_tng.models.places import Location
@@ -58,13 +59,15 @@ COUNTED: Final = {
 
 
 @router.get(HOME)
-def home(request: Request, signed: AdminSignedIn, session: DbSession) -> Response:
+def home(
+    request: Request, signed: AdminSignedIn, session: DbSession, mail_on: MailOn
+) -> Response:
     current = {path: current_count(session, model) for path, model in COUNTED.items()}
     # While it is so, every administrator is told.
     warnings: list[Advice] = []
     if accounts.admins_who_can_sign_in(session) == 1:
         warnings.append(Advice(ALONE, ADMINS, INVITE_ANOTHER))
-    if not signed.admin.email and request.app.state.settings.mail is not None:
+    if not signed.admin.email and mail_on:
         warnings.append(Advice(NO_EMAIL, ACCOUNT, ADD_ONE))
     # What others changed of who may sign in since this administrator last
     # signed in, so those without an email hear of it too.

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from inventory_tng.core.db.sessions import make_database
 from inventory_tng.core.local_env import load_local_env
 from inventory_tng.core.logs import configure_logging
-from inventory_tng.core.mail import Notifier, SmtpMailer
+from inventory_tng.core.mail import Notifier, SmtpMailer, mail_settings_from_environ
 from inventory_tng.core.settings import Settings
 
 log = structlog.get_logger(__name__)
@@ -63,7 +63,7 @@ def run_command_telling(
     tasks = BackgroundTasks()
 
     def telling(session: Session, args: argparse.Namespace) -> int:
-        mail = Settings.from_environ().mail
+        mail = mail_settings_from_environ()
         return run(session, args, Notifier(SmtpMailer(mail) if mail else None, tasks))
 
     code = run_command(telling, args)

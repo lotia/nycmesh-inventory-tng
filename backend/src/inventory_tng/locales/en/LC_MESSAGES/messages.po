@@ -1347,6 +1347,10 @@ msgid "Changing it signs you out everywhere else."
 msgstr ""
 
 #: src/inventory_tng/templates/site_settings/settings.html
+msgid "Changing these asks for a fresh code, and every administrator is told."
+msgstr ""
+
+#: src/inventory_tng/templates/site_settings/settings.html
 msgid ""
 "Changing these asks for a fresh code, and every administrator with an "
 "email is told."
@@ -5659,6 +5663,7 @@ msgstr ""
 
 #. Translators: as in "TOTP is now optional".
 #: src/inventory_tng/admins/mail_messages.py
+#: src/inventory_tng/templates/admins/_email_hint.html
 #: src/inventory_tng/templates/catalogue/items.html
 #: src/inventory_tng/templates/volunteers/volunteer.html
 #: src/inventory_tng/templates/volunteers/volunteers.html
@@ -5674,12 +5679,11 @@ msgstr ""
 msgid "optional, such as \"Store tablet\"; without one, it is %(name)s"
 msgstr ""
 
-#: src/inventory_tng/templates/admins/admins.html
+#: src/inventory_tng/templates/admins/_email_hint.html
 msgid "optional: lets them reset their own password"
 msgstr ""
 
-#: src/inventory_tng/templates/admins/account.html
-#: src/inventory_tng/templates/admins/setup.html
+#: src/inventory_tng/templates/admins/_email_hint.html
 msgid "optional: lets you reset your own password"
 msgstr ""
 

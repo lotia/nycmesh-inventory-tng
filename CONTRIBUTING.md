@@ -956,6 +956,12 @@ settings).
 `MAIL_SECURITY=none` works only with `APP_ENV=development`. For the app
 container, set `INVENTORY_APP_MAIL_HOST=mail` too.
 
+A page offers anything that mails, or says it will, only when the server
+can send mail. Templates read `mail_on`, which every page has; a route
+takes `MailOn` or `MailSettings` (`core/mail.py`). Nothing else reads the
+mail settings, the mailer or `notify.on`:
+`tests/codebase/test_mail_checked_once.py` refuses that.
+
 ### Running the app in a container
 
 ```sh

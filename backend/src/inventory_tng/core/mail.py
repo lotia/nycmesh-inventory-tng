@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.core.metrics.at_once import at_once
 from inventory_tng.core.phrases import writing_numbers
-from inventory_tng.core.settings import MailConfig
+from inventory_tng.core.settings import MailConfig, Settings
 from inventory_tng.models.admins import Admin
 
 log = structlog.get_logger(__name__)
@@ -126,6 +126,28 @@ class SmtpMailer:
                 smtp.close()
                 raise
         return smtp
+
+
+def mail_settings(request: Request) -> MailConfig | None:
+    """The server's mail settings (MAIL_*, SITE_URL), None when it sends no
+    mail; app.py makes the mailer exactly when they are set. The one reader
+    of them for requests (tests/codebase/test_mail_checked_once.py)."""
+    return request.app.state.settings.mail
+
+
+def can_send_mail(request: Request) -> bool:
+    """Whether the server can send mail, so may offer what mails. Pages
+    have it as `mail_on`."""
+    return mail_settings(request) is not None
+
+
+MailOn = Annotated[bool, Depends(can_send_mail)]
+MailSettings = Annotated[MailConfig | None, Depends(mail_settings)]
+
+
+def mail_settings_from_environ() -> MailConfig | None:
+    """mail_settings, for an operator's command, which has no request."""
+    return Settings.from_environ().mail
 
 
 def get_mailer(request: Request) -> Mailer | None:

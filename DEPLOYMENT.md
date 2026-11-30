@@ -480,6 +480,9 @@ those out. At most three password links an hour go to any one account. A
 failure is logged as `mail not sent` and counted in `inventory.mail.sent`;
 nobody is shown it.
 
+Without `MAIL_HOST`, no page offers or promises mail. Administrators can
+still save an email address, ready for when mail is set up.
+
 ## Registering devices
 
 Every phone or computer that records anything must be registered.

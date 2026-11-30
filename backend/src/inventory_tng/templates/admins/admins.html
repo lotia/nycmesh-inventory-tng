@@ -3,6 +3,7 @@
 {% from "_table.html" import table %}
 {% from "_listing.html" import sizes, sort_heading, pager %}
 {% from "_described_by.html" import described_by, field_problem with context %}
+{% from "admins/_email_hint.html" import email_hint with context %}
 {% block main %}
 <section>
   {{ sizes(view) }}
@@ -34,7 +35,7 @@
       <input name="username" inputmode="text" value="{{ values.get('username', '') }}" maxlength="{{ limits.username_max }}" required{{ described_by("username", labelled=true) }}>
       {{ field_problem("username") }}
     </label>
-    <label>{% trans %}Email{% endtrans %} <span class="hint">{% trans %}optional: lets them reset their own password{% endtrans %}</span>
+    <label>{% trans %}Email{% endtrans %} {{ email_hint(theirs=true) }}
       <input name="email" type="email" value="{{ values.get('email', '') }}"{{ described_by("email", labelled=true) }}>
       {{ field_problem("email") }}
     </label>

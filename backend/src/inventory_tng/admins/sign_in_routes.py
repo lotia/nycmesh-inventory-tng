@@ -282,8 +282,6 @@ def _sign_in_page(
             "next": _local(next),
             "username": username,
             "alert": alert,
-            # Offered only where mail can be sent.
-            "mail_on": request.app.state.settings.mail is not None,
         },
         status_code,
     )

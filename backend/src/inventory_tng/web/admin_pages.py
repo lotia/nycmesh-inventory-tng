@@ -28,6 +28,7 @@ from inventory_tng.admins.guards import SignedIn
 from inventory_tng.core.db.base import Base
 from inventory_tng.core.db.sessions import by_name
 from inventory_tng.core.local_time import site_zone
+from inventory_tng.core.mail import mail_settings
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.models.admins import Admin
 from inventory_tng.models.catalogue import Category, Item
@@ -94,7 +95,7 @@ def site_link(request: Request, path: str, **query: str) -> str:
     """A link to pass on, as a QR code or by hand: under SITE_URL when mail
     is set up; otherwise the site as this administrator reached it, which
     their own browser chose."""
-    mail = request.app.state.settings.mail
+    mail = mail_settings(request)
     site = mail.site_url if mail else str(request.base_url).rstrip("/")
     return f"{site}{path}" + (f"?{urlencode(query)}" if query else "")
 

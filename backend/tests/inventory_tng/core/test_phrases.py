@@ -31,6 +31,7 @@ from inventory_tng.admins import (
     activity,
     admins_routes,
     mail_messages,
+    paths,
 )
 from inventory_tng.admins.password_link_routes import PASSWORD_SET_NOTICE
 from inventory_tng.catalogue.forms import (
@@ -69,6 +70,7 @@ from inventory_tng.models.site_settings import SignInSettings
 from inventory_tng.models.stock import TRANSACTION_KINDS, AdjustmentReason
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.site_settings.forms import WHOLE, whole_minutes
+from inventory_tng.site_settings.paths import SETTINGS
 from inventory_tng.stock import stock_routes
 from inventory_tng.stock.counts import (
     adjustments_routes,
@@ -95,6 +97,8 @@ from inventory_tng.web.pages import page_context, templates
 
 from helpers import markup
 from helpers.locales import GERMAN
+from helpers.mail import SentMail
+from helpers.sign_in import signed_in_admin
 from helpers.swept_pages import NOT_ENGLISH, PAGES, Built, built, path
 
 # Each letter accented, so English left out of the catalogue shows plain.
@@ -350,8 +354,12 @@ REQUEST: Final = cast(
         headers={},
         scope={},
         # Without a build: no stylesheet nor script (frontend_bundle.shared_styles).
+        # No mail: a template that offers it is given mail_on=True below.
         app=SimpleNamespace(
-            state=SimpleNamespace(bundle=SimpleNamespace(tags=nothing))
+            state=SimpleNamespace(
+                bundle=SimpleNamespace(tags=nothing),
+                settings=SimpleNamespace(mail=None),
+            )
         ),
     ),
 )
@@ -813,9 +821,13 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
                 },
             ),
             ("admins/setup.html", {"off": True}),
-            (
-                "admins/setup.html",
-                {"off": False, "values": {}, "problems": {}} | NEW_TOTP,
+            *(
+                (
+                    "admins/setup.html",
+                    {"off": False, "values": {}, "problems": {}, "mail_on": mail}
+                    | NEW_TOTP,
+                )
+                for mail in (True, False)
             ),
             ("admins/recovery_codes.html", {"codes": [1]}),
             (
@@ -850,7 +862,7 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
             *(
                 (
                     "admins/password_link_refused.html",
-                    {"why": why, "kind": kind, "minutes": 30},
+                    {"why": why, "kind": kind, "minutes": 30, "mail_on": True},
                 )
                 for why, kind in (
                     ("not_usable", None),
@@ -972,6 +984,20 @@ def test_a_page_whose_words_have_moved_says_none_in_plain_english(
             and not re.fullmatch("[A-Z2-7]{4}", word)
         }
         assert left - data_words(session) == set()
+
+
+def test_with_mail_the_hints_that_mention_it_say_none_in_plain_english(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    """The sweep's server has no mail, so the hints said only with it
+    (mail_on) are read here."""
+    client = signed_in_admin(session, make_client(mailer=sent_mail))
+    for where in (paths.ACCOUNT, paths.ADMINS, SETTINGS):
+        with speaking(PSEUDO):
+            page = markup.read(client.get(where).text)
+        hints = " ".join(str(hint) for hint in page.select(".hint"))
+        assert hints, where
+        assert english(hints) == [], where
 
 
 @pytest.mark.parametrize("where", SIGNED_OUT)

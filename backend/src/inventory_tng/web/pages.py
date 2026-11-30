@@ -21,6 +21,7 @@ from starlette.types import Scope
 from inventory_tng.catalogue.units.amount_rules import counted_whole
 from inventory_tng.core.db.errors import Gone
 from inventory_tng.core.local_time import show, show_day
+from inventory_tng.core.mail import can_send_mail
 from inventory_tng.core.phrases import BRAND, joined, lazy_gettext, number
 from inventory_tng.web.decimal_separator import decimal_separator
 from inventory_tng.web.form_problems import count_shown
@@ -193,7 +194,8 @@ def page_context(request: Request, context: Mapping[str, Any]) -> dict[str, Any]
     """`context` with what page() gives every page besides: the layout's
     optional names (LAYOUT_NAMES), None unless the context gives them; the
     forms' problems and values; the notice the address names; the decimal
-    separator; and an administrator's navigation. A None in the context
+    separator; whether the server can send mail (`mail_on`); and an
+    administrator's navigation. A None in the context
     leaves any of these defaults as it is."""
     notice = NOTICES.get(request.query_params.get("notice", ""))
     section = request.query_params.get("section", "")
@@ -203,6 +205,7 @@ def page_context(request: Request, context: Mapping[str, Any]) -> dict[str, Any]
         "notice": notice,
         "decimal": decimal_separator(request),
         "settle_on_load": request.method == "POST",
+        "mail_on": can_send_mail(request),
         # Only its section's heading says it (_notice.html), if there is one.
         "notice_section": section if notice and section in NOTICE_SECTIONS else None,
     }

@@ -24,9 +24,8 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.admins import accounts
 from inventory_tng.admins.paths import password_url
-from inventory_tng.core.mail import Notifier
+from inventory_tng.core.mail import Notifier, mail_settings_from_environ
 from inventory_tng.core.operator_commands import run_command_telling
-from inventory_tng.core.settings import Settings
 
 
 def main(argv: Sequence[str], prog: str | None = None) -> int:
@@ -63,7 +62,7 @@ def run(session: Session, args: argparse.Namespace, notify: Notifier) -> int:
             retired = accounts.lock_down(session, args.expect, now, notify)
             done(f"Retired {len(retired)} administrators.")
             return 0
-        mail = Settings.from_environ().mail
+        mail = mail_settings_from_environ()
         site = args.base_url or (mail.site_url if mail else None)
         if not site:
             print("Give --base-url: there is no SITE_URL.", file=sys.stderr)

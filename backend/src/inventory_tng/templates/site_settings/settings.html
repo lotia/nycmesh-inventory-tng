@@ -5,8 +5,9 @@
 <section id="sign-in">
   <h2>{% trans %}Signing in{% endtrans %}</h2>
   {% with section_id="sign-in" %}{% include "_notice.html" %}{% endwith %}
-  <p class="hint">{% trans %}Changing these asks for a fresh code, and every
-  administrator with an email is told.{% endtrans %}</p>
+  <p class="hint">{% if mail_on %}{% trans %}Changing these asks for a fresh code, and every
+  administrator with an email is told.{% endtrans %}{% else %}{% trans %}Changing these
+  asks for a fresh code, and every administrator is told.{% endtrans %}{% endif %}</p>
   <form method="post" action="{{ here }}/sign-in">
     <input type="hidden" name="sign_in_version" value="{{ values.sign_in_version }}">
     <fieldset>
