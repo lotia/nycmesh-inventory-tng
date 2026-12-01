@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { takeSeparatorFrom } from "../shared/quantity";
+import { pageShown } from "../testing/page-shown";
 import { followPicks, followTyped, followUnits, followWas } from "./hints";
 
 beforeEach(() => {
@@ -177,13 +178,13 @@ test("a count put back on Back from a kept page is checked again", () => {
   followWas(document);
   expect(was.hidden).toBe(true);
   field.value = "300";
-  window.dispatchEvent(new Event("pageshow"));
+  pageShown(true);
   expect(was.hidden).toBe(false);
   expect(field.getAttribute("aria-describedby")).toBe(
     "unit-count-3 count-3-was",
   );
   field.value = "305";
-  window.dispatchEvent(new Event("pageshow"));
+  pageShown(true);
   expect(was.hidden).toBe(true);
   expect(field.getAttribute("aria-describedby")).toBe("unit-count-3");
 });

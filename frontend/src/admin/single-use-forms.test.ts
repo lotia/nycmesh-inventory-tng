@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { pageShown } from "../testing/page-shown";
 import { SINGLE_USE_FIELD, sendOnce } from "./single-use-forms";
 
 sendOnce(window);
@@ -68,20 +69,15 @@ test("a form another listener stopped is not marked sent", () => {
   expect(form("single-use").dataset.sent).toBeUndefined();
 });
 
-/** A pageshow event; happy-dom's PageTransitionEvent has no persisted. */
-function shown(persisted: boolean): Event {
-  return Object.assign(new Event("pageshow"), { persisted });
-}
-
 test("back to a kept page with a form sent, the page is fetched again", () => {
   const reload = vi
     .spyOn(window.location, "reload")
     .mockImplementation(() => {});
-  window.dispatchEvent(shown(true));
+  pageShown(true);
   expect(reload).not.toHaveBeenCalled();
   form("single-use").dataset.sent = "yes";
-  window.dispatchEvent(shown(false));
+  pageShown(false);
   expect(reload).not.toHaveBeenCalled();
-  window.dispatchEvent(shown(true));
+  pageShown(true);
   expect(reload).toHaveBeenCalledOnce();
 });

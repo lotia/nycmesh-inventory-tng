@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from "vitest";
+import { pageShown } from "../testing/page-shown";
 import { follow } from "./follow-fields";
 
 let box: HTMLInputElement;
@@ -32,16 +33,16 @@ test("shows on pageshow a value put back with no field's event", () => {
   // As the browser putting values back by itself does.
   box.value = "40";
   list.value = "B";
-  window.dispatchEvent(new Event("pageshow"));
+  pageShown(true);
   expect(shows).toBe(2);
 });
 
 test("does not show again on pageshow when nothing changed", () => {
   // As every load ends, so words in a live region are not read out again.
-  window.dispatchEvent(new Event("pageshow"));
+  pageShown(false);
   box.value = "40";
   box.dispatchEvent(new Event("input"));
-  window.dispatchEvent(new Event("pageshow"));
+  pageShown(true);
   expect(shows).toBe(2);
 });
 
@@ -53,6 +54,6 @@ test("shows on pageshow a tick put back, which leaves the value as it was", () =
     ticks += 1;
   });
   tick.checked = true;
-  window.dispatchEvent(new Event("pageshow"));
+  pageShown(true);
   expect(ticks).toBe(2);
 });

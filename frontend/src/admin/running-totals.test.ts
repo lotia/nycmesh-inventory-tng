@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { takeSeparatorFrom } from "../shared/quantity";
+import { pageShown } from "../testing/page-shown";
 import { followTotals } from "./running-totals";
 
 // Shelf B held 3 radios before 2 came from Shelf C and 1 from Bin 4, and a
@@ -49,7 +50,7 @@ test("it follows what is typed, a blank box as it was sent", () => {
 test("the same total is not written again, so it is not read out again", () => {
   const words = line("7-5").querySelector("[data-total-amount]")?.firstChild;
   // As every load ends, nothing having changed (follow).
-  window.dispatchEvent(new Event("pageshow"));
+  pageShown(false);
   expect(line("7-5").querySelector("[data-total-amount]")?.firstChild).toBe(
     words,
   );

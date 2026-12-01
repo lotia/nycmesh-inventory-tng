@@ -915,7 +915,8 @@ utilities. When you style a page:
   `follow` (`frontend/src/admin/follow-fields.ts`), which checks it again
   when the browser puts a value back on Back; a codebase test refuses
   another input or change listener, but for the search box's suggestions
-  (`combobox.ts`), which follow only what is typed.
+  (`combobox.ts`), which follow what is typed, ask on an arrow for text
+  nothing has answered, and forget their answers on Back.
 - A box refused for what was typed shows its problem with the
   `field_problem` macro and is marked with the `described_by` macro, both
   in `_described_by.html`: aria-invalid, and described by its problem

@@ -4,7 +4,8 @@
 Mesh's look) · amended 2026-11-12 (packages renamed and brought back),
 2026-11-15 (lists sort, filter and choose their page size), 2026-11-25
 (amount boxes say their unit), 2026-11-26 (a unit inside a box's label
-is in its description), 2026-11-27 (double taps)
+is in its description), 2026-11-27 (double taps), 2026-12-01 (search
+suggestions answer the text in the box)
 
 ## Context
 
@@ -158,7 +159,13 @@ the scan pages, on a phone (360 to 430 px, one hand) and a desktop alike.
   one types (an ARIA combobox: arrows, Enter, Escape; 44 px rows).
   Picking one narrows the table to it ("1 of 212 items, matching …", with
   Clear search); Enter without picking lists every close match, best
-  first, which is also what search does without JavaScript.
+  first, which is also what search does without JavaScript. The
+  suggestions answer only the text in the box. A failed ask closes them
+  quietly, and Back forgets them, as a record may have changed since. An
+  arrow with text nothing has answered asks for it at once, each press
+  but not a held key's repeats (Ali, 2026-12-01). While a newer answer is
+  on its way, the older list stays open, and a pick from it opens that
+  record, so the list does not flicker as one types (Ali, 2026-11-30).
 - **Actions act on one record, on its own page.** The one exception is the
   devices list, for after a compromise: a window of registration times,
   sorting by registered or last used, and "Revoke selected" for the
