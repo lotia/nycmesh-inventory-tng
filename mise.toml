@@ -19,7 +19,7 @@ depends = [
     "check-scripts",
     "check-markdown",
     "check-toml",
-    "check-catalogues",
+    "check-phrases",
 ]
 
 [tasks.check-backend]
@@ -57,7 +57,7 @@ run = [
     "npx playwright test",
 ]
 
-[tasks.browser-webkit]
+[tasks.test-browser-webkit]
 description = "The browser tests in WebKit, in Playwright's container, for systems its WebKit does not run on"
 dir = "frontend"
 depends = ["start-database", "ports-free INVENTORY_WEBKIT_PORT"]
@@ -97,18 +97,18 @@ run = [
     "uv run pytest tests/measures/measure_labels.py -p no:randomly -p no:cacheprovider -q -s",
 ]
 
-[tasks.test-report]
+[tasks.measure-tests]
 description = "Measure the three test suites: times, coverage, what each test alone covers, file sizes (CONTRIBUTING.md, Measuring the tests)"
 dir = "backend"
 depends = ["setup-browsers", "start-database"]
-run = "uv run python -m devtools test-report"
+run = "uv run python -m devtools measure-tests"
 
 [tasks.regenerate-fold-reference]
 description = "Write tests/references/fold_reference.tsv again, after a release of anyascii, or a Python with a newer Unicode, changes how it folds (CONTRIBUTING.md)"
 dir = "backend"
 run = "uv run python -m tests.helpers.fold_reference"
 
-[tasks.regenerate-units]
+[tasks.regenerate-unit-table]
 description = "Write frontend/src/units.json, the scan page's unit table, again after a change to backend catalogue/units/units.py (CONTRIBUTING.md)"
 dir = "backend"
 run = [
@@ -129,12 +129,10 @@ description = "Write tests/references/batch_schema.json again, after a change to
 dir = "backend"
 run = "uv run python -m tests.helpers.batch_schema"
 
-# The catalogues of words people read (CONTRIBUTING.md, Phrases): the
-# server's from Python and the templates, by Babel; the scan page's by
-# Lingui. SERVER_CATALOGUE and LINGUI_CATALOGUES write them elsewhere, as
-# check-catalogues does, into a copy.
-[tasks.extract-catalogues]
-description = "Write the server's and the scan page's English catalogues again from the code (CONTRIBUTING.md, Phrases)"
+# The phrase files (CONTRIBUTING.md, Phrases): the server's from Python
+# and the templates, by Babel; the scan page's by Lingui.
+[tasks.extract-phrases]
+description = "Write the server's and the scan page's English phrase files again from the code (CONTRIBUTING.md, Phrases)"
 run = [
     """
     pot=$(mktemp)
@@ -149,8 +147,8 @@ run = [
     "cd frontend && npx lingui extract --clean > /dev/null",
 ]
 
-[tasks.check-catalogues]
-description = "Check that both sides' catalogues are what mise run extract-catalogues would write"
+[tasks.check-phrases]
+description = "Check that both sides' phrase files are what mise run extract-phrases would write"
 run = """
 copy=$(mktemp -d)
 trap 'rm -rf "$copy"' EXIT
@@ -158,11 +156,11 @@ server=backend/src/inventory_tng/locales/en/LC_MESSAGES/messages.po
 cp "$server" "$copy/messages.po"
 cp -R frontend/src/locales "$copy/locales"
 SERVER_CATALOGUE="$copy/messages.po" LINGUI_CATALOGUES="$copy/locales" \
-  mise run --quiet extract-catalogues
+  mise run --quiet extract-phrases
 current=true
 diff "$server" "$copy/messages.po" || current=false
 diff -r frontend/src/locales "$copy/locales" || current=false
-$current || { echo "The catalogues are not current: mise run extract-catalogues" >&2; exit 1; }
+$current || { echo "The phrase files are not current: mise run extract-phrases" >&2; exit 1; }
 """
 
 [tasks.check-markdown]

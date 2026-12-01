@@ -1,7 +1,7 @@
 /**
  * Every component, rendered in the pseudo-locale, which accents every
- * letter: a word still in plain English was not read through the
- * catalogue (docs/decisions/0022). The names in the catalogue and in
+ * letter: a word still in plain English was not read through the phrase
+ * file (CONTRIBUTING.md, Phrases). The names in the item catalogue and in
  * storage here are not English either, so any English is the page's own.
  * What a component says only in some states has a part of its own below
  * for those states.

@@ -31,7 +31,7 @@ COMMANDS: Final[Commands] = {
         "devtools.stack",
         "this checkout's compose stack: its .env, its ports, stale stacks",
     ),
-    "test-report": (
+    "measure-tests": (
         "devtools.suite_report",
         "measure the test suites: times, coverage, what each test adds",
     ),

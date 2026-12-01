@@ -1,5 +1,5 @@
-"""mise run test-report (devtools/suite_report.py), on suites' outputs made up
-here: each command it runs is answered by a fake that writes what the real
+"""mise run measure-tests (devtools/suite_report.py), on suites' outputs made
+up here: each command it runs is answered by a fake that writes what the real
 tool would, in a clone of its own."""
 
 import json
@@ -177,7 +177,7 @@ def clone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         (tmp_path / name).write_text(text)
     monkeypatch.setattr(local_env, "CLONE", tmp_path)
     monkeypatch.setattr(suite_report, "CLONE", tmp_path)
-    monkeypatch.setattr(suite_report, "OUT", tmp_path / ".local" / "test-report")
+    monkeypatch.setattr(suite_report, "OUT", tmp_path / ".local" / "measure-tests")
     monkeypatch.setattr(suite_report, "BACKEND", tmp_path / "backend")
     monkeypatch.setattr(suite_report, "FRONTEND", tmp_path / "frontend")
     monkeypatch.setattr(subprocess, "run", fake_run)
@@ -249,8 +249,8 @@ def test_a_frontend_test_not_found_alone_stops_the_report(clone: Path) -> None:
 
 
 def test_the_report_and_each_suites_tests(clone: Path) -> None:
-    assert run_devtools(["test-report"]) == 0
-    out = clone / ".local" / "test-report"
+    assert run_devtools(["measure-tests"]) == 0
+    out = clone / ".local" / "measure-tests"
     report = (out / "report.md").read_text()
     assert "| Backend | 4 | 0.0 s | 5 s | 99.42% of lines and branches |" in report
     assert (

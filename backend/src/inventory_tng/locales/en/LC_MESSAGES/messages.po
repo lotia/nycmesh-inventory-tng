@@ -1,5 +1,5 @@
-# The server's English catalogue (docs/decisions/0022): each msgid is the
-# English said. mise run extract-catalogues writes it from the code.
+# The server's English phrase file (CONTRIBUTING.md, Phrases): each msgid
+# is the English said. mise run extract-phrases writes it from the code.
 #
 msgid ""
 msgstr ""

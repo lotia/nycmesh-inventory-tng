@@ -61,7 +61,7 @@ dev = [
 required-version = ">=0.13"
 
 # Where pybabel extracts the server's phrases from (docs/decisions/0022;
-# mise run extract-catalogues).
+# mise run extract-phrases).
 [tool.babel]
 mappings = [
     { method = "python", pattern = "**.py", keywords = "lazy_gettext lazy_pgettext:1c,2 branded", add_comments = "Translators:" },

@@ -178,7 +178,7 @@ PostgreSQL's own, which MeshDB's development server takes. Never copy a
 A port can still be taken later, as by a checkout set up at the same time
 whose stack was not yet started. So each task that starts something
 (`mise run start-database`, and so every task that needs the server,
-`mise run dev`, `mise run phone`, `mise run browser-webkit`) first runs
+`mise run dev`, `mise run phone`, `mise run test-browser-webkit`) first runs
 `mise run ports-free` for the ports it needs. It stops, before starting
 what needs it, when one is in use and not by this checkout's stack, saying
 which port and setting, what holds it (another checkout, or something else)
@@ -420,7 +420,7 @@ does, and `name_folded` of items and aliases with
 `models.search_text.fold`:
 
 ```sh
-mise run regenerate-units           # frontend/src/units.json
+mise run regenerate-unit-table  # frontend/src/units.json
 mise run regenerate-fold-reference
 ```
 
@@ -1067,10 +1067,17 @@ chcon -R -t container_file_t backend/migrations
 
 ## Phrases
 
-The words people read go through a catalogue on each side
-(docs/decisions/0022): Babel's on the server, for Python and the templates,
-and Lingui's on the scan page. Each message's id is its English. The
-operator commands' words are not in it yet (inventory-tng-8f4).
+Each side keeps the words people read, its phrases, in a phrase file
+(docs/decisions/0022): Babel's on the server, for Python and the
+templates, and Lingui's on the scan page. Each message's id is its
+English. The operator commands' words are not in them yet
+(inventory-tng-8f4).
+
+Babel and Lingui call a phrase file a catalogue, and so do
+`SERVER_CATALOGUE` and `LINGUI_CATALOGUES`. These variables make
+extracting write the phrase files elsewhere, as `mise run check-phrases`
+does to compare a fresh copy. These catalogues hold phrases, not the item
+catalogue.
 
 On the server (`backend/src/inventory_tng/core/phrases.py`, which
 `web/template_phrases.py` gives the templates):
@@ -1162,7 +1169,7 @@ the page, `msg({ context: "place", message: "To" })`.
 | `state` | How something is | An open package |
 
 For a translator, a comment starting `Translators:` just before a message
-goes into the catalogue with it: `# Translators: …` in Python, `{#
+goes into the phrase file with it: `# Translators: …` in Python, `{#
 Translators: … #}` in a template, and `msg`'s `comment` on the page. In
 Python it goes on the line before the `gettext` call, not inside it. In
 a template, the first message on the comment's line, or on the next line
@@ -1178,12 +1185,12 @@ translator it can be any kind of place, such as a store, a shelf, a bin
 or a volunteer's home. `backend/tests/codebase/test_place_phrases.py`
 checks both, on either side.
 
-After adding or changing a phrase, write the catalogues again, and commit
+After adding or changing a phrase, write the phrase files again, and commit
 them:
 
 ```sh
-mise run extract-catalogues  # backend's locales/en, frontend's src/locales
-mise run check-catalogues    # fails while either is not current
+mise run extract-phrases  # backend's locales/en, frontend's src/locales
+mise run check-phrases    # fails while either is not current
 ```
 
 Each side has a test that renders its words in a pseudo-locale, every
@@ -1351,7 +1358,7 @@ Playwright's WebKit is built for Ubuntu and may not start on other systems
 WebKit in Playwright's own container instead:
 
 ```sh
-mise run browser-webkit          # pulls Playwright's large image the first time
+mise run test-browser-webkit  # pulls Playwright's large image the first time
 ```
 
 Only the browser runs in the container, from Playwright's server, published
@@ -1519,11 +1526,11 @@ labels list's search (inventory-tng-8i4.60.24).
 ### Measuring the tests
 
 ```sh
-mise run test-report         # takes several minutes
+mise run measure-tests  # takes several minutes
 ```
 
 It runs each suite, the backend's twice and each frontend test alone, and
-writes `.local/test-report/report.md`: each suite's tests, time and
+writes `.local/measure-tests/report.md`: each suite's tests, time and
 coverage, its slowest tests, how many tests cover nothing that no other test
 does, the groups of tests that cover exactly the same, and the longest test
 files. Beside it, a table per suite gives each test's seconds, what it

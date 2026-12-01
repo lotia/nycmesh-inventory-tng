@@ -135,10 +135,10 @@ jobs:
           path: frontend/coverage/cobertura-coverage.xml
       - run: npm run build
 
-  # Both sides' catalogues are what extracting from the code writes
+  # Both sides' phrase files are what extracting from the code writes
   # (CONTRIBUTING.md, Phrases): each side's written into a copy and
   # compared.
-  check-catalogues:
+  check-phrases:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

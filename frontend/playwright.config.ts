@@ -2,7 +2,7 @@
  * The browser tests, in browser-tests/ (CONTRIBUTING.md, Running the checks),
  * in Chromium and Firefox. WebKit runs too in CI, and wherever
  * PLAYWRIGHT_WEBKIT=1: on this machine, or in Playwright's container when
- * PLAYWRIGHT_WEBKIT_SERVER names its server (mise run browser-webkit).
+ * PLAYWRIGHT_WEBKIT_SERVER names its server (mise run test-browser-webkit).
  */
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";

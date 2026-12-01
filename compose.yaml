@@ -163,7 +163,8 @@ services:
       - "127.0.0.1:${INVENTORY_DASHBOARD_PORT:-18888}:18888"
       - "127.0.0.1:${INVENTORY_OTLP_PORT:-4318}:18890"
 
-  # Optional: `mise run browser-webkit` (CONTRIBUTING.md, Running the checks).
+  # Optional: `mise run test-browser-webkit` (CONTRIBUTING.md, Running the
+  # checks).
   # Playwright's own image and server, for WebKit where Playwright's WebKit
   # does not run on the host. Its version is frontend/package-lock.json's
   # @playwright/test, here twice, which a test keeps the same. The browser

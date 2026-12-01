@@ -136,7 +136,7 @@ def test_the_scan_pages_table_is_current() -> None:
             "The unit table changed: raise units.VERSION, fold the rows again "
             "in a migration, then write units.json again"
         )
-        pytest.fail("Run `mise run regenerate-units`")
+        pytest.fail("Run `mise run regenerate-unit-table`")
 
 
 def test_the_newest_unit_table_has_a_migration_folding_again() -> None:

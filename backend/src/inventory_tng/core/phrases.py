@@ -33,7 +33,7 @@ from babel.support import LazyProxy, Translations
 from sqlalchemy import BindParameter, String, bindparam
 
 # The app's name: a name, not a phrase, so the same in every language, and
-# never in the catalogue. Messages take it as %(brand)s. Authenticator apps
+# never in the phrase file. Messages take it as %(brand)s. Authenticator apps
 # show it too (authenticator_totp.ISSUER), so it must not change with the locale.
 BRAND: Final = "NYC Mesh Inventory"
 # Between the names of a place's path, as a count form and a printed label

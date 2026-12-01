@@ -1,4 +1,4 @@
-"""compose.yaml's webkit service (mise run browser-webkit) runs the
+"""compose.yaml's webkit service (mise run test-browser-webkit) runs the
 Playwright that frontend/package-lock.json pins: a client and server of
 different versions refuse each other."""
 

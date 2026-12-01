@@ -2,12 +2,12 @@
 covers that no other does (CONTRIBUTING.md, Measuring the tests). From the
 clone's root, with the database started:
 
-    mise run test-report    # python -m devtools test-report, in backend/
+    mise run measure-tests  # python -m devtools measure-tests, in backend/
 
 It runs the backend's tests twice, timed as mise run check-backend runs
 them, then with each test's coverage recorded apart (slower, and on
 coverage's C tracer, which records it); the frontend's once, then each
-test alone; and the browser tests. It writes, under .local/test-report/,
+test alone; and the browser tests. It writes, under .local/measure-tests/,
 report.md, and a table of each suite's tests: seconds, what it covers,
 what it alone covers, which is what removing it would lose, and the group
 of tests that cover exactly the same. Each run's output is in its .log.
@@ -47,7 +47,7 @@ from inventory_tng.core.local_env import CLONE
 
 log = structlog.get_logger(__name__)
 
-OUT: Final = CLONE / ".local" / "test-report"
+OUT: Final = CLONE / ".local" / "measure-tests"
 BACKEND: Final = CLONE / "backend"
 FRONTEND: Final = CLONE / "frontend"
 # As mise run check-backend runs them, but the floor: this measures, and
@@ -362,7 +362,7 @@ def report(suites: Sequence[Suite], files: Mapping[str, int], date: str) -> str:
         "# Test report",
         "",
         (
-            f"Measured on {date} by `mise run test-report`. Each suite's"
+            f"Measured on {date} by `mise run measure-tests`. Each suite's"
             " table, one row per test, is beside this file."
         ),
         "",

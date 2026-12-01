@@ -1,7 +1,7 @@
 """Writes frontend/src/units.json, the unit table the scan page reads
-(inventory_tng.catalogue.units.units): `mise run regenerate-units` runs it,
-then lays the file out as Biome does (CONTRIBUTING.md). A test fails while the
-committed copy says something the code does not.
+(inventory_tng.catalogue.units.units): `mise run regenerate-unit-table` runs
+it, then lays the file out as Biome does (CONTRIBUTING.md). A test fails while
+the committed copy says something the code does not.
 """
 
 from collections.abc import Sequence
