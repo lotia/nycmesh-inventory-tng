@@ -140,6 +140,18 @@ describe("retiring", () => {
     ]);
   });
 
+  it("asks again on the next send, once it retired anyway, as on a page Back brought back (inventory-tng-ivr2)", () => {
+    field("unit").value = "m";
+    form("retire").requestSubmit();
+    document.querySelector("dialog")?.close("retire");
+    sent = [];
+    form("retire").requestSubmit();
+    expect(sent).toEqual([{ form: "retire", stopped: true }]);
+    const dialog = document.querySelector("dialog");
+    expect(dialog?.open).toBe(true);
+    dialog?.close("back");
+  });
+
   it("leaves other forms alone", () => {
     field("name").value = "Cable, grey";
     form("save").requestSubmit();

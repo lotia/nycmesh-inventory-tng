@@ -96,8 +96,11 @@ export function guardRetire(document: Document): void {
       // 2026-11-27, inventory-tng-r3jx).
       focusAndIgnoreTaps(document, retire);
       if (dialog.returnValue === "retire") {
+        // The mark passes only this send (submit fires inside requestSubmit),
+        // so the next one, even after Back, asks again (inventory-tng-ivr2).
         form.dataset.sure = "yes";
         form.requestSubmit();
+        delete form.dataset.sure;
       }
     });
     dialog.showModal();

@@ -4,6 +4,7 @@
  * of its own (own-rows.ts), and brings them back.
  */
 import { expect, type Page } from "@playwright/test";
+import { HTTP_STATUS } from "../src/shared/http-status";
 import { test } from "./csp-violations";
 import { ownVolunteer } from "./own-rows";
 import { doubleTap, middleOf, settled, tapAt } from "./taps";
@@ -113,6 +114,33 @@ test("a double tap on Retire anyway leaves the retire, its second tap on the not
   await expect(back).toBeVisible();
   await settled(page);
   await tapBringThemBack(page, was);
+});
+
+test("Retire anyway lets one send through, and Retire asks again after it (inventory-tng-ivr2)", async ({
+  page,
+}) => {
+  const was = await ownVolunteer(page);
+  await page.getByLabel(/^Name/).fill(`${was} (typed)`);
+  // The send is answered with nothing, so the page stays, as Back would
+  // bring it back, and the volunteer is never retired.
+  let sends = 0;
+  await page.route("**/retire", (route) => {
+    sends += 1;
+    return route.fulfill({ status: HTTP_STATUS.noContent });
+  });
+  const retire = page.getByRole("button", { name: "Retire", exact: true });
+  await retire.tap();
+  const asked = page.getByRole("dialog");
+  await expect(asked).toContainText("changes you haven't saved");
+  await settled(page);
+  await asked.getByRole("button", { name: "Retire anyway" }).tap();
+  // No page comes: the one send, and the question gone, show the tap landed.
+  await expect.poll(() => sends).toBe(1);
+  await expect(asked).toHaveCount(0);
+  await settled(page);
+  await retire.tap();
+  await expect(asked).toContainText("changes you haven't saved");
+  expect(sends).toBe(1);
 });
 
 test("with nothing unsaved, retiring asks nothing", async ({ page }) => {
