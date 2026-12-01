@@ -11,7 +11,7 @@ const found: Suggestion[] = [
 let input: HTMLInputElement;
 let asked: URL[];
 let went: string[];
-let answer: () => Promise<Response>;
+let answer: (init?: RequestInit) => Promise<Response>;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -22,9 +22,9 @@ beforeEach(() => {
   went = [];
   answer = async () => json(found, HTTP_STATUS.ok);
   suggest(input, {
-    fetch: (async (url: URL) => {
+    fetch: (async (url: URL, init?: RequestInit) => {
       asked.push(url);
-      return answer();
+      return answer(init);
     }) as typeof fetch,
     go: (href) => went.push(href),
   });
@@ -62,6 +62,21 @@ function press(key: string): KeyboardEvent {
   const event = new KeyboardEvent("keydown", { key, cancelable: true });
   input.dispatchEvent(event);
   return event;
+}
+
+/** The list is closed, with nothing picked. */
+function expectClosed() {
+  expect(list().hidden).toBe(true);
+  expect(input.getAttribute("aria-expanded")).toBe("false");
+  expect(input.getAttribute("aria-activedescendant")).toBeNull();
+}
+
+/** The arrows open nothing, and Enter sends the form. */
+function expectNothingToPick() {
+  expect(press("ArrowDown").defaultPrevented).toBe(false);
+  expect(list().hidden).toBe(true);
+  expect(press("Enter").defaultPrevented).toBe(false);
+  expect(went).toEqual([]);
 }
 
 describe("the search box", () => {
@@ -242,6 +257,99 @@ describe("answers", () => {
   });
 });
 
+describe("the list offers only an answer for the text in the box", () => {
+  const failures: [string, () => Promise<Response>][] = [
+    [
+      "a refusal",
+      async () => new Response("", { status: HTTP_STATUS.internalServerError }),
+    ],
+    [
+      "being offline",
+      async () => {
+        throw new TypeError("offline");
+      },
+    ],
+    ["a body that is no list", async () => json(null, HTTP_STATUS.ok)],
+  ];
+
+  it.each(failures)("drops the older list on %s", async (_, failing) => {
+    await type("lit");
+    answer = failing;
+    await type("litex");
+    expectClosed();
+    expectNothingToPick();
+  });
+
+  it.each(failures)(
+    "drops a pick from the older list on %s",
+    async (_, failing) => {
+      await type("lit");
+      answer = failing;
+      key("litex");
+      press("ArrowDown");
+      expect(input.getAttribute("aria-activedescendant")).not.toBeNull();
+      await vi.runAllTimersAsync();
+      expectClosed();
+    },
+  );
+
+  it("keeps the list open while an ask is aborted by newer typing", async () => {
+    await type("lit");
+    answer = (init) =>
+      new Promise((_, reject) =>
+        init?.signal?.addEventListener("abort", () =>
+          reject(new DOMException("Aborted", "AbortError")),
+        ),
+      );
+    await type("lite");
+    key("liteb");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(list().hidden).toBe(false);
+  });
+
+  it("does not open a closed list again once the text has changed", async () => {
+    await type("lite");
+    press("Escape");
+    key("litex");
+    expectNothingToPick();
+  });
+
+  it("does not open a closed list again once the form is reset", async () => {
+    await type("lite");
+    press("Escape");
+    input.form?.reset();
+    expectNothingToPick();
+  });
+
+  it("closes when the form is reset with the list open", async () => {
+    await type("lite");
+    press("ArrowDown");
+    input.form?.reset();
+    expectClosed();
+    expectNothingToPick();
+  });
+
+  it("opens again for the text it answered, an arrow moving to the first", async () => {
+    await type("lite");
+    press("Escape");
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    press("ArrowDown");
+    expect(list().hidden).toBe(false);
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    expect(input.getAttribute("aria-activedescendant")).toBe(
+      list().children[0]?.id,
+    );
+  });
+
+  it("closes at once when the box is emptied", async () => {
+    await type("lite");
+    press("ArrowDown");
+    key("");
+    expectClosed();
+    expectNothingToPick();
+  });
+});
+
 describe("typing after a pick", () => {
   it("drops the pick, so Enter sends the new text", async () => {
     await type("lite");
@@ -263,4 +371,25 @@ describe("closing", () => {
     expect(asked).toHaveLength(0);
     expect(list().hidden).toBe(true);
   });
+
+  const closes: [string, () => void][] = [
+    ["Escape", () => press("Escape")],
+    ["leaving the box", () => input.dispatchEvent(new Event("blur"))],
+    ["a form reset", () => input.form?.reset()],
+  ];
+
+  it.each(closes)(
+    "drops an answer already on its way, on %s",
+    async (_, closing) => {
+      await type("lit");
+      const late = hold();
+      await type("lite");
+      expect(asked).toHaveLength(2);
+      closing();
+      late(found);
+      await vi.runAllTimersAsync();
+      expectClosed();
+      expectNothingToPick();
+    },
+  );
 });

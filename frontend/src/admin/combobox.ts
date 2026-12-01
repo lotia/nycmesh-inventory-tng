@@ -53,15 +53,23 @@ export function suggest(
   input.setAttribute("aria-controls", id);
   input.setAttribute("aria-expanded", "false");
 
+  // The list offers only an answer for the text now in the box: `shown`
+  // answers `answered`, and stays open while newer typing waits on its
+  // own answer, so the list does not flicker.
   let shown: Suggestion[] = [];
+  let answered = "";
   let active = -1;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let asking: AbortController | undefined;
+  // Typing's pause and then its ask, dropped together by one abort.
+  let pending: AbortController | undefined;
+
+  function open() {
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  }
 
   function close() {
     // Nothing still waiting may open it again.
-    clearTimeout(timer);
-    asking?.abort();
+    pending?.abort();
     list.hidden = true;
     input.setAttribute("aria-expanded", "false");
     mark(-1);
@@ -77,10 +85,11 @@ export function suggest(
     else input.setAttribute("aria-activedescendant", `${id}-${index}`);
   }
 
-  function show(found: Suggestion[]) {
+  function show(found: Suggestion[], typed: string) {
     // Keep a pick made since the last key if this answer still offers it.
     const picked = shown[active]?.href;
     shown = found;
+    answered = typed;
     list.replaceChildren(
       ...found.map((each, at) => {
         const option = document.createElement("li");
@@ -107,52 +116,52 @@ export function suggest(
       return;
     }
     mark(found.findIndex((each) => each.href === picked));
-    list.hidden = false;
-    input.setAttribute("aria-expanded", "true");
+    open();
   }
 
-  async function ask(typed: string) {
-    if (!typed.trim()) {
-      show([]);
-      return;
-    }
-    asking = new AbortController();
-    const { signal } = asking;
+  async function ask(typed: string, signal: AbortSignal) {
+    if (signal.aborted) return;
     // admin.ts makes a combobox only of a box with an address.
     const url = new URL(String(input.dataset.suggest), location.href);
     url.searchParams.set("q", typed);
+    let found: unknown = [];
     try {
       const answer = await get(url, { signal });
-      if (!answer.ok) return;
-      const found = (await answer.json()) as Suggestion[];
-      // Aborted after it arrived, or by a fetch that ignores its signal:
-      // newer typing or a close wins.
-      if (!signal.aborted) show(found);
+      if (answer.ok) found = await answer.json();
     } catch {
-      // Aborted by newer typing, or offline: the form still searches.
+      // Offline or unreadable: answers nothing.
     }
+    // Aborted, even by a fetch that ignores its signal: newer typing or a
+    // close wins. Otherwise a refusal, a failure or a body that is no list
+    // empties the list, quietly, as the form still searches.
+    if (signal.aborted) return;
+    show(Array.isArray(found) ? found : [], typed);
   }
 
   input.addEventListener("input", () => {
     // Neither a pick nor an answer on its way for the old text answers the
     // new text.
-    asking?.abort();
+    pending?.abort();
     mark(-1);
-    clearTimeout(timer);
-    timer = setTimeout(() => ask(input.value), wait);
+    // Nothing typed is nothing to suggest, so nothing to wait for.
+    if (!input.value.trim()) {
+      show([], input.value);
+      return;
+    }
+    pending = new AbortController();
+    const { signal } = pending;
+    setTimeout(() => ask(input.value, signal), wait);
   });
 
   input.addEventListener("keydown", (event) => {
-    const open = !list.hidden;
+    const isOpen = !list.hidden;
     switch (event.key) {
       case "ArrowDown":
       case "ArrowUp": {
-        if (shown.length === 0) return;
+        // A closed list opens again only for the text it answered.
+        if (shown.length === 0 || (!isOpen && answered !== input.value)) return;
         event.preventDefault();
-        if (!open) {
-          list.hidden = false;
-          input.setAttribute("aria-expanded", "true");
-        }
+        if (!isOpen) open();
         // Past either end, back to the box itself (-1), then round again.
         const last = shown.length - 1;
         if (event.key === "ArrowDown") mark(active === last ? -1 : active + 1);
@@ -160,7 +169,7 @@ export function suggest(
         return;
       }
       case "Enter": {
-        const picked = open ? shown[active] : undefined;
+        const picked = isOpen ? shown[active] : undefined;
         if (picked) {
           event.preventDefault();
           go(picked.href);
@@ -168,7 +177,7 @@ export function suggest(
         return;
       }
       case "Escape":
-        if (open) {
+        if (isOpen) {
           event.preventDefault();
           close();
         }
@@ -177,4 +186,6 @@ export function suggest(
   });
 
   input.addEventListener("blur", close);
+  // A reset changes the text with no input event.
+  input.form?.addEventListener("reset", close);
 }
