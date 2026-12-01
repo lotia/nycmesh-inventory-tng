@@ -21,10 +21,13 @@ function longest(start: string, most: number): string {
   return `${start.padEnd(most - domain.length - 1, "a")}@${domain}`;
 }
 
-/** The volunteers page's Add form, a name filled in: its email box, and Add. */
-async function addForm(page: Page): Promise<{ email: Locator; add: Locator }> {
-  await named(page, "/admin/volunteers", "Volunteer");
+/** The volunteers page's Add form, a name filled in: the name, its email
+ * box, and Add. */
+async function addForm(
+  page: Page,
+): Promise<{ name: string; email: Locator; add: Locator }> {
   return {
+    name: await named(page, "/admin/volunteers", "Volunteer"),
     email: page.getByLabel(/^Email/),
     add: page.getByRole("button", { name: "Add", exact: true }),
   };
@@ -50,12 +53,12 @@ test("an accented address says only plain letters are taken, and holds Add back"
 test("an ASCII address as long as the server takes is saved", async ({
   page,
 }) => {
-  const { email, add } = await addForm(page);
+  const { name, email, add } = await addForm(page);
   const most = await mostOf(email);
   const address = longest(unique("v").replace(" ", "."), most);
   expect(address).toHaveLength(most);
   await email.fill(address);
-  await add.click();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await add.tap();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(page.getByLabel(/^Email/)).toHaveValue(address);
 });

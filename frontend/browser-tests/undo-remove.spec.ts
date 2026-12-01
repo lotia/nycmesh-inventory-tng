@@ -24,7 +24,7 @@ test("a line removed is put back where it was by Undo, from the keyboard", async
     .getByLabel(/^Loose/)
     .fill("7");
 
-  await lines.first().getByRole("button", { name: "Remove" }).click();
+  await lines.first().getByRole("button", { name: "Remove" }).tap();
   // The page's other status lines stay on it, empty (inventory-tng-2l6n).
   const notice = page.getByRole("status").filter({ hasText: "Removed" });
   await expect(notice).toHaveText(`Removed ${second}. Undo`);

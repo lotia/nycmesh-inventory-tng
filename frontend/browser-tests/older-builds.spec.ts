@@ -134,7 +134,7 @@ test("a save an older build left goes back in the cart, whole without a tap, and
     lines: [{ itemId: itemId, quantity: "2" }],
   });
 
-  await listing.getByRole("button", { name: "Add to cart" }).click();
+  await listing.getByRole("button", { name: "Add to cart" }).tap();
   await expect(listing).toHaveCount(0);
   await expect(page.getByText(PUT_BACK)).toBeVisible();
   expect(await save(page)).toMatchObject({
@@ -160,7 +160,7 @@ test("a save's package retired since is named, never offered, and goes by its li
       .split("/")
       .at(-2),
   );
-  await retireBox.click();
+  await retireBox.tap();
   await expect(
     page.getByRole("button", { name: `Bring it back ${BOX}` }),
   ).toBeVisible();
@@ -179,7 +179,7 @@ test("a save's package retired since is named, never offered, and goes by its li
   await expect(note.locator("strong")).toHaveText(
     "This item has been retired.",
   );
-  await lineDiscard(listing, `${cable}: 2 × ${BOX}`).click();
+  await lineDiscard(listing, `${cable}: 2 × ${BOX}`).tap();
   // What is left goes back whole, without a tap: its only count, the box
   // not offered. What such a cart saves
   // ScanPage.older-build-recorded.test.tsx checks.
@@ -194,7 +194,7 @@ test("a save's package retired since is named, never offered, and goes by its li
 async function leaveOfRetiredItem(page: Page) {
   const cable = await ownCable(page, "Retired cable");
   const itemId = itemIdOf(page);
-  await page.getByRole("button", { name: "Retire", exact: true }).click();
+  await page.getByRole("button", { name: "Retire", exact: true }).tap();
   await expect(page.getByRole("status")).toContainText("Retired.");
   await page.goto("/scan");
   await leave(
@@ -226,20 +226,17 @@ test("saves of an item retired since go by their line's Discard, or by their own
   const listing = listingOf(page);
   // The line's own Discard, without asking: the save goes with its only
   // line.
-  await lineDiscard(listing, `${cable}: 2 m`).click();
+  await lineDiscard(listing, `${cable}: 2 m`).tap();
   await expect(listing.getByText(`${cable}: 2 m`)).toHaveCount(0);
   await expect(listing.getByText(`${cable}: 3 m`)).toBeVisible();
   // The save's own asks first, once taps are taken again: the save that
   // went makes every entry wait (inventory-tng-ensw).
-  await expect(async () => {
-    await listing.getByRole("button", { name: "Discard" }).last().click();
-    await expect(listing.getByText("Confirm discard")).toBeVisible({
-      timeout: 1000,
-    });
-  }).toPass();
+  await settled(page);
+  await listing.getByRole("button", { name: "Discard" }).last().tap();
+  await expect(listing.getByText("Confirm discard")).toBeVisible();
   // Taps wait a moment as the question comes (inventory-tng-0c2z).
   await settled(page);
-  await listing.getByRole("button", { name: "Discard" }).last().click();
+  await listing.getByRole("button", { name: "Discard" }).last().tap();
   await expect(listing).toHaveCount(0);
   expect(
     await page.evaluate(() => localStorage.getItem("inventory.outbox.v3")),
@@ -314,7 +311,7 @@ test("a save an older build's tab saved meanwhile is saved once, under its key; 
       response.url().includes("/api/catalogue") &&
       response.status() === HTTP_STATUS.ok,
   );
-  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Record" }).tap();
   await refused;
   await refreshed;
   // One note, bold whole, then what the other tab recorded and what was
@@ -345,7 +342,7 @@ test("a save an older build's tab saved meanwhile is saved once, under its key; 
   expect((await entry.boundingBox())?.height).toEqual(
     samePlace(before?.height),
   );
-  await entry.getByRole("button", { name: "Dismiss" }).click();
+  await entry.getByRole("button", { name: "Dismiss" }).tap();
   await expect(page.getByText(NOT_RECORDED)).toHaveCount(0);
 });
 
@@ -359,7 +356,7 @@ test("what a save another tab recorded first adds waits on a button while the ca
   await page.getByLabel(/^Loose/).fill("3");
   // Its refusal held until the cart has lines again.
   const release = await holdSaves(page);
-  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Record" }).tap();
   await expect(page.getByText("Nothing in the cart yet.")).toBeVisible();
   // A moment later, as the page ignores taps once one moved what was
   // below (docs/decisions/0019, Double taps).
@@ -374,16 +371,16 @@ test("what a save another tab recorded first adds waits on a button while the ca
   const entry = refusedEntry(page);
   await expect(entry.getByText(`${cable}: 1 m more`)).toBeVisible();
   await expect(entry.getByText(IN_CART)).toHaveCount(0);
-  await entry.getByRole("button", { name: ADD_THESE }).click();
+  await entry.getByRole("button", { name: ADD_THESE }).tap();
   await expect(
     entry.getByText(
       "Record or discard the current cart before adding more items",
     ),
   ).toBeVisible();
   await expect(page.getByLabel(/^Loose/)).toHaveValue("5");
-  await page.getByRole("button", { name: "Discard cart" }).click();
+  await page.getByRole("button", { name: "Discard cart" }).tap();
   await settled(page);
-  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await page.getByRole("button", { name: "Discard", exact: true }).tap();
   await expect(page.getByLabel(/^Loose/)).toHaveValue("1");
   await expect(entry.getByText(IN_CART)).toBeVisible();
   await expect(entry.getByRole("button", { name: ADD_THESE })).toHaveCount(0);
@@ -398,7 +395,7 @@ test("a save another tab recorded first, taken down since, says an administrator
   const first = await leaveSaved(page, itemId);
   await page.getByLabel(/^Loose/).fill("1");
   const refused = answered(page, HTTP_STATUS.conflict);
-  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Record" }).tap();
   await refused;
   const entry = refusedEntry(page);
   await expect(entry.getByText(`${cable}: 1 m fewer`)).toBeVisible();
@@ -410,10 +407,10 @@ test("a save another tab recorded first, taken down since, says an administrator
   await page.goto("/admin");
   const needs = page.locator("#needs-action");
   await expect(needs.getByText("Recorded more than moved")).toBeVisible();
-  await needs.getByRole("link", { name: `${cable}: 1 m` }).click();
+  await needs.getByRole("link", { name: `${cable}: 1 m` }).tap();
   const row = page.getByRole("row").filter({ hasText: String(first) });
   await expect(row.getByText("1 m", { exact: true })).toBeVisible();
-  await row.getByRole("button", { name: /^Correct/ }).click();
+  await row.getByRole("button", { name: /^Correct/ }).tap();
   await expect(page.getByText("Corrected.", { exact: true })).toBeVisible();
   await page.goto("/admin");
   await expect(
@@ -495,12 +492,9 @@ test("a double tap on a line's Discard discards that line only, and focuses the 
   // Focus on the entry's heading, not the line that moved up.
   await expect(listing.locator("#older-0")).toBeFocused();
   // Once the taps are taken again, the next line goes too, alone.
-  await expect(async () => {
-    await lineDiscard(listing, `${cable}: 5 m from an open package`).click();
-    await expect(listing.getByText(`${cable}: 5 m`)).toHaveCount(0, {
-      timeout: 1000,
-    });
-  }).toPass();
+  await settled(page);
+  await lineDiscard(listing, `${cable}: 5 m from an open package`).tap();
+  await expect(listing.getByText(`${cable}: 5 m`)).toHaveCount(0);
   await expect(
     listing.getByText(`${cable}: 7 m from an open package`),
   ).toBeVisible();

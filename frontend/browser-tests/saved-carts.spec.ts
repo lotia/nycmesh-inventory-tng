@@ -22,7 +22,7 @@ test("a save's entry keeps its height, Dismiss's room kept unseen, as it is sent
   await fillMove(page, cable);
   // Its save held until its entry is measured as being sent.
   const release = await holdSaves(page);
-  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Record" }).tap();
   const entry = newestCart(page);
   await expect(entry.getByText("Sending…")).toBeVisible();
   await expect(entry.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
@@ -58,7 +58,7 @@ test("a double tap on a refused save's Dismiss dismisses that one only, and focu
   });
   for (const count of [1, 2, 3]) {
     await fillMove(page, cable);
-    await page.getByRole("button", { name: "Record" }).click();
+    await page.getByRole("button", { name: "Record" }).tap();
     await expect(list.getByRole("button", { name: "Dismiss" })).toHaveCount(
       count,
     );

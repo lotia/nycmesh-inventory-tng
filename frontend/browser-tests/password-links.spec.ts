@@ -50,7 +50,7 @@ test("a link's pages say their deadlines in the browser's own zone, and Show pas
     await theirs.goto(link);
     await expect(theirs.getByText(/^Press Continue by /)).toBeVisible();
     await expectLocalDeadline(theirs);
-    await theirs.getByRole("button", { name: "Continue" }).click();
+    await theirs.getByRole("button", { name: "Continue" }).tap();
     await expect(theirs).toHaveURL(/\/admin\/password$/);
     await settled(theirs);
     await expect(theirs.getByText(/^Save by /)).toBeVisible();
@@ -60,7 +60,7 @@ test("a link's pages say their deadlines in the browser's own zone, and Show pas
     await expect(boxes).toHaveCount(2);
     await theirs.getByLabel(/^New password(?! again)/).fill("shown as typed");
     const show = theirs.getByRole("button", { name: "Show passwords" });
-    await show.click();
+    await show.tap();
     await expect(show).toHaveAttribute("aria-pressed", "true");
     for (const box of await boxes.all()) {
       await expect(box).toHaveAttribute("type", "text");
@@ -68,7 +68,7 @@ test("a link's pages say their deadlines in the browser's own zone, and Show pas
     await expect(theirs.getByLabel(/^New password(?! again)/)).toHaveValue(
       "shown as typed",
     );
-    await show.click();
+    await show.tap();
     await expect(show).toHaveAttribute("aria-pressed", "false");
     for (const box of await boxes.all()) {
       await expect(box).toHaveAttribute("type", "password");
@@ -94,7 +94,7 @@ test("a link opened in another browser says it has been used, and warns", async 
   try {
     const opening = await first.context.newPage();
     await opening.goto(link);
-    await opening.getByRole("button", { name: "Continue" }).click();
+    await opening.getByRole("button", { name: "Continue" }).tap();
     await expect(opening).toHaveURL(/\/admin\/password$/);
     const other = await second.context.newPage();
     await other.goto(link);

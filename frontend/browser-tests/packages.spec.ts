@@ -17,7 +17,7 @@ import {
   record,
 } from "./own-rows";
 import { fillMove, fillOpening, pick, SAM, SHELF } from "./scan-page";
-import { settled } from "./taps";
+import { settled, tapToCheck } from "./taps";
 
 test("a package counted on the scan page is saved sealed", async ({ page }) => {
   const cable = await ownCable(page);
@@ -116,7 +116,7 @@ test("a package opened on the scan page is saved as an opening", async ({
   await pick(page, cable);
   await page.getByLabel(boxLabel).fill("");
   await page.getByLabel(/^Loose/).fill("");
-  await page.getByLabel("Nothing usable left on it").check();
+  await tapToCheck(page.getByLabel("Nothing usable left on it"));
   const report = await record(page);
   expect(report.status()).toBe(HTTP_STATUS.created);
   expect(report.request().postDataJSON()).toMatchObject({
@@ -133,7 +133,7 @@ test("opening, an item fills its package sealed where it is opened", async ({
   // A box received at the shelf, so one is sealed there.
   await page.goto("/scan");
   await page.getByLabel("Your name").selectOption({ label: SAM });
-  await page.getByLabel("Receiving stock").check();
+  await tapToCheck(page.getByLabel("Receiving stock"));
   await page.getByLabel("To", { exact: true }).selectOption({ label: SHELF });
   await pick(page, cable);
   await page.getByLabel(boxLabel).fill("1");
@@ -142,7 +142,7 @@ test("opening, an item fills its package sealed where it is opened", async ({
   // Loaded again, the page knows it is sealed there, and nowhere else
   // (inventory-tng-f9h).
   await page.goto("/scan");
-  await page.getByLabel("Opening packages").check();
+  await tapToCheck(page.getByLabel("Opening packages"));
   const where = page.getByLabel("Where", { exact: true });
   const box = page.getByLabel(boxLabel);
   await where.selectOption({ label: "Van" });
@@ -156,7 +156,7 @@ test("opening, an item fills its package sealed where it is opened", async ({
   // fill focusing the search box and typing loses the cable's name, so
   // each is waited for (inventory-tng-7bq4). Remove focuses Undo; 'Pick a
   // place' takes Undo away, so the Cart heading.
-  await page.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("button", { name: "Remove" }).tap();
   await expect(page.getByRole("button", { name: "Undo" })).toBeFocused();
   await where.selectOption({ label: "Pick a place" });
   await expect(
@@ -181,11 +181,11 @@ test("what is on an open package, said, is set by an administrator", async ({
   expect((await record(page)).status()).toBe(HTTP_STATUS.created);
   // Said to show the wrong length (inventory-tng-wy7).
   await page.goto("/scan");
-  await page.getByLabel("Moving stock").check();
+  await tapToCheck(page.getByLabel("Moving stock"));
   await pick(page, cable);
   await page.getByLabel(boxLabel).fill("");
   await page.getByLabel(/^Loose/).fill("");
-  await page.getByRole("button", { name: "Shows the wrong length?" }).click();
+  await page.getByRole("button", { name: "Shows the wrong length?" }).tap();
   await page
     .getByLabel(`What's on the ${BOX} now (m), if you can tell`)
     .fill("250");
@@ -196,9 +196,9 @@ test("what is on an open package, said, is set by an administrator", async ({
     lengths: [{ left: "250" }],
   });
   await page.goto("/admin");
-  await page.getByRole("link", { name: `${cable}: 1 \u00d7 ${BOX}` }).click();
+  await page.getByRole("link", { name: `${cable}: 1 \u00d7 ${BOX}` }).tap();
   await expect(page.getByText("said 250 m is on it")).toBeVisible();
-  await page.getByRole("button", { name: `Set to 250 m ${cable}` }).click();
+  await page.getByRole("button", { name: `Set to 250 m ${cable}` }).tap();
   await expect(
     page.getByText(
       "Set: a count of each writes the difference from what it showed then; cuts since stay.",

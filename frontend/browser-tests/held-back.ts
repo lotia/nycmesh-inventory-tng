@@ -15,8 +15,21 @@ export async function heldBackUntilPutRight(
   await expect(said).toBeVisible();
   await expect(box).toHaveAttribute("aria-invalid", "true");
   const sent = box.page().url();
-  await save.click();
+  // Marked as the browser refuses it, so a tap that never came fails; a
+  // mark from an earlier call on the same box is cleared first.
+  await box.evaluate((input) => {
+    delete input.dataset.refused;
+    input.addEventListener(
+      "invalid",
+      () => {
+        input.dataset.refused = "yes";
+      },
+      { once: true },
+    );
+  });
+  await save.tap();
   // The browser refuses to send the form, and takes one to the box.
+  await expect(box).toHaveAttribute("data-refused", "yes");
   await expect(box).toBeFocused();
   expect(box.page().url()).toBe(sent);
   await expect(said).toBeVisible();

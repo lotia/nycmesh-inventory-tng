@@ -45,7 +45,7 @@ test("a suggestion picked with the keyboard narrows the list", async ({
       .getByRole("link")
       .textContent()) ?? "",
   );
-  await page.getByRole("link", { name: "Clear search" }).click();
+  await page.getByRole("link", { name: "Clear search" }).tap();
   await expect(page).toHaveURL(/\/admin\/items$/);
 });
 

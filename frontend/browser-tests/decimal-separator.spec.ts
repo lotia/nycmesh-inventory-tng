@@ -33,18 +33,21 @@ test("an item's Reorder at takes a comma, and shows it so", async ({
   const reorder = page.getByLabel(/^Reorder at/);
   const save = page.getByRole("button", { name: "Save", exact: true });
   await reorder.fill("2.5");
-  await save.click();
+  await save.tap();
   await expect(page.getByText(USE_COMMA)).toBeVisible();
   await reorder.fill("2,5");
   // Each a form's answer, whose taps wait a moment (docs/decisions/0019,
   // Double taps).
   await settled(page);
-  await save.click();
+  await save.tap();
   await expect(page).toHaveURL(/notice=saved/);
   await expect(reorder).toHaveValue("2,5");
-  // Sent again as shown, it saves.
+  // Sent again as shown, it saves: to the same address and notice, so the
+  // page's load is what tells the tap sent it.
   await settled(page);
-  await save.click();
+  const loaded = page.waitForEvent("domcontentloaded");
+  await save.tap();
+  await loaded;
   await expect(page).toHaveURL(/notice=saved/);
   await expect(reorder).toHaveValue("2,5");
 });
@@ -57,8 +60,10 @@ test("the scan page takes a comma, and refuses a point naming it", async ({
   await fillMove(page, name);
   const loose = page.getByLabel("How many m");
   await loose.fill("1.5");
-  await page.getByRole("button", { name: "Record" }).click();
-  await expect(page.getByText(USE_COMMA).first()).toBeVisible();
+  await expect(page.getByText(USE_COMMA)).toHaveCount(1);
+  await page.getByRole("button", { name: "Record" }).tap();
+  // Beside the box as typed, and now among what Record says is to do.
+  await expect(page.getByText(USE_COMMA)).toHaveCount(2);
   await loose.fill("1,5");
   const response = await record(page);
   expect(response.request().postDataJSON().lines).toEqual([

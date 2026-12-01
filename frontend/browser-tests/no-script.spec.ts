@@ -85,7 +85,7 @@ test("a link's pages say their deadlines in the site's zone, and its form offers
     // The site's zone, named, as no script says it in the browser's.
     const zoned = /^\d\d:\d\d [A-Z]{3,4}( |$)/;
     await expect(theirs.locator("time")).toHaveText(zoned);
-    await theirs.getByRole("button", { name: "Continue" }).click();
+    await theirs.getByRole("button", { name: "Continue" }).tap();
     await expect(theirs).toHaveURL(/\/admin\/password$/);
     await expect(theirs.locator("time")).toHaveText(zoned);
     await expectHiddenButton(theirs, "Show passwords");
@@ -108,7 +108,7 @@ test("a name too long is sent, refused by the server and marked", async ({
   const most = await mostOf(box);
   // An emoji is one character, as the server counts.
   await box.fill("\u{1F600}".repeat(most + 1));
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).tap();
   await expect(
     page.getByText(`Give it a name of up to ${most} characters.`),
   ).toBeVisible();
@@ -124,7 +124,7 @@ test("an accented email address is sent, refused by the server and marked", asyn
 }) => {
   await named(page, "/admin/volunteers", "Volunteer");
   await page.getByLabel(/^Email/).fill("jürgen@example.com");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).tap();
   await expect(page.getByText(shared.words.plain)).toBeVisible();
   await expect(page.getByLabel(/^Email/)).toHaveAttribute(
     "aria-invalid",

@@ -56,18 +56,18 @@ test("too old, the camera's line says to upgrade in its room, and its link goes 
     camera.getByRole("button", { name: "Done" }),
     page.getByLabel(/Find an item/),
   ];
-  await page.getByRole("button", { name: "Scan with the camera" }).click();
+  await page.getByRole("button", { name: "Scan with the camera" }).tap();
   await expect(line).toHaveText(`Added one: ${prepared().labelled}.`, {
     timeout: CAMERA_READ_MS,
   });
   const added = await placed(line, below);
-  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Record" }).tap();
   await expect(line).toHaveText("Scanner updated. Upgrade to keep saving.");
   expect(await placed(line, below)).toEqual(samePlace(added));
   // A moment later, as the page ignores taps once one moved what was
   // below (docs/decisions/0019, Double taps).
   await settled(page);
-  await line.getByRole("link", { name: "Upgrade" }).click();
+  await line.getByRole("link", { name: "Upgrade" }).tap();
   const upgrade = page
     .getByRole("alert")
     .getByRole("button", { name: "Upgrade" });
@@ -96,18 +96,18 @@ test("the camera's status line keeps its room as a refusal appears and clears", 
     page.getByLabel(/Find an item/),
     page.getByRole("heading", { name: "Cart" }),
   ];
-  await scan.click();
+  await scan.tap();
   await expect(line).toHaveText(`Added one: ${prepared().labelled}.`, {
     timeout: CAMERA_READ_MS,
   });
   const added = await placed(line, below);
   // Read again by a camera opened again, it is refused.
-  await camera.getByRole("button", { name: "Done" }).click();
+  await camera.getByRole("button", { name: "Done" }).tap();
   // A moment later, as the page ignores taps once one moved what was
   // below (docs/decisions/0019, Double taps).
   await settled(page);
   await looseBox(page, prepared().labelled).fill("abc");
-  await scan.click();
+  await scan.tap();
   await expect(line).toHaveText(NOT_ADDED, { timeout: CAMERA_READ_MS });
   expect(await placed(line, below)).toEqual(samePlace(added));
   // Fixed while typing in its box, it clears, and once a tap on the
@@ -116,7 +116,7 @@ test("the camera's status line keeps its room as a refusal appears and clears", 
   await looseBox(page, prepared().labelled).fill("1");
   await expect(line).toHaveText(TYPING);
   expect(await placed(line, below)).toEqual(samePlace(added));
-  await camera.locator("video").click();
+  await camera.locator("video").tap();
   await expect(line).toHaveText(POINT);
   expect(await placed(line, below)).toEqual(samePlace(added));
 });

@@ -17,7 +17,7 @@ test("a double tap on a reason's Retire retires it, its second tap, on the table
   const reason = unique("Found");
   await page.goto("/admin/settings");
   await page.getByLabel("New reason").fill(reason);
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).tap();
   await expect(page).toHaveURL(/notice=added/);
   await settled(page);
   const retire = page.getByRole("button", { name: `Retire ${reason}` });
@@ -41,7 +41,7 @@ test("a double tap on a refused Correct leaves it refused, its second tap, on Br
   await page.goto(waiting);
   await row()
     .getByRole("button", { name: /^Correct/ })
-    .click();
+    .tap();
   const bringBack = page.getByRole("button", { name: /^Bring back/ });
   const at = await middleOf(bringBack);
   await page.goto(waiting);

@@ -14,7 +14,7 @@ test("Show and a heading's link work without JavaScript, the heading's link a ta
 }) => {
   await page.goto("/admin/items");
   const sizes = page.getByRole("navigation", { name: "Rows" });
-  await sizes.getByRole("link", { name: "25" }).click();
+  await sizes.getByRole("link", { name: "25" }).tap();
   await expect(page).toHaveURL(/per=25/);
   await expect(sizes.getByRole("link", { name: "25" })).toHaveAttribute(
     "aria-current",
@@ -27,7 +27,7 @@ test("Show and a heading's link work without JavaScript, the heading's link a ta
     .getByRole("link")
     .evaluate((link) => link.getBoundingClientRect().height);
   expect(height).toBeGreaterThanOrEqual(44);
-  await heading.getByRole("link").click();
+  await heading.getByRole("link").tap();
   await expect(page).toHaveURL(/sort=name&order=desc&per=25/);
   await expect(heading).toHaveAttribute("aria-sort", "descending");
 });

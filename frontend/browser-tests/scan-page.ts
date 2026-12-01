@@ -4,7 +4,7 @@
  * saved last, as the outbox lists it.
  */
 import type { Locator, Page } from "@playwright/test";
-import { settled } from "./taps";
+import { settled, tapToCheck } from "./taps";
 
 /** The seed's volunteer and shelf, as the scan page names them. */
 export const SAM = "Sam Example";
@@ -18,7 +18,7 @@ export const CAMERA_READ_MS = 15_000;
  * Double taps), so the next tap is taken. */
 export async function pick(page: Page, cable: string): Promise<void> {
   await page.getByLabel(/Find an item/).fill(cable);
-  await page.getByRole("button", { name: cable, exact: true }).click();
+  await page.getByRole("button", { name: cable, exact: true }).tap();
   await settled(page);
 }
 
@@ -35,7 +35,7 @@ export function newestCart(page: Page): Locator {
 /** Fills in a move from the shelf to the van, by Sam, with no items. */
 export async function startMove(page: Page): Promise<void> {
   await page.getByLabel("Your name").selectOption({ label: SAM });
-  await page.getByLabel("Moving stock").check();
+  await tapToCheck(page.getByLabel("Moving stock"));
   await page.getByLabel("From", { exact: true }).selectOption({ label: SHELF });
   await page.getByLabel("To", { exact: true }).selectOption({ label: "Van" });
 }
@@ -58,7 +58,7 @@ export function looseBox(page: Page, item: string): Locator {
 /** Fills in an opening of `cable` on the shelf, by Sam. */
 export async function fillOpening(page: Page, cable: string): Promise<void> {
   await page.getByLabel("Your name").selectOption({ label: SAM });
-  await page.getByLabel("Opening packages").check();
+  await tapToCheck(page.getByLabel("Opening packages"));
   await page
     .getByLabel("Where", { exact: true })
     .selectOption({ label: SHELF });

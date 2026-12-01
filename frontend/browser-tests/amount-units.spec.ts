@@ -12,6 +12,7 @@
 import { expect } from "@playwright/test";
 import { test } from "./csp-violations";
 import { ownCable, ownPlace } from "./own-rows";
+import { tapToCheck } from "./taps";
 
 test("the adjustment and count forms say the unit beside the box", async ({
   page,
@@ -30,9 +31,9 @@ test("the adjustment and count forms say the unit beside the box", async ({
   await expect(howMuch).toHaveAccessibleDescription("m");
   await expect(howMuch.locator("xpath=..")).toHaveText("m");
   await howMuch.fill("20");
-  await adjust.getByLabel("found there").check();
+  await tapToCheck(adjust.getByLabel("found there"));
   await adjust.getByLabel(/^Why/).selectOption({ index: 1 });
-  await adjust.getByRole("button", { name: "Record it" }).click();
+  await adjust.getByRole("button", { name: "Record it" }).tap();
   // Saved before leaving: going to another page first cancels the save if
   // it is still being sent.
   await expect(adjust.getByRole("status")).toHaveText("Recorded.");

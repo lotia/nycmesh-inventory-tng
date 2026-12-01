@@ -34,7 +34,7 @@ test("an amount typed in a unit changed since is asked for again at Record, and 
   // Its notice's taps wait a moment (docs/decisions/0019, Double taps).
   await settled(admin);
   await admin.getByLabel(/^Unit/).selectOption("ft");
-  await admin.getByRole("button", { name: "Save", exact: true }).click();
+  await admin.getByRole("button", { name: "Save", exact: true }).tap();
   await expect(admin).toHaveURL(/notice=saved/);
   await admin.close();
 
@@ -44,7 +44,7 @@ test("an amount typed in a unit changed since is asked for again at Record, and 
       sent += 1;
     }
   });
-  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Record" }).tap();
   await expect(
     page.getByText(
       "The unit changed from m to ft. Enter the amount again in ft.",

@@ -54,7 +54,7 @@ test("a name one emoji over says so and holds Add back; one within is saved", as
     within: name,
     most,
   });
-  await add.click();
+  await add.tap();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 });
 
@@ -128,7 +128,7 @@ test("a reason's Retire is sent though its box holds too much", async ({
   const reason = unique("Found");
   await page.goto("/admin/settings");
   await page.getByLabel("New reason").fill(reason);
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).tap();
   await expect(page).toHaveURL(/notice=added/);
   await settled(page);
   const retire = page.getByRole("button", { name: `Retire ${reason}` });
@@ -136,7 +136,7 @@ test("a reason's Retire is sent though its box holds too much", async ({
   const most = await mostOf(box);
   await box.fill("a".repeat(most + 1));
   await expect(oneOver(page, most)).toBeVisible();
-  await retire.click();
+  await retire.tap();
   await expect(page).toHaveURL(/notice=reason_retired/);
 });
 
@@ -152,7 +152,7 @@ test("a password of emoji is counted in characters: one short is refused by the 
   try {
     const theirs = await context.newPage();
     await theirs.goto(link);
-    await theirs.getByRole("button", { name: "Continue" }).click();
+    await theirs.getByRole("button", { name: "Continue" }).tap();
     await expect(theirs).toHaveURL(/\/admin\/password$/);
     await settled(theirs);
     const password = theirs.getByLabel(/^New password(?! again)/);
@@ -166,7 +166,7 @@ test("a password of emoji is counted in characters: one short is refused by the 
     expect(
       await password.evaluate((box: HTMLInputElement) => box.validity.valid),
     ).toBe(true);
-    await theirs.getByRole("button", { name: "Save password" }).click();
+    await theirs.getByRole("button", { name: "Save password" }).tap();
     await expect(
       theirs.getByText(`Use at least ${shortest} characters.`),
     ).toBeVisible();
@@ -176,7 +176,7 @@ test("a password of emoji is counted in characters: one short is refused by the 
     const enough = EMOJI.repeat(shortest);
     await password.fill(enough);
     await theirs.getByLabel("New password again").fill(enough);
-    await theirs.getByRole("button", { name: "Save password" }).click();
+    await theirs.getByRole("button", { name: "Save password" }).tap();
     await expect(
       theirs.getByText("Your password is set: sign in."),
     ).toBeVisible();

@@ -17,11 +17,11 @@ for (const server of SERVERS) {
       await page.goto("/admin/sign-in");
       await page.getByLabel("Username").fill(username);
       await page.getByLabel("Password").fill(password);
-      await page.getByRole("button", { name: "Sign in" }).click();
+      await page.getByRole("button", { name: "Sign in" }).tap();
       // Signed in, with nothing more to do first: the home page.
       await expect(page).toHaveURL(/\/admin$/);
       await page.goto(`/register?code=${phrase}`);
-      await page.getByRole("button", { name: "Register" }).click();
+      await page.getByRole("button", { name: "Register" }).tap();
       await expect(page.getByText("This browser is registered.")).toBeVisible();
       await page.context().storageState({ path: adminState(server) });
     });

@@ -18,7 +18,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./csp-violations";
 import { inTurn } from "./in-turn";
 import { addItem, unique } from "./own-rows";
-import { settled } from "./taps";
+import { settled, tapToCheck } from "./taps";
 
 /** A unit the form asks about with no word near it (a data rate, or
  * not), and the data rate it is read as. */
@@ -29,8 +29,8 @@ async function forget(page: Page, unit: string): Promise<void> {
   await page.goto("/admin/unit-readings");
   const rule = page.getByRole("link", { name: unit, exact: true });
   if ((await rule.count()) > 0) {
-    await rule.click();
-    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await rule.tap();
+    await page.getByRole("button", { name: "Delete", exact: true }).tap();
     await expect(page.getByRole("status")).toContainText("Deleted.");
   }
 }
@@ -47,13 +47,14 @@ test("a unit nothing settles is asked once, and the answer saves the item, read 
     await page.goto("/admin/items");
     await page.getByLabel(/^Name/).fill(name);
     await page.getByLabel(/^Category/).selectOption({ label: "Cables" });
-    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).tap();
     const asked = page.getByRole("group", {
       name: `“${n}${UNIT}” is new. Is it a unit?`,
     });
     // A form's answer, whose taps wait a moment (docs/decisions/0019).
+    await expect(asked).toBeVisible();
     await settled(page);
-    await asked.getByLabel(`${n}${RATE} · data rate`).check();
+    await tapToCheck(asked.getByLabel(`${n}${RATE} · data rate`));
     // Shown with the unit spaced from its number (docs/decisions/0021).
     await addItem(page, name.replace(`${n}${UNIT}`, `${n} ${UNIT}`));
     await expect(

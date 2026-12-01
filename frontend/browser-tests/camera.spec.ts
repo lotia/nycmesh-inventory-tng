@@ -26,12 +26,12 @@ test("a label shown to the camera adds its item to the cart", async ({
   });
   await keepBeacons(page);
   await page.goto("/scan");
-  await page.getByRole("button", { name: "Scan with the camera" }).click();
+  await page.getByRole("button", { name: "Scan with the camera" }).tap();
   await expect(
     page.getByText(`Added one: ${prepared().labelled}.`, { exact: true }),
   ).toBeVisible({ timeout: CAMERA_READ_MS });
   await expect(page.getByText("Nothing in the cart yet.")).toBeHidden();
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Done" }).tap();
   // The camera's report, sent as it closes.
   await expect
     .poll(async () => (await beaconed(page)).map((event) => event.kind))

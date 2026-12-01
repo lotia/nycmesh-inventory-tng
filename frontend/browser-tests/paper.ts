@@ -5,6 +5,7 @@
  * to PDF.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
+import { tapToCheck } from "./taps";
 
 /** A paper, by its radio button's value, which names its @page rule, and
  * the room inside its margins, in CSS pixels. */
@@ -58,7 +59,7 @@ export async function papersOf(page: Page): Promise<Paper[]> {
 
 /** Chooses `paper` with its radio button. */
 export async function choose(page: Page, paper: Paper): Promise<void> {
-  await page.locator(`input[name="paper"][value="${paper.name}"]`).check();
+  await tapToCheck(page.locator(`input[name="paper"][value="${paper.name}"]`));
 }
 
 /** Chooses `paper` and lays the page out as it prints on it: print styles,

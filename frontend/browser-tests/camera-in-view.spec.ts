@@ -75,7 +75,7 @@ test("the camera stays put as labels are scanned, reads none off the screen, and
   await page.goto("/scan");
   // A move from the shelf, where the cable's box is open.
   await startMove(page);
-  await page.getByRole("button", { name: "Scan with the camera" }).click();
+  await page.getByRole("button", { name: "Scan with the camera" }).tap();
   const camera = page.getByRole("region", { name: "Camera" });
   const picture = page.locator("video");
   const back = page.getByRole("button", { name: "Back to camera" });

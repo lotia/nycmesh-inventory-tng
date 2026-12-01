@@ -10,7 +10,7 @@ import { settled } from "./taps";
 export async function makeCode(
   page: Page,
   label = "Hub open day",
-  press: (button: Locator) => Promise<void> = (button) => button.click(),
+  press: (button: Locator) => Promise<void> = (button) => button.tap(),
   count = 1,
 ): Promise<boolean> {
   await page.goto("/admin/devices");

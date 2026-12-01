@@ -1350,6 +1350,15 @@ every page (`phone-width.spec.ts`), which reads them all, has a server and
 database of its own, which no other test changes (`browser-tests/prepared.ts`),
 so it runs beside the other tests, and a run of other files skips it.
 
+Every test runs with touch, as on a phone, so it taps as a finger does,
+never clicks: `locator.tap()`, `tapToCheck` for a radio button or checkbox
+(Playwright's `check()` clicks), or `tapAt` where it needs a point
+(`browser-tests/taps.ts`). There is no second tap: a lost tap fails the
+test. A tap does not wait for the page it sends for, as a click does, so a
+test then waits for something only that page shows. A helper is named for
+what it does: `tap` for a tap, `click` for a click. Why is in decision 0010
+(Browser tests tap, never click).
+
 They run in Chromium and Firefox; also in WebKit, Safari's engine, in CI
 and with `PLAYWRIGHT_WEBKIT=1`. `mise run setup-browsers` installs any
 that is missing, as after Playwright changes; `mise run check-browser`

@@ -34,7 +34,7 @@ test("a save refused for a line goes back without it, saying why, and the rest i
   await admin.goto(boxedPage);
   // Its notice's taps wait a moment (docs/decisions/0019, Double taps).
   await settled(admin);
-  await admin.getByRole("button", { name: `Retire ${BOX}` }).click();
+  await admin.getByRole("button", { name: `Retire ${BOX}` }).tap();
   await expect(
     admin.getByRole("button", { name: `Bring it back ${BOX}` }),
   ).toBeVisible();
@@ -43,7 +43,7 @@ test("a save refused for a line goes back without it, saying why, and the rest i
   // signal, so the cart is queued as shown and the inventory refuses it
   // (Ali, 2026-11-23, inventory-tng-h7ua).
   await page.route("**/api/catalogue**", (route) => route.abort());
-  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Record" }).tap();
   const entry = newestCart(page);
   await expect(
     // The boxed cable, picked first, is the second line (newest first).
@@ -55,7 +55,7 @@ test("a save refused for a line goes back without it, saying why, and the rest i
   // A moment later, as the page ignores taps once one moved what was
   // below (docs/decisions/0019, Double taps).
   await settled(page);
-  await entry.getByRole("button", { name: ADD_TO_CART, exact: true }).click();
+  await entry.getByRole("button", { name: ADD_TO_CART, exact: true }).tap();
   await expect(
     page.getByRole("status").getByText(`${boxed}: taken off. ${NONE_LEFT}`),
   ).toBeVisible();

@@ -20,7 +20,7 @@ test("the menu opens on a phone and leads to each section", async ({
 }) => {
   await page.goto("/admin");
   await expect(shown(page, "link", "Site settings")).toHaveCount(0);
-  await shown(page, "button", "Menu").click();
+  await shown(page, "button", "Menu").tap();
   // One's own account comes after the sections, in an area of its own.
   const account = page
     .getByRole("navigation", { name: "Your account" })
@@ -35,7 +35,7 @@ test("the menu opens on a phone and leads to each section", async ({
     .locator("#menu nav")
     .evaluateAll((navs) => navs.map((nav) => nav.getAttribute("aria-label")));
   expect(areas).toEqual(["Sections", "Your account"]);
-  await shown(page, "link", "Site settings").click();
+  await shown(page, "link", "Site settings").tap();
   await expect(
     page.getByRole("heading", { name: "Site settings" }),
   ).toBeVisible();
@@ -50,7 +50,7 @@ test("the open menu fits a phone, however long a name", async ({ page }) => {
   await page.locator("#menu strong").evaluate((name, length) => {
     name.textContent = "a".repeat(length);
   }, longest);
-  await shown(page, "button", "Menu").click();
+  await shown(page, "button", "Menu").tap();
   // The menu floats above the page, so it is measured, not the page.
   const overflow = await page
     .locator("#menu")
@@ -72,7 +72,7 @@ test.describe("on a wide screen", () => {
       .getByRole("navigation", { name: "Your account" })
       .filter({ visible: true })
       .getByRole("link", { name: "dev, your account" })
-      .click();
+      .tap();
     await expect(
       page.getByRole("heading", { name: "Your account" }),
     ).toBeVisible();

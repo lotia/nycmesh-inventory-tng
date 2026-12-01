@@ -1,7 +1,8 @@
 # 0010 — How the scan page is built and served
 
 **Status:** accepted · 2026-11-01 · builds on 0002 (one client-side page, in
-TypeScript) · amended 2026-11-22 (`Referer` to the app's own pages)
+TypeScript) · amended 2026-11-22 (`Referer` to the app's own pages),
+2026-12-01, New York time (browser tests tap, never click)
 
 ## Context
 
@@ -463,3 +464,34 @@ the field, then a later deploy drops it from the schema and moves
 
 We rejected keeping unknown fields ignored, which let a mistyped or stale
 field pass unseen.
+
+## Amendment: browser tests tap, never click (2026-12-01)
+
+Decided by Ali on 2026-12-01, New York time (inventory-tng-o4ar,
+inventory-tng-w4w5):
+every press in the Playwright browser tests is a finger's tap,
+`locator.tap()`, or a tap at a point (`frontend/browser-tests/taps.ts`).
+A radio button or checkbox is ticked by a tap too, not by `check()`,
+which clicks.
+Every test runs with touch, as a volunteer uses the app on a phone, so a
+mouse click is not what they do; the few that check a wider screen keep
+touch, so they tap too. Tests of a desktop, with a mouse, would click;
+there are none. A helper is named for what it does: a tap for a tap, a
+click for a click.
+
+Why now: Firefox's test driver, under CI's load, now and then dropped a
+mouse click's press. The page got the release but never the press, so
+no click and nothing sent, while Playwright reported the click done; a
+test then timed out, and `main` went red. An investigation saw it about
+once in 1,400 Firefox clicks, and ruled out the page, its layout and its
+wait after a tap. A tap reaches the page another way, as touch events
+made inside the page's own process; no tap was lost in any run.
+
+There is no second tap and no retry, in any browser: a lost tap fails
+the test, where it can be seen. We rejected clicking again in Firefox
+when nothing was sent, which hides a lost press and risks sending twice,
+and scrolling and waiting before a click, which does not touch where the
+press was lost.
+
+A tap does not wait for the page it sends for, as a click does, so a
+test waits for something only that page shows.

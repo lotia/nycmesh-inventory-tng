@@ -48,7 +48,7 @@ export async function named(
  * A form's answer, its taps wait a moment (settled).
  */
 async function added(page: Page, name: string): Promise<void> {
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).tap();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await settled(page);
 }
@@ -88,7 +88,7 @@ export async function ownPlace(
  */
 export async function addItem(page: Page, shown: string): Promise<Locator> {
   const add = page.getByRole("button", { name: "Add", exact: true });
-  await add.click();
+  await add.tap();
   const heading = page.getByRole("heading", {
     level: 1,
     name: shown,
@@ -98,7 +98,7 @@ export async function addItem(page: Page, shown: string): Promise<Locator> {
   await expect(heading.or(asked)).toBeVisible();
   if (await asked.isVisible()) {
     await settled(page);
-    await add.click();
+    await add.tap();
   }
   await expect(heading).toBeVisible();
   await settled(page);
@@ -132,12 +132,12 @@ export async function ownCable(
   await addItem(page, name.replace(what, shown));
   await page.getByLabel("Package", { exact: true }).fill(BOX);
   await page.getByLabel("Contains").fill(String(BOX_METRES));
-  await page.getByRole("button", { name: "Add package" }).click();
+  await page.getByRole("button", { name: "Add package" }).tap();
   await page
     .getByLabel(`When one of ${BOX} is opened`)
     .selectOption({ label: "Track" });
   await settled(page);
-  await page.getByRole("button", { name: `Set for ${BOX}` }).click();
+  await page.getByRole("button", { name: `Set for ${BOX}` }).tap();
   await expect(page.getByText("Opened ones followed")).toBeVisible();
   await settled(page);
   return name;
@@ -164,7 +164,7 @@ export async function invite(
   if (await asked.isVisible()) {
     await asked.fill(shared);
   }
-  await page.getByRole("button", { name: "Invite" }).click();
+  await page.getByRole("button", { name: "Invite" }).tap();
   // Or asked once it is sent, as the code's time ran out meanwhile.
   const made = page.locator(".key");
   const confirm = page.getByRole("button", { name: "Confirm" });
@@ -172,7 +172,7 @@ export async function invite(
   if (await confirm.isVisible()) {
     await asked.fill(shared);
     await settled(page);
-    await confirm.click();
+    await confirm.tap();
   }
   await expect(made).toBeVisible();
   await settled(page);
@@ -194,7 +194,7 @@ export async function record(page: Page): Promise<Response> {
       response.url().endsWith("/api/transactions") &&
       response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Record" }).tap();
   const response = await saving;
   // Refused, it has no transaction to wait for: said now, not timed out.
   expect(response.ok()).toBe(true);
@@ -234,17 +234,17 @@ export const test = base.extend<{
     await expect(
       admin.getByRole("heading", { name: "Set a password" }),
     ).toBeVisible();
-    await admin.getByRole("button", { name: "Continue" }).click();
+    await admin.getByRole("button", { name: "Continue" }).tap();
     await expect(admin).toHaveURL(/\/admin\/password$/);
     // A moment after the tap before (docs/decisions/0019, Double taps).
     await settled(admin);
     await admin.getByLabel(/^New password(?! again)/).fill(password);
     await admin.getByLabel("New password again").fill(password);
-    await admin.getByRole("button", { name: "Save password" }).click();
+    await admin.getByRole("button", { name: "Save password" }).tap();
     await admin.getByLabel("Username").fill(username);
     await admin.getByLabel("Password").fill(password);
     await settled(admin);
-    await admin.getByRole("button", { name: "Sign in" }).click();
+    await admin.getByRole("button", { name: "Sign in" }).tap();
     await expect(admin).toHaveURL(/\/admin$/);
     await settled(admin);
     await use({ page: admin, password });

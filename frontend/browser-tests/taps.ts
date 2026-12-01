@@ -3,7 +3,7 @@
  * page ignores taps after one that changed what was under the finger
  * (docs/decisions/0019, Double taps).
  */
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { SETTLE_MS } from "../src/shared/settling";
 import { SAME_PLACE_PX } from "./same-place";
 
@@ -15,7 +15,9 @@ export type Point = { x: number; y: number };
 
 /** Waits till the page takes taps again. A page's wait as it loads starts
  * when its script runs, which is before DOMContentLoaded but may be after
- * its words show (src/admin/settle-on-load.ts). */
+ * its words show (src/admin/settle-on-load.ts). A tap does not wait for
+ * the page it sends for, as a click does: after one that sends for a page,
+ * wait first for something only that page shows. */
 export async function settled(page: Page): Promise<void> {
   await page.waitForLoadState("domcontentloaded");
   await page.waitForTimeout(SETTLE_MS);
@@ -134,12 +136,25 @@ export async function clicksReaching(
   return () => within.evaluate((it) => Number(it.dataset.clicksReaching ?? 0));
 }
 
+/** A finger's tap at `at`, on whatever is there by then, with none of the
+ * waits a locator's tap makes for its element. */
+export async function tapAt(page: Page, at: Point): Promise<void> {
+  await page.touchscreen.tap(at.x, at.y);
+}
+
+/** Taps `box`, a radio button or a checkbox not yet ticked (a tap on a
+ * ticked checkbox unticks it), and checks the tap ticked it. */
+export async function tapToCheck(box: Locator): Promise<void> {
+  await box.tap();
+  await expect(box).toBeChecked();
+}
+
 /** Two taps of a finger at `at`, DOUBLE_TAP_MS apart, as a double tap
  * lands: the page redrawn, or the next one come, after the first. */
 export async function doubleTap(page: Page, at: Point): Promise<void> {
-  await page.touchscreen.tap(at.x, at.y);
+  await tapAt(page, at);
   await page.waitForTimeout(DOUBLE_TAP_MS);
-  await page.touchscreen.tap(at.x, at.y);
+  await tapAt(page, at);
 }
 
 /** Two taps of a finger at `at`, the second as soon as the page the first
@@ -150,7 +165,7 @@ export async function doubleTapOnto(
   at: Point,
   arrived: RegExp,
 ): Promise<void> {
-  await page.touchscreen.tap(at.x, at.y);
+  await tapAt(page, at);
   await page.waitForURL(arrived);
-  await page.touchscreen.tap(at.x, at.y);
+  await tapAt(page, at);
 }

@@ -46,7 +46,7 @@ test("a double tap on Undo puts the line back, and nothing else", async ({
   page,
 }) => {
   await twoLines(page);
-  await linesOf(page).first().getByRole("button", { name: "Remove" }).click();
+  await linesOf(page).first().getByRole("button", { name: "Remove" }).tap();
   await settled(page);
   await doubleTap(
     page,
@@ -82,7 +82,7 @@ test("a double tap on Discard, confirming Discard cart, empties the cart and doe
   page,
 }) => {
   await twoLines(page);
-  await page.getByRole("button", { name: "Discard cart" }).click();
+  await page.getByRole("button", { name: "Discard cart" }).tap();
   // Taps wait a moment as the question comes (inventory-tng-0c2z).
   await settled(page);
   await doubleTap(
@@ -100,7 +100,7 @@ test("a double tap on the camera's Done closes it, and Scan with the camera has 
 }) => {
   await labelledCamera(page, browserName);
   await page.goto("/scan");
-  await page.getByRole("button", { name: "Scan with the camera" }).click();
+  await page.getByRole("button", { name: "Scan with the camera" }).tap();
   await expect(
     page.getByText(`Added one: ${prepared().labelled}.`, { exact: true }),
   ).toBeVisible({ timeout: CAMERA_READ_MS });

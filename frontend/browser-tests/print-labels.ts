@@ -17,14 +17,14 @@ export async function printLabels(
 ): Promise<void> {
   // Found by name: other tests add items, which may push it off a page.
   await page.goto(`/admin/items?q=${encodeURIComponent(name)}`);
-  await page.getByRole("link", { name, exact: true }).click();
+  await page.getByRole("link", { name, exact: true }).tap();
   await printFromHere(page, copies);
 }
 
 /** Prints `copies` labels from the item's or place's page that is open. */
 export async function printFromHere(page: Page, copies: number): Promise<void> {
   await page.getByLabel("Copies").fill(String(copies));
-  await page.getByRole("button", { name: "Print labels" }).click();
+  await page.getByRole("button", { name: "Print labels" }).tap();
   await expect(
     page.getByRole("heading", { name: "Print labels" }),
   ).toBeVisible();
