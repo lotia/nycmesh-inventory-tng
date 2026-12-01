@@ -166,6 +166,11 @@ the scan pages, on a phone (360 to 430 px, one hand) and a desktop alike.
   but not a held key's repeats (Ali, 2026-12-01). While a newer answer is
   on its way, the older list stays open, and a pick from it opens that
   record, so the list does not flicker as one types (Ali, 2026-11-30).
+  Text composed with an input method, such as Japanese, is asked for as
+  it is typed, but the arrows, Enter and Escape stay the input method's
+  while it composes, in the scan page's search too. A phone keyboard's
+  Enter or Go stays the page's, though the keyboard composes each word
+  (Ali, 2026-12-01).
 - **Actions act on one record, on its own page.** The one exception is the
   devices list, for after a compromise: a window of registration times,
   sorting by registered or last used, and "Revoke selected" for the

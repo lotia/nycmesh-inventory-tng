@@ -633,3 +633,57 @@ describe("an arrow with text in the box and no answer for it", () => {
     expect(input.getAttribute("aria-activedescendant")).toBeNull();
   });
 });
+
+describe("an input method composing text", () => {
+  // Its arrows choose a candidate, its Enter commits it and its Escape
+  // drops it. Which browser sends what is in shared/composing.test.ts.
+  const composing: KeyboardEventInit = { isComposing: true, keyCode: 229 };
+  const keys = ["ArrowDown", "ArrowUp", "Enter", "Escape"];
+
+  it.each(keys)("leaves %s to it, with the list open", async (each) => {
+    await type("lite");
+    press("ArrowDown");
+    expect(press(each, composing).defaultPrevented).toBe(false);
+    expect(list().hidden).toBe(false);
+    expect(input.getAttribute("aria-activedescendant")).toBe(`${list().id}-0`);
+    expect(went).toEqual([]);
+  });
+
+  it.each(keys)(
+    "leaves %s to it, with no answer for the text",
+    async (each) => {
+      input.value = "lite";
+      expect(press(each, composing).defaultPrevented).toBe(false);
+      await vi.runAllTimersAsync();
+      expect(asked).toHaveLength(0);
+      expect(list().hidden).toBe(true);
+    },
+  );
+
+  it("leaves an answer on its way to come, on Escape", async () => {
+    await type("lit");
+    const late = hold();
+    await type("lite");
+    press("Escape", composing);
+    late(found);
+    await vi.runAllTimersAsync();
+    expect(list().hidden).toBe(false);
+  });
+
+  it("goes to the one picked with an Android keyboard's Enter", async () => {
+    await type("lite");
+    press("ArrowDown");
+    const enter = { isComposing: true, keyCode: 13 };
+    expect(press("Enter", enter).defaultPrevented).toBe(true);
+    expect(went).toEqual(["/admin/items?pick=1"]);
+  });
+
+  // As typing does, so the list follows the text being composed, as
+  // established comboboxes do (inventory-tng-vami).
+  it("asks for the text being composed once typing pauses", async () => {
+    input.value = "りて";
+    input.dispatchEvent(new InputEvent("input", { isComposing: true }));
+    await vi.runAllTimersAsync();
+    expect(asked.map((url) => url.searchParams.get("q"))).toEqual(["りて"]);
+  });
+});

@@ -295,6 +295,30 @@ describe("filling and saving a cart", () => {
     expect(screen.getByText("1 each in all")).toBeDefined();
   });
 
+  // An input method's Enter commits the text being composed. Which
+  // browser sends what is in shared/composing.test.ts.
+  test("an input method's Enter adds nothing and is left to it", async () => {
+    open();
+    await ready();
+    find("K7QX2M");
+    const finder = screen.getByLabelText(say(findMessage));
+    const enter = { key: "Enter", isComposing: true, keyCode: 229 };
+    expect(fireEvent.keyDown(finder, enter)).toBe(true);
+    find("litebeam");
+    expect(fireEvent.keyDown(finder, enter)).toBe(true);
+    expect(screen.getByText(say(nothingInCartMessage))).toBeDefined();
+    expect((finder as HTMLInputElement).value).toBe("litebeam");
+  });
+
+  test("an Android keyboard's Enter adds the only match", async () => {
+    open();
+    await ready();
+    find("litebeam");
+    const finder = screen.getByLabelText(say(findMessage));
+    fireEvent.keyDown(finder, { key: "Enter", isComposing: true, keyCode: 13 });
+    expect(screen.getByText("1 each in all")).toBeDefined();
+  });
+
   test("an item is found without its accents, and shown with them", async () => {
     open(answering(() => json(withCafe, HTTP_STATUS.ok)).api);
     await ready();

@@ -5,6 +5,7 @@
 import { msg } from "@lingui/core/macro";
 import { type ReadonlySignal, useSignal } from "@preact/signals";
 import type { ComponentChildren, RefObject } from "preact";
+import { composing } from "../shared/composing";
 import { Field } from "../shared/Field";
 import { say } from "../shared/i18n";
 import { focusAndIgnoreTaps } from "../shared/settling";
@@ -91,8 +92,9 @@ export function Finder({
                 refusal.value = "";
               }}
               onKeyDown={(event) => {
-                // A scanner gun types the code, then Enter.
-                if (event.key !== "Enter") {
+                // A scanner gun types the code, then Enter. An input
+                // method's Enter commits its text, and is its own.
+                if (event.key !== "Enter" || composing(event)) {
                   return;
                 }
                 event.preventDefault();

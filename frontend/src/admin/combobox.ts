@@ -5,9 +5,11 @@
  * them, or ask for the text in the box when nothing has answered it;
  * Enter or a tap goes to the one picked, Escape closes them. Enter
  * with none picked sends the form, which lists every close match, as it
- * does without this script.
+ * does without this script. Text being composed with an input method is
+ * asked for as typing is, but its keys are left to it.
  */
 import { msg } from "@lingui/core/macro";
+import { composing } from "../shared/composing";
 import { say } from "../shared/i18n";
 
 /** The list's name, for a screen reader. */
@@ -174,6 +176,8 @@ export function suggest(
   });
 
   input.addEventListener("keydown", (event) => {
+    // An input method's arrows, Enter and Escape are its own.
+    if (composing(event)) return;
     const isOpen = !list.hidden;
     switch (event.key) {
       case "ArrowDown":
