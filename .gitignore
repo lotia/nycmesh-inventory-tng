@@ -40,3 +40,4 @@ frontend/playwright-report/
 
 # bv (b9s) local config and caches
 .bv/
+.beads/tree-state.json
