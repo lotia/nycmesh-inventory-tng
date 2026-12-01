@@ -1382,6 +1382,15 @@ After a run, `browser-tests/skip-reasons.ts` lists each test that
 skip with no reason fails a run that passed. Its test, beside it, runs with
 the unit tests.
 
+A label a test shows the stand-in camera (`show` in
+`browser-tests/stubbed-camera.ts`) is first waited for in the page's
+picture, so the test's wait for it to be read is on the app alone.
+WebKit's picture of the camera may freeze on its first frame on a busy
+machine: one that doesn't show the label within `FROZEN_MS` is given its
+stream again, once per label, and `browser-tests/frozen-pictures.ts` lists
+each test where that happened after the run. Still frozen, or frozen in
+another engine, the test fails; the app's read is never tried again.
+
 Only Chromium prints to PDF, so a print page is also measured in every
 engine, under print styles, against the papers its `@page` rules give
 (`browser-tests/paper.ts`). Where pages break, and whether the paper and

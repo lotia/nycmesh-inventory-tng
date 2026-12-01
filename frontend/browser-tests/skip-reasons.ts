@@ -9,6 +9,7 @@ import type {
   TestCase,
   TestResult,
 } from "@playwright/test/reporter";
+import { testLine } from "./test-line";
 
 export default class SkipReasons implements Reporter {
   private readonly lines: string[] = [];
@@ -31,10 +32,7 @@ export default class SkipReasons implements Reporter {
       why = "no reason given";
       this.unexplained += 1;
     }
-    const [, project, file, ...titles] = test.titlePath();
-    this.lines.push(
-      `  [${project}] ${file}:${test.location.line} ${titles.join(" › ")} — ${why}`,
-    );
+    this.lines.push(testLine(test, why));
   }
 
   // Async only because Playwright takes a changed status from a promise.

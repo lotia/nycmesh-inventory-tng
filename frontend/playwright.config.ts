@@ -131,10 +131,12 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // Only *.spec.ts: browser-tests/*.test.ts are Vitest's.
   testMatch: /\.spec\.ts$/,
-  // Every skip and why, after the run (browser-tests/skip-reasons.ts).
+  // Every skip and why, after the run (browser-tests/skip-reasons.ts),
+  // and every picture started again (browser-tests/frozen-pictures.ts).
   reporter: [
     [process.env.CI ? "github" : "list"],
     ["./browser-tests/skip-reasons.ts"],
+    ["./browser-tests/frozen-pictures.ts"],
   ],
   use: phone,
   projects: [
