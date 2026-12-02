@@ -145,12 +145,24 @@ export default defineConfig({
       testMatch: /sign-in\.setup\.ts/,
       use: { browserName: "chromium", channel: "chromium" },
     },
+    // The crawl's pages, found once for every browser
+    // (browser-tests/crawl-pages.ts).
+    {
+      name: "crawl pages",
+      testMatch: /crawl-pages\.setup\.ts/,
+      dependencies: ["sign-in"],
+      use: {
+        browserName: "chromium",
+        channel: "chromium",
+        ...signedIn("crawl"),
+      },
+    },
     // The crawl reads every row there is, so it has a server of its own,
     // whose rows no test changes (browser-tests/prepared.ts).
     ...browsers("crawl").map(({ name, use }) => ({
       name: `${name} crawl`,
       testMatch: CRAWL,
-      dependencies: ["sign-in"],
+      dependencies: ["crawl pages"],
       use,
     })),
     ...browsers("shared").map(({ name, use }) => ({

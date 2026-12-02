@@ -51,11 +51,18 @@ from helpers.api_json import as_sent
 from helpers.databases import migrated_engine, new_database
 from helpers.stock import Place, raise_check, received, retire, write
 
-# What a run writes in its folder: these, and the signed-in session
-# sign-in.setup.ts keeps (frontend/browser-tests/prepared.ts, adminState).
 # The other administrator's username.
 OTHER_ADMIN: Final = "browser-other"
-RUN_FILES: Final = ("prepared.json", "camera.y4m", "admin.json", "totp-keys/1")
+# What a run writes in its folder: these, the signed-in session
+# sign-in.setup.ts keeps (frontend/browser-tests/prepared.ts, adminState),
+# and the crawl's pages crawl-pages.setup.ts keeps (crawl-pages.ts).
+RUN_FILES: Final = (
+    "prepared.json",
+    "camera.y4m",
+    "admin.json",
+    "crawl-pages.json",
+    "totp-keys/1",
+)
 # The run's own TOTP key (admins/sealed_totp_keys.py), as a clone may have
 # none in .local/totp-keys: CI runs no `mise run setup`.
 TOTP_KEYS: Final = "totp-keys"

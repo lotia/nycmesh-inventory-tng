@@ -1349,6 +1349,9 @@ takes an administrator of its own (`ownAdmin`, there too). The crawl of
 every page (`phone-width.spec.ts`), which reads them all, has a server and
 database of its own, which no other test changes (`browser-tests/prepared.ts`),
 so it runs beside the other tests, and a run of other files skips it.
+It finds the pages once for the run by reading each one's HTML
+(`browser-tests/crawl-pages.ts`), then shows them in shares, a test each,
+so each share fits in a test's time on a busy machine.
 
 Every test runs with touch, as on a phone, so it taps as a finger does,
 never clicks: `locator.tap()`, `tapToCheck` for a radio button or checkbox
