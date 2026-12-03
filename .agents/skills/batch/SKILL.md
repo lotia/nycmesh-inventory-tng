@@ -21,6 +21,11 @@ Two roles:
 
 ## 1. Before the work starts
 
+- The main clone is on the current `main`: run `jj git fetch`, then check
+  that `jj log -r 'main & ::@'` lists `main`. If it doesn't, the
+  AGENTS.md and skills checked out there may be stale: tell the person,
+  and move their change onto `main` only if they say so. Read AGENTS.md
+  and this skill again once the clone is current.
 - Every decision the batch needs from the person is answered and recorded
   on its bead (AGENTS rule 18). A bead still labelled `needs-decision`
   does not start.
