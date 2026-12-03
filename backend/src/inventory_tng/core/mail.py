@@ -133,7 +133,7 @@ class SmtpMailer:
 def mail_settings(request: Request) -> MailConfig | None:
     """The server's mail settings (MAIL_*, SITE_URL), None when it sends no
     mail; app.py makes the mailer exactly when they are set. The one reader
-    of them for requests (tests/codebase/test_mail_checked_once.py)."""
+    of them for requests (CONTRIBUTING.md, Mail)."""
     return request.app.state.settings.mail
 
 

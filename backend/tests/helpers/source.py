@@ -1,6 +1,5 @@
-"""The app's own source, read with Python's ast module by tests that check
-how it is written, and its templates' folder and inputs. Nothing of it runs
-in the app."""
+"""The app's own source, read with Python's ast module by tests, and its
+templates' folder and inputs. Nothing of it runs in the app."""
 
 import ast
 import re
@@ -15,13 +14,8 @@ import inventory_tng
 # Imported for its mapped classes, so Base has every model.
 from inventory_tng import models  # noqa: F401
 from inventory_tng.core.db.base import Base
-from inventory_tng.core.local_env import CLONE
 
 SOURCE: Final = Path(inventory_tng.__file__).parent
-# All the backend's Python: the app, its tests and the developer's tools.
-BACKEND_PYTHON: Final = [
-    CLONE / "backend" / folder for folder in ("src", "tests", "devtools")
-]
 TEMPLATES: Final = SOURCE / "templates"
 # Each model's class name, and its table's name.
 MODELS: Final = {
@@ -131,17 +125,6 @@ def parsed() -> dict[str, ast.Module]:
     return {
         str(path.relative_to(SOURCE)): ast.parse(path.read_text(), str(path))
         for path in modules()
-    }
-
-
-@cache
-def parsed_backend() -> dict[Path, ast.Module]:
-    """Every module in BACKEND_PYTHON, parsed once for every test, by its
-    path."""
-    return {
-        path: ast.parse(path.read_text(), str(path))
-        for folder in BACKEND_PYTHON
-        for path in sorted(folder.rglob("*.py"))
     }
 
 

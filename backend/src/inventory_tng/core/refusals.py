@@ -1,9 +1,8 @@
 """A refusal, logged and counted together: a request or change refused,
 nothing written, so measured and logged at once (CONTRIBUTING.md#logging,
-inventory-tng-h3k0). Every refusal the app logs goes through a Refusals;
-tests/codebase/test_refusals_counted.py fails on one logged by hand. Why
-each kind has a counter of its own, `inventory.<things>.refused`, is in
-docs/decisions/0006.
+inventory-tng-h3k0). Every refusal the app logs goes through a Refusals,
+never logged by hand. Why each kind has a counter of its own,
+`inventory.<things>.refused`, is in docs/decisions/0006.
 
 Each kind is declared by its call's signature, so `ty check` refuses a
 reason not on its list before any test runs (Ali, 2026-11-27,

@@ -1,6 +1,5 @@
-"""The clone's own text files, read by tests of what is in a clone
-(test_contributing.py, test_artifact_links.py, test_limits_not_copied.py,
-test_box_lengths_as_server_counts.py), and which of them hold a pattern."""
+"""The clone's own text files, read by tests of what is in a clone, and
+which of them hold a pattern."""
 
 import os
 import re

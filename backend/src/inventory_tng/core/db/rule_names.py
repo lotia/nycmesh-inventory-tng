@@ -4,8 +4,8 @@
 (errors.RuleBroken), a check constraint's, or "unique" for any unique
 index. web/forms.py's RULES puts most into words; a page words the rest
 itself. Names only, so any module may import it. `ty check` refuses a
-rule raised by a name not here (enforce(), RuleBroken take a RuleName),
-and tests/codebase/test_rule_refusals.py one here that nothing raises."""
+rule raised by a name not here (enforce(), RuleBroken take a RuleName).
+Drop a name here once nothing raises it."""
 
 from typing import Final, Literal
 

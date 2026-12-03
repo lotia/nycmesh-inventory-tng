@@ -102,20 +102,17 @@ def not_owned_writes(tree: ast.Module, path: Path) -> list[int]:
 
 @pytest.mark.helper
 def test_rows_are_written_by_their_owners_only() -> None:
+    """Every table is written by its owner's module alone; each owner a model
+    declares is first checked to be a module of the app, not one moved or
+    gone."""
+    owners = {owner for owner in OWNERS.values() if owner is not None}
+    assert [owner for owner in owners if not (SOURCE / owner).is_file()] == []
     found = offending(not_owned_writes, ALLOWED)
     assert found == {}, (
         "Write these tables through their owner's domain functions "
         "(db/protection.protection's owner, test_write_owners.ALLOWED), which"
         f" check the rules: {found}"
     )
-
-
-def test_each_owner_is_a_domain_module() -> None:
-    """Not a page's: the pages call the owners' functions, which hold the
-    rules, so another front end can too (inventory-tng-8i4.122)."""
-    owners = {owner for owner in OWNERS.values() if owner is not None}
-    assert all((SOURCE / owner).is_file() for owner in owners)
-    assert [owner for owner in owners if owner.startswith("admin/")] == []
 
 
 def test_every_table_declares_its_protection() -> None:

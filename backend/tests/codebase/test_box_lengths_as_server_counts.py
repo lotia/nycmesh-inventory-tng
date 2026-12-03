@@ -16,10 +16,9 @@ script instead, which counts as the server does (inventory-tng-k3ku): put
 on only by most_characters (web/text_limits.py), never written by hand.
 
 Found: in the templates, any maxlength, and a minlength outside
-_new_password.html (test_password_min_read_once.py checks it is the
-setting there); a limit for the script written by hand, or a box named for
-a limited field without one; in the scan, register and admin scripts, any
-length set on a box."""
+_new_password.html, which takes the sign-in setting; a limit for the
+script written by hand, or a box named for a limited field without one; in
+the scan, register and admin scripts, any length set on a box."""
 
 import re
 from pathlib import Path

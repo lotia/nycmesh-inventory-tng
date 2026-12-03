@@ -2,7 +2,7 @@
  * The server's limits on what a box takes, read from the page: a box
  * carries its limit as data-most-characters (web/text_limits.py
  * most_characters), so a test never writes one again
- * (backend/tests/codebase/test_limits_not_copied.py).
+ * (docs/decisions/0024).
  */
 import { expect, type Locator } from "@playwright/test";
 

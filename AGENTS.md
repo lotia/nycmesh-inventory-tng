@@ -62,14 +62,11 @@ and agents alike goes in [CONTRIBUTING.md](CONTRIBUTING.md).
     in `mise-tasks/`, each with a description, so `mise tasks` lists it
     with what it does. Compose runs through `mise run compose --`, never a
     runtime's own compose command.
-    `backend/tests/codebase/test_contributing.py` enforces both.
 11. **Never refer to an artifact** (a claude.ai artifact link, its id, or
     words like "the questions page") in beads, docs, decision records or
     code comments, unless the person asks. Artifacts are tools to guide the
     work, deleted when it is done. Write the decision itself, in words, with
     who decided and when, not as a choice's letter or a question's code.
-    `backend/tests/codebase/test_artifact_links.py` refuses artifact links
-    and such citations in the clone's files.
 12. **Every file and module is clearly named and does one thing.** Its
     name says what it holds: a reader can guess the functions and classes
     inside from the name, and nothing inside surprises them. When a module
@@ -175,8 +172,8 @@ and agents alike goes in [CONTRIBUTING.md](CONTRIBUTING.md).
       batch's scope is closed, not filed as an older bug for rule 13's
       next batch.
     - **Where code can hold the pattern once** (a shared macro or helper),
-      prefer that, with a codebase test that fails on a copy written by
-      hand.
+      prefer that, and name the helper where the rule is written, so
+      review finds a copy.
 17. **Never wipe the person's development database.** No `down --volumes`
     and no `reset-dev-database` without asking, even after editing a
     migration: the tests build their own databases. Tell the person to run

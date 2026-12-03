@@ -125,8 +125,8 @@ def cheap_password_hashing() -> Iterator[None]:
 
 @pytest.fixture(scope="session")
 def clone_files() -> dict[Path, str]:
-    """The clone's text files, walked once for every rule that reads them
-    all (test_artifact_links.py, test_contributing.py)."""
+    """The clone's text files, walked once for every test that reads them
+    all."""
     return text_files()
 
 

@@ -5,7 +5,8 @@ Mesh's look) · amended 2026-11-12 (packages renamed and brought back),
 2026-11-15 (lists sort, filter and choose their page size), 2026-11-25
 (amount boxes say their unit), 2026-11-26 (a unit inside a box's label
 is in its description), 2026-11-27 (double taps), 2026-12-01 (search
-suggestions answer the text in the box)
+suggestions answer the text in the box), 2026-12-02, New York time (no
+tests of how the code is written)
 
 ## Context
 
@@ -202,3 +203,16 @@ list's box.
   current ones only: a new volunteer may share a retired one's name. A
   volunteer's custody location is made again under their name each time
   they hold stock.
+
+## Amendment: no tests of how the code is written (2026-12-02)
+
+Decided by Ali on 2026-12-02, New York time (inventory-tng-mg0t): the
+codebase tests under Double taps that refused focus moved, or a tap told
+from a key's press, outside `settling.ts`, and a page or a confirmation
+made outside what marks it, are removed. They held how the code is
+written, not what it does. What the pages do is tested where they are
+built, as `frontend/src/shared/settling.test.ts`,
+`frontend/src/admin/settle-on-load.test.ts` and
+`backend/tests/inventory_tng/web/test_pages_settle_on_load.py` do, and
+`backend/tests/across/test_ways_back.py` checks that every page with a
+danger button has a way back. Review holds the rest.

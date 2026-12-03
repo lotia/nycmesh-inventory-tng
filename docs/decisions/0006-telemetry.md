@@ -1,9 +1,10 @@
 # 0006 — Telemetry: metrics and logs over OTLP, traces on demand
 
 **Status:** accepted · 2026-10-30 · amended 2026-11-19 (measured and
-logged once committed; camera sessions) and 2026-11-27 (every refusal
+logged once committed; camera sessions), 2026-11-27 (every refusal
 logged and counted together; a rule's refusal counted once; a form's own
-problems counted; a write's metric measured only once committed)
+problems counted; a write's metric measured only once committed) and
+2026-12-02, New York time (no tests of how the code is written)
 
 ## Context
 
@@ -165,3 +166,12 @@ again. The count form's box problems and an answer to a line recorded
 more than moved refused by its form are counted here alone now.
 `tests/codebase/test_form_problems_counted.py` fails on a forms module
 that leaves a phrase of its own bare.
+
+## Amendment: no tests of how the code is written (2026-12-02)
+
+Decided by Ali on 2026-12-02, New York time (inventory-tng-mg0t): the
+codebase tests named above are removed, with those that failed on a
+write logged by hand after its commit and on a counter or histogram made
+bare. They held how the code is written, not what it does. The helpers'
+types, their own tests and review hold these rules now, as
+CONTRIBUTING.md#logging says.

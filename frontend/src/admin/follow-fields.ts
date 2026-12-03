@@ -2,7 +2,7 @@
  * What a page shows from its fields' values, kept current: words after a
  * box, a hint, a total, a link. Every script of the administrator pages
  * that fills words or state from a field goes through `follow`
- * (backend/tests/codebase/test_follow_fields.py).
+ * (CONTRIBUTING.md, Styles).
  */
 
 /** A field whose value something on the page shows. */

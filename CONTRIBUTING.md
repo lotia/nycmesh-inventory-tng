@@ -857,6 +857,9 @@ utilities. When you style a page:
   with `inputmode="numeric"` too; other number boxes are text boxes the
   server checks. `tests/codebase/test_text_box_keyboards.py` refuses a box
   without one.
+- A text box's own key handler asks `composing()`
+  (`frontend/src/shared/composing.ts`) first, and leaves the key to an
+  input method while someone composes, as in Japanese or Chinese.
 - The `decimal` keypad shows the separator of the phone's own settings,
   which may be only a comma, so a number box takes one decimal separator,
   "." or ",", and refuses the other. The server chooses it for each
@@ -884,6 +887,14 @@ utilities. When you style a page:
   None. The layout's own such names, `LAYOUT_NAMES` in `web/pages.py`,
   are None in `page()` unless a page gives them. A partial with optional
   parts is a macro with defaults, as `admins/_code_field.html` is.
+- An administrator page and the redirect after a form are made only by
+  `page()` and `redirect()` (`web/pages.py`), and every page's template
+  extends `admin_base.html`, so a page answering a form has its taps wait
+  as it loads (docs/decisions/0019, Double taps).
+- In the frontend, focus moves only by `focusInPlace` or `focusInView`
+  (`frontend/src/shared/settling.ts`), never `focus()` itself, and a tap
+  is told from a key's press only there or in the scan page's
+  `settling-hooks.tsx`.
 - A list page reads a `View` from its query string (`View.read` in
   `web/listing.py`): its route takes `asked: AskedView`, the sort, order,
   page size and page as asked; a `Sorting` of the columns it sorts by, each
@@ -913,19 +924,19 @@ utilities. When you style a page:
   that `admin.ts` acts on, as the Print button's `data-print`. A script
   that shows something from a field's value follows the field with
   `follow` (`frontend/src/admin/follow-fields.ts`), which checks it again
-  when the browser puts a value back on Back; a codebase test refuses
-  another input or change listener, but for the search box's suggestions
-  (`combobox.ts`), which follow what is typed, ask on an arrow for text
-  nothing has answered, and forget their answers on Back.
+  when the browser puts a value back on Back. No other script listens for
+  input or change, but for the search box's suggestions (`combobox.ts`),
+  which follow what is typed, ask on an arrow for text nothing has
+  answered, and forget their answers on Back.
 - A box refused for what was typed shows its problem with the
   `field_problem` macro and is marked with the `described_by` macro, both
   in `_described_by.html`: aria-invalid, and described by its problem
   unless that sits in its label. The route says which form was sent back
   as `form_sent_back`: on a page with one form, whether it was, which
   `admin_page` sets when values are given; on the item page, which of its
-  forms (`ItemForm`). Only that form's boxes are marked. Codebase tests
-  refuse a box left unmarked, a problem or aria-invalid written by hand,
-  and a template guessing the form from what `values` holds.
+  forms (`ItemForm`). Only that form's boxes are marked. No box is left
+  unmarked, no problem or aria-invalid is written by hand, and no
+  template guesses the form from what `values` holds.
 - A box gives no maxlength: the browser counts an emoji as two and the
   spaces around what was typed, the server neither, so the box would
   refuse what the server takes. A box whose text the server refuses when
@@ -952,7 +963,9 @@ utilities. When you style a page:
   (`_amount_box.html`): its unit right after it, hidden from its name and
   in its description (docs/decisions/0019, Amounts), marked as
   `described_by` marks it. A call block adds the box's other attributes.
-  A codebase test refuses a unit written by hand.
+  No unit is written by hand.
+- Every box a new password is typed in comes from `new_password_boxes` in
+  `admins/_new_password.html`, with its Show passwords button.
 - In the frontend's pages, as the scan and register pages, a refused box
   takes its attributes from `refusedBox`
   (`frontend/src/shared/refused-box.ts`), spread onto it: aria-invalid,
@@ -1001,8 +1014,7 @@ there to see that mail. Mail about one's own account always goes.
 A page offers anything that mails, or says it will, only when the server
 can send mail. Templates read `mail_on`, which every page has; a route
 takes `MailOn` or `MailSettings` (`core/mail.py`). Nothing else reads the
-mail settings, the mailer or `notify.on`:
-`tests/codebase/test_mail_checked_once.py` refuses that.
+mail settings, the mailer or `notify.on`.
 
 ### Running the app in a container
 
@@ -1118,8 +1130,7 @@ On the server (`backend/src/inventory_tng/core/phrases.py`, which
   as Arabic-Indic ones: through `core/typed_digits.ascii_digits`, which
   `models/base.whole`, `web/forms.read_decimal` and the sign-in codes
   call, and in the frontend, for the scan page and the admin pages'
-  scripts alike, `frontend/src/shared/typed-digits.ts`.
-  `tests/codebase/test_digits_read_once.py` refuses a copy of either.
+  scripts alike, `frontend/src/shared/typed-digits.ts`. Neither is copied.
 - Values are always filled, so a per cent sign in a message is `%%`; a
   test refuses a lone one.
 - The app's name is `phrases.BRAND`, the same in every language: a
@@ -1157,10 +1168,10 @@ then `: enter the count`. A test reads a phrase by its name, never by
 repeating its words.
 
 Where the same English means two things, give each a context from this
-list, and add to the list rather than inventing one on the spot; a test
-refuses any other. In Python, `pgettext("place", "To")` or
-`lazy_pgettext`; in a template, `{% trans "place" %}To{% endtrans %}`; on
-the page, `msg({ context: "place", message: "To" })`.
+list, and add to the list rather than inventing one on the spot. In
+Python, `pgettext("place", "To")` or `lazy_pgettext`; in a template,
+`{% trans "place" %}To{% endtrans %}`; on the page,
+`msg({ context: "place", message: "To" })`.
 
 | Context | For | Such as |
 | --- | --- | --- |
@@ -1183,8 +1194,7 @@ choose by rules of their own. Say "at" for where something is, "from" and
 where it stands alone: a heading, a picker's options, after a colon. So
 "Found at", not "Found in". A message with a place in it tells a
 translator it can be any kind of place, such as a store, a shelf, a bin
-or a volunteer's home. `backend/tests/codebase/test_place_phrases.py`
-checks both, on either side.
+or a volunteer's home. Both hold in the backend and the frontend alike.
 
 After adding or changing a phrase, write the phrase files again, and commit
 them:
@@ -1221,10 +1231,14 @@ name ending in `Error`, so review checks the rest, as
 
 The API's JSON fields are camelCase, and their Python names snake_case:
 every schema derives from `ApiReply` or `ApiRequest`
-(`backend/src/inventory_tng/core/api_schemas.py`), and a codebase test
-fails on a field in the schema with an underscore. A request that spells
-a field in snake_case is refused. API field names appear in the frontend
-only in the files generated in `frontend/src/api/generated/`.
+(`backend/src/inventory_tng/core/api_schemas.py`), never Pydantic's
+`BaseModel` directly, so no field in the schema has an underscore. A
+request that spells a field in snake_case is refused. API field names
+appear in the frontend only in the files generated in
+`frontend/src/api/generated/`.
+
+An HTTP status is named, never written as a number: `http.HTTPStatus` in
+Python, `HTTP_STATUS` (`frontend/src/shared/http-status.ts`) in TypeScript.
 
 ### Python
 
@@ -1233,8 +1247,7 @@ module's constants, its names in CONSTANT_CASE such as `NAME_MAX`, are
 annotated `Final`, each on a line of its own, as `NAME_MAX` is in
 `models/names.py`, or `Final[...]` where a type wider than the value's is
 meant. ty then refuses assigning one again, though a table one holds can
-still change. `tests/codebase/test_constants_final.py` refuses a constant
-without it, and says what counts as one.
+still change.
 
 Ruff's PLR2004 refuses a bare number compared, as `if len(code) == 6:`,
 in the source and the tests. Name it: a module's constant, or in a test a
@@ -1299,12 +1312,12 @@ below, says how many runs fit at once.
 The backend's code is grouped by feature and the frontend's by page, as
 docs/decisions/0023 says, which also says where a new file goes and
 when a large feature holds a package per subject, as `stock/counts/`.
-`tests/codebase/test_import_directions.py` and Biome (`frontend/biome.json`)
-refuse an import the wrong way, such as `core/` importing a feature or
-`shared/` importing a page's folder.
-The first also refuses modules that import one another at runtime, even
-through an import inside a function: move what both need into a module
-both import, as `stock/waiting.py` is.
+Imports go the way it says, such as `core/` never importing a feature;
+Biome (`frontend/biome.json`) refuses `shared/` importing a page's folder.
+`tests/codebase/test_app_imports.py` refuses modules that import one
+another at runtime, even through an import inside a function: move what
+both need into a module both import, as `stock/waiting.py` is. It also
+refuses the app importing `backend/devtools/`, which no image ships.
 
 For the frontend:
 
@@ -1401,9 +1414,9 @@ margins are used, only printing by hand shows.
 
 CI runs each check as a job named for its task, on pushes to `main` and on
 pull requests, calling each tool directly, not through mise, and builds the
-frontend. So a task named `check-…` is one CI runs; one that only makes
-sense on your machine, such as setting it up, is named otherwise. A test
-fails on a job not named for a task, or a `check-…` task without a job.
+frontend. So give every task named `check-…` a CI job of the same name; one
+that only makes sense on your machine, such as setting it up, is named
+otherwise.
 
 Each test belongs to a category by what it needs to run. `tests/conftest.py`
 marks the backend's `database` from their fixtures, never by hand: a test
@@ -1442,9 +1455,8 @@ class), not by matching its tags or attributes as text, unless the exact
 markup is the point, such as escaping. The frontend's tests read the page
 the same way: Testing Library's queries and the DOM (a class through
 `classList`), and the browser tests' locators, never its markup as text.
-`tests/codebase/test_tests_parse_markup.py` refuses markup read as text on
-either side unless a comment on or just above it says
-`Exact markup on purpose:` and why.
+Markup read as text on either side has a comment on or just above it
+saying `Exact markup on purpose:` and why.
 
 Write a rule of more than one condition as a function of plain values,
 such as a map of each place's parent, that returns the rule broken or
@@ -1499,7 +1511,6 @@ request's statements for a test of its own.
 the package, as `tests/inventory_tng/` mirrors `src/inventory_tng/`. Any
 other folder under it has its own short `README.md` saying what it holds,
 and only `conftest.py` sits loose at the top.
-`tests/codebase/test_test_layout.py` checks all three.
 
 ### Connections
 
@@ -1599,7 +1610,7 @@ after it.
   each dependency a floor at a minor version only, `>=x.y`: `uv.lock` pins
   what is installed, and is always committed. `uv add` (or `uv add --dev`
   for one only tests and tools use, which the image leaves out) writes a
-  patch too (`>=x.y.z`); trim it, as a test checks. Two exceptions: a
+  patch too (`>=x.y.z`); trim it. Two exceptions: a
   `0.0.z` package keeps its patch, there being no minor to name, and a
   series released only as betas, such as OpenTelemetry's instrumentation,
   floors at the minor's first beta (`>=x.yb0`).
@@ -1663,9 +1674,8 @@ an issue asks for it.
 Record a decision in words, with who made it and when, not as a link to
 where it was discussed or the letter of a choice made there.
 
-These are judgements held in review, not checks, except where a test in
-`backend/tests/codebase/` enforces one, as for a `mise run` that names no
-task, and for artifact links, lettered choices and question codes.
+These are judgements held in review, not checks, except that a test in
+`backend/tests/codebase/` refuses a `mise run` that names no task.
 
 Lint what you write or change with `mise run check-markdown`.
 
@@ -1693,21 +1703,20 @@ Make a write's metric a `WriteMetric` (`core/metrics/writes.py`): it has
 no `add()` or `record()`, so `ty check` refuses one measured by hand, and
 its `on_commit(session, event, ...)` logs the success line with it. A
 line with no metric goes through `once_committed`
-(`core/db/once_committed.py`). One logged by hand after a commit fails
-`tests/codebase/test_writes_logged_once_committed.py`; review looks for
-one before. Any other counter or histogram is given to `refusals()`, or
-to `at_once()` (`core/metrics/at_once.py`) with why it measures no
-write; one made bare fails `tests/codebase/test_metrics_declared.py`.
+(`core/db/once_committed.py`), never logged by hand. Any other counter
+or histogram is given to `refusals()`, or to `at_once()`
+(`core/metrics/at_once.py`) with why it measures no write, never made
+bare.
 A counter of an outcome, such as a sign-in's, is made by `refusals()`,
 and its success is that kind's `written()`.
 A refusal or failure, which commits nothing, is measured and logged at
 once, and so are `debug` lines. Log a refusal through a kind declared
 with `@refusals` (`core/refusals.py`), which counts it as it logs it, by
-a reason from a fixed list, a `Literal` that `ty check` holds calls to;
-a refusal logged by hand fails `tests/codebase/test_refusals_counted.py`.
+a reason from a fixed list, a `Literal` that `ty check` holds calls to,
+never by hand.
 A change a rule refuses is logged and counted already, by `attempt()`
 and its kin in `core/db/errors.py`: pass them the ids to log, and count
-it again nowhere (`tests/codebase/test_rule_refusals.py`). A form's own
+it again nowhere. A form's own
 problem with a box is a `Problem` with its kind (`web/form_problems.py`),
 which the page counts as it shows it. A test that calls a write directly
 commits before it reads the metric or log line.

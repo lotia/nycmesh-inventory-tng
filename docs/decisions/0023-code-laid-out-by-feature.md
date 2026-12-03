@@ -2,8 +2,9 @@
 
 **Status:** accepted · 2026-11-17 · amended 2026-11-18 (how files and
 tests are named), 2026-11-20 (a module's tests split by aspect),
-2026-11-24 (each package's tests in a folder of its own) and 2026-11-27
-(sub-feature packages)
+2026-11-24 (each package's tests in a folder of its own), 2026-11-27
+(sub-feature packages) and 2026-12-02, New York time (layout held by
+review)
 
 ## Context
 
@@ -676,3 +677,16 @@ Hauer describe the same. We rejected folders by feature and then by kind
 (`stock/rules/`, `stock/routes/` and so on): they would have left 20 of
 `stock/`'s 33 files in one rules folder and split each subject across
 five folders.
+
+## Amendment: layout held by review (2026-12-02)
+
+Decided by Ali on 2026-12-02, New York time (inventory-tng-mg0t): the
+tests that checked how the code is laid out are removed, as they held
+how the code is written, not what it does. They checked which way
+imports go, which feature uses a folder of `templates/`, and how
+`backend/tests/` is laid out (`test_test_layout.py`, `test_test_imports.py`).
+These rules stand, held by review.
+Two checks that guard what runs stay, in
+`backend/tests/codebase/test_app_imports.py` (once
+`test_import_directions.py`): no runtime import cycle, and nothing of the
+app importing `backend/devtools/`, which no image ships.

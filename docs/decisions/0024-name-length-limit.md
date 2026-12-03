@@ -1,6 +1,7 @@
 # 0024 — How long a name may be, held in NAME_MAX
 
-**Status:** accepted · 2026-11-30
+**Status:** accepted · 2026-11-30 · amended 2026-12-02, New York time
+(the limit's copies held by review)
 
 ## Context
 
@@ -36,3 +37,11 @@ and some tests and docs copied the number (inventory-tng-4eep).
   over-recorded words' CHECK.
 - `backend/tests/codebase/test_limits_not_copied.py` keeps the value from
   being copied.
+
+## Amendment: the limit's copies held by review (2026-12-02)
+
+Decided by Ali on 2026-12-02, New York time (inventory-tng-mg0t):
+`test_limits_not_copied.py` is removed, as it held how the code is
+written, not what it does. Browser tests still read the limit from the
+box (`frontend/browser-tests/most-characters.ts`), and review keeps the
+value from being copied.

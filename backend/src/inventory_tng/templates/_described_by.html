@@ -17,8 +17,7 @@ not. Imported with context, for `problems`. -#}
 {%- if ids %} aria-describedby="{{ ids | join(' ') }}"{% endif %}{% if refused %} aria-invalid="true"{% endif -%}
 {%- endmacro %}
 {#- A box's problem, if it has one, with the id described_by names: every
-problem said beside its box is written by this macro
-(tests/codebase/test_field_problems_shared.py; Ali, 2026-11-27,
+problem said beside its box is written by this macro (Ali, 2026-11-27,
 inventory-tng-yb52). `sent`, as described_by's: false when the page's
 problems are another form's, so none is said here. A call block adds words
 after the problem, as what to do instead. Imported with context, for

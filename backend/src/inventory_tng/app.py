@@ -141,8 +141,8 @@ def create_app(
     # with TOTP must reach (sign_in_routes, password_link_routes). A route
     # here is guarded whether or not it takes AdminSignedIn, resolved once a request.
     # A loop, not one parent APIRouter: making a router here would make
-    # app.py a module of routes to tests/codebase/test_import_directions.py,
-    # which may not import other features' routes.
+    # app.py a module of routes, which may not import other features'
+    # routes (docs/decisions/0023).
     for admin_pages in (
         account_routes,
         home_routes,
