@@ -1639,18 +1639,23 @@ running and working on the app. Keep them:
   it when a reader needs the reason.
 - **Short and clear.** Steps a reader can follow in order, in plain words.
   Cut what the reader does not need to do the task.
-- **Pointing, not copying.** What a reader can look up in a directory or
-  with a command, the docs do not copy: the labels (`bd label list-all`),
-  the tasks (`mise tasks`), files, modules, tests, migrations
-  (`backend/migrations/versions/`) and versions. Say that the project uses
-  it and, where it is obscure, where to look or what to run.
+- **Point, don't copy.** A doc or comment never repeats a value someone
+  can tune, or a list they can get by looking in a folder or running a
+  command: name the setting or the command. Such lists include the labels
+  (`bd label list-all`), the tasks (`mise tasks`), files, modules, tests,
+  migrations (`backend/migrations/versions/`) and versions; where one is
+  obscure, say where to look. A decision record may keep the figure
+  decided at the time.
 - **Commands at the right size.** Give an everyday granular step directly,
   such as one test file or a migration
   ([Tasks and direct commands](#tasks-and-direct-commands)); a whole
   workflow is a mise task.
-- **Settings by name.** Docs and comments name the setting or file that
-  holds a tunable value, never the value. A decision record may keep the
-  figure decided then.
+- **Dates.** When you write a date, say which time zone it is in: (Ali,
+  2026-11-29, New York time). A tool's stamp in UTC can be a day off from
+  your own date in the evening, so if you copy a date from one, keep its
+  zone or convert it. A decision record's status line names its zone too:
+  `accepted · 2026-12-02, New York time`. Dates already written without
+  one stay as they are.
 
 Change an existing doc rather than adding one, and add a new file only when
 an issue asks for it.

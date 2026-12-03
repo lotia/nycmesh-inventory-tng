@@ -3,6 +3,10 @@
 Instructions for AI coding agents, whatever the harness. For what the project
 is, read [README.md](README.md).
 
+Ways of working for agents live here, worded for any harness. A harness's
+own memory may point at a rule here but never holds one. Guidance for people
+and agents alike goes in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Rules
 
 1. **Use the clone's version control.** In a clone with a `.jj` directory,
@@ -15,7 +19,8 @@ is, read [README.md](README.md).
    tool. Run `bd prime` if beads context is missing. Label every bead you
    file: run `bd label list-all` first and reuse a label that fits before
    making a new one. Label a bead `needs-decision` whenever it waits on the
-   person, and remove the label once they answer. A bug only requests at
+   person, and remove the label once they answer. Work on such a
+   bead starts only after they answer. A bug only requests at
    once can cause is labelled `race` and is P1, ahead of features.
 3. **Never implement cryptography.** No hashing, encryption, signing, key
    derivation, MAC or random-number algorithm written by hand, however
@@ -44,8 +49,9 @@ is, read [README.md](README.md).
 8. **Keep documentation short, clear and current.** Follow
    [Documentation](CONTRIBUTING.md#documentation). In short: docs for people
    describe only what the current code needs, history goes in a decision
-   record, and a change that alters what a doc says updates that doc in the
-   same change, without being asked. Change an existing doc rather than
+   record, docs point at a setting or command rather than copy its value,
+   and a change that alters what a doc says updates that doc in the same
+   change, without being asked. Change an existing doc rather than
    adding one, and add a new file only when an issue asks for it.
 9. **Lint every Markdown file you write or change, and fix everything it
    finds:** `mise run check-markdown`. Never disable, relax or work around
@@ -75,6 +81,9 @@ is, read [README.md](README.md).
     says the order of its issues and anything else the batch needs, and
     each issue blocks it (`bd dep add <batch> <issue>`). Every batch bead
     is labelled `batch`, so `bd list --label batch` finds them all.
+    - **Planning a batch:** every open P1 bead not already in a batch goes
+      first in it, flaky-test fixes first
+      (`bd list --status open --priority 1`).
     - **The next batch** is the one bead labelled `do-next`. Only one
       bead ever carries it: move the label, never add a second. It moves
       on when that batch starts (below); otherwise a planned batch gets
@@ -105,9 +114,9 @@ is, read [README.md](README.md).
       start next.
     - **Inserting a batch** ahead of the `do-next` one, once the person
       agrees it goes first: move the label to it, make the displaced
-      batch wait on it (`bd dep add <displaced> <inserted>`), and note
-      on the displaced batch what was put ahead of it, when, and who
-      decided. Its plan stays as it was.
+      batch wait on it (`bd dep add <displaced> <inserted>`), and record
+      on the displaced batch what was put ahead of it and who decided, as
+      rule 18 says. Its plan stays as it was.
     - **An urgent batch while one is in progress:** ask whether to
       finish and push the current batch first or pause it. A paused
       batch stays in progress and waits on the urgent one
@@ -117,6 +126,9 @@ is, read [README.md](README.md).
       review the findings, report to the person, file beads for what
       it found. Nothing is simplified or pushed; it closes once the
       person has the report and the beads are filed.
+    - **Check-ins:** every progress update ends with one line, "Still
+      open for you: …", naming each decision waiting on the person in a
+      few words; each has a `needs-decision` bead (rule 2).
     - **The batch bead closes** once its issues are closed and pushed,
       and CI has passed on the push (rule 15).
 14. **Write beads so a maintainer can follow them.** Every bead, note and
@@ -128,7 +140,9 @@ is, read [README.md](README.md).
     sentence. Name functions, files (file:line) and tables where relevant,
     but say what each does or why it matters, so the reader needn't open
     the code to follow the issue.
-15. **After a push, CI is watched, not waited on.** Watch the push's CI
+15. **After a push, CI is watched, not waited on.** Nothing is pushed
+    without the person's check-in, except a fix forward for a red `main`
+    (below). Watch the push's CI
     run without blocking on it (`gh run watch <run> --exit-status` in the
     background, or the harness's equivalent), and start the next batch
     meanwhile. When the run ends:
@@ -163,6 +177,18 @@ is, read [README.md](README.md).
     - **Where code can hold the pattern once** (a shared macro or helper),
       prefer that, with a codebase test that fails on a copy written by
       hand.
+17. **Never wipe the person's development database.** No `down --volumes`
+    and no `reset-dev-database` without asking, even after editing a
+    migration: the tests build their own databases. Tell the person to run
+    `mise run reset-dev-database` and `mise run seed` when it suits them.
+    That database is the main clone's stack. A batch workspace's own
+    stack is not the person's: its volumes are dropped at teardown, once
+    the batch is pushed.
+18. **Record a person's decision on a bead as a comment** naming who
+    decided (`bd comments add <bead> "Ali decided: …"`). Don't type the
+    date: the comment's stamp is the date. When quoting a decision back,
+    give that date in the person's time zone. Batch handoffs stay in the
+    bead's notes, and older notes keep the dates written in them.
 
 ## More guidance
 
