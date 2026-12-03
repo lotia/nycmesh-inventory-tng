@@ -1,6 +1,7 @@
-"""Every page the sweeps visit (test_query_counts, test_phrases), and the
-world they read: built once a module, in a database of its own, committed,
-so a test only reads it, in a transaction of its own rolled back after."""
+"""Every page the sweeps visit (test_query_counts, test_phrases,
+test_ways_back), and the world they read: built once a module, in a
+database of its own, committed, so a test only reads it, in a transaction
+of its own rolled back after."""
 
 import copy
 from collections.abc import Callable, Generator, Mapping
@@ -323,8 +324,9 @@ class Page:
     test_query_counts: `more` adds one more of what the page lists, and
     `counted` is where to read it, each way if several, if not at the route
     itself; or `uncounted` says why it lists nothing that grows.
-    test_phrases: `worded` is where to read it signed in, by name, and
-    `signed_out` where signed out; or `unworded` says why neither."""
+    test_phrases and test_ways_back: `worded` is where to read it signed
+    in, by name, and `signed_out` where signed out; or `unworded` says why
+    neither."""
 
     more: More | None = None
     counted: tuple[Path, ...] = ()
@@ -663,6 +665,13 @@ PAGES: Final[dict[str, Page]] = {
         unworded="a form another page sends one to: test_phrases.COVERED renders it",
     ),
 }
+
+
+# Every page whose words have all moved, by name: signed in, and signed out.
+WORDED: Final = {
+    name: where for page in PAGES.values() for name, where in page.worded.items()
+}
+SIGNED_OUT: Final = [where for page in PAGES.values() for where in page.signed_out]
 
 
 def path(where: Path, world: World) -> str:

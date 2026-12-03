@@ -44,6 +44,7 @@ from helpers.markup import (
     forms,
     links,
     read,
+    shown_by_show_passwords,
     text,
     words_on,
 )
@@ -176,6 +177,19 @@ def test_changing_the_password_ends_the_other_sessions(
     stored = session.get_one(AdminPassword, admin.id)
     assert accounts.check_password(session, admin.id, NEW_PASSWORD)
     assert stored.changed_at is not None
+
+
+@pytest.mark.usefixtures("ada")
+def test_the_password_form_offers_to_show_both_passwords_typed(
+    client: TestClient,
+) -> None:
+    """A Show passwords button beside the two boxes a new password is typed
+    in, showing both, and on no other form of the page (Ali, 2026-11-29,
+    New York time)."""
+    page = client.get(ACCOUNT).text
+    assert shown_by_show_passwords(page) == {
+        f"{ACCOUNT}/password": ["password", "password_again"]
+    }
 
 
 @pytest.mark.usefixtures("ada")
@@ -681,10 +695,12 @@ def test_a_late_password_form_never_writes_the_password_into_the_page(
     page = text(asked)
     assert "type the passwords you gave again" in page
     # Asked for again under their own names, empty, in the shared boxes,
-    # with their Show passwords button.
+    # with their Show passwords button showing both.
     for name in ("password", "password_again"):
         assert read(asked.text).one("input", name=name, type="password")
-    assert read(asked.text).one("button", "Show passwords", type="button")
+    assert shown_by_show_passwords(asked.text) == {
+        f"{ACCOUNT}/password": ["password", "password_again"]
+    }
 
 
 SECRET_FIELDS: Final = ["current_password", "api_token", "totp_secret"]

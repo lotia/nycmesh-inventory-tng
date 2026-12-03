@@ -48,7 +48,7 @@ from inventory_tng.web.navigation import retired_holding
 from inventory_tng.web.typed_emails import NOT_AN_EMAIL, PLAIN_ONLY
 
 from helpers.mail import SentMail
-from helpers.markup import hidden_fields, read, text
+from helpers.markup import hidden_fields, read, shown_by_show_passwords, text
 from helpers.other_digits import in_arabic_indic
 from helpers.sign_in import (
     PASSWORD,
@@ -148,6 +148,15 @@ def test_setup_asks_for_the_shortest_password_the_settings_say(
             key, password=enough, password_again=enough, code=code(key, at)
         )
         assert client.post(paths.SETUP, data=form).status_code == HTTPStatus.OK
+
+
+def test_setup_offers_to_show_both_passwords_typed(client: TestClient) -> None:
+    """A Show passwords button beside the two boxes the first password is
+    typed in, showing both (Ali, 2026-11-29, New York time)."""
+    page = client.get(paths.SETUP).text
+    assert shown_by_show_passwords(page) == {
+        paths.SETUP: ["password", "password_again"]
+    }
 
 
 def test_setup_is_off_without_a_token(

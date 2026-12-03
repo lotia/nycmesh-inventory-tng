@@ -99,7 +99,14 @@ from helpers import markup
 from helpers.locales import GERMAN
 from helpers.mail import SentMail
 from helpers.sign_in import signed_in_admin
-from helpers.swept_pages import NOT_ENGLISH, PAGES, Built, built, path
+from helpers.swept_pages import (
+    NOT_ENGLISH,
+    SIGNED_OUT,
+    WORDED,
+    Built,
+    built,
+    path,
+)
 
 # Each letter accented, so English left out of the catalogue shows plain.
 ACCENTS: Final = str.maketrans(
@@ -973,13 +980,6 @@ def is_a_symbol(word: str) -> bool:
     """Whether `word` is a unit's symbol as a name shows it, such as Gbps."""
     reading = units.read(word)
     return reading is not None and reading.shown == word
-
-
-# Every page whose words have all moved, by name: signed in, and signed out.
-WORDED: Final = {
-    name: where for page in PAGES.values() for name, where in page.worded.items()
-}
-SIGNED_OUT: Final = [where for page in PAGES.values() for where in page.signed_out]
 
 
 @pytest.fixture(scope="module")

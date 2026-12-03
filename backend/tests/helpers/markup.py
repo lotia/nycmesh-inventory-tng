@@ -279,6 +279,21 @@ def button(page: str | Element, words: str) -> Element:
     return read(page).one("button", words)
 
 
+def shown_by_show_passwords(page: str | Element) -> dict[str, list[str]]:
+    """Each form with a Show passwords button, by its address, and the names
+    of the boxes the button shows: its form's new-password boxes, as the
+    page's script reads them (frontend/src/admin/buttons.ts,
+    showPasswordsButtons)."""
+    return {
+        form.attrs.get("action", ""): [
+            box.attrs.get("name", "")
+            for box in form.all("input", autocomplete="new-password")
+        ]
+        for form in read(page).all("form")
+        if form.all("button", "Show passwords", type="button", data_show_passwords="")
+    }
+
+
 def options(page: str | Element) -> list[tuple[str | None, str, bool]]:
     """Each choice in a list: its value, words, and whether it is chosen."""
     return [
