@@ -6,8 +6,7 @@
  * aria-invalid. A box whose problem sits inside its `labelled` label hears
  * it in its name already, so is only marked invalid. The server pages'
  * described_by macro (_described_by.html) marks their boxes the same way.
- * Only this writes aria-invalid: lint/refused-box.grit refuses it
- * anywhere else.
+ * Only this decides aria-invalid (CONTRIBUTING.md, Styles).
  */
 export function refusedBox(
   problem: string | undefined,
@@ -20,7 +19,6 @@ export function refusedBox(
   const ids =
     problem === undefined || labelled ? described : [problem, ...described];
   return {
-    // biome-ignore lint/plugin: the one place a box is marked refused
     "aria-invalid": problem === undefined ? undefined : true,
     "aria-describedby": ids.length > 0 ? ids.join(" ") : undefined,
   };

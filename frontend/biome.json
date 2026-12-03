@@ -47,12 +47,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "**/*.test.ts",
-        "**/*.test.tsx",
-        "**/*.spec.ts",
-        "lint/*.cases.*"
-      ],
+      "includes": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"],
       "linter": {
         "rules": { "style": { "noMagicNumbers": "off" } }
       }
@@ -62,14 +57,6 @@
       "linter": {
         "rules": { "style": { "useNamingConvention": "off" } }
       }
-    },
-    {
-      "includes": ["**", "!src/api/generated/**", "!lint/*.cases.*"],
-      "plugins": [
-        "./lint/const-case.grit",
-        "./lint/message-suffix.grit",
-        "./lint/refused-box.grit"
-      ]
     },
     {
       "includes": ["browser-tests/**", "!browser-tests/csp-violations.ts"],

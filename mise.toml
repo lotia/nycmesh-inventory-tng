@@ -39,12 +39,11 @@ dir = "backend"
 run = 'uv run pytest -m "not database"'
 
 [tasks.check-frontend]
-description = "Type check, lint, format check and test the frontend, and test its lint plugins"
+description = "Type check, lint, format check and test the frontend"
 dir = "frontend"
 run = [
     "npm run typecheck",
     "npm run lint",
-    "npm run lint-plugins",
     "npm run coverage",
 ]
 

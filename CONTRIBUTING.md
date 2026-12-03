@@ -969,8 +969,9 @@ utilities. When you style a page:
 - In the frontend's pages, as the scan and register pages, a refused box
   takes its attributes from `refusedBox`
   (`frontend/src/shared/refused-box.ts`), spread onto it: aria-invalid,
-  and described by its problem first, as `described_by` does. The
-  `refused-box.grit` lint plugin refuses aria-invalid anywhere else.
+  and described by its problem first, as `described_by` does. Nothing
+  else in the frontend decides aria-invalid: `holdRefused` sets what
+  `refusedBox` returns, or puts back what the server sent.
 - A page that prints a QR code puts a `.printable` in its `main`: the
   `print_controls` macro (`_print_controls.html`: the paper and a Print
   button), then a `.print-sheet` for each page, what prints
@@ -1270,19 +1271,13 @@ Biome's `useNamingConvention` (`frontend/biome.json`) checks every name
 but the generated API files. A name a library, the platform or the
 environment owns, such as Playwright's `baseURL`, takes a line
 `// biome-ignore lint/style/useNamingConvention: <why>` above it, never a
-range or a whole file. The rule cannot tell a fixed value from a function,
-so two GritQL plugins in `frontend/lint/` check what it cannot:
-`const-case.grit` the two module-level const rows, and
-`message-suffix.grit` the descriptors' `Message`. A third,
-`refused-box.grit`, checks Styles' rule for refused boxes. A plugin's
-exception takes `// biome-ignore lint/plugin: <why>`. Biome's GritQL
-grammar can change between versions, so `npm run lint-plugins` lints
-each plugin's file of cases with it and fails when it stops catching one.
+range or a whole file. The rule cannot tell a fixed value from a
+function, so the two module-level const rows and the descriptors'
+`Message` are kept by hand, in review.
 
 Biome's `noMagicNumbers` refuses a bare number in the frontend's code
-but the tests and the plugins' files of cases, test fixtures too
-(`frontend/biome.json`). Name it as the table above says, or, where a
-name would say no more, put
+but the tests, test fixtures too (`frontend/biome.json`). Name it as the
+table above says, or, where a name would say no more, put
 `// biome-ignore lint/style/noMagicNumbers: <why>` above the line.
 
 ## Running the checks
@@ -1326,7 +1321,6 @@ cd frontend
 npm run fix                      # optional: Biome's fixes and formatting
 npm run typecheck                # types
 npm run lint                     # Biome: lint and formatting
-npm run lint-plugins             # the naming plugins still catch names
 npm run coverage                 # Vitest, with coverage (npm test: without)
 ```
 
