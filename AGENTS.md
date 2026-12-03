@@ -183,7 +183,8 @@ and agents alike goes in [CONTRIBUTING.md](CONTRIBUTING.md).
     `mise run reset-dev-database` and `mise run seed` when it suits them.
     That database is the main clone's stack. A batch workspace's own
     stack is not the person's: its volumes are dropped at teardown, once
-    the batch is pushed.
+    the batch is pushed, as the [batch skill](.agents/skills/batch/SKILL.md)
+    says.
 18. **Record a person's decision on a bead as a comment** naming who
     decided (`bd comments add <bead> "Ali decided: …"`). Don't type the
     date: the comment's stamp is the date. When quoting a decision back,
@@ -198,4 +199,5 @@ task needs it.
 | Working on | Read |
 | --- | --- |
 | beads commands in depth | `.agents/skills/beads/SKILL.md` |
+| running a batch: workspace, stages, stage brief, teardown | `.agents/skills/batch/SKILL.md` |
 | where code goes, and which way imports go | `docs/decisions/0023-code-laid-out-by-feature.md` |
