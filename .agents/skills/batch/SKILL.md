@@ -1,6 +1,6 @@
 ---
 name: batch
-description: Use when running a batch of beads end to end in this repository, as the agent coordinating it or as one of its stages. Covers the batch's own jj workspace and compose stack, the stage brief and its template, the stages as fresh agents and their handoffs, the review tools reading a jj diff, the checks, the check-in before the push, and the teardown after it.
+description: Use when running a batch of beads end to end in this repository, as the agent coordinating it or as one of its stages. Covers the batch's own workspace (jj or git) and compose stack, the stage brief and its template, the stages as fresh agents and their handoffs, the review tools reading a diff, the checks, the check-in before the push, and the teardown after it.
 ---
 
 # Running a batch
@@ -19,10 +19,27 @@ Two roles:
   work. It reads the brief and its bead, does that piece, writes its
   handoff and stops. It never pushes.
 
+## jj or git
+
+The commands below are jj's. In a clone without a `.jj` folder, use git
+instead, never jj (AGENTS rule 1):
+
+| Step | jj | git |
+| --- | --- | --- |
+| Fetch | `jj git fetch` | `git fetch` |
+| Clone is on `main` | `jj log -r 'main & ::@'` lists `main` | `git merge-base --is-ancestor origin/main HEAD` exits 0 |
+| Make the workspace | `jj workspace add --name <batch-name> -r main <workspace-path>` | `git worktree add -b <batch-name> <workspace-path> origin/main` |
+| One issue's diff | `jj diff --git -r <change>` | `git show <commit>` |
+| The batch's diff | `jj diff --git -r 'main..@'` | `git diff origin/main...HEAD` |
+| History | `jj log`, `jj file annotate` | `git log`, `git blame` |
+| Describe a change | `jj describe` | `git commit` |
+| Push | `jj bookmark set main -r <change>`, `jj git push` | `git push origin HEAD:main` |
+| Remove the workspace | `jj workspace forget <batch-name>`, delete its folder | `git worktree remove <workspace-path>`, `git branch -D <batch-name>` |
+
 ## 1. Before the work starts
 
-- The main clone is on the current `main`: run `jj git fetch`, then check
-  that `jj log -r 'main & ::@'` lists `main`. If it doesn't, the
+- The main clone is on the current `main`: fetch, then check it is on
+  `main` (both in the table above). If it isn't, the
   AGENTS.md and skills checked out there may be stale: tell the person,
   and move their change onto `main` only if they say so. Read AGENTS.md
   and this skill again once the clone is current.
@@ -33,11 +50,11 @@ Two roles:
 
 ## 2. A workspace with its own stack
 
-A batch works in a jj workspace of its own, never in the main clone, so
-the person's working copy and development database stay as they are.
+A batch works in a workspace of its own (a jj workspace, or a git
+worktree), never in the main clone, so the person's working copy and
+development database stay as they are.
 
-1. Make it from `main`, in a folder outside the clone:
-   `jj workspace add --name <batch-name> -r main <workspace-path>`.
+1. Make it from `main`, in a folder outside the clone (the table above).
 2. In the workspace, run `mise run setup` before any test. It writes the
    workspace's `.env`, which names a compose stack of its own
    ([CONTRIBUTING, Local settings](../../../CONTRIBUTING.md#local-settings)).
@@ -61,7 +78,7 @@ person's decisions it must follow.
 Each issue goes through three stages, each a fresh agent:
 
 1. **Implement.** Make the change, with focused tests for it, as one jj
-   change described per
+   change or git commit, described per
    [CONTRIBUTING, Working on an issue](../../../CONTRIBUTING.md#working-on-an-issue).
 2. **Review and fix.** Review the change for bugs (rule 5), fix what is
    found, and run the focused tests again.
@@ -78,7 +95,7 @@ then `mise run test-browser-webkit` twice.
 
 An investigation batch has its own stages instead (rule 13).
 
-Review and simplify stages hand their tool a `jj diff --git` file, and
+Review and simplify stages hand their tool a diff file, and
 every stage appends a handoff to its bead's notes, both as the brief
 says. The next stage reads the handoffs before it starts. If a stage had
 to review by hand, the coordinator tells the person at the check-in
@@ -104,7 +121,7 @@ In the workspace:
 1. Check that `grep COMPOSE_PROJECT_NAME .env` names the batch's own
    stack, never the main clone's.
 2. `mise run compose -- --profile webkit down --volumes`.
-3. `jj workspace forget <batch-name>`, then delete the workspace's folder.
+3. Remove the workspace (the table above).
 4. In the main clone, `mise run list-stale-stacks`. If it lists the
    batch's stack, a profile the teardown did not name left something:
    `mise run remove-stale-stacks` removes it.
@@ -114,7 +131,8 @@ and nothing ever runs it on the main clone's stack (rule 17).
 
 ## The stage-brief template
 
-Fill in each `<placeholder>`; cut a line that does not apply.
+Fill in each `<placeholder>`; where one offers `a | b`, keep the one
+for the clone's version control. Cut a line that does not apply.
 
 ````markdown
 # Batch <n> brief (<batch-bead>)
@@ -130,8 +148,9 @@ Issues, in order:
 
 ## Where to work
 
-- Workspace (a jj workspace of its own): `<workspace-path>`, its @ a new
-  change on main <change-id>. Work only there.
+- Workspace (<a jj workspace | a git worktree> of its own):
+  `<workspace-path>`, starting from main <change-or-commit-id>. Work only
+  there.
 - Scratch folder for logs, diffs, traces: `<scratch-path>`. Name files
   `b<n>-...`.
 - Its compose stack is `<stack-name>` (`mise run setup` already ran).
@@ -142,11 +161,11 @@ Issues, in order:
 
 - **Path rule:** every file write and every shell redirect uses an
   absolute path inside the workspace or the scratch folder. Never write
-  anything under `<main-clone-path>`. Never redirect `jj file show` output
-  to a repository path.
-- jj only, never git, read-only commands included (`jj st`, `jj diff`,
-  `jj log`, `jj file annotate`). Run jj from inside the workspace.
-- No push, no `jj git push`, no moving bookmarks. The coordinator pushes.
+  anything under `<main-clone-path>`. Never redirect `jj file show` or
+  `git show` output to a repository path.
+- <jj only, never git | git only, never jj>, read-only commands included.
+  Run it from inside the workspace.
+- No push, no moving `main`. The coordinator pushes.
 - Never touch the main clone's stack (`<main-stack-name>`) or any other
   workspace's stack. Never `down --volumes`. Compose only via
   `mise run compose -- ...`.
@@ -154,12 +173,14 @@ Issues, in order:
 - Follow AGENTS.md and CONTRIBUTING.md in the workspace.
 - Track nothing outside beads. Don't close beads; the coordinator does.
 
-## The review tools read the diff from jj
+## The review tools read the diff from a file
 
-Review and simplify stages: write `jj diff --git -r <change>` (run in the
-workspace) to a file in the scratch folder, hand that file to the review
-tool, and tell it never to run git (history comes from `jj log` and
-`jj file annotate`). Say in your handoff whether the tool worked; if it
+Review and simplify stages: write the change's diff
+(<`jj diff --git -r <change>` | `git show <commit>`>, run in the
+workspace) to a file in the scratch folder and hand that file to the
+review tool. <In a jj clone: tell it never to run git; history comes from
+`jj log` and `jj file annotate`.> Say in your handoff whether the tool
+worked; if it
 can't, review by hand and say so plainly.
 
 ## Handoff
@@ -175,8 +196,8 @@ batch-level stage (`bd update <bead> --append-notes`), headed
 - proofs run: commands, results, log paths.
 
 A decision the person makes is a `bd comments add` naming who decided
-(AGENTS rule 18). Describe a code change with `jj describe`, as
-CONTRIBUTING's "Working on an issue" says.
+(AGENTS rule 18). Describe a code change (<`jj describe` | `git commit`>)
+as CONTRIBUTING's "Working on an issue" says.
 
 ## CI's conditions (for proofs)
 
