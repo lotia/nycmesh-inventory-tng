@@ -1,8 +1,9 @@
 """What the catalogue's pages read (categories_routes.py,
-items_routes.py, item_page.py, units/reading_rules_routes.py, the guided
-recount's units/recounts.py and units/recount_routes.py, and
-admins/home_routes.py's counts of its tables): plain functions taking a
-Session, each named for what it returns (docs/decisions/0023)."""
+items_routes.py, items_list_page.py, item_page.py, package_routes.py,
+units/reading_rules_routes.py, the guided recount's units/recounts.py
+and units/recount_routes.py, and admins/home_routes.py's counts of its
+tables): plain functions taking a Session, each named for what it
+returns (docs/decisions/0023)."""
 
 from collections.abc import Collection, Sequence
 from decimal import Decimal
@@ -229,3 +230,11 @@ def revoked_packages(
             )
         )
     )
+
+
+def package_of_item(
+    session: Session, item_id: int, package_id: int
+) -> ItemPackage | None:
+    """The package a path names, if it is of the item it names."""
+    package = session.get(ItemPackage, package_id)
+    return package if package is not None and package.item_id == item_id else None

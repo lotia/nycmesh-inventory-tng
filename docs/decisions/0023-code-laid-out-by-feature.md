@@ -537,6 +537,22 @@ and the notice of open packages made loose for `catalogue/loose_notice.py`
 | `catalogue/test_items_routes_labels_revoked.py` | `catalogue/test_item_page_labels_revoked.py` |
 | `catalogue/test_items_routes_open_packages.py` | `catalogue/test_item_page_open_packages.py` |
 
+Later on 2026-12-04 more of what was not routing left
+`catalogue/items_routes.py` (inventory-tng-dxpg):
+
+- the items list's drawing (`_listed`, `Listed`, and `_list_page` as
+  `list_page`) for `catalogue/items_list_page.py`;
+- `deciding` and `decided`, which keep a form's answers as reading rules,
+  for `catalogue/answered_reading_rules.py`, not `catalogue/forms.py`:
+  they write, log and take `admins/guards.py`'s `SignedIn`, which forms
+  may not;
+- `short_end_to_set`, which both routes modules call, for
+  `catalogue/item_page.py`, and `package_of_item`, which it and
+  `catalogue/package_routes.py` call, for `catalogue/queries.py`.
+
+`catalogue/package_routes.py` still imports `TRACKING` and
+`item_changed` from it.
+
 ## Amendment: names (2026-11-18)
 
 > Its examples give the paths of 2026-11-18. The

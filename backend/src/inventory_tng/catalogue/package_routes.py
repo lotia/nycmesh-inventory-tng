@@ -14,22 +14,18 @@ from fastapi.responses import Response
 
 from inventory_tng.admins.guards import AdminSignedIn
 from inventory_tng.catalogue import forms, items
+from inventory_tng.catalogue.answered_reading_rules import decided, deciding
 from inventory_tng.catalogue.item_page import (
     SHORT_UNDER_SIZE,
     ItemForm,
     item_page,
     package_form,
-)
-from inventory_tng.catalogue.items_routes import (
-    TRACKING,
-    decided,
-    deciding,
-    item_changed,
-    package_of_item,
     short_end_to_set,
 )
+from inventory_tng.catalogue.items_routes import TRACKING, item_changed
 from inventory_tng.catalogue.loose_notice import loose_query
 from inventory_tng.catalogue.paths import ITEMS
+from inventory_tng.catalogue.queries import package_of_item
 from inventory_tng.catalogue.units import changes
 from inventory_tng.core.db.errors import refusal
 from inventory_tng.core.db.locking import stale_as_read, stale_since

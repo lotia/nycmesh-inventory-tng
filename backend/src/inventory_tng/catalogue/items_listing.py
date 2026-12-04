@@ -1,5 +1,6 @@
-"""How the items list sorts and finds an item (catalogue/items_routes.py),
-which the stock and counts pages find items by too."""
+"""How the items list sorts and finds an item
+(catalogue/items_list_page.py), which the stock and counts pages find
+items by too."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass

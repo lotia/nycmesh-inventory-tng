@@ -318,3 +318,21 @@ def item_page(
         },
         status_code=HTTPStatus.CONFLICT if held_back else status_code,
     )
+
+
+def short_end_to_set(
+    session: Session, item: Item, package_id: int | None
+) -> ItemPackage | None:
+    """The package, just brought back, if it is current and too short to
+    use below a fraction on an item counted each: its box is outlined to
+    be set whole (Ali, 2026-11-23, inventory-tng-fa5i). Read on each
+    show, so a reload once it is set whole outlines nothing."""
+    if package_id is None or not counted_whole(item.unit):
+        return None
+    package = queries.package_of_item(session, item.id, package_id)
+    if package is None or package.retired_at is not None:
+        return None
+    if not forms.short_has_fraction(package):
+        return None
+    log.debug("package short end to set", item_package_id=package.id)
+    return package

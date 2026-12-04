@@ -1,51 +1,50 @@
 """The items list and an item's page, with its aliases; its packages'
 actions are in package_routes.py. Both draw the item page with
-item_page.py. An item's unit is fixed once stock has moved in it or its
-amounts have been converted, or while a label of it is printed and not
-revoked (changes.unit_fixed): the form offers only another length, for
-one in a length, and asks "Were the recorded amounts really in m?"
-before it converts them (Ali, 2026-11-24, inventory-tng-y50b). Answered
-No, it links to the guided recount (units/recount_routes), or, fixed
-only by labels, to the item's labels, to revoke them and correct a
-mistake. A package's size fixed only by labels says so too
-(items.sizes_fixed). A retired item with stock left may still be taken,
-never received (docs/decisions/0003)."""
+item_page.py; the list is drawn by items_list_page.py. An item's unit is
+fixed once stock has moved in it or its amounts have been converted, or
+while a label of it is printed and not revoked (changes.unit_fixed): the
+form offers only another length, for one in a length, and asks "Were the
+recorded amounts really in m?" before it converts them (Ali, 2026-11-24,
+inventory-tng-y50b). Answered No, it links to the guided recount
+(units/recount_routes), or, fixed only by labels, to the item's labels,
+to revoke them and correct a mistake. A package's size fixed only by
+labels says so too (items.sizes_fixed). A retired item with stock left
+may still be taken, never received (docs/decisions/0003)."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from typing import Annotated, Final
 
 import structlog
-from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins.guards import AdminSignedIn, SignedIn
 from inventory_tng.catalogue import forms, items, queries
-from inventory_tng.catalogue.item_name_field import name_field
+from inventory_tng.catalogue.answered_reading_rules import decided, deciding
 from inventory_tng.catalogue.item_page import (
     RECORDED,
     RECORDED_IN,
     UNIT_FREE,
     ItemForm,
     item_page,
+    short_end_to_set,
     unit_fixed_by,
 )
-from inventory_tng.catalogue.items_listing import SEARCHED
-from inventory_tng.catalogue.loose_notice import loose_query, loose_said
-from inventory_tng.catalogue.paths import CATEGORIES, ITEMS, READINGS
-from inventory_tng.catalogue.units import change_forms, changes, reading_rules
-from inventory_tng.catalogue.units.amount_rules import counted_whole
+from inventory_tng.catalogue.items_list_page import Listed, list_page
+from inventory_tng.catalogue.loose_notice import loose_query
+from inventory_tng.catalogue.paths import ITEMS
+from inventory_tng.catalogue.units import change_forms, changes
 from inventory_tng.catalogue.units.conversion import convertible
 from inventory_tng.core.db.errors import refusal, refusal_naming_index
 from inventory_tng.core.db.locking import stale_as_read
-from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.models.base import INTEGER_MAX, whole
-from inventory_tng.models.catalogue import UNITS, Item, ItemAlias, ItemPackage
+from inventory_tng.models.catalogue import Item, ItemAlias, ItemPackage
 from inventory_tng.stock.open_packages import open_packages
-from inventory_tng.web.admin_pages import TextForm, admin_page, now, undo_retire
+from inventory_tng.web.admin_pages import TextForm, now, undo_retire
 from inventory_tng.web.decimal_separator import decimal_separator
 from inventory_tng.web.forms import (
     ALERTS,
@@ -55,8 +54,7 @@ from inventory_tng.web.forms import (
     WHOLE_UNITS,
     form_version,
 )
-from inventory_tng.web.listing import AskedView, Listing
-from inventory_tng.web.navigation import SECTION_ITEMS
+from inventory_tng.web.listing import AskedView
 from inventory_tng.web.pages import add_notices, not_found, redirect
 
 log = structlog.get_logger(__name__)
@@ -188,65 +186,6 @@ add_notices(
 TRACKING: Final = {"": None, "on": True, "off": False}
 
 
-def _listed(
-    asked: AskedView,
-    q: str = "",
-    show: str = "",
-    pick: str = "",
-    category: str = "",
-) -> Listing[Item]:
-    """The items list as its query string asks for it, with its filter by
-    category (Ali, 2026-11-15): one not a number is none."""
-    category_id = whole(category, 1, INTEGER_MAX)
-    return SEARCHED.read(
-        q,
-        show,
-        pick,
-        asked,
-        filters={"category": str(category_id or "")},
-        where=[Item.category_id == category_id] if category_id else (),
-    )
-
-
-Listed = Annotated[Listing[Item], Depends(_listed)]
-
-
-def _list_page(
-    request: Request,
-    session: Session,
-    signed: SignedIn,
-    *,
-    listing: Listing[Item] | None = None,
-    problems: Mapping[str, Words] | None = None,
-    values: Mapping[str, str] | None = None,
-    undo: str | None = None,
-    similar: Sequence[items.Close] = (),
-) -> HTMLResponse:
-    listing = (listing or SEARCHED.read()).find(session)
-    categories = queries.categories_by_name(session)
-    return admin_page(
-        request,
-        signed,
-        "catalogue/items.html",
-        {
-            "title": SECTION_ITEMS,
-            "undo": undo,
-            "here": ITEMS,
-            "categories_path": CATEGORIES,
-            "readings_path": READINGS,
-            "listing": listing,
-            "categories": [c for c in categories if c.retired_at is None],
-            "all_categories": categories,
-            "category_names": {c.id: c.name for c in categories},
-            "units": UNITS,
-            "problems": problems,
-            "values": values,
-            **name_field(session, similar),
-            **loose_said(request),
-        },
-    )
-
-
 def item_changed(
     request: Request,
     session: Session,
@@ -269,34 +208,6 @@ def item_changed(
     return redirect(f"{ITEMS}/{item_id}", notice=notice, section=section, **query)
 
 
-def deciding[T](
-    session: Session, typed: forms.Typed, signed: SignedIn, change: Callable[[], T]
-) -> Callable[[], T]:
-    """`change`, after the answers it was asked keep as reading rules, in
-    its savepoint: refused, it keeps neither."""
-
-    def decide_then_change() -> T:
-        if typed.answered:
-            written = reading_rules.decide(session, typed.answered, signed.admin.id)
-            typed.decided[:] = [rule.id for rule in written]
-        return change()
-
-    return decide_then_change
-
-
-def decided(session: Session, typed: forms.Typed, **ids: int) -> None:
-    """Log the reading rules a form wrote, once committed."""
-    if typed.decided:
-        once_committed(
-            session,
-            log.info,
-            "reading rules set",
-            reading_rule_ids=typed.decided,
-            by="form",
-            **ids,
-        )
-
-
 @router.get(ITEMS)
 def list_items(
     request: Request,
@@ -306,7 +217,7 @@ def list_items(
     undo: str = "",
 ) -> Response:
     back = undo_retire(session, Item, undo, ITEMS)
-    return _list_page(request, session, signed, listing=listing, undo=back)
+    return list_page(request, session, signed, listing=listing, undo=back)
 
 
 @router.get(f"{ITEMS}/suggest")
@@ -333,11 +244,9 @@ def add_item(
             session, adding, problems, fields, typed, asked=asked
         )
         if broken == CLOSE:
-            return _list_page(
-                request, session, signed, values=form, similar=asked or ()
-            )
+            return list_page(request, session, signed, values=form, similar=asked or ())
     if item is None:
-        return _list_page(request, session, signed, problems=problems, values=form)
+        return list_page(request, session, signed, problems=problems, values=form)
     decided(session, typed, item_id=item.id)
     session.commit()
     return redirect(f"{ITEMS}/{item.id}", notice="added")
@@ -426,32 +335,6 @@ def _unit_since(
     reason, rule = since
     log.info("unit fixed otherwise than shown", item_id=item.id, reason=reason)
     return RULES[rule]
-
-
-def package_of_item(
-    session: Session, item_id: int, package_id: int
-) -> ItemPackage | None:
-    """The package a path names, if it is of the item it names."""
-    package = session.get(ItemPackage, package_id)
-    return package if package is not None and package.item_id == item_id else None
-
-
-def short_end_to_set(
-    session: Session, item: Item, package_id: int | None
-) -> ItemPackage | None:
-    """The package, just brought back, if it is current and too short to
-    use below a fraction on an item counted each: its box is outlined to
-    be set whole (Ali, 2026-11-23, inventory-tng-fa5i). Read on each
-    show, so a reload once it is set whole outlines nothing."""
-    if package_id is None or not counted_whole(item.unit):
-        return None
-    package = package_of_item(session, item.id, package_id)
-    if package is None or package.retired_at is not None:
-        return None
-    if not forms.short_has_fraction(package):
-        return None
-    log.debug("package short end to set", item_package_id=package.id)
-    return package
 
 
 @router.post(f"{ITEMS}/{{item_id}}")

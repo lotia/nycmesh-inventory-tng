@@ -1,6 +1,6 @@
-"""The items list (catalogue/items_routes.py): search and suggestions,
-current and retired, pages, sorting and filtering, and following the
-opened packages of the items ticked."""
+"""The items list (catalogue/items_routes.py, items_list_page.py): search
+and suggestions, current and retired, pages, sorting and filtering, and
+following the opened packages of the items ticked."""
 
 from decimal import Decimal
 from http import HTTPStatus
