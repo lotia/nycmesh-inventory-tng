@@ -1311,7 +1311,7 @@ docs/decisions/0023 says, which also says where a new file goes and
 when a large feature holds a package per subject, as `stock/counts/`.
 Imports go the way it says, such as `core/` never importing a feature;
 Biome (`frontend/biome.json`) refuses `shared/` importing a page's folder.
-`tests/codebase/test_app_imports.py` refuses modules that import one
+`tests/tooling/test_app_imports.py` refuses modules that import one
 another at runtime, even through an import inside a function: move what
 both need into a module both import, as `stock/waiting.py` is. It also
 refuses the app importing `backend/devtools/`, which no image ships.
@@ -1673,8 +1673,9 @@ an issue asks for it.
 Record a decision in words, with who made it and when, not as a link to
 where it was discussed or the letter of a choice made there.
 
-These are judgements held in review, not checks, except that a test in
-`backend/tests/codebase/` refuses a `mise run` that names no task.
+These are judgements held in review, not checks, except that
+`backend/tests/tooling/test_mise_run_names_a_task.py` refuses a
+`mise run` that names no task.
 
 Lint what you write or change with `mise run lint-markdown`.
 

@@ -3,8 +3,8 @@
 **Status:** accepted · 2026-11-17 · amended 2026-11-18 (how files and
 tests are named), 2026-11-20 (a module's tests split by aspect),
 2026-11-24 (each package's tests in a folder of its own), 2026-11-27
-(sub-feature packages) and 2026-12-02, New York time (layout held by
-review)
+(sub-feature packages), 2026-12-02, New York time (layout held by
+review) and 2026-12-04 (tooling tests)
 
 ## Context
 
@@ -690,3 +690,11 @@ Two checks that guard what runs stay, in
 `backend/tests/codebase/test_app_imports.py` (once
 `test_import_directions.py`): no runtime import cycle, and nothing of the
 app importing `backend/devtools/`, which no image ships.
+
+## Amendment: tooling tests (2026-12-04)
+
+As Ali decided on 2026-12-02 (inventory-tng-mg0t),
+`backend/tests/codebase/` became `backend/tests/tooling/`, and its
+`test_contributing.py`, which by then only checked that each `mise run`
+in the docs names a task, became `test_mise_run_names_a_task.py`
+(inventory-tng-wvqt).
