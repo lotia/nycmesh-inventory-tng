@@ -5,6 +5,7 @@ import { HTTP_STATUS } from "../shared/http-status";
 import { say } from "../shared/i18n";
 import { Outbox, STORAGE_KEY } from "../shared/outbox";
 import { refusalMessage } from "../shared/registration";
+import { boxProblems, typedBoxes } from "../testing/boxes";
 import { answering, deferred, json } from "../testing/fetch";
 import {
   batchesWaitingMessage,
@@ -32,6 +33,14 @@ test("the QR code's link fills in the phrase, and nothing is sent until asked", 
   // The inventory records; "save" is not the scan page's word (Ali,
   // inventory-tng-wyq).
   screen.getByText(/^Registering lets this browser record in the inventory\./);
+});
+
+test("its one box, the phrase, names its keyboard, and is no email box and limits no length", () => {
+  const { api } = answering(registered);
+  openAt("/register");
+  render(<RegisterPage api={api} />);
+  expect(boxProblems(document.body)).toEqual([]);
+  expect(typedBoxes(document.body)).toEqual([phrase()]);
 });
 
 test("registering says so, links to the scan page and drops the phrase", async () => {

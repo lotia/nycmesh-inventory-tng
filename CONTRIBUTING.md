@@ -852,11 +852,12 @@ utilities. When you style a page:
   else with letters. Write an email box with the `email_box` macro
   (`_email_box.html`): `type="text"`, never `type="email"`, so the app's
   words are shown, not the browser's (docs/decisions/0025,
-  `test_email_boxes.py`). A number with
+  `tests/across/test_boxes.py`). A number with
   limits keeps `type="number"` and `min`/`max` for the browser's checks,
   with `inputmode="numeric"` too; other number boxes are text boxes the
-  server checks. `tests/codebase/test_text_box_keyboards.py` refuses a box
-  without one.
+  server checks. `tests/across/test_boxes.py` refuses a box
+  without one on a rendered page, and `scan/ScanPage.boxes.test.tsx` and
+  `register/RegisterPage.test.tsx` on the scan and register pages.
 - A text box's own key handler asks `composing()`
   (`frontend/src/shared/composing.ts`) first, and leaves the key to an
   input method while someone composes, as in Japanese or Chinese.
@@ -956,9 +957,10 @@ utilities. When you style a page:
   whose route never reads the box, as a reason's Retire, takes
   `formnovalidate`. A search is cut to its longest, never refused, so
   carries none. The new-password box keeps its minlength too, as it only
-  lets through what the server then refuses. A codebase test
-  refuses any other length, and a box of a limited field without its
-  limit (`test_box_lengths_as_server_counts.py`).
+  lets through what the server then refuses. A sweep of the rendered
+  pages refuses a maxlength, a minlength on any other box, a box of a
+  limited field without its limit, and a limit on a box that only looks
+  a name up, as signing in (`tests/across/test_boxes.py`).
 - Write each box for an amount with the `amount_box` macro
   (`_amount_box.html`): its unit right after it, hidden from its name and
   in its description (docs/decisions/0019, Amounts), marked as

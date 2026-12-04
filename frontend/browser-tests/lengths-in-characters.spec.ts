@@ -1,11 +1,11 @@
 /**
  * The server counts a length in characters; a browser's minlength and
  * maxlength count UTF-16 units, an emoji as two (inventory-tng-6jpe). So a
- * box never refuses what the server takes: no box has a maxlength,
- * and the new-password box's minlength lets through what the server then
- * refuses, marked on the box (backend/tests/codebase/
- * test_box_lengths_as_server_counts.py). A box over the server's limit,
- * counted as the server counts, says so and holds Save back until it fits
+ * box never refuses what the server takes: no box has a maxlength
+ * (backend/tests/across/test_boxes.py), and the new-password box's
+ * minlength lets through what the server then refuses, marked on the box.
+ * A box over the server's limit, counted as the server counts, says so
+ * and holds Save back until it fits
  * (frontend/src/admin/too-long.ts and hold-refused.ts, inventory-tng-k3ku).
  */
 import { expect, type Locator, type Page } from "@playwright/test";

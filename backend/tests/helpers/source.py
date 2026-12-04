@@ -1,11 +1,10 @@
 """The app's own source, read with Python's ast module by tests, and its
-templates' folder and inputs. Nothing of it runs in the app."""
+templates' folder. Nothing of it runs in the app."""
 
 import ast
 import re
 from collections.abc import Callable, Collection, Mapping
 from functools import cache
-from html.parser import HTMLParser
 from pathlib import Path
 from typing import Final, Literal, NamedTuple
 
@@ -45,72 +44,6 @@ def outside(path: Path, check: Check, allowed: Allowed) -> list[int]:
         for line in range(node.lineno, (node.end_lineno or node.lineno) + 1)
     }
     return [line for line in check(tree, path) if line not in inside]
-
-
-# A Jinja comment, which a template check reads past.
-JINJA_COMMENT: Final = re.compile(r"{#.*?#}", re.DOTALL)
-
-
-def template_markup(path: Path) -> str:
-    """The template at `path` with its comments blanked, keeping their
-    newlines so a match's line number is still its line in the file."""
-    return JINJA_COMMENT.sub(
-        lambda found: "\n" * found[0].count("\n"), path.read_text()
-    )
-
-
-class Input(NamedTuple):
-    """An input in a template: its line, its attributes, and its tag as
-    written, Jinja and all."""
-
-    line: int
-    attrs: dict[str, str | None]
-    tag: str
-
-
-class _Inputs(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.found: list[Input] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == "input":
-            raw = self.get_starttag_text() or ""
-            self.found.append(Input(self.getpos()[0], dict(attrs), raw))
-
-
-def template_inputs(path: Path) -> list[Input]:
-    """Each input in the template at `path`, its comments read past."""
-    parser = _Inputs()
-    parser.feed(template_markup(path))
-    return parser.found
-
-
-def template_line(path: Path, source: str, at: int) -> str:
-    """Where offset `at` of `source`, the markup of the template at `path`,
-    is: its path under TEMPLATES and its line, such as
-    "catalogue/item.html:31"."""
-    return f"{path.relative_to(TEMPLATES)}:{source.count('\n', 0, at) + 1}"
-
-
-def found_in_templates(pattern: re.Pattern[str], but: Path | None = None) -> list[str]:
-    """Where `pattern` matches in the templates' markup, but for the
-    template `but`, each as template_line says."""
-    return [
-        template_line(path, source, at.start())
-        for path in sorted(TEMPLATES.rglob("*.html"))
-        if path != but
-        for source in [template_markup(path)]
-        for at in pattern.finditer(source)
-    ]
-
-
-def found_outside(pattern: re.Pattern[str], macro: Path) -> list[str]:
-    """found_in_templates but for `macro`, the one template that may write
-    `pattern`. The macro must match it itself: one moved, renamed or
-    rewritten would leave the check refusing nothing."""
-    assert pattern.search(template_markup(macro)), f"{macro.name} no longer writes it"
-    return found_in_templates(pattern, but=macro)
 
 
 def modules() -> list[Path]:

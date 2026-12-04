@@ -1,5 +1,4 @@
-"""Every page the sweeps visit (test_query_counts, test_phrases,
-test_ways_back), and the world they read: built once a module, in a
+"""Every page the sweeps visit, and the world they read: built in a
 database of its own, committed, so a test only reads it, in a transaction
 of its own rolled back after."""
 
@@ -324,9 +323,9 @@ class Page:
     test_query_counts: `more` adds one more of what the page lists, and
     `counted` is where to read it, each way if several, if not at the route
     itself; or `uncounted` says why it lists nothing that grows.
-    test_phrases and test_ways_back: `worded` is where to read it signed
-    in, by name, and `signed_out` where signed out; or `unworded` says why
-    neither."""
+    test_phrases, test_ways_back and the tests of boxes: `worded` is where
+    to read it signed in, by name, and `signed_out` where signed out; or
+    `unworded` says why neither."""
 
     more: More | None = None
     counted: tuple[Path, ...] = ()
