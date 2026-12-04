@@ -26,9 +26,11 @@ echo "The app here: http://127.0.0.1:$INVENTORY_APP_PORT"
 # A new container, so its log holds only this tunnel's address; --no-deps
 # leaves the app as it is.
 compose --profile phone up -d --force-recreate --no-deps tunnel
-url=$(timeout 60 "$compose" logs -f tunnel 2>&1 |
-  grep -v '//api\.' |
-  grep -m 1 -o 'https://[a-z0-9-]*\.trycloudflare\.com' || true)
+# < <(...), not a pipe: grep -m 1 stops early, and under pipefail the pipe's
+# status would race (SC2337). The address arrives only once the log ends at
+# the timeout (inventory-tng-mahs).
+url=$(grep -m 1 -o 'https://[a-z0-9-]*\.trycloudflare\.com' \
+  < <(timeout 60 "$compose" logs -f tunnel 2>&1 | grep -v '//api\.') || true)
 if [[ -z $url ]]; then
   echo "No tunnel address: mise run compose -- logs tunnel" >&2
   exit 1

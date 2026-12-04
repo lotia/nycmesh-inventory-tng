@@ -1603,7 +1603,8 @@ after it.
 
 - **Tools in `mise.toml`**: `mise outdated --bump` lists newer releases;
   `mise upgrade --bump` moves every pin, `mise upgrade --bump <tool>` one. CI
-  installs the same pins.
+  installs the same pins. Move node's and uv's in `backend/Containerfile`'s
+  base images by hand to match.
 - **Python packages**: `uv lock --upgrade` in `backend/` moves everything in
   `uv.lock`, or `uv lock --upgrade-package <name>` one. `pyproject.toml` gives
   each dependency a floor at a minor version only, `>=x.y`: `uv.lock` pins
@@ -1625,16 +1626,14 @@ after it.
 - **GitHub Actions** in `.github/workflows/ci.yml`: by hand, to a release at
   least two weeks old.
 
-uv's exact version is the pin in `mise.toml`, which CI reads too.
-`backend/pyproject.toml` names it twice more, both by minor version:
-`required-version`, a floor, and `uv_build`, the build backend, capped below
-the next minor. A patch release of uv needs only
-`mise upgrade --bump uv`. A new minor needs the `uv_build` cap moved with it,
-or the build uses an older backend than the uv running it. The floor stops a
-uv older than it, not a newer one installed some other way, so use the uv
-mise installs. If uv stops with `Required uv version … does not match the
-running version`, its advice to run `uv self update` is wrong here: change
-the pin in `mise.toml` or the floor instead.
+Besides its pins above, uv is named twice in `backend/pyproject.toml`, both
+by minor version: `required-version`, a floor, and `uv_build`, the build
+backend, capped below the next minor. A new minor of uv needs the `uv_build`
+cap moved with it, or the build uses an older backend than the uv running
+it. The floor stops a uv older than it, not a newer one installed some other
+way, so use the uv mise installs. If uv stops with `Required uv version …
+does not match the running version`, its advice to run `uv self update` is
+wrong here: change the pin in `mise.toml` or the floor instead.
 
 ## Documentation
 

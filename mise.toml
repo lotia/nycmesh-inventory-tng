@@ -3,11 +3,11 @@
 # uv; Node's is here, for mise and for CI.
 
 [tools]
-node = "26.12.1"
-uv = "0.13.6"
-shellcheck = "0.11.0"
+node = "26.14.0"
+uv = "0.13.12"
+shellcheck = "0.12.0"
 taplo = "0.10.0"
-"npm:markdownlint-cli2" = "0.24.0"
+"npm:markdownlint-cli2" = "0.24.2"
 
 [tasks.check]
 description = "Check the backend, the frontend, the browser tests, the task scripts, the Markdown and the TOML"
