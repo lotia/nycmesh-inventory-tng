@@ -6,7 +6,7 @@ from typing import Final
 
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.items_routes import RECORDED, RECORDED_IN
+from inventory_tng.catalogue.item_page import RECORDED, RECORDED_IN
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
 
 from helpers.markup import Element, row_links

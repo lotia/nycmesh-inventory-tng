@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.items_routes import UNIT_FREE
+from inventory_tng.catalogue.item_page import UNIT_FREE
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.core.db.rule_names import RuleName
 from inventory_tng.labels import labels

@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from inventory_tng.catalogue.items_routes import RECORDED, RECORDED_IN
+from inventory_tng.catalogue.item_page import RECORDED, RECORDED_IN
 from inventory_tng.catalogue.paths import ITEMS, unit_recount
 from inventory_tng.catalogue.units import changes
 from inventory_tng.labels import labels

@@ -468,7 +468,7 @@ msgid_plural "%(num)s minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/inventory_tng/catalogue/items_routes.py
+#: src/inventory_tng/catalogue/item_page.py
 #, python-format
 msgid ""
 "%(num)s open package is followed now. Turning this off makes what's left "
@@ -5155,7 +5155,7 @@ msgid ""
 "stays."
 msgstr ""
 
-#: src/inventory_tng/catalogue/items_routes.py
+#: src/inventory_tng/catalogue/loose_notice.py
 #, python-format
 msgid "What was left on %(num)s open package is now loose units, where it was."
 msgid_plural ""

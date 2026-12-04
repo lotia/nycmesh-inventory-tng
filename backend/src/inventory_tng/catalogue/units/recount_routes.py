@@ -3,7 +3,7 @@ before, saying all it will do and asking the item's amounts again in the
 new unit, and the page after, linking to what is left to do (Ali,
 2026-11-25, inventory-tng-qety, inventory-tng-l26i; what each says:
 docs/decisions/0003). The answer to No on the item page links here
-(items_routes)."""
+(item_page.py)."""
 
 import uuid
 from collections.abc import Mapping

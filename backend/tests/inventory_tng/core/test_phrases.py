@@ -494,7 +494,7 @@ def unit_read(**differs: object) -> SimpleNamespace:
     )
 
 
-# A name's field's names, as catalogue/items_routes._name_field gives them.
+# A name's field's names, as catalogue/item_name_field.name_field gives them.
 NAME_FIELD: Final = {
     "similar": [],
     "items_path": "/items",

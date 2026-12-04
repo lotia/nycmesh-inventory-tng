@@ -1,4 +1,4 @@
-"""An item's packages, on its page (items_routes.item_page): added,
+"""An item's packages, on its page (item_page.item_page): added,
 renamed or resized while none of it has moved, retired and brought back,
 whether its opened ones are followed, and its too-short length and minimum
 sealed. A package's amount typed in a unit its item has left since is
@@ -14,19 +14,21 @@ from fastapi.responses import Response
 
 from inventory_tng.admins.guards import AdminSignedIn
 from inventory_tng.catalogue import forms, items
-from inventory_tng.catalogue.items_routes import (
+from inventory_tng.catalogue.item_page import (
     SHORT_UNDER_SIZE,
-    TRACKING,
     ItemForm,
+    item_page,
+    package_form,
+)
+from inventory_tng.catalogue.items_routes import (
+    TRACKING,
     decided,
     deciding,
     item_changed,
-    item_page,
-    loose_query,
-    package_form,
     package_of_item,
     short_end_to_set,
 )
+from inventory_tng.catalogue.loose_notice import loose_query
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.catalogue.units import changes
 from inventory_tng.core.db.errors import refusal

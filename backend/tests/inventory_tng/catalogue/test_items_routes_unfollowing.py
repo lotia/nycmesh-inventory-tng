@@ -1,9 +1,9 @@
 """The item page where opened packages are not followed
-(catalogue/items_routes.py): Too short to use shown only where they are,
-and turning following off, on the item, a package or the items ticked,
-says how many open packages' contents it made loose units, and the item
-page says beforehand how many it would (Ali, 2026-11-23 and 2026-11-24,
-inventory-tng-j89e)."""
+(catalogue/items_routes.py, item_page.py, loose_notice.py): Too short to
+use shown only where they are, and turning following off, on the item, a
+package or the items ticked, says how many open packages' contents it
+made loose units, and the item page says beforehand how many it would
+(Ali, 2026-11-23 and 2026-11-24, inventory-tng-j89e)."""
 
 from collections.abc import Callable
 from decimal import Decimal
@@ -15,7 +15,8 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from inventory_tng.catalogue import forms
-from inventory_tng.catalogue.items_routes import followed_now, made_loose
+from inventory_tng.catalogue.item_page import followed_now
+from inventory_tng.catalogue.loose_notice import made_loose
 from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.catalogue.units import reading_rules
 from inventory_tng.core.db.errors import RuleBroken

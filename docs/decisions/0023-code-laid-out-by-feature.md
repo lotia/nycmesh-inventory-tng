@@ -526,6 +526,17 @@ These were renamed:
 | `stock/test_counts_routes.py` | `stock/counts/test_adjustments_routes.py` |
 | `stock/test_length_checks.py` | `stock/open_packages/test_length_checks_routes.py` |
 
+On 2026-12-04, New York time, the item page's drawing left
+`catalogue/items_routes.py` for `catalogue/item_page.py`, the name field
+the item page and the items list share for `catalogue/item_name_field.py`,
+and the notice of open packages made loose for `catalogue/loose_notice.py`
+(inventory-tng-9z7t). Two tests that only draw the page were renamed:
+
+| Old path | New path |
+| --- | --- |
+| `catalogue/test_items_routes_labels_revoked.py` | `catalogue/test_item_page_labels_revoked.py` |
+| `catalogue/test_items_routes_open_packages.py` | `catalogue/test_item_page_open_packages.py` |
+
 ## Amendment: names (2026-11-18)
 
 > Its examples give the paths of 2026-11-18. The

@@ -17,7 +17,7 @@ take the {{ left }} {{ unit }} left, until it runs out.{% endtrans %}{% else %}{
 None is left, so nobody can pick it.{% endtrans %}{% endif %}{% endcall %}
 {% endif %}
 {#- Which of the page's forms was sent back, as the route says
-(`form_sent_back`, ItemForm in catalogue/items_routes.py): only that
+(`form_sent_back`, ItemForm in catalogue/item_page.py): only that
 form's boxes show what was typed and are marked refused, as several
 share box names (inventory-tng-1rmm). A refused bring-back puts its problem on the name
 with no form sent, so it marks nothing (inventory-tng-qwjj). #}

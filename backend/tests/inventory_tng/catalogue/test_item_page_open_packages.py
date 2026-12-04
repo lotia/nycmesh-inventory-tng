@@ -1,4 +1,4 @@
-"""An item's open packages on its page (catalogue/items_routes.py): sorted
+"""An item's open packages on its page (catalogue/item_page.py): sorted
 oldest first, the first reported used up before the rest, or by a heading:
 package and place, what is left, or when opened, either way (Ali,
 2026-11-18, inventory-tng-t150)."""
