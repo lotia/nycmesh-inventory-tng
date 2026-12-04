@@ -276,6 +276,45 @@ def test_a_link_cannot_say_open_packages_made_loose_after_another_notice(
     assert str(made_loose(40)) not in words_on(admin_client.get(page).text)
 
 
+TURNED_OFF = (
+    "Their opened packages become loose units now, where a package does not say "
+    "otherwise."
+)
+
+
+@pytest.mark.parametrize("on_list", [False, True], ids=["item page", "items list"])
+@pytest.mark.parametrize(
+    ("query", "said"),
+    [
+        ("notice=saved", "Saved."),
+        ("notice=tracking_off", TURNED_OFF),
+        (
+            "notice=saved&loose=3",
+            (
+                "Saved. What was left on 3 open packages is now loose units, "
+                "where each one was."
+            ),
+        ),
+        (
+            "notice=tracking_off&loose=1",
+            (
+                f"{TURNED_OFF} What was left on 1 open package is now loose "
+                "units, where it was."
+            ),
+        ),
+    ],
+    ids=["notice", "another notice", "loose after it", "loose after another"],
+)
+def test_a_notice_is_said_with_the_open_packages_made_loose_after_it(
+    admin_client: TestClient, spools: Spools, on_list: bool, query: str, said: str
+) -> None:
+    """The address's notice in its own words, and after it, when the
+    address says so, the open packages its change made loose."""
+    page = ITEMS if on_list else f"{ITEMS}/{spools.cable.id}"
+    shown = markup.read(admin_client.get(f"{page}?{query}").text)
+    assert shown.one("p", role="status").text == said
+
+
 def page_of(spools: Spools) -> str:
     return f"{ITEMS}/{spools.cable.id}/packages/{spools.spool.id}"
 

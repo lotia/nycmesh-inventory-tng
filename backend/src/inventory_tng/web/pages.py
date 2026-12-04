@@ -116,6 +116,7 @@ templates.env.filters["counted_whole"] = counted_whole
 # What a page says after a change, by the ?notice= it was sent back with
 # (redirect(..., notice=)). A fixed list: a link can only show one of these.
 # Each module adds its own with add_notices(); this view can't be changed.
+# Words are looked up by key only in notice_named().
 _NOTICES: Final[dict[str, str | LazyProxy]] = {}
 NOTICES: Final = MappingProxyType(_NOTICES)
 # Where on a page a notice is said: by the heading of the section with this
@@ -153,6 +154,12 @@ def add_notices(notices: Mapping[str, str | LazyProxy]) -> None:
     if taken:
         raise ValueError(f"notice already added: {', '.join(sorted(taken))}")
     _NOTICES.update(notices)
+
+
+def notice_named(key: str) -> str | LazyProxy | None:
+    """The words of the notice `key` (a ?notice=), or None if it names
+    none of NOTICES."""
+    return NOTICES.get(key)
 
 
 # What the layout (admin_base.html, _masthead.html, _notice.html) shows
@@ -207,7 +214,7 @@ def page_context(request: Request, context: Mapping[str, Any]) -> dict[str, Any]
     (`unseen_changes`, activity.unseen), unless the context gives it, as
     Home does. A None in the context
     leaves any of these defaults as it is."""
-    notice = NOTICES.get(request.query_params.get("notice", ""))
+    notice = notice_named(request.query_params.get("notice", ""))
     section = request.query_params.get("section", "")
     defaults = dict.fromkeys(LAYOUT_NAMES) | {
         "problems": {},

@@ -9,7 +9,7 @@ from fastapi import Request
 
 from inventory_tng.core.phrases import ngettext
 from inventory_tng.models.base import INTEGER_MAX, whole
-from inventory_tng.web.pages import NOTICES
+from inventory_tng.web.pages import notice_named
 
 
 def made_loose(count: int) -> str:
@@ -33,11 +33,12 @@ def loose_said(request: Request) -> dict[str, str]:
     """The page's notice and, after it, made_loose for the open packages
     its address says a change made loose; nothing to add if none, or if
     no such change says so."""
-    said = request.query_params.get("notice", "")
+    key = request.query_params.get("notice", "")
+    said = notice_named(key) if key in MAY_MAKE_LOOSE else None
     count = whole(request.query_params.get("loose", ""), 1, INTEGER_MAX)
-    if said not in MAY_MAKE_LOOSE or count is None:
+    if said is None or count is None:
         return {}
-    return {"notice": f"{NOTICES[said]} {made_loose(count)}"}
+    return {"notice": f"{said} {made_loose(count)}"}
 
 
 def loose_query(count: int) -> dict[str, str]:
