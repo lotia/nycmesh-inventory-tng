@@ -26,11 +26,22 @@ echo "The app here: http://127.0.0.1:$INVENTORY_APP_PORT"
 # A new container, so its log holds only this tunnel's address; --no-deps
 # leaves the app as it is.
 compose --profile phone up -d --force-recreate --no-deps tunnel
-# < <(...), not a pipe: grep -m 1 stops early, and under pipefail the pipe's
-# status would race (SC2337). The address arrives only once the log ends at
-# the timeout (inventory-tng-mahs).
-url=$(grep -m 1 -o 'https://[a-z0-9-]*\.trycloudflare\.com' \
-  < <(timeout 60 "$compose" logs -f tunnel 2>&1 | grep -v '//api\.') || true)
+# Read the log as it comes (a grep -v in a pipe would buffer the address),
+# stopping at the first address not on api.; no grep -P or bash 4, for
+# macOS. The inner exec makes $! timeout itself, which the exit trap kills,
+# so the log stops when the task ends, Ctrl-C included, as in phone-lan.
+exec 3< <(exec timeout 60 "$compose" logs -f tunnel 2>&1)
+reader=$!
+trap 'kill "$reader" 2>/dev/null || true' EXIT
+trap 'exit 130' INT TERM HUP
+url=
+while IFS= read -r line <&3; do
+  if [[ $line =~ https://([a-z0-9-]+)\.trycloudflare\.com &&
+    ${BASH_REMATCH[1]} != api ]]; then
+    url=${BASH_REMATCH[0]}
+    break
+  fi
+done
 if [[ -z $url ]]; then
   echo "No tunnel address: mise run compose -- logs tunnel" >&2
   exit 1
