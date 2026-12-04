@@ -30,9 +30,9 @@ jobs:
       - run: docker compose up -d db
         working-directory: .
       - run: uv sync --locked
-      - run: uv run ty check
       - run: uv run ruff check
       - run: uv run ruff format --check
+      - run: uv run ty check
       - run: docker compose up -d --wait db
         working-directory: .
       # Held to the floor in pyproject.toml; coverage.xml for check-changed-lines.
@@ -62,7 +62,7 @@ jobs:
   # One job per check, as the mise tasks are, so one failing never hides
   # another. mise only installs each job's tool, at the version mise.toml
   # pins: CI runs no mise tasks.
-  check-scripts:
+  lint-scripts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -74,7 +74,7 @@ jobs:
           install_args: shellcheck
       - run: shellcheck mise-tasks/*
 
-  check-markdown:
+  lint-markdown:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -86,7 +86,7 @@ jobs:
           install_args: node npm:markdownlint-cli2
       - run: markdownlint-cli2
 
-  check-toml:
+  lint-toml:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -123,8 +123,8 @@ jobs:
       - run: npm run api
       # New files count too: intent-to-add puts them in the diff.
       - run: git add --intent-to-add src/api/generated && git diff --exit-code -- src/api/generated
-      - run: npm run typecheck
       - run: npm run lint
+      - run: npm run typecheck
       # Held to the floors in vite.config.ts; the report for check-changed-lines.
       - run: npm run coverage
       - uses: actions/upload-artifact@v7.0.2

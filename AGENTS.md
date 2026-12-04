@@ -54,7 +54,7 @@ and agents alike goes in [CONTRIBUTING.md](CONTRIBUTING.md).
    change, without being asked. Change an existing doc rather than
    adding one, and add a new file only when an issue asks for it.
 9. **Lint every Markdown file you write or change, and fix everything it
-   finds:** `mise run check-markdown`. Never disable, relax or work around
+   finds:** `mise run lint-markdown`. Never disable, relax or work around
    a rule (config, inline comments, ignores) without asking the person
    first. The ignores in `.markdownlint-cli2.jsonc` leave out only files
    tools write.

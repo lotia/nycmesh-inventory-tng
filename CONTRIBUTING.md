@@ -1291,9 +1291,9 @@ uv run ruff check --fix
 uv run ruff format
 
 # Then check, in this order.
-uv run ty check                  # types
 uv run ruff check                # lint
 uv run ruff format --check       # formatting
+uv run ty check                  # types
 uv run pytest --cov              # tests, against the database started above
 ```
 
@@ -1319,8 +1319,8 @@ For the frontend:
 ```sh
 cd frontend
 npm run fix                      # optional: Biome's fixes and formatting
-npm run typecheck                # types
 npm run lint                     # Biome: lint and formatting
+npm run typecheck                # types
 npm run coverage                 # Vitest, with coverage (npm test: without)
 ```
 
@@ -1408,9 +1408,10 @@ margins are used, only printing by hand shows.
 
 CI runs each check as a job named for its task, on pushes to `main` and on
 pull requests, calling each tool directly, not through mise, and builds the
-frontend. So give every task named `check-…` a CI job of the same name; one
-that only makes sense on your machine, such as setting it up, is named
-otherwise.
+frontend. So every task `mise run check` runs has a CI job of the same name,
+except `lint-all`, `lint-backend` and `lint-frontend`, whose tools other jobs
+run, and those that only make sense on your machine, such as starting the
+database.
 
 Each test belongs to a category by what it needs to run. `tests/conftest.py`
 marks the backend's `database` from their fixtures, never by hand: a test
@@ -1429,6 +1430,8 @@ The backend's run from `backend/`. Start the database first, or with none
 run only the first row; the other checks take about a second each. Then
 `mise run fix` runs the fixes and `mise run check` runs every check. Each
 check and each fix is also a task of its own, which `mise tasks` lists.
+`mise run lint-all` runs only the lint and format checks, a quick pass
+before a commit.
 
 Each test run creates a database of its own on that server and drops it at the
 end; a run that was killed before it could is dropped by a later one. It makes
@@ -1671,7 +1674,7 @@ where it was discussed or the letter of a choice made there.
 These are judgements held in review, not checks, except that a test in
 `backend/tests/codebase/` refuses a `mise run` that names no task.
 
-Lint what you write or change with `mise run check-markdown`.
+Lint what you write or change with `mise run lint-markdown`.
 
 ## Logging
 

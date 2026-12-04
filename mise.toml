@@ -12,23 +12,20 @@ taplo = "0.10.0"
 [tasks.check]
 description = "Check the backend, the frontend, the browser tests, the task scripts, the Markdown and the TOML"
 depends = [
+    "lint-all",
     "check-backend",
     "check-frontend",
     "check-browser",
     "check-changed-lines",
-    "check-scripts",
-    "check-markdown",
-    "check-toml",
     "check-phrases",
 ]
 
 [tasks.check-backend]
-description = "Type check, lint, format check and test the backend"
+description = "Lint, format check, type check and test the backend"
 dir = "backend"
+depends = ["lint-backend"]
 run = [
     "uv run ty check",
-    "uv run ruff check",
-    "uv run ruff format --check",
     # Across processes: CONTRIBUTING.md, Running the checks.
     "uv run pytest -n auto --maxprocesses=8 --cov --cov-report=term --cov-report=xml",
 ]
@@ -39,11 +36,11 @@ dir = "backend"
 run = 'uv run pytest -m "not database"'
 
 [tasks.check-frontend]
-description = "Type check, lint, format check and test the frontend"
+description = "Lint, format check, type check and test the frontend"
 dir = "frontend"
+depends = ["lint-frontend"]
 run = [
     "npm run typecheck",
-    "npm run lint",
     "npm run coverage",
 ]
 
@@ -162,15 +159,35 @@ diff -r frontend/src/locales "$copy/locales" || current=false
 $current || { echo "The phrase files are not current: mise run extract-phrases" >&2; exit 1; }
 """
 
-[tasks.check-markdown]
+[tasks.lint-all]
+description = "Lint and format check the backend, the frontend, the Markdown, the task scripts and the TOML"
+depends = [
+    "lint-backend",
+    "lint-frontend",
+    "lint-markdown",
+    "lint-scripts",
+    "lint-toml",
+]
+
+[tasks.lint-backend]
+description = "Lint and format check the backend"
+dir = "backend"
+run = ["uv run ruff check", "uv run ruff format --check"]
+
+[tasks.lint-frontend]
+description = "Lint and format check the frontend"
+dir = "frontend"
+run = "npm run lint"
+
+[tasks.lint-markdown]
 description = "Lint every Markdown file the project writes (AGENTS.md rule 9)"
 run = "markdownlint-cli2"
 
-[tasks.check-scripts]
+[tasks.lint-scripts]
 description = "Lint the task scripts in mise-tasks/"
 run = "shellcheck mise-tasks/*"
 
-[tasks.check-toml]
+[tasks.lint-toml]
 description = "Lint and check the formatting of every TOML file"
 env = { RUST_LOG = "warn" }
 run = ["taplo lint", "taplo fmt --check"]
