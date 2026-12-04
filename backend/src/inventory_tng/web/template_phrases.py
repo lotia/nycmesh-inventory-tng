@@ -18,7 +18,7 @@ def install(environment: Environment) -> None:
     environment.add_extension("jinja2.ext.i18n")
     environment.policies["ext.i18n.trimmed"] = True
     # The extension adds this method, which the type checker cannot see.
-    environment.install_gettext_callables(  # ty: ignore[unresolved-attribute]
+    environment.install_gettext_callables(  # ty: ignore[missing-attribute]
         lambda message: active_catalogue().gettext(message),
         lambda singular, plural, num: active_catalogue().ngettext(
             singular, plural, num

@@ -51,7 +51,7 @@ SURROGATES: Final = range(0xD800, 0xE000)
 def change(session: Session, row: Base, **values: object) -> None:
     """An UPDATE straight to the database, as its constraints see it."""
     model = type(row)
-    session.execute(update(model).where(model.id == row.id).values(**values))  # ty: ignore[unresolved-attribute]
+    session.execute(update(model).where(model.id == row.id).values(**values))  # ty: ignore[missing-attribute]
 
 
 def merge(session: Session, duplicate: Volunteer, into: Volunteer) -> None:

@@ -25,6 +25,7 @@ from inventory_tng.core.typed_digits import ascii_digits
 from inventory_tng.models.base import INTEGER_MAX, whole
 from inventory_tng.models.names import NAME_MAX, canonical
 from inventory_tng.web.form_problems import Kind, Problem
+from inventory_tng.web.formatting import box_amount
 
 log = structlog.get_logger(__name__)
 meter = metrics.get_meter(__name__)
@@ -264,7 +265,8 @@ def type_a_number(separator: Separator = ".") -> str:
     """Something that is no number typed in a box whose decimal separator
     is `separator`, refused, with a number such as it takes."""
     return gettext(
-        "Type a number, such as 12 or %(example)s.", example=f"0{separator}5"
+        "Type a number, such as 12 or %(example)s.",
+        example=box_amount(Decimal("0.5"), separator),
     )
 
 
@@ -282,7 +284,7 @@ def use_separator(separator: Separator) -> str:
     return gettext(
         "Use “%(separator)s” for decimals, such as %(example)s.",
         separator=separator,
-        example=f"0{separator}5",
+        example=box_amount(Decimal("0.5"), separator),
     )
 
 

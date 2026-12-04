@@ -76,7 +76,7 @@ class Element(Tag):
     get_text."""
 
     # Read with multi_valued_attributes=None, so never a list of values.
-    attrs: dict[str, str]  # ty: ignore[invalid-attribute-override]
+    attrs: dict[str, str]  # ty: ignore[incompatible-attribute-override]
 
     @property
     def text(self) -> str:

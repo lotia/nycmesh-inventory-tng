@@ -69,7 +69,7 @@ class WhileUnredacted(logging.Filter):
         """The access line's path with its query's secrets masked, or an ASGI
         message (a scope, or a message sent or received) with its query's
         and headers' secrets masked, and the scope's client unless it is
-        logged. uvicorn 0.54 logs headers as "<...>" already; this holds if a
+        logged. uvicorn 0.55 logs headers as "<...>" already; this holds if a
         later version logs them."""
         if isinstance(arg, str) and self.access and self.masker.secrets:
             # Of the access line's text arguments, only its path has a "?".

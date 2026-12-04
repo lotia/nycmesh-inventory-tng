@@ -389,7 +389,7 @@ def test_counts_registrations_and_refusals(
         client.post("/api/devices", json={"code": phrase}).status_code
         == HTTPStatus.BAD_REQUEST
     )
-    client.app.add_api_route("/api/needs-a-device", needs_a_device)  # ty: ignore[unresolved-attribute]
+    cast(FastAPI, client.app).add_api_route("/api/needs-a-device", needs_a_device)
     client.cookies.clear()  # The registration's cookie came back.
     assert client.get("/api/needs-a-device").status_code == HTTPStatus.FORBIDDEN
 
@@ -437,7 +437,7 @@ def rolled_back(recorded: Recorded, session: Session) -> Iterator[Recorded]:
     back, as with make_app: an administrator left behind would close setup
     for every later test."""
     client = recorded[0]
-    overrides = client.app.dependency_overrides  # ty: ignore[unresolved-attribute]
+    overrides = cast(FastAPI, client.app).dependency_overrides
     added = on_session(session)
     overrides |= added
     try:

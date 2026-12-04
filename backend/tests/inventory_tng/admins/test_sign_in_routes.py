@@ -7,7 +7,7 @@ import re
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
-from typing import Final, NoReturn
+from typing import Final, NoReturn, cast
 
 import pytest
 from argon2 import PasswordHasher
@@ -886,5 +886,5 @@ def test_a_session_unseen_a_while_is_marked_seen(
     row.last_seen_at = datetime.now(UTC) - accounts.SEEN_EVERY - timedelta(seconds=1)
     session.flush()
     admin_client.get(paths.HOME)
-    app = admin_client.app
-    assert seen == [(app.state.db, row.id)]  # ty: ignore[unresolved-attribute]
+    app = cast(FastAPI, admin_client.app)
+    assert seen == [(app.state.db, row.id)]
