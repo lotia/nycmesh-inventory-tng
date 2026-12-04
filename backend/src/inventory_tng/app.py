@@ -28,6 +28,7 @@ from inventory_tng.core.db import errors, role
 from inventory_tng.core.db.sessions import Database, make_database
 from inventory_tng.core.mail import SmtpMailer
 from inventory_tng.core.phrases import BRAND
+from inventory_tng.core.request_body_limit import RequestBodyLimit
 from inventory_tng.core.request_logging import RequestLogging
 from inventory_tng.core.settings import Settings
 from inventory_tng.devices import devices_routes, registration_api
@@ -107,6 +108,9 @@ def create_app(
     app.state.mailer = SmtpMailer(settings.mail) if settings.mail else None
     error_pages = pages.ErrorPages(api=API, scan=frontend_bundle.SCAN, admin=HOME)
     error_pages.install(app)
+    # Its 413 is raised as the route reads the body, so the app's handlers
+    # answer it. A middleware outside it that read the body would skip it.
+    app.add_middleware(RequestBodyLimit)
     app.add_middleware(CrossSiteRefusal)
     app.add_middleware(
         RequestLogging,

@@ -4896,6 +4896,10 @@ msgstr ""
 msgid "Too many tries. Wait a few minutes, then try again."
 msgstr ""
 
+#: src/inventory_tng/web/pages.py
+msgid "Too much at once"
+msgstr ""
+
 #: src/inventory_tng/templates/catalogue/item.html
 #: src/inventory_tng/templates/catalogue/unit_recount.html
 msgid "Too short to use"
@@ -5167,6 +5171,12 @@ msgstr[1] ""
 msgid ""
 "What was on the %(open)s became loose units at %(place)s on %(day)s. "
 "Count %(place)s to put this right."
+msgstr ""
+
+#: src/inventory_tng/web/pages.py
+msgid ""
+"What was sent was too large for the inventory to take. Send less at once,"
+" or go back and try again."
 msgstr ""
 
 #: src/inventory_tng/templates/catalogue/reading_rules.html

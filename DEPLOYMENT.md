@@ -20,7 +20,12 @@ There is no production container image or Helm chart yet
   stays signed in and no password link can be used. The app sets its own
   Content-Security-Policy and related headers on every response
   (`backend/src/inventory_tng/web/security_headers.py`): pass them on
-  unchanged.
+  unchanged. It also refuses, with a 413, a request body larger than
+  `MAX_BODY_SIZE` (`backend/src/inventory_tng/core/request_body_limit.py`)
+  as a route reads it; a route that reads no body answers as usual. That
+  spares the app's memory, not the proxy's: one that holds a body before
+  passing it on, as nginx does, should keep a body limit of its own, no
+  smaller than that.
 
 ## Settings
 

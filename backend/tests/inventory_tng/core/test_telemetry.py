@@ -37,6 +37,7 @@ from inventory_tng.core.db import locking, sessions
 from inventory_tng.core.db.errors import Gone, NoSessionError, RuleBroken, attempt
 from inventory_tng.core.masking import MASK, Masker
 from inventory_tng.core.refusals import UNLISTED
+from inventory_tng.core.request_body_limit import MAX_BODY_SIZE
 from inventory_tng.core.settings import RateLimits, Settings
 from inventory_tng.core.telemetry import Telemetry, enabled
 from inventory_tng.devices import devices
@@ -2500,6 +2501,14 @@ def test_counts_cross_site_requests_refused(recorded: Recorded) -> None:
     refused = since(reader, "inventory.cross_site.refused")
     sent = client.post("/api/transactions", headers={"sec-fetch-site": "cross-site"})
     assert sent.status_code == HTTPStatus.FORBIDDEN
+    assert refused() == {(): 1}
+
+
+def test_counts_request_bodies_refused_as_too_large(recorded: Recorded) -> None:
+    client, _, reader, _ = recorded
+    refused = since(reader, "inventory.request_bodies.refused")
+    sent = client.post("/api/devices", content=b" " * (MAX_BODY_SIZE + 1))
+    assert sent.status_code == HTTPStatus.CONTENT_TOO_LARGE
     assert refused() == {(): 1}
 
 

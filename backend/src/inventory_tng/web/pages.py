@@ -272,6 +272,11 @@ DID_NOT_WORK: Final = lazy_gettext("That didn't work")
 NOT_TAKEN: Final = lazy_gettext(
     "The inventory could not take that as it was sent. Go back and try again."
 )
+TOO_MUCH: Final = lazy_gettext("Too much at once")
+TOO_LARGE: Final = lazy_gettext(
+    "What was sent was too large for the inventory to take. Send less at "
+    "once, or go back and try again."
+)
 NOT_FOUND: Final = lazy_gettext("Not found")
 NOTHING_HERE: Final = lazy_gettext(
     "There is nothing here. The link may be old, or mistyped."
@@ -287,6 +292,7 @@ ERRORS: Final = {
     HTTPStatus.BAD_REQUEST: (DID_NOT_WORK, NOT_TAKEN),
     HTTPStatus.NOT_FOUND: (NOT_FOUND, NOTHING_HERE),
     HTTPStatus.METHOD_NOT_ALLOWED: (NOT_HERE, NOT_AT_THIS_ADDRESS),
+    HTTPStatus.CONTENT_TOO_LARGE: (TOO_MUCH, TOO_LARGE),
     HTTPStatus.INTERNAL_SERVER_ERROR: (WENT_WRONG, COULD_NOT_DO),
 }
 
