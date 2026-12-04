@@ -107,11 +107,11 @@ mise trust               # once: lets mise use this clone's mise.toml
 mise run setup
 ```
 
-It installs the tools in `mise.toml` (uv then installs the Python version the
-backend asks for), the backend's and frontend's dependencies, and makes a
-`.env` from `.env.example` and a key in `.local/totp-keys` (DEPLOYMENT.md,
-TOTP keys) if there are none. Git ignores `.local/`. Every command below
-runs Python through `uv run`.
+It installs the tools in `mise.toml` (uv then installs the Python release
+`backend/.python-version` pins), the backend's and frontend's dependencies,
+and makes a `.env` from `.env.example` and a key in `.local/totp-keys`
+(DEPLOYMENT.md, TOTP keys) if there are none. Git ignores `.local/`. Every
+command below runs Python through `uv run`.
 
 ### Tasks and direct commands
 
@@ -1037,7 +1037,7 @@ checkout's database (`INVENTORY_DB_NAME`, which `mise run dev-database`
 makes) when it starts, then serves with `--reload`.
 Your `backend/src`, `backend/devtools` and `backend/migrations` are mounted
 into it, so it picks up your edits. Pass `--build` again after changing
-dependencies or `frontend/`.
+dependencies, `backend/.python-version` or `frontend/`.
 
 It takes only the settings `compose.yaml` lists under the app's
 `environment:`, each from your shell or `.env`. A setting the app gains goes
@@ -1603,8 +1603,23 @@ after it.
 
 - **Tools in `mise.toml`**: `mise outdated --bump` lists newer releases;
   `mise upgrade --bump` moves every pin, `mise upgrade --bump <tool>` one. CI
-  installs the same pins. Move node's and uv's in `backend/Containerfile`'s
-  base images by hand to match.
+  installs the same pins.
+- **Python**: `backend/.python-version` pins the exact release uv installs
+  for development, CI and the image. To move to the newest patch release of
+  the current minor, in `backend/`, list them with
+  `uv python list <minor> --only-downloads`, then run
+  `uv python pin <version>`. A new minor is a step of its own, by hand: move
+  `requires-python` in `pyproject.toml` with the pin, and expect the fold
+  reference below to need regenerating.
+- **`backend/Containerfile`'s images**, by hand after either of the above:
+  node's tag to `mise.toml`'s node, uv's to its uv, and the dated Debian
+  tag to the newest `trixie-<date>-slim`, from
+  [Docker Hub](https://hub.docker.com/_/debian/tags?name=trixie-2) or
+  `podman search --list-tags --limit 5000 docker.io/library/debian`. The
+  image installs Python from `.python-version`, and its Debian packages from
+  Debian's archive on the tag's date, so they move with the tag.
+  `tests/tooling/test_containerfile_versions.py` and
+  `mise run compose -- build app` check them.
 - **Python packages**: `uv lock --upgrade` in `backend/` moves everything in
   `uv.lock`, or `uv lock --upgrade-package <name>` one. `pyproject.toml` gives
   each dependency a floor at a minor version only, `>=x.y`: `uv.lock` pins

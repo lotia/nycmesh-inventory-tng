@@ -1,6 +1,7 @@
 # The development tools and tasks (CONTRIBUTING.md); longer tasks are scripts
-# in mise-tasks/. Python's version comes from backend/pyproject.toml, through
-# uv; Node's is here, for mise and for CI.
+# in mise-tasks/. Python's release is backend/.python-version's, which uv
+# installs; Node's is here, for mise and for CI. backend/Containerfile names
+# node's and uv's too (CONTRIBUTING.md, Dependency updates).
 
 [tools]
 node = "26.14.0"

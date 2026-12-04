@@ -10,8 +10,8 @@ There is no production container image or Helm chart yet
 
 - PostgreSQL, at the version development and the tests use (the `db`
   image in `compose.yaml`).
-- [uv](https://docs.astral.sh/uv/), which installs the Python version the
-  backend asks for.
+- [uv](https://docs.astral.sh/uv/), which installs the Python release
+  `backend/.python-version` pins.
 - Node, at the version in `mise.toml`, to build the scan page. It is needed
   only to build, not to run.
 - HTTPS in front of it, from a reverse proxy or ingress. Outside development

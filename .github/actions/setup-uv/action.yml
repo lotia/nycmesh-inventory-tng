@@ -11,7 +11,14 @@ runs:
         [ "$(printf '%s\n' "$version" | wc -l)" = 1 ] && [ -n "$version" ] ||
           { echo "No single uv pin in mise.toml" >&2; exit 1; }
         echo "version=$version" >> "$GITHUB_OUTPUT"
+    # uv reads backend/.python-version itself. The cache's key hashes these
+    # files: the pin is among them, so a new Python is cached under a key of
+    # its own rather than downloaded on every run.
     - uses: astral-sh/setup-uv@v10.3.3
       with:
         version: ${{ steps.uv.outputs.version }}
         cache-python: true
+        cache-dependency-glob: |
+          backend/pyproject.toml
+          backend/uv.lock
+          backend/.python-version

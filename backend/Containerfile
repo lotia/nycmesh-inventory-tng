@@ -17,13 +17,36 @@ COPY frontend ./
 COPY backend/src/inventory_tng/templates /backend/src/inventory_tng/templates
 RUN npm run build
 
-# uv is pinned, as in mise.toml, so every build reads uv.lock the same way.
-FROM docker.io/astral/uv:0.13.12-python3.15-trixie-slim AS deps
+# The Python stages start from Debian with no Python of its own: uv installs
+# backend/.python-version's release, the one development and CI run. The
+# Debian tag is dated, so every build starts from the same system.
+FROM docker.io/library/debian:trixie-20261123-slim AS deps
 
+# What the Python images ship beside Python: certificates for TLS (mail,
+# telemetry), the services and protocols tables, and time zones. Taken from
+# Debian's archive as it was on the tag's date, which the image's sources
+# name in a comment, so every build installs the same packages. That
+# archive's updates and security suites have expired, so their expiry is not
+# checked; their signatures still are.
+RUN sed -i -e '/^URIs: /d' \
+        -e 's|^# \(http://snapshot\.debian\.org/.*\)|URIs: \1|' \
+        /etc/apt/sources.list.d/debian.sources \
+    && grep -q '^URIs: http://snapshot\.' /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::Check-Valid-Until=false update \
+    && apt-get install -y --no-install-recommends ca-certificates netbase tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+# uv at mise.toml's version, so every build reads uv.lock the same way.
+COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /bin/uv
+
+# Python goes in a fixed directory, and uv uses only the Python it installed
+# there. Only `uv python install` downloads one, so nothing does at run time.
 # The virtualenv lives outside /app, so bind-mounting the source over /app/src
-# leaves it alone. uv uses the image's Python and never downloads one.
-ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
-    UV_PYTHON_DOWNLOADS=never \
+# leaves it alone.
+ENV UV_PYTHON_INSTALL_DIR=/opt/python \
+    UV_PYTHON_PREFERENCE=only-managed \
+    UV_PYTHON_DOWNLOADS=manual \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     PATH=/opt/venv/bin:$PATH \
@@ -32,8 +55,15 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
 
 WORKDIR /app
 
-# Dependencies first, in a layer of their own, so a change to the code does not
-# reinstall them. uv's download cache is mounted, so it stays out of the image.
+# Python first, in a layer of its own: it changes only with .python-version.
+# uv's download cache is mounted, so it stays out of the image. uv keeps
+# Python's download only where UV_PYTHON_CACHE_DIR says.
+COPY backend/.python-version ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    UV_PYTHON_CACHE_DIR=/root/.cache/uv/python uv python install --no-bin
+
+# Dependencies next, in a layer of their own, so a change to the code does not
+# reinstall them.
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-install-project
