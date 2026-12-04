@@ -55,7 +55,9 @@ test("a label page offers no Print, and shows the labels", async ({ page }) => {
   // The print sheet, hidden on screen, carries the same code and its QR.
   const sheet = page.locator(".print-label");
   await expect(sheet.locator(".qr svg")).toHaveCount(1);
-  await expect(sheet.locator(".key")).toHaveText(await code.innerText());
+  await expect(sheet.locator(".key")).toHaveText(
+    (await code.textContent()) ?? "",
+  );
   await expect(page.getByLabel("US Letter")).toBeVisible();
 });
 

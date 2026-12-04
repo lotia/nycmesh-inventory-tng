@@ -1621,8 +1621,12 @@ after it.
   `uv run python -m tests.helpers.fold_reference`, and `--check` only
   compares). If a spelling changed, also add a migration that folds again
   the rows whose `folded_with` names the old version (docs/decisions/0021).
-- **npm packages**: `npm outdated`, then `npm update` (or `npm install
-  <name>@<version>`) in `frontend/`; commit `package-lock.json`.
+- **npm packages**: `npm outdated` in `frontend/` and
+  `frontend/tools/openapi/`, then `npm install --save-exact <name>@<version>`:
+  `package.json` pins each version exactly, so `npm update` moves none of
+  them. `npm audit fix` moves a package another one pulls in. Commit
+  `package-lock.json`. `compose.yaml`'s `webkit` service names
+  `@playwright/test`'s version twice: move both with it.
 - **GitHub Actions** in `.github/workflows/ci.yml`: by hand, to a release at
   least two weeks old.
 

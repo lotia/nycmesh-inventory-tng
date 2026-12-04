@@ -171,9 +171,9 @@ services:
   # reaches the app on the host through the tests' connection
   # (playwright.config.ts, exposeNetwork).
   webkit:
-    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
     profiles: [webkit]
-    command: [npx, -y, playwright@1.65.1, run-server, --port, "3000", --host, "0.0.0.0"]
+    command: [npx, -y, playwright@1.65.2, run-server, --port, "3000", --host, "0.0.0.0"]
     init: true
     ipc: host
     ports:
