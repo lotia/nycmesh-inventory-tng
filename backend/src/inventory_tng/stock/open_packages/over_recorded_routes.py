@@ -9,11 +9,11 @@ the count it held then, as it was, or corrected there by an adjustment
 (Ali, 2026-11-15). One a count put right at one end says so, and offers
 Correct, Count or Mark checked for the other (inventory-tng-qs8); one
 with both ends right says so, and offers Close it, which settles it as
-counted (Ali, 2026-11-15, inventory-tng-dro)."""
+counted (Ali, 2026-11-15, inventory-tng-dro). The list waiting is drawn
+by over_recorded_list_page.py."""
 
 from collections.abc import Callable
 from decimal import Decimal
-from http import HTTPStatus
 from typing import Annotated, Any, Final
 
 import structlog
@@ -25,8 +25,7 @@ from inventory_tng.admins.guards import AdminSignedIn
 from inventory_tng.core.db.errors import Gone, attempt
 from inventory_tng.core.db.sessions import DbSession, exists_where
 from inventory_tng.core.local_time import site_zone
-from inventory_tng.core.phrases import Words, gettext, lazy_gettext, number
-from inventory_tng.models.catalogue import Item
+from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.models.names import canonical
 from inventory_tng.models.places import Location
 from inventory_tng.models.stock import Movement, OverRecorded
@@ -35,8 +34,13 @@ from inventory_tng.places.queries import changeable
 from inventory_tng.stock import balance, ledger
 from inventory_tng.stock.counts import counts
 from inventory_tng.stock.forms import confirmed_count, why_problem
-from inventory_tng.stock.only_item import OnlyItem, query, query_string
+from inventory_tng.stock.only_item import OnlyItem, query
 from inventory_tng.stock.open_packages import over_recorded, over_recorded_queries
+from inventory_tng.stock.open_packages.over_recorded_list_page import (
+    TITLE,
+    list_page,
+    views,
+)
 from inventory_tng.stock.paths import (
     COUNTS,
     OVER_RECORDED,
@@ -61,10 +65,7 @@ from inventory_tng.web.pages import add_notices, not_found, redirect
 log = structlog.get_logger(__name__)
 router = APIRouter(include_in_schema=False)
 
-TITLE: Final = lazy_gettext("Recorded more than moved")
 SETTLED_TITLE: Final = lazy_gettext("Recorded more than moved, settled")
-# A view of those settled, beside those waiting (stock/_views.html).
-SETTLED_VIEW: Final = lazy_gettext("Settled")
 # As "Needs your action" lists it (stock/needs_action.py): its own rows, not
 # open packages, so no open packages' where.
 KIND: Final = Kind(TITLE, OVER_RECORDED, ())
@@ -201,21 +202,7 @@ def over_recorded_page(
     if notice == "over_recorded_brought_back" and (ident := row_id(brought)):
         place = session.get(Location, ident)
     said = place_brought_back(place.name) if place else None
-    return _page(request, signed, session, only, view, notice=said)
-
-
-def waiting_view(waiting: int) -> str:
-    return gettext("Waiting (%(count)s)", count=number(waiting))
-
-
-def _views(waiting: int, only: Item | None) -> list[tuple[str, Words, str]]:
-    """The links between those waiting and those settled, for stock/_views.html,
-    each of one item still if one (Ali, 2026-11-15, inventory-tng-73p)."""
-    kept = query_string(only)
-    return [
-        (f"{OVER_RECORDED}{kept}", waiting_view(waiting), "waiting"),
-        (f"{OVER_RECORDED_SETTLED}{kept}", SETTLED_VIEW, "settled"),
-    ]
+    return list_page(request, signed, session, only, view, notice=said)
 
 
 def _why(each: over_recorded_queries.WasSettled) -> str:
@@ -286,7 +273,7 @@ def settled_page(
             "here": OVER_RECORDED_SETTLED,
             "back_link": (STOCK, SECTION_STOCK),
             "only": only,
-            "recorded_views": _views(
+            "recorded_views": views(
                 over_recorded_queries.how_many(session, over_recorded.WAITING, *where),
                 only,
             ),
@@ -296,70 +283,6 @@ def settled_page(
             "counts_path": COUNTS,
             "stock_path": STOCK,
         },
-    )
-
-
-def _page(
-    request: Request,
-    signed: AdminSignedIn,
-    session: DbSession,
-    only: OnlyItem,
-    view: View,
-    problems: dict[str, Words] | None = None,
-    values: dict[str, str] | None = None,
-    *,
-    alert: Words | None = None,
-    refused: dict[str, Any] | None = None,
-    notice: str | None = None,
-    checking: int | None = None,
-) -> Response:
-    """The page, with the problems of a count or a Mark checked sent, and
-    what was typed; a refusal's alert; or a notice in words of its own.
-    Mark checked sent for an open package moved whole (`checking`), whose
-    row offers only Confirm count, is asked again above the list, as a
-    refusal offers it; one no longer listed is told it changed meanwhile,
-    as it would be with a reason. A Mark checked refused for its reason
-    from a refusal's alert draws that alert again, with the problem
-    under it: 400, as any problem typed, not 409, as the refusal was."""
-    where = [Movement.item_id == only.id] if only else []
-    waiting = over_recorded_queries.shown(session, *where)
-    asking = None
-    if checking is not None:
-        found = next((each for each in waiting if each.row.id == checking), None)
-        if found is None:
-            return redirect(view.link(), notice="over_recorded_unchanged")
-        if found.moved_whole:
-            asking = found
-    shown, view = arranged(waiting, view)
-    log.debug("over recorded listed", found=view.found, sort=view.by, page=view.page)
-    return admin_page(
-        request,
-        signed,
-        "stock/over_recorded.html",
-        {
-            "title": TITLE,
-            "here": OVER_RECORDED,
-            "back_link": (STOCK, SECTION_STOCK),
-            "only": only,
-            "waiting": shown,
-            "view": view,
-            "recorded_views": _views(len(waiting), only),
-            "reasons": over_recorded.CHECKED_REASONS,
-            "seen": over_recorded.seen,
-            "zone": site_zone(session),
-            "counts_path": COUNTS,
-            "problems": problems,
-            "values": values,
-            "alert": alert,
-            "refused": refused,
-            "asking": asking,
-            "notice": notice,
-        },
-        HTTPStatus.BAD_REQUEST
-        if problems
-        else HTTPStatus.CONFLICT
-        if refused
-        else None,
     )
 
 
@@ -459,7 +382,7 @@ def bring_back(
         if broken == "over_recorded_unchanged":
             return redirect(view.link(), notice="over_recorded_unchanged")
         alert = not_changed(rule_words(broken))
-        return _page(request, signed, session, only, view, alert=alert)
+        return list_page(request, signed, session, only, view, alert=alert)
     return redirect(
         view.link(), notice="over_recorded_brought_back", brought=str(location.id)
     )
@@ -501,14 +424,16 @@ def answer(
             field = f"count-{check_id}"
             # Counted as the page shows it (web/form_problems.py).
             problems: dict[str, Words] = {field: count or ""}
-            return _page(request, signed, session, only, view, problems, {field: typed})
+            return list_page(
+                request, signed, session, only, view, problems, {field: typed}
+            )
     words = None
     if do == "checked":
         stripped = canonical(typed_words.strip())
         problem = why_problem(reason, stripped)
         if problem is not None:
             values = {f"reason-{check_id}": reason, f"words-{check_id}": typed_words}
-            return _page(
+            return list_page(
                 request,
                 signed,
                 session,
@@ -554,7 +479,7 @@ def answer(
         if refused is None:
             return redirect(view.link(), notice="over_recorded_unchanged")
         values = {f"count-{check_id}": typed} if count is not None else None
-        return _page(
+        return list_page(
             request, signed, session, only, view, values=values, refused=refused
         )
     notice = f"over_recorded_{how}"

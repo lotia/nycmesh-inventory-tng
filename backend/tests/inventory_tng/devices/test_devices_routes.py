@@ -1,5 +1,5 @@
 """Registration codes and devices from the browser
-(devices/devices_routes.py)."""
+(devices/devices_routes.py, codes_list_page.py)."""
 
 import re
 from collections.abc import Callable

@@ -1,5 +1,6 @@
-"""What the administrators' pages read (admins_routes.py): plain functions
-taking a Session, each named for what it returns (docs/decisions/0023)."""
+"""What the administrators' pages read (admins_routes.py,
+admins_list_page.py): plain functions taking a Session, each named for
+what it returns (docs/decisions/0023)."""
 
 from collections.abc import Sequence
 

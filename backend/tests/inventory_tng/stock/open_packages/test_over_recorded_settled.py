@@ -22,10 +22,10 @@ from inventory_tng.models.stock import LedgerTransaction, Movement, OverRecorded
 from inventory_tng.stock.open_packages import (
     open_packages,
     over_recorded,
+    over_recorded_list_page,
     over_recorded_queries,
-    over_recorded_routes,
 )
-from inventory_tng.stock.open_packages.over_recorded_routes import (
+from inventory_tng.stock.open_packages.over_recorded_list_page import (
     SETTLED_VIEW,
     waiting_view,
 )
@@ -444,7 +444,7 @@ def test_waiting_and_settled_link_to_each_other_keeping_the_item(
     place, other = Place(session), Place(session)
     moved(session, place)
     moved(session, other)
-    label = str(over_recorded_routes.TITLE)
+    label = str(over_recorded_list_page.TITLE)
     nav = views_of(admin_client.get(PAGE).text, label)
     assert nav == [("strong", waiting_view(2), None), ("a", SETTLED_VIEW, SETTLED)]
     nav = views_of(admin_client.get(SETTLED).text, label)

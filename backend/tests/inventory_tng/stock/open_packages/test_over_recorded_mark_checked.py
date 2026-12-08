@@ -23,6 +23,7 @@ from inventory_tng.models.stock import (
 from inventory_tng.stock.forms import SAY_WHY, WORDS_FOR_ANOTHER
 from inventory_tng.stock.open_packages import (
     over_recorded,
+    over_recorded_list_page,
     over_recorded_queries,
     over_recorded_routes,
 )
@@ -64,7 +65,7 @@ def test_needs_your_action_lists_it(
 ) -> None:
     one_bag_waits(registered_client, place, bags)
     home = text(admin_client.get("/admin"))
-    assert str(over_recorded_routes.TITLE) in home
+    assert str(over_recorded_list_page.TITLE) in home
     assert f"{place.cable.name}: 1 \N{MULTIPLICATION SIGN} Bag of 50" in home
     page = text(admin_client.get(f"{PAGE}?item={place.cable.id}"))
     assert f"from {place.store.name} to {place.van.name}" in page
@@ -115,7 +116,7 @@ def test_correcting_one_undoes_it_on_each_side(
         "Not changed: someone answered or changed it meanwhile. Reload to see it "
         "as it is." in text(admin_client.get(again.headers["location"]))
     )
-    assert str(over_recorded_routes.TITLE) not in text(admin_client.get("/admin"))
+    assert str(over_recorded_list_page.TITLE) not in text(admin_client.get("/admin"))
 
 
 def test_marking_one_checked_writes_nothing(

@@ -5,42 +5,38 @@ here, for one item or all. Set to N writes a count of the open package,
 under the administrator's name, of the difference between N and what it
 showed then (at the report, or on the page, with any count or adjustment
 of it since), so a cut since stays; Leave it clears the check
-(inventory-tng-b1z)."""
+(inventory-tng-b1z). The list is drawn by length_checks_list_page.py."""
 
 import uuid
 from collections.abc import Collection, Sequence
 from dataclasses import replace
-from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Final, Literal, NamedTuple, Unpack
 
 import structlog
-from babel.support import LazyProxy
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
 from opentelemetry import metrics
-from sqlalchemy import ColumnElement, and_, or_
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins.guards import AdminSignedIn, SignedIn
 from inventory_tng.core.db.errors import RuleBroken, attempt
 from inventory_tng.core.db.once_committed import once_committed
 from inventory_tng.core.db.sessions import DbSession
-from inventory_tng.core.local_time import site_zone
-from inventory_tng.core.phrases import Separator, Words, lazy, lazy_gettext
+from inventory_tng.core.phrases import Separator, lazy, lazy_gettext
 from inventory_tng.core.refusals import Fields, refusals
 from inventory_tng.models.base import INTEGER_MAX, whole
-from inventory_tng.models.catalogue import Item
 from inventory_tng.models.stock import OpenPackage
 from inventory_tng.stock import forms, ledger, moments, queries  # forms: stock/forms.py
 from inventory_tng.stock.counts import counts
 from inventory_tng.stock.forms import TICK_OPEN_PACKAGES
-from inventory_tng.stock.only_item import OnlyItem, of_only, query
+from inventory_tng.stock.only_item import OnlyItem, query
 from inventory_tng.stock.open_packages import open_packages, over_recorded
-from inventory_tng.stock.open_packages.listing import BY_PACKAGE, BY_SHOWS, OLDEST_FIRST
-from inventory_tng.stock.paths import LENGTHS, STOCK
+from inventory_tng.stock.open_packages.length_checks_list_page import SORTING, list_page
+from inventory_tng.stock.paths import LENGTHS
 from inventory_tng.stock.waiting import Kind
-from inventory_tng.web.admin_pages import admin_page, now
+from inventory_tng.web.admin_pages import now
 from inventory_tng.web.decimal_separator import decimal_separator
 from inventory_tng.web.forms import (
     THOUSANDS,
@@ -51,8 +47,7 @@ from inventory_tng.web.forms import (
     read_decimal,
     use_separator,
 )
-from inventory_tng.web.listing import AskedView, Sorting, View, arranged
-from inventory_tng.web.navigation import SECTION_STOCK
+from inventory_tng.web.listing import AskedView, View
 from inventory_tng.web.pages import add_notices, not_found, redirect
 
 log = structlog.get_logger(__name__)
@@ -163,129 +158,6 @@ KINDS: Final = (
     ),
 )
 
-# Cuts shown beside each, newest first.
-RECENT: Final = 5
-
-
-# A cut's transaction kind (models.stock.TRANSACTION_KINDS), in words, where no
-# volunteer made it: the kind of save that took some of an open package. Not
-# "loosen", which has no words to show (Ali, 2026-11-24, inventory-tng-j89e):
-# queries.recent_cuts leaves it out.
-CUT_KINDS: Final = {
-    # Translators: a kind of save, a noun.
-    "move": lazy_gettext("move"),
-    # Translators: a kind of save, a noun.
-    "receipt": lazy_gettext("receipt"),
-    # Translators: a kind of save, a noun.
-    "install": lazy_gettext("install"),
-    # Translators: a kind of save, a noun.
-    "count": lazy_gettext("count"),
-    # Translators: a kind of save, a noun.
-    "adjustment": lazy_gettext("adjustment"),
-    # Translators: a kind of save, a noun.
-    "open": lazy_gettext("open"),
-    # Translators: a kind of save, a noun.
-    "report": lazy_gettext("report"),
-}
-
-
-class Cut(NamedTuple):
-    at: datetime
-    quantity: Decimal
-    # The unit it was recorded in.
-    unit: str
-    kind: str
-    volunteer: str | None
-
-    @property
-    def by(self) -> Words:
-        """Who made it, or, made by no volunteer, its kind in words."""
-        return self.volunteer or CUT_KINDS[self.kind]
-
-
-class Checked(NamedTuple):
-    """An open package to check, as the page shows it, and what the
-    administrator sees of its check (open_packages.check_seen)."""
-
-    shown: open_packages.Shown
-    # Who said what is really on it, if a volunteer did.
-    reported_by: str | None
-    cuts: list[Cut]
-    seen: str
-
-
-def recent_cuts(session: Session, open_ids: Collection[int]) -> dict[int, list[Cut]]:
-    """What was last taken from each of these open packages, newest first,
-    RECENT of each, a count's or an adjustment's too, named by its kind,
-    never a move of it whole: one query, however many."""
-    cuts: dict[int, list[Cut]] = {open_id: [] for open_id in open_ids}
-    if not cuts:
-        return cuts
-    for open_id, _, *cut in queries.recent_cuts(session, list(cuts), RECENT):
-        cuts[open_id].append(Cut(*cut))
-    return cuts
-
-
-# How those to check (open_packages.Shown) sort: as they always have, as
-# open_packages.shown() lists them, the first reported used up, then the
-# first opened; or by a heading (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING: Final = Sorting(
-    "waiting",
-    {
-        "waiting": OLDEST_FIRST,
-        "package": BY_PACKAGE,
-        "shows": BY_SHOWS,
-    },
-)
-
-
-def _checks_page(
-    request: Request,
-    signed: SignedIn,
-    session: Session,
-    only: Item | None,
-    title: LazyProxy,
-    where: Sequence[ColumnElement[bool]],
-    view: View,
-) -> Response:
-    # Read first: a count or adjustment since is added to what the page
-    # showed when it is set (_set).
-    moment = queries.latest_transaction_id(session)
-    found, view = arranged(open_packages.shown(session, *of_only(where, only)), view)
-    # Only the page's own cuts and reporters.
-    cuts = recent_cuts(session, [each.row.id for each in found])
-    reporters = {each.row.length_reported_by_volunteer_id for each in found}
-    volunteers: dict[int | None, str] = {
-        volunteer.id: volunteer.name
-        for volunteer in queries.volunteers_with_ids(session, reporters)
-    }
-    checked = [
-        Checked(
-            each,
-            volunteers.get(each.row.length_reported_by_volunteer_id),
-            cuts[each.row.id],
-            open_packages.check_seen(each.row, each.unit),
-        )
-        for each in found
-    ]
-    log.debug("length checks listed", found=view.found, sort=view.by, page=view.page)
-    return admin_page(
-        request,
-        signed,
-        "stock/length_checks.html",
-        {
-            "title": title,
-            "here": LENGTHS,
-            "all_path": request.url.path,
-            "back_link": (STOCK, SECTION_STOCK),
-            "only": only,
-            "checked": checked,
-            "view": view,
-            "moment": moment,
-            "zone": site_zone(session),
-        },
-    )
-
 
 def _view(request: Request, only: OnlyItem, asked: AskedView) -> View:
     """The list's item, sort, page size and page, as its query string
@@ -306,7 +178,7 @@ def length_checks_page(
     view: Viewed,
 ) -> Response:
     """All those to check, or only one item's."""
-    return _checks_page(request, signed, session, only, LENGTHS_TITLE, CHECKED, view)
+    return list_page(request, signed, session, only, LENGTHS_TITLE, CHECKED, view)
 
 
 @router.get(f"{LENGTHS}/{{which}}")
@@ -322,7 +194,7 @@ def kind_page(
     kind = next((each for each in KINDS if each.path == f"{LENGTHS}/{which}"), None)
     if kind is None:
         return not_found()
-    return _checks_page(request, signed, session, only, kind.title, kind.where, view)
+    return list_page(request, signed, session, only, kind.title, kind.where, view)
 
 
 def _set(

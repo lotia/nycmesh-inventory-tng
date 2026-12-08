@@ -73,7 +73,7 @@ from inventory_tng.site_settings.forms import WHOLE, whole_minutes
 from inventory_tng.site_settings.paths import SETTINGS
 from inventory_tng.stock import stock_routes
 from inventory_tng.stock.counts import (
-    adjustments_routes,
+    counts_list_page,
     gone_areas,
     groups,
     place_routes,
@@ -81,7 +81,8 @@ from inventory_tng.stock.counts import (
 from inventory_tng.stock.counts.forms import NONE_GONE
 from inventory_tng.stock.moments import Moment
 from inventory_tng.stock.open_packages import (
-    length_checks_routes,
+    length_checks_list_page,
+    over_recorded_list_page,
     over_recorded_queries,
     over_recorded_routes,
     used_up_routes,
@@ -228,7 +229,7 @@ SAID_WITH_VALUES: Final[list[Callable[[], Words]]] = [
     lambda: stock_routes.recorded_more_view(2),
     lambda: over_recorded_routes.place_brought_back(NOT_ENGLISH),
     lambda: over_recorded_routes.not_changed(NOT_ENGLISH),
-    lambda: over_recorded_routes.waiting_view(2),
+    lambda: over_recorded_list_page.waiting_view(2),
     *(
         lambda said=said: said(NOT_ENGLISH, NOT_ENGLISH)
         for said in over_recorded_routes.RETIRED_EMPTY.values()
@@ -686,7 +687,7 @@ def counts_page() -> str:
         reasons=[],
         counted_places=[],
         kinds=["count", "adjustment"],
-        count_kind=adjustments_routes.COUNT_KIND,
+        count_kind=counts_list_page.COUNT_KIND,
         counters=[],
         recent=[entry],
     )
@@ -1157,7 +1158,7 @@ def test_a_number_in_a_message_is_written_ungrouped() -> None:
     """Not only a plural's count: a view's count and a field's limits too
     (inventory-tng-31q3)."""
     assert stock_routes.recorded_more_view(1000) == "Recorded more (1000)"
-    assert over_recorded_routes.waiting_view(1000) == "Waiting (1000)"
+    assert over_recorded_list_page.waiting_view(1000) == "Waiting (1000)"
     assert up_to(1000) == "Up to 1000 characters."
     assert whole_minutes(1, 10080) == "A whole number of minutes, from 1 to 10080."
     with speaking(GERMAN):
@@ -1235,7 +1236,7 @@ def test_a_lists_all_is_said_in_the_locale() -> None:
 
 
 def test_cut_kinds_tell_translators_they_are_kinds_of_save() -> None:
-    kinds = {str(kind) for kind in length_checks_routes.CUT_KINDS.values()}
+    kinds = {str(kind) for kind in length_checks_list_page.CUT_KINDS.values()}
     told = {
         m.id
         for m in read(ENGLISH_PO)
@@ -1283,7 +1284,9 @@ def test_no_message_has_a_lone_per_cent() -> None:
 
 def test_every_kind_of_save_but_loosen_has_words_for_a_cut() -> None:
     # queries.recent_cuts leaves loosen out: it has no words to show.
-    assert length_checks_routes.CUT_KINDS.keys() == set(TRANSACTION_KINDS) - {"loosen"}
+    assert length_checks_list_page.CUT_KINDS.keys() == set(TRANSACTION_KINDS) - {
+        "loosen"
+    }
 
 
 def test_a_unit_name_with_a_prefix_tells_translators_what_it_is() -> None:

@@ -27,7 +27,7 @@ from inventory_tng.stock import queries
 from inventory_tng.stock.balance import SHORT, retired_places_holding_stock
 from inventory_tng.stock.open_packages import over_recorded, over_recorded_queries
 from inventory_tng.stock.open_packages.forms import forms_of, largest_first
-from inventory_tng.stock.open_packages.over_recorded_routes import SETTLED_VIEW
+from inventory_tng.stock.open_packages.over_recorded_list_page import SETTLED_VIEW
 from inventory_tng.stock.paths import (
     COUNTS,
     NEEDS_COUNTING,

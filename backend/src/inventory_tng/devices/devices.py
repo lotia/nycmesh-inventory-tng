@@ -184,6 +184,19 @@ def has_left(code: RegistrationCode, at: datetime) -> bool:
     return code.expires_at > at and code.uses < code.max_uses
 
 
+State = Literal["open", "expired", "used up", "revoked"]
+
+
+def state(code: RegistrationCode, at: datetime) -> State:
+    if code.revoked_at is not None:
+        return "revoked"
+    if code.expires_at <= at:
+        return "expired"
+    if code.uses >= code.max_uses:
+        return "used up"
+    return "open"
+
+
 def another_like(session: Session, code_id: int) -> tuple[RegistrationCode, str] | None:
     """A new code with the uses the code `code_id` has left, until it
     expires, under its label, and its phrase: to print in place of a lost

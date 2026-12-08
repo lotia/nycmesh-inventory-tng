@@ -1,10 +1,10 @@
 """Locations: stores, the areas inside them, and vehicles
 (docs/decisions/0003). A volunteer's custody is a location too, made and
 retired with the volunteer, so it is shown here but changed there. The tree's
-rules are places/locations.py's; this page says them in words."""
+rules are places/locations.py's; this page says them in words. The list is
+drawn by locations_list_page.py."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Form, Request
@@ -20,7 +20,7 @@ from inventory_tng.core.phrases import Words, lazy_gettext
 from inventory_tng.core.time_zones import zones
 from inventory_tng.labels import labels
 from inventory_tng.models.labels import Label
-from inventory_tng.models.places import STORE_KINDS, Location
+from inventory_tng.models.places import Location
 from inventory_tng.places import locations, queries
 from inventory_tng.places.forms import (
     KINDS,
@@ -29,9 +29,9 @@ from inventory_tng.places.forms import (
     new_place,
     place_change,
 )
+from inventory_tng.places.locations_list_page import list_page, parents
 from inventory_tng.places.paths import LOCATIONS
 from inventory_tng.places.queries import changeable
-from inventory_tng.volunteers.queries import volunteer_names
 from inventory_tng.web.admin_pages import (
     admin_page,
     current_rows,
@@ -46,63 +46,6 @@ from inventory_tng.web.pages import not_found, redirect
 router = APIRouter(include_in_schema=False)
 
 CUSTODY: Final = lazy_gettext("Volunteer's custody")
-
-
-@dataclass
-class Place:
-    """A location with the current areas inside it, for the tree."""
-
-    location: Location
-    areas: list[Place] = field(default_factory=list)
-
-
-def _tree(locations: list[Location]) -> list[Place]:
-    places = {location.id: Place(location) for location in locations}
-    roots: list[Place] = []
-    for place in places.values():
-        parent = places.get(place.location.parent_id or 0)
-        (parent.areas if parent else roots).append(place)
-    return roots
-
-
-def _parents(current: list[Location], moving: Location | None = None) -> list[Location]:
-    """Where an area may go: current stores and areas, but not itself."""
-    return [
-        location
-        for location in current
-        if location.kind in STORE_KINDS and (moving is None or location.id != moving.id)
-    ]
-
-
-def _list_page(
-    request: Request,
-    session: Session,
-    signed: SignedIn,
-    *,
-    problems: Mapping[str, Words] | None = None,
-    values: Mapping[str, str] | None = None,
-    undo: str | None = None,
-) -> HTMLResponse:
-    current = current_rows(session, Location)
-    custody = [loc for loc in current if loc.kind == "custody"]
-    volunteers = volunteer_names(session, [loc.volunteer_id for loc in custody])
-    return admin_page(
-        request,
-        signed,
-        "places/locations.html",
-        {
-            "title": SECTION_LOCATIONS,
-            "undo": undo,
-            "here": LOCATIONS,
-            "tree": _tree([loc for loc in current if loc.kind != "custody"]),
-            "custody": [(loc, volunteers.get(loc.volunteer_id, "")) for loc in custody],
-            "retired": queries.retired_places(session),
-            "kinds": KINDS,
-            "parents": _parents(current),
-            "problems": problems,
-            "values": values,
-        },
-    )
 
 
 def _location_page(
@@ -132,7 +75,7 @@ def _location_page(
             "kind": KINDS.get(location.kind, CUSTODY),
             "areas": areas,
             "labels": labels.current_of(session, Label.location_id == location.id),
-            "parents": _parents(current_rows(session, Location), location),
+            "parents": parents(current_rows(session, Location), location),
             "zones": zones(location.time_zone),
             # What it takes when it has no zone of its own.
             "inherited": zone_at(session, location.parent_id),
@@ -148,7 +91,7 @@ def list_locations(
     request: Request, signed: AdminSignedIn, session: DbSession, undo: str = ""
 ) -> Response:
     back = undo_retire(session, Location, undo, LOCATIONS)
-    return _list_page(request, session, signed, undo=back)
+    return list_page(request, session, signed, undo=back)
 
 
 @router.post(LOCATIONS)
@@ -172,7 +115,7 @@ def add_location(
     if broken:
         problems[REFUSED_FIELDS.get(broken, "name")] = rule_words(broken, TAKEN)
     if location is None:
-        return _list_page(request, session, signed, problems=problems, values=form)
+        return list_page(request, session, signed, problems=problems, values=form)
     session.commit()
     return redirect(f"{LOCATIONS}/{location.id}", notice="added")
 

@@ -3,7 +3,8 @@ inviting one, resetting one's sign-in with a link, retiring, and bringing
 back. Each asks for a code typed within the sign-in settings'
 account_change_minutes (guards.ConfirmedAccountChange), and is recorded
 for every administrator to see, and mailed to those who asked
-(activity.py). Opening the list marks its changes seen.
+(activity.py). Opening the list marks its changes seen; it is drawn by
+admins_list_page.py.
 
 A link is shown once, to pass on however the administrator likes; only its
 hash is kept. Whoever it is for is told by mail, if they gave an address,
@@ -11,15 +12,14 @@ and an invite's or a bring-back's maker may mail them the link itself from
 its page (models.admins.MAILABLE), when the server can send mail.
 """
 
-from collections.abc import Mapping
 from typing import Annotated, Final
 
-import structlog
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
-from inventory_tng.admins import accounts, activity, queries
+from inventory_tng.admins import accounts, activity
+from inventory_tng.admins.admins_list_page import SORTING, list_page
 from inventory_tng.admins.forms import OWN_RESET, OWN_RETIRE, TAKEN, invite_problems
 from inventory_tng.admins.guards import (
     ACCOUNT_CHANGE,
@@ -34,19 +34,16 @@ from inventory_tng.admins.guards import (
 from inventory_tng.admins.paths import ADMINS, PASSWORD
 from inventory_tng.core.db.errors import attempt
 from inventory_tng.core.db.sessions import DbSession
-from inventory_tng.core.local_time import site_zone
 from inventory_tng.core.mail import MailOn, Notify, can_send_mail
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.models.admins import Admin, MadeByAdminKind
 from inventory_tng.web.admin_pages import admin_page, now, retirement, site_link
 from inventory_tng.web.forms import rule_words
-from inventory_tng.web.listing import AskedView, Sort, Sorting, View, arranged
+from inventory_tng.web.listing import AskedView, View
 from inventory_tng.web.navigation import SECTION_ADMINS
 from inventory_tng.web.pages import add_notices, not_found, redirect
 from inventory_tng.web.qr_codes import qr_svg
 from inventory_tng.web.single_use_forms import SingleUseKey, sent_before
-
-log = structlog.get_logger(__name__)
 
 router = APIRouter(include_in_schema=False)
 
@@ -67,57 +64,6 @@ def link_title(username: str) -> str:
 
 def reset_title(username: str) -> str:
     return gettext("Reset %(username)s's sign-in?", username=username)
-
-
-# How the list of administrators sorts, each row an Admin and whether it
-# uses an authenticator: by name, as it always has, or by a heading, those
-# with one first (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING: Final = Sorting(
-    "name",
-    {
-        "name": Sort.keyed(lambda row: row[0].username.lower()),
-        "email": Sort.keyed(lambda row: row[0].email is not None, first="desc"),
-        "authenticator": Sort.keyed(lambda row: row[1], first="desc"),
-    },
-)
-
-
-def _list_page(
-    request: Request,
-    session: Session,
-    signed: SignedIn,
-    *,
-    view: View | None = None,
-    problems: Mapping[str, Words] | None = None,
-    values: Mapping[str, str] | None = None,
-    changes: list[activity.Shown] | None = None,
-) -> HTMLResponse:
-    admins = queries.admins_by_username(session)
-    with_totp = accounts.admins_using_totp(session)
-    rows, view = arranged(
-        ((a, a.id in with_totp) for a in admins if a.retired_at is None),
-        view or View.read(ADMINS, SORTING),
-    )
-    log.debug("admins listed", found=view.found, sort=view.by, page=view.page)
-    return admin_page(
-        request,
-        signed,
-        "admins/admins.html",
-        {
-            "title": SECTION_ADMINS,
-            "here": ADMINS,
-            "view": view,
-            "current": [a for a, _ in rows],
-            "retired": [a for a in admins if a.retired_at is not None],
-            "with_totp": with_totp,
-            "with_password": accounts.admins_with_passwords(session),
-            **code_field(signed, ACCOUNT_CHANGE),
-            "changes": activity.recent(session) if changes is None else changes,
-            "zone": site_zone(session),
-            "problems": problems,
-            "values": values,
-        },
-    )
 
 
 def _admin_page(
@@ -220,7 +166,7 @@ def admins(
         # them, and one committed since is still counted.
         activity.mark_seen(session, signed.admin.id, changes[0].id)
         session.commit()
-    return _list_page(request, session, signed, view=view, changes=changes)
+    return list_page(request, session, signed, view=view, changes=changes)
 
 
 @router.post(ADMINS)
@@ -255,7 +201,7 @@ def invite(
         return not_found()
     if problems:
         values = {"username": username, "email": email}
-        return _list_page(request, session, signed, problems=problems, values=values)
+        return list_page(request, session, signed, problems=problems, values=values)
     other, token = invited[0]
     changed(signed, session)
     return _link_page(request, session, signed, other, token, "invite")

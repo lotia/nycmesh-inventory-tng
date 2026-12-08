@@ -553,6 +553,22 @@ Later on 2026-12-04 more of what was not routing left
 `catalogue/package_routes.py` still imports `TRACKING` and
 `item_changed` from it.
 
+On 2026-12-08 the other lists' drawing left their routes modules the same
+way, each `_list_page`, `_counts_page`, `_checks_page` or `_page` as
+`list_page`, with the definitions it reads; the routes modules import back
+those they use too (inventory-tng-tgky):
+
+| Routes module | Its list's page |
+| --- | --- |
+| `catalogue/categories_routes.py` | `catalogue/categories_list_page.py`, with `SORTING` |
+| `devices/devices_routes.py` | `devices/codes_list_page.py`, with `CODE_SORTING`, `CODE_STATES` and `STATE_WORDS`; a code's page uses `STATE_WORDS` too. `State` and `state`, a code's state, went to `devices/devices.py` beside `has_left` |
+| `volunteers/volunteers_routes.py` | `volunteers/volunteers_list_page.py`, with `BRING_THEM_BACK`, `HOLDS`, `SORTING`, `HOLDING`, `SEARCHED`, `_listed` and `Listed` |
+| `places/locations_routes.py` | `places/locations_list_page.py`, with `Place`, `_tree`, and `_parents` as `parents`, which a location's page uses too |
+| `admins/admins_routes.py` | `admins/admins_list_page.py`, with `SORTING` |
+| `stock/counts/adjustments_routes.py` | `stock/counts/counts_list_page.py`, with `TITLE` (was `COUNTS_TITLE`), `_places`, `COUNT_KIND`, `SORTING`, `_recent`, and `_view` behind a new `Viewed` |
+| `stock/open_packages/length_checks_routes.py` | `stock/open_packages/length_checks_list_page.py`, with `RECENT`, `CUT_KINDS`, `Cut`, `Checked`, `recent_cuts` and `SORTING` |
+| `stock/open_packages/over_recorded_routes.py` | `stock/open_packages/over_recorded_list_page.py`, with `TITLE`, `SETTLED_VIEW`, `waiting_view`, and `_views` as `views`, which the settled list uses too |
+
 ## Amendment: names (2026-11-18)
 
 > Its examples give the paths of 2026-11-18. The

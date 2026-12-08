@@ -1,4 +1,5 @@
-"""Locations: stores, areas and vehicles (places/locations_routes.py)."""
+"""Locations: stores, areas and vehicles (places/locations_routes.py,
+locations_list_page.py)."""
 
 import re
 from http import HTTPStatus

@@ -23,6 +23,7 @@ from inventory_tng.stock import balance, moments
 from inventory_tng.stock.counts import counts
 from inventory_tng.stock.ledger import Entry, Form
 from inventory_tng.stock.open_packages import (
+    length_checks_list_page,
     length_checks_routes,
     open_packages,
     used_up_routes,
@@ -903,7 +904,7 @@ def test_recent_cuts_leave_out_a_move_of_it_whole(
     )
     moved = cut(made, "300") | {"whole": True}
     registered_client.post(URL, json=as_sent(spools.place.batch(lines=[moved])))
-    found = length_checks_routes.recent_cuts(session, [made.id])[made.id]
+    found = length_checks_list_page.recent_cuts(session, [made.id])[made.id]
     assert [each.quantity for each in found] == [5]
 
 
@@ -928,7 +929,7 @@ def test_recent_cuts_leave_out_what_was_left_made_loose(
         )
         == 1
     )
-    found = length_checks_routes.recent_cuts(session, [made.id])[made.id]
+    found = length_checks_list_page.recent_cuts(session, [made.id])[made.id]
     assert [(each.quantity, each.kind) for each in found] == [(5, "move")]
 
 

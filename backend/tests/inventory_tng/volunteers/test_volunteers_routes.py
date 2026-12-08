@@ -1,5 +1,5 @@
 """Volunteers, holding stock and merging duplicates
-(volunteers/volunteers_routes.py)."""
+(volunteers/volunteers_routes.py, volunteers_list_page.py)."""
 
 import uuid
 from datetime import UTC, datetime

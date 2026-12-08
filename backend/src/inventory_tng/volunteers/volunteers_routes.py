@@ -2,14 +2,14 @@
 can hold stock has a custody location of their own, named for them. A
 duplicate is merged into the volunteer it duplicates: it is retired, and the
 ledger keeps its rows, which readers follow forward. The rules are
-volunteers/volunteers.py's; this page says them in words."""
+volunteers/volunteers.py's; this page says them in words. The list is drawn
+by volunteers_list_page.py."""
 
 from collections.abc import Mapping
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from sqlalchemy import exists, func, not_
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins.guards import AdminSignedIn, SignedIn
@@ -17,7 +17,6 @@ from inventory_tng.core.db.errors import attempt
 from inventory_tng.core.db.locking import stale_as_read
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.phrases import Words, gettext, lazy_gettext
-from inventory_tng.models.places import Location
 from inventory_tng.models.volunteers import Volunteer
 from inventory_tng.volunteers import queries, volunteers
 from inventory_tng.volunteers.forms import (
@@ -28,16 +27,14 @@ from inventory_tng.volunteers.forms import (
     volunteer_problems,
 )
 from inventory_tng.volunteers.paths import VOLUNTEERS
+from inventory_tng.volunteers.volunteers_list_page import Listed, list_page
 from inventory_tng.web.admin_pages import admin_page, now, retirement, undo_retire
 from inventory_tng.web.form_problems import Problem
 from inventory_tng.web.forms import ALERTS, CHANGED, RULES, form_version, rule_words
-from inventory_tng.web.listing import AskedView, Listing, Searched, Sort, Sorting
 from inventory_tng.web.navigation import SECTION_VOLUNTEERS
 from inventory_tng.web.pages import add_notices, not_found, redirect
 
 router = APIRouter(include_in_schema=False)
-
-BRING_THEM_BACK: Final = lazy_gettext("Bring them back")
 
 MERGED: Final = lazy_gettext("Merged. Their past records now count as the other's.")
 CUSTODY_ON: Final = lazy_gettext("They can hold stock now.")
@@ -53,86 +50,6 @@ add_notices(
 
 def merge_title(name: str, into: str) -> str:
     return gettext("Merge %(name)s into %(into)s?", name=name, into=into)
-
-
-# Whether a volunteer holds stock: has a current custody location.
-HOLDS: Final = exists().where(
-    Location.kind == "custody",
-    Location.retired_at.is_(None),
-    Location.volunteer_id == Volunteer.id,
-)
-# How the volunteers list sorts: by name, as it always has, or by whether
-# they hold stock, those who do first (Ali, 2026-11-15, inventory-tng-qwb).
-SORTING: Final = Sorting(
-    "name",
-    {
-        "name": Sort.of(func.lower(Volunteer.name)),
-        "holds": Sort.of(HOLDS, first="desc"),
-    },
-)
-# What the holds-stock filter offers.
-HOLDING: Final = {"yes": HOLDS, "no": not_(HOLDS)}
-
-# How the volunteers list finds one: by name.
-SEARCHED: Final = Searched(
-    VOLUNTEERS, Volunteer, Volunteer.search_text, Volunteer.name, sorting=SORTING
-)
-
-
-def _listed(
-    asked: AskedView,
-    q: str = "",
-    show: str = "",
-    pick: str = "",
-    holds: str = "",
-) -> Listing[Volunteer]:
-    """The volunteers list as its query string asks for it, with its filter
-    by holding stock or not (Ali, 2026-11-15): anything else is none."""
-    held = HOLDING.get(holds)
-    return SEARCHED.read(
-        q,
-        show,
-        pick,
-        asked,
-        filters={"holds": holds if held is not None else ""},
-        where=[held] if held is not None else (),
-    )
-
-
-Listed = Annotated[Listing[Volunteer], Depends(_listed)]
-
-
-def _list_page(
-    request: Request,
-    session: Session,
-    signed: SignedIn,
-    *,
-    listing: Listing[Volunteer] | None = None,
-    problems: Mapping[str, Words] | None = None,
-    values: Mapping[str, str] | None = None,
-    undo: str | None = None,
-) -> HTMLResponse:
-    listing = (listing or SEARCHED.read()).find(session)
-    shown = [v.id for v in listing.rows]
-    holders = queries.ids_where(session, shown, HOLDS)
-    merged_into = {v.merged_into_id for v in listing.rows} - {None}
-    names = queries.volunteer_names(session, merged_into) if merged_into else {}
-    return admin_page(
-        request,
-        signed,
-        "volunteers/volunteers.html",
-        {
-            "title": SECTION_VOLUNTEERS,
-            "undo": undo,
-            "undo_words": BRING_THEM_BACK,
-            "here": VOLUNTEERS,
-            "listing": listing,
-            "holders": holders,
-            "names": names,
-            "problems": problems,
-            "values": values,
-        },
-    )
 
 
 def _volunteer_page(
@@ -193,7 +110,7 @@ def list_volunteers(
     undo: str = "",
 ) -> Response:
     back = undo_retire(session, Volunteer, undo, VOLUNTEERS)
-    return _list_page(request, session, signed, listing=listing, undo=back)
+    return list_page(request, session, signed, listing=listing, undo=back)
 
 
 @router.get(f"{VOLUNTEERS}/suggest")
@@ -222,7 +139,7 @@ def add_volunteer(
         problems["name"] = rule_words(broken, TAKEN)
     if volunteer is None:
         values = {"name": name, "email": email}
-        return _list_page(request, session, signed, problems=problems, values=values)
+        return list_page(request, session, signed, problems=problems, values=values)
     session.commit()
     return redirect(f"{VOLUNTEERS}/{volunteer.id}", notice="added")
 

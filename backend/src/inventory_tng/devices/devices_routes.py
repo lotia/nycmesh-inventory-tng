@@ -1,6 +1,7 @@
 """Registration codes and the devices they registered (docs/decisions/0009),
 from the browser. Making or revoking a code, and revoking a device, are
-sensitive: they ask for a fresh code (guards.ConfirmedAdmin).
+sensitive: they ask for a fresh code (guards.ConfirmedAdmin). The codes'
+list is drawn by codes_list_page.py.
 
 A code's phrase is shown once, as it is made, with the link and QR code that
 open the registration page with it filled in; only its hash is kept. Several
@@ -8,11 +9,10 @@ made together print on one sheet, and a lost printout is replaced by another
 code like it (Ali, 2026-11-19).
 """
 
-from datetime import datetime, timedelta
-from typing import Annotated, Final, Literal
+from datetime import timedelta
+from typing import Annotated, Final
 
 import structlog
-from babel.support import LazyProxy
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
@@ -22,13 +22,14 @@ from inventory_tng.core.db.errors import attempt
 from inventory_tng.core.db.locking import stale_as_read
 from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.local_time import site_zone
-from inventory_tng.core.phrases import (
-    Words,
-    lazy_gettext,
-    lazy_pgettext,
-    ngettext,
-)
+from inventory_tng.core.phrases import Words, lazy_gettext, ngettext
 from inventory_tng.devices import devices, forms, queries
+from inventory_tng.devices.codes_list_page import (
+    CODE_SORTING,
+    CODE_STATES,
+    STATE_WORDS,
+    list_page,
+)
 from inventory_tng.devices.paths import (
     BULK_REVOKE,
     CODES,
@@ -40,14 +41,7 @@ from inventory_tng.devices.paths import (
 from inventory_tng.models.devices import Device, RegistrationCode
 from inventory_tng.web.admin_pages import admin_page, now, revoke_title, site_link
 from inventory_tng.web.forms import CHANGED, RULES, form_version
-from inventory_tng.web.listing import (
-    Asked,
-    AskedView,
-    Sort,
-    Sorting,
-    View,
-    arranged,
-)
+from inventory_tng.web.listing import Asked, AskedView, Sort, Sorting, View
 from inventory_tng.web.listing import order as order_of
 from inventory_tng.web.navigation import SECTION_DEVICES
 from inventory_tng.web.pages import add_notices, not_found, redirect
@@ -57,8 +51,6 @@ from inventory_tng.web.single_use_forms import Made, SingleUseKey, sent_before
 log = structlog.get_logger(__name__)
 
 router = APIRouter(include_in_schema=False)
-
-State = Literal["open", "expired", "used up", "revoked"]
 
 CODE_REVOKED: Final = lazy_gettext(
     "Revoked: it registers nothing more. Its devices stay registered; revoke "
@@ -73,85 +65,6 @@ REGISTERED_DEVICES: Final = lazy_gettext("Registered devices")
 
 def revoke_many_title(many: int) -> str:
     return ngettext("Revoke %(num)s device?", "Revoke %(num)s devices?", many)
-
-
-def state(code: RegistrationCode, at: datetime) -> State:
-    if code.revoked_at is not None:
-        return "revoked"
-    if code.expires_at <= at:
-        return "expired"
-    if code.uses >= code.max_uses:
-        return "used up"
-    return "open"
-
-
-# How the codes list sorts, each row a code, its state and how many
-# devices it registered: newest first, as it always has, or by a heading
-# (Ali, 2026-11-15, inventory-tng-qwb), a state by its words as shown.
-CODE_SORTING: Final = Sorting(
-    "made",
-    {
-        "made": Sort.keyed(lambda row: row[0].created_at, first="desc"),
-        "code": Sort.keyed(lambda row: row[0].name.lower()),
-        "state": Sort.keyed(lambda row: str(STATE_WORDS[row[1]]).lower()),
-        "used": Sort.keyed(lambda row: row[0].uses),
-        "until": Sort.keyed(lambda row: row[0].expires_at),
-    },
-)
-# What the codes' state filter offers: each state in the words the table
-# shows it in (inventory-tng-qwb).
-CODE_STATES: Final[tuple[State, ...]] = ("open", "used up", "expired", "revoked")
-# Each state in words, as a filter or a tag says it.
-STATE_WORDS: Final[dict[State, LazyProxy]] = {
-    "open": lazy_pgettext("state", "Open"),
-    "used up": lazy_gettext("Used up"),
-    "expired": lazy_gettext("Expired"),
-    "revoked": lazy_gettext("Revoked"),
-}
-
-
-def _list_page(
-    request: Request,
-    session: Session,
-    signed: SignedIn,
-    *,
-    view: View | None = None,
-    problems: dict[str, Words] | None = None,
-    values: dict[str, str] | None = None,
-) -> HTMLResponse:
-    view = view or View.read(DEVICES, CODE_SORTING)
-    codes = queries.codes_newest_first(session)
-    at = now()
-    wanted = view.filtered("state") or None
-    stated = ((code, state(code, at)) for code in codes)
-    shown, view = arranged(
-        (row for row in stated if wanted is None or row[1] == wanted), view
-    )
-    # How many devices each code on the page registered.
-    counts = queries.devices_registered_by(session, [code.id for code, _ in shown])
-    rows = [(code, said, counts.get(code.id, 0)) for code, said in shown]
-    log.debug("codes listed", found=view.found, sort=view.by, page=view.page)
-    return admin_page(
-        request,
-        signed,
-        "devices/devices.html",
-        {
-            "title": SECTION_DEVICES,
-            "here": DEVICES,
-            "codes_path": CODES,
-            "device_list": DEVICE_LIST,
-            "view": view,
-            "states": CODE_STATES,
-            "state_words": STATE_WORDS,
-            "codes": rows,
-            "zone": site_zone(session),
-            "uses_max": forms.USES_MAX,
-            "days_max": forms.DAYS_MAX,
-            "codes_max": forms.CODES_MAX,
-            "problems": problems,
-            "values": values,
-        },
-    )
 
 
 @router.get(DEVICES)
@@ -170,7 +83,7 @@ def codes(
         asked,
         filters={"state": state if state in CODE_STATES else ""},
     )
-    return _list_page(request, session, signed, view=view)
+    return list_page(request, session, signed, view=view)
 
 
 @router.post(CODES)
@@ -189,7 +102,7 @@ def make_codes(
     form = {"uses": uses, "days": days, "label": label, "count": count}
     settings, problems = forms.code_settings(uses, days, label, count)
     if settings is None:
-        return _list_page(request, session, signed, problems=problems, values=form)
+        return list_page(request, session, signed, problems=problems, values=form)
     made_what: Made = (
         "registration_code" if settings.count == 1 else "registration_codes"
     )
@@ -251,7 +164,7 @@ def code(
             "here": f"{CODES}/{found.id}",
             "back_link": (DEVICES, SECTION_DEVICES),
             "code": found,
-            "state": state(found, at),
+            "state": devices.state(found, at),
             "state_words": STATE_WORDS,
             "has_left": devices.has_left(found, at),
             "devices": registered,

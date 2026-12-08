@@ -1,9 +1,9 @@
 """What the catalogue's pages read (categories_routes.py,
-items_routes.py, items_list_page.py, item_page.py, package_routes.py,
-units/reading_rules_routes.py, the guided recount's units/recounts.py
-and units/recount_routes.py, and admins/home_routes.py's counts of its
-tables): plain functions taking a Session, each named for what it
-returns (docs/decisions/0023)."""
+categories_list_page.py, items_routes.py, items_list_page.py,
+item_page.py, package_routes.py, units/reading_rules_routes.py, the
+guided recount's units/recounts.py and units/recount_routes.py, and
+admins/home_routes.py's counts of its tables): plain functions taking a
+Session, each named for what it returns (docs/decisions/0023)."""
 
 from collections.abc import Collection, Sequence
 from decimal import Decimal

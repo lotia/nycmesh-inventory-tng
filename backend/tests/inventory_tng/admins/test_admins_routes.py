@@ -1,5 +1,5 @@
 """Administrators: inviting, resetting sign-in, retiring and bringing back
-(admins/admins_routes.py)."""
+(admins/admins_routes.py, admins_list_page.py)."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta

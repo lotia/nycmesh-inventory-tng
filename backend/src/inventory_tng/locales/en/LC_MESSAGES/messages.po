@@ -1336,7 +1336,7 @@ msgstr ""
 
 #: src/inventory_tng/templates/_retired_record.html
 #: src/inventory_tng/templates/admins/admin.html
-#: src/inventory_tng/volunteers/volunteers_routes.py
+#: src/inventory_tng/volunteers/volunteers_list_page.py
 msgid "Bring them back"
 msgstr ""
 
@@ -1590,7 +1590,7 @@ msgid "Couldn't copy: select it and copy it by hand."
 msgstr ""
 
 #. Translators: a count, as a kind of save, before what it saved.
-#: src/inventory_tng/stock/counts/adjustments_routes.py
+#: src/inventory_tng/stock/counts/counts_list_page.py
 msgid "Count"
 msgstr ""
 
@@ -1671,7 +1671,7 @@ msgstr ""
 msgid "Counts"
 msgstr ""
 
-#: src/inventory_tng/stock/counts/adjustments_routes.py
+#: src/inventory_tng/stock/counts/counts_list_page.py
 msgid "Counts and adjustments"
 msgstr ""
 
@@ -1795,7 +1795,7 @@ msgstr ""
 msgid "Everything is kept in UTC; this only changes how times read."
 msgstr ""
 
-#: src/inventory_tng/devices/devices_routes.py
+#: src/inventory_tng/devices/codes_list_page.py
 msgid "Expired"
 msgstr ""
 
@@ -3078,7 +3078,7 @@ msgstr ""
 msgid "Only with them beside you: any camera in view can read it."
 msgstr ""
 
-#: src/inventory_tng/devices/devices_routes.py
+#: src/inventory_tng/devices/codes_list_page.py
 msgctxt "state"
 msgid "Open"
 msgstr ""
@@ -3511,7 +3511,7 @@ msgstr ""
 msgid "Recorded more (%(count)s)"
 msgstr ""
 
-#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_list_page.py
 #: src/inventory_tng/templates/stock/over_recorded.html
 #: src/inventory_tng/templates/stock/over_recorded_settled.html
 msgid "Recorded more than moved"
@@ -3810,7 +3810,7 @@ msgstr ""
 msgid "Revoke this device"
 msgstr ""
 
-#: src/inventory_tng/devices/devices_routes.py
+#: src/inventory_tng/devices/codes_list_page.py
 #: src/inventory_tng/labels/labels.py
 #: src/inventory_tng/templates/devices/code.html
 #: src/inventory_tng/templates/devices/device_list.html
@@ -4075,7 +4075,7 @@ msgid ""
 "now."
 msgstr ""
 
-#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_list_page.py
 #: src/inventory_tng/templates/stock/over_recorded_settled.html
 msgid "Settled"
 msgstr ""
@@ -5065,7 +5065,7 @@ msgstr ""
 msgid "Used"
 msgstr ""
 
-#: src/inventory_tng/devices/devices_routes.py
+#: src/inventory_tng/devices/codes_list_page.py
 msgid "Used up"
 msgstr ""
 
@@ -5103,7 +5103,7 @@ msgid ""
 " offers it again, for a box ticked by mistake."
 msgstr ""
 
-#: src/inventory_tng/stock/open_packages/over_recorded_routes.py
+#: src/inventory_tng/stock/open_packages/over_recorded_list_page.py
 #, python-format
 msgid "Waiting (%(count)s)"
 msgstr ""
@@ -5449,7 +5449,7 @@ msgid "a password link's form from %(old)s to %(new)s"
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/open_packages/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_list_page.py
 msgid "adjustment"
 msgstr ""
 
@@ -5531,7 +5531,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/open_packages/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_list_page.py
 msgid "count"
 msgstr ""
 
@@ -5685,7 +5685,7 @@ msgid "inches"
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/open_packages/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_list_page.py
 msgid "install"
 msgstr ""
 
@@ -5763,7 +5763,7 @@ msgid "minutes, from %(low)s to %(high)s, even past the link's own time"
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/open_packages/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_list_page.py
 msgid "move"
 msgstr ""
 
@@ -5802,7 +5802,7 @@ msgid ""
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/open_packages/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_list_page.py
 msgid "open"
 msgstr ""
 
@@ -5864,12 +5864,12 @@ msgid "power level"
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/open_packages/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_list_page.py
 msgid "receipt"
 msgstr ""
 
 #. Translators: a kind of save, a noun.
-#: src/inventory_tng/stock/open_packages/length_checks_routes.py
+#: src/inventory_tng/stock/open_packages/length_checks_list_page.py
 msgid "report"
 msgstr ""
 
