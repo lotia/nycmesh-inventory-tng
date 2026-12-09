@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#MISE description="Move mise.toml's tools to their newest releases, and the Containerfile's node and uv images with them; -- --dry-run lists them, -- <name> ... moves only those"
+# CONTRIBUTING.md, Dependency updates.
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(dirname "$0")/..}"
+
+dry_run=false
+tools=()
+for argument in "$@"; do
+  case $argument in
+    --dry-run) dry_run=true ;;
+    -*)
+      echo "Unknown argument $argument: only --dry-run and tool names" >&2
+      exit 2
+      ;;
+    *) tools+=("$argument") ;;
+  esac
+done
+if $dry_run; then
+  echo "Tools in mise.toml:"
+  # An empty array, spelled so bash 3.2 allows it under set -u.
+  mise outdated --bump --no-global ${tools[@]+"${tools[@]}"}
+  exit
+fi
+mise upgrade --bump --no-global ${tools[@]+"${tools[@]}"}
+# The Containerfile takes node and uv from images tagged with mise.toml's
+# versions; tests/tooling/test_containerfile_versions.py keeps them agreeing.
+containerfile=backend/Containerfile
+trap 'rm -f "$containerfile.bak"' EXIT
+node=$(taplo get -f mise.toml tools.node)
+uv=$(taplo get -f mise.toml tools.uv)
+sed -i.bak -E \
+  -e "s|(docker\.io/library/node:)[^-]+|\1$node|" \
+  -e "s|(ghcr\.io/astral-sh/uv:)[^ ]+|\1$uv|" \
+  "$containerfile"
+# mise exec, for the uv just installed.
+(cd backend && mise exec -- uv run pytest -q tests/tooling/test_containerfile_versions.py)
+if ! cmp -s "$containerfile" "$containerfile.bak"; then
+  mise run compose -- build app
+fi

@@ -1601,53 +1601,71 @@ are left out.
 
 ## Dependency updates
 
-Each kind of dependency is updated with its own tool. Make each update an
-issue and a commit of its own, and run `mise run setup` and `mise run check`
-after it.
+Every version is pinned exactly, so a release, security fixes included,
+reaches the app only when someone moves its pin. Two tasks say what to take:
 
-- **Tools in `mise.toml`**: `mise outdated --bump` lists newer releases;
-  `mise upgrade --bump` moves every pin, `mise upgrade --bump <tool>` one. CI
-  installs the same pins.
-- **Python**: `backend/.python-version` pins the exact release uv installs
-  for development, CI and the image. To move to the newest patch release of
-  the current minor, in `backend/`, list them with
-  `uv python list <minor> --only-downloads`, then run
-  `uv python pin <version>`. A new minor is a step of its own, by hand: move
-  `requires-python` in `pyproject.toml` with the pin, and expect the fold
-  reference below to need regenerating.
-- **`backend/Containerfile`'s images**, by hand after either of the above:
-  node's tag to `mise.toml`'s node, uv's to its uv, and the dated Debian
-  tag to the newest `trixie-<date>-slim`, from
-  [Docker Hub](https://hub.docker.com/_/debian/tags?name=trixie-2) or
-  `podman search --list-tags --limit 5000 docker.io/library/debian`. The
-  image installs Python from `.python-version`, and its Debian packages from
-  Debian's archive on the tag's date, so they move with the tag.
-  `tests/tooling/test_containerfile_versions.py` and
-  `mise run compose -- build app` check them.
-- **Python packages**: `uv lock --upgrade` in `backend/` moves everything in
-  `uv.lock`, or `uv lock --upgrade-package <name>` one. `pyproject.toml` gives
-  each dependency a floor at a minor version only, `>=x.y`: `uv.lock` pins
-  what is installed, and is always committed. `uv add` (or `uv add --dev`
-  for one only tests and tools use, which the image leaves out) writes a
-  patch too (`>=x.y.z`); trim it. Two exceptions: a
-  `0.0.z` package keeps its patch, there being no minor to name, and a
-  series released only as betas, such as OpenTelemetry's instrumentation,
-  floors at the minor's first beta (`>=x.yb0`).
-  A new anyascii, or a Python with a newer Unicode, fails
-  `tests/inventory_tng/models/test_search_text_fold_reference.py`, with the
-  difference: the file's first line names both versions. If you take it, run
-  `mise run regenerate-fold-reference` (from `backend/`:
-  `uv run python -m tests.helpers.fold_reference`, and `--check` only
-  compares). If a spelling changed, also add a migration that folds again
-  the rows whose `folded_with` names the old version (docs/decisions/0021).
-- **npm packages**: `npm outdated` in `frontend/` and
-  `frontend/tools/openapi/`, then `npm install --save-exact <name>@<version>`:
-  `package.json` pins each version exactly, so `npm update` moves none of
-  them. `npm audit fix` moves a package another one pulls in. Commit
-  `package-lock.json`. `compose.yaml`'s `webkit` service names
-  `@playwright/test`'s version twice: move both with it.
-- **GitHub Actions** in `.github/workflows/ci.yml`: by hand, to a release at
-  least two weeks old.
+- `mise run list-outdated` lists every pin with a newer release.
+- `mise run list-vulnerable` lists the known vulnerabilities in `mise.toml`'s
+  tools, Python, and the Python and npm packages, and exits 1 if it finds
+  any or a scan cannot run. Not the image's Debian packages: a newer Debian
+  tag brings their fixes.
+
+Then update one kind at a time, in this order, each an issue and a commit of
+its own. Each task moves that kind's pins, then runs its checks; `mise tasks`
+says what each moves. With `-- --dry-run` it only lists what it would move
+(the npm task first installs a folder's packages if it has none), and the
+tools and both kinds of packages take `-- <name> ...` to move only those.
+After each, run `mise run setup` and `mise run check`.
+
+1. **Tools**, `mise run update-tools`. It moves `backend/Containerfile`'s
+   node and uv with them, checks they agree, and builds the image if they
+   moved. A new minor of uv needs more by hand: see below.
+2. **Python**, `mise run update-python`: the newest patch release. It runs
+   the fold reference test (below) and builds the image. A new minor is a
+   step of its own, by hand: `uv python pin` it in `backend/` and move
+   `requires-python` in `pyproject.toml` with it.
+3. **Python packages**, `mise run update-python-packages`. It writes the
+   phrase files again, as Babel stamps its version in them, and runs the
+   fold reference test. Then move by hand each floor in `pyproject.toml`
+   whose package crossed into a new minor (below).
+4. **npm packages**, `mise run update-npm-packages`. It checks `compose.yaml`
+   names the same Playwright, and writes the API types again. A release npm
+   refuses, such as one outside another package's peer range, is put back
+   and named with npm's reason: leave it until the package refusing it
+   accepts it. Given names, it skips `npm audit fix`. Commit both
+   `package-lock.json` files. With a new Playwright, also run
+   `mise run test-browser-webkit`.
+5. **The Debian image**, `mise run update-debian-image`. It builds the image.
+6. **GitHub Actions** in `.github/workflows/ci.yml`: by hand, to a release
+   at least two weeks old.
+
+### When an update breaks something
+
+- **A small fix:** make it in the same change, and say in its description
+  what changed and why.
+- **Anything bigger:** hold that one back and take the rest. Put its old
+  version back in the file that pins it: for a Python package,
+  `uv lock --upgrade-package <name>==<version>` in `backend/`; for an npm
+  one, `npm install --save-exact <name>@<version>`. File a bead saying what
+  breaks, so the next update tries again.
+- **A vulnerability with no fixed release:** file a bead saying whether the
+  app uses what is affected.
+- **The fold reference:** a new anyascii, or a Python with a newer Unicode,
+  fails `tests/inventory_tng/models/test_search_text_fold_reference.py`,
+  with the difference; the file's first line names both versions. If you
+  take it, run `mise run regenerate-fold-reference`. If a spelling changed,
+  also add a migration that folds again the rows whose `folded_with` names
+  the old version (docs/decisions/0021).
+
+### Floors and uv's own pins
+
+`pyproject.toml` gives each dependency a floor at a minor version only,
+`>=x.y`: `uv.lock` pins what is installed, and is always committed. `uv add`
+(or `uv add --dev` for one only tests and tools use, which the image leaves
+out) writes a patch too (`>=x.y.z`); trim it. Two exceptions: a `0.0.z`
+package keeps its patch, there being no minor to name, and a series released
+only as betas, such as OpenTelemetry's instrumentation, floors at the minor's
+first beta (`>=x.yb0`).
 
 Besides its pins above, uv is named twice in `backend/pyproject.toml`, both
 by minor version: `required-version`, a floor, and `uv_build`, the build

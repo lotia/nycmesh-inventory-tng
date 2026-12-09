@@ -1,8 +1,8 @@
 """backend/Containerfile builds with the tools development and CI run: node
 and uv at mise.toml's versions, and Python at backend/.python-version's
 release, which uv installs (inventory-tng-8t5g). mise upgrade --bump moves
-only mise.toml, so these fail until the Containerfile is moved with it
-(CONTRIBUTING.md, Dependency updates)."""
+only mise.toml, so these fail until the Containerfile is moved with it, as
+mise run update-tools does (CONTRIBUTING.md, Dependency updates)."""
 
 import re
 import tomllib

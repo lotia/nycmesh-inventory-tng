@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+#MISE description="Move backend/Containerfile's dated Debian image to the newest trixie slim tag on Docker Hub; -- --dry-run says which it is"
+# CONTRIBUTING.md, Dependency updates. The image's Debian packages come from
+# Debian's archive on the tag's date, so they move with it.
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(dirname "$0")/..}"
+
+dry_run=false
+for argument in "$@"; do
+  case $argument in
+    --dry-run) dry_run=true ;;
+    *)
+      echo "Unknown argument $argument: only --dry-run" >&2
+      exit 2
+      ;;
+  esac
+done
+
+containerfile=backend/Containerfile
+current=$(grep -oE 'debian:trixie-[0-9]{8}-slim' "$containerfile") || {
+  echo "$containerfile names no dated trixie slim image" >&2
+  exit 1
+}
+current=${current#debian:}
+newest=$(curl -fsS 'https://hub.docker.com/v2/namespaces/library/repositories/debian/tags?name=trixie-2&page_size=100' |
+  { grep -oE 'trixie-[0-9]{8}-slim' || true; } | sort | tail -n 1)
+if [[ -z $newest ]]; then
+  echo "Docker Hub lists no dated trixie slim tag" >&2
+  exit 1
+fi
+# The dates sort as text: a tag in use newer than Docker Hub lists stays.
+if [[ ! $newest > $current ]]; then
+  echo "Debian image: $current is the newest."
+  exit
+fi
+if $dry_run; then
+  echo "Debian image: $current is in use, $newest is newer."
+  exit
+fi
+trap 'rm -f "$containerfile.bak"' EXIT
+sed -i.bak "s|debian:$current|debian:$newest|" "$containerfile"
+mise run compose -- build app

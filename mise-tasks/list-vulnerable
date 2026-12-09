@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+#MISE description="List the known vulnerabilities in mise.toml's tools, Python, and the Python and npm packages; exits 1 if there are any, or a scan cannot run"
+# CONTRIBUTING.md, Dependency updates.
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(dirname "$0")/..}"
+
+found=false
+echo "Tools in mise.toml, and Python:"
+tools=$(mise ls --project --no-header | awk '{ print $1 "@" $2 }')
+# One tool@version a word: split on purpose.
+# shellcheck disable=SC2086
+mise audit $tools "python@$(cat backend/.python-version)" || found=true
+
+echo
+echo "Python packages in backend/uv.lock:"
+requirements=$(mktemp)
+trap 'rm -f "$requirements"' EXIT
+(cd backend && uv export --quiet --frozen --no-emit-project -o "$requirements")
+# Hashed and pinned, so pip-audit reads them without installing them.
+pip-audit --disable-pip --progress-spinner off -r "$requirements" || found=true
+
+for dir in frontend frontend/tools/openapi; do
+  echo
+  echo "npm packages in $dir:"
+  (cd "$dir" && npm audit) || found=true
+done
+if $found; then
+  exit 1
+fi

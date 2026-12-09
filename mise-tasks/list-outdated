@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="List every pinned version with a newer release: mise.toml's tools, Python, the Python and npm packages, and the Containerfile's Debian image"
+# CONTRIBUTING.md, Dependency updates: each update task's --dry-run, in the
+# order to run them. One that fails, offline say, does not hide the rest.
+set -euo pipefail
+here=$(dirname "$0")
+
+failed=
+for task in update-tools update-python update-python-packages \
+  update-npm-packages update-debian-image; do
+  "$here/$task" --dry-run || failed="$failed $task"
+  echo
+done
+if [[ -n $failed ]]; then
+  echo "Could not list:$failed" >&2
+  exit 1
+fi

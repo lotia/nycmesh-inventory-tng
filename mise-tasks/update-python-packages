@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#MISE description="Move backend/uv.lock's packages to their newest releases, and write the phrase files again; -- --dry-run lists them, -- <name> ... moves only those"
+# CONTRIBUTING.md, Dependency updates.
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(dirname "$0")/..}/backend"
+
+dry_run=false
+upgrade=()
+for argument in "$@"; do
+  case $argument in
+    --dry-run) dry_run=true ;;
+    -*)
+      echo "Unknown argument $argument: only --dry-run and package names" >&2
+      exit 2
+      ;;
+    *) upgrade+=(--upgrade-package "$argument") ;;
+  esac
+done
+if ((${#upgrade[@]} == 0)); then
+  upgrade=(--upgrade)
+fi
+echo "Python packages in backend/uv.lock:"
+if $dry_run; then
+  uv lock "${upgrade[@]}" --dry-run
+  exit
+fi
+uv lock "${upgrade[@]}"
+# Babel stamps its version in the server's phrase file.
+mise run extract-phrases
+# A new anyascii can fold names otherwise (CONTRIBUTING.md).
+uv run pytest -q tests/inventory_tng/models/test_search_text_fold_reference.py
+echo "Move each floor in backend/pyproject.toml whose package crossed into a new minor (CONTRIBUTING.md, Dependency updates)."

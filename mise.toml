@@ -9,6 +9,7 @@ uv = "0.13.12"
 shellcheck = "0.12.0"
 taplo = "0.10.0"
 "npm:markdownlint-cli2" = "0.24.2"
+"pipx:pip-audit" = "2.10.1"
 
 [tasks.check]
 description = "Check the backend, the frontend, the browser tests, the task scripts, the Markdown and the TOML"

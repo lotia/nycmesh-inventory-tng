@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+#MISE description="Move the frontend's npm packages to their newest releases, pinned exactly, with npm audit fix, Playwright in compose.yaml and the generated API types; -- --dry-run lists them, -- <name> ... moves only those"
+# CONTRIBUTING.md, Dependency updates.
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(dirname "$0")/..}"
+
+dry_run=false
+names=
+for argument in "$@"; do
+  case $argument in
+    --dry-run) dry_run=true ;;
+    -*)
+      echo "Unknown argument $argument: only --dry-run and package names" >&2
+      exit 2
+      ;;
+    *) names="$names $argument" ;;
+  esac
+done
+
+dirs="frontend frontend/tools/openapi"
+errors=$(mktemp)
+trap 'rm -f "$errors" compose.yaml.bak' EXIT
+# npm outdated exits 1 both when it lists something and when it fails; only
+# a failure writes npm error lines, shown here as the task stops.
+outdated() {
+  local status=0
+  npm outdated "$@" 2>"$errors" || status=$?
+  if ((status)) && grep -q '^npm error' "$errors"; then
+    cat "$errors" >&2
+    return 1
+  fi
+}
+# npm outdated lists nothing without node_modules, which in tools/openapi
+# only npm run api installs.
+for dir in $dirs; do
+  [[ -d $dir/node_modules ]] || (cd "$dir" && npm ci --no-audit --no-fund)
+done
+if $dry_run; then
+  for dir in $dirs; do
+    echo "npm packages in $dir:"
+    # One name a word: split on purpose.
+    # shellcheck disable=SC2086
+    (cd "$dir" && outdated $names)
+  done
+  exit
+fi
+
+# Moves packages in a directory, pinned exactly (package.json pins exactly,
+# so npm update moves nothing), leaving npm's output in $errors. npm install
+# lets a package named on it break another's peer range, which a plain
+# install then refuses, so that is checked too.
+moved() {
+  local dir=$1
+  shift
+  (cd "$dir" && npm install --save-exact "$@" && npm install --dry-run) >"$errors" 2>&1
+}
+
+held=
+for dir in $dirs; do
+  # A line a package the frontend names: where, then its pin, installed and
+  # newest versions as <name>@<version>, then who wants it. Named, npm
+  # outdated lists every package wanting it too, so the names are kept here.
+  outdated=$(cd "$dir" && outdated --parseable)
+  newest=()
+  pinned=()
+  while IFS=: read -r _ pin _ new _ <&3; do
+    [[ -n $new ]] || continue
+    if [[ -n $names ]]; then
+      case "$names " in
+        *" ${new%@*} "*) ;;
+        *) continue ;;
+      esac
+    fi
+    newest+=("$new")
+    pinned+=("$pin")
+  done 3<<<"$outdated"
+  echo "npm packages in $dir:" ${newest[@]+"${newest[@]}"}
+  # All together first, as some move only together, such as vitest and
+  # @vitest/coverage-v8. If npm refuses that, one at a time, each refused
+  # one going back to its pin.
+  if ((${#newest[@]})) && ! moved "$dir" "${newest[@]}"; then
+    (cd "$dir" && npm install --save-exact "${pinned[@]}")
+    for i in "${!newest[@]}"; do
+      if ! moved "$dir" "${newest[i]}"; then
+        grep '^npm error' "$errors" || true
+        (cd "$dir" && npm install --save-exact "${pinned[i]}")
+        held="$held  ${newest[i]}, in $dir"$'\n'
+      fi
+    done
+  fi
+  # Given names, only those move.
+  if [[ -z $names ]]; then
+    (cd "$dir" && npm audit fix) || echo "npm audit fix left some: mise run list-vulnerable says which."
+  fi
+done
+# Said now, so a failing step below does not hide it.
+if [[ -n $held ]]; then
+  printf 'Held back, as npm refused them (its errors above say why):\n%s' "$held"
+fi
+# compose.yaml's webkit service runs the tests' Playwright, named twice.
+playwright=$(node -p 'require("./frontend/package-lock.json").packages["node_modules/@playwright/test"].version')
+sed -i.bak -E \
+  -e "s|(mcr\.microsoft\.com/playwright:v)[^-]+|\1$playwright|" \
+  -e "s|( playwright@)[^,]+|\1$playwright|" \
+  compose.yaml
+(cd backend && uv run pytest -q tests/tooling/test_webkit_container.py)
+# A new generator can write the API's types otherwise.
+(cd frontend && npm run api)

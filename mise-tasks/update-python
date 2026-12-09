@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+#MISE description="Pin the newest patch release of the Python minor backend/.python-version names; -- --dry-run says which it is"
+# CONTRIBUTING.md, Dependency updates. A new minor is a step by hand.
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(dirname "$0")/..}/backend"
+
+dry_run=false
+for argument in "$@"; do
+  case $argument in
+    --dry-run) dry_run=true ;;
+    *)
+      echo "Unknown argument $argument: only --dry-run" >&2
+      exit 2
+      ;;
+  esac
+done
+
+pinned=$(cat .python-version)
+minor=${pinned%.*}
+# uv lists the newest patch of the minor; the plain build, not a variant
+# such as freethreaded.
+newest=$(uv python list "$minor" --only-downloads |
+  awk -F- '/^cpython-[0-9.]+-/ && !v { v = $2 } END { print v }')
+if [[ -z $newest ]]; then
+  echo "uv lists no download of Python $minor" >&2
+  exit 1
+fi
+# Patch numbers, as the minor is the same: a pin newer than uv knows of
+# stays.
+if ((${newest##*.} <= ${pinned##*.})); then
+  echo "Python: $pinned is the newest $minor release."
+  exit
+fi
+if $dry_run; then
+  echo "Python: $pinned is pinned, $newest is newer."
+  exit
+fi
+uv python pin "$newest"
+# A Python with a newer Unicode can fold names otherwise (CONTRIBUTING.md).
+uv run pytest -q tests/inventory_tng/models/test_search_text_fold_reference.py
+mise run compose -- build app
