@@ -815,9 +815,9 @@ COVERED: Final[dict[str, Callable[[], str]]] = {
         "devices/device_revoke.html",
         devices=[SimpleNamespace(id=1, name=NOT_ENGLISH)],
         filter={},
-        keep="/",
         here="/",
         single_use="",
+        back="/",
     ),
     "the sign-in pages' forms": lambda: " ".join(
         signed_in(name, **context)
@@ -1138,7 +1138,7 @@ def items_page(total: int) -> str:
 def test_a_count_is_written_ungrouped_its_form_chosen_by_number() -> None:
     """A plural's count, in Python and in a template, whether named count
     or num (inventory-tng-31q3), as number() writes it in any locale."""
-    revoke = {"filter": {}, "keep": "/", "here": "/", "single_use": ""}
+    revoke = {"filter": {}, "here": "/", "single_use": "", "back": "/"}
     many = [SimpleNamespace(id=1, name=NOT_ENGLISH)] * 1000
     hint = "admins/_password_hint.html"
     assert retired_holding(1000) == "1000 retired places hold stock"

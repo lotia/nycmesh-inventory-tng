@@ -605,10 +605,12 @@ def install_admin_answers(app: FastAPI) -> None:
 
     @app.exception_handler(ConfirmHere)
     def confirm_here(request: Request, error: ConfirmHere) -> Response:
+        # Sent on to the address it came to, query string and all: a list's
+        # view, which a refused form is drawn again in.
         return _confirm_page(
             request,
             error.signed,
-            action=request.url.path,
+            action=_here(request),
             carried=error.carried,
             alert=error.alert,
             status_code=error.status_code,

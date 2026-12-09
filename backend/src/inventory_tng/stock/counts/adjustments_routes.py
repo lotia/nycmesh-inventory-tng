@@ -67,14 +67,20 @@ def choose_place(location_id: str = "") -> Response:
 
 @router.post(ADJUSTMENTS)
 def adjust(
-    request: Request, signed: AdminSignedIn, session: DbSession, form: TextForm
+    request: Request,
+    signed: AdminSignedIn,
+    session: DbSession,
+    view: Viewed,
+    form: TextForm,
 ) -> Response:
     key = form_key(form.get("key", ""))
     asked, problems = adjustment(
         session, form, key, separator=decimal_separator(request)
     )
     if asked is None:
-        return list_page(request, session, signed, problems=problems, values=form)
+        return list_page(
+            request, session, signed, view=view, problems=problems, values=form
+        )
     place, item, amount, direction, reason, key, unit = asked
     # The item as it is now, if shown otherwise
     # (stock/units_shown.ShownOtherwise).
@@ -105,7 +111,12 @@ def adjust(
             # shown again shows.
             words = now_counted_in(now.units[item.id])
             return list_page(
-                request, session, signed, problems={"amount": words}, values=form
+                request,
+                session,
+                signed,
+                view=view,
+                problems={"amount": words},
+                values=form,
             )
         field = "location_id" if broken == COUNTABLE else "amount"
         problems = {field: RULES[broken]}
@@ -117,6 +128,8 @@ def adjust(
             # said too, so it is never saved in it unawares.
             log.info("adjustment shown again in a unit changed since", item_id=item.id)
             problems["amount"] = now_counted_in(item.unit)
-        return list_page(request, session, signed, problems=problems, values=form)
+        return list_page(
+            request, session, signed, view=view, problems=problems, values=form
+        )
     session.commit()
     return redirect(COUNTS, notice="adjusted", section="adjust")

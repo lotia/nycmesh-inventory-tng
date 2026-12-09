@@ -50,13 +50,13 @@ def list_page(
     session: Session,
     signed: SignedIn,
     *,
-    listing: Listing[Item] | None = None,
+    listing: Listing[Item],
     problems: Mapping[str, Words] | None = None,
     values: Mapping[str, str] | None = None,
     undo: str | None = None,
     similar: Sequence[items.Close] = (),
 ) -> HTMLResponse:
-    listing = (listing or SEARCHED.read()).find(session)
+    listing = listing.find(session)
     categories = queries.categories_by_name(session)
     return admin_page(
         request,

@@ -24,12 +24,7 @@ from inventory_tng.core.db.sessions import DbSession
 from inventory_tng.core.local_time import site_zone
 from inventory_tng.core.phrases import Words, lazy_gettext, ngettext
 from inventory_tng.devices import devices, forms, queries
-from inventory_tng.devices.codes_list_page import (
-    CODE_SORTING,
-    CODE_STATES,
-    STATE_WORDS,
-    list_page,
-)
+from inventory_tng.devices.codes_list_page import STATE_WORDS, Viewed, list_page
 from inventory_tng.devices.paths import (
     BULK_REVOKE,
     CODES,
@@ -72,17 +67,8 @@ def codes(
     request: Request,
     signed: AdminSignedIn,
     session: DbSession,
-    asked: AskedView,
-    state: str = "",
+    view: Viewed,
 ) -> Response:
-    """The codes, filtered by state (Ali, 2026-11-15): one not offered is
-    none."""
-    view = View.read(
-        DEVICES,
-        CODE_SORTING,
-        asked,
-        filters={"state": state if state in CODE_STATES else ""},
-    )
     return list_page(request, session, signed, view=view)
 
 
@@ -91,6 +77,7 @@ def make_codes(
     request: Request,
     signed: ConfirmedAdmin,
     session: DbSession,
+    view: Viewed,
     uses: Annotated[str, Form()] = "1",
     days: Annotated[str, Form()] = "1",
     label: Annotated[str, Form()] = "",
@@ -102,11 +89,15 @@ def make_codes(
     form = {"uses": uses, "days": days, "label": label, "count": count}
     settings, problems = forms.code_settings(uses, days, label, count)
     if settings is None:
-        return list_page(request, session, signed, problems=problems, values=form)
+        return list_page(
+            request, session, signed, view=view, problems=problems, values=form
+        )
     made_what: Made = (
         "registration_code" if settings.count == 1 else "registration_codes"
     )
-    if again := sent_before(request, session, signed, single_use, made_what, DEVICES):
+    if again := sent_before(
+        request, session, signed, single_use, made_what, view.link()
+    ):
         return again
     made = devices.create_codes(
         session,
@@ -435,7 +426,8 @@ def revoke_devices(
     filter still matches, once."""
     chosen, problems, typed = forms.device_filter(session, since, until, code, state)
     # The list as it was, to come back to.
-    query = dict(_view(typed, Asked(sort, order, per, page)).fields())
+    view = _view(typed, Asked(sort, order, per, page))
+    query, back = dict(view.fields()), view.link()
     current = [] if problems else devices.current_among(session, chosen, device or [])
     if not current:
         return redirect(DEVICE_LIST, **query)
@@ -447,15 +439,13 @@ def revoke_devices(
             {
                 "title": revoke_many_title(len(current)),
                 "here": BULK_REVOKE,
-                "keep": DEVICE_LIST,
                 "filter": query,
                 "devices": current,
                 "single_use": single_use,
+                "back": back,
             },
         )
-    if again := sent_before(
-        request, session, signed, single_use, "change", DEVICE_LIST
-    ):
+    if again := sent_before(request, session, signed, single_use, "change", back):
         return again
     devices.revoke_devices(session, chosen, [d.id for d in current], now())
     changed(signed, session)

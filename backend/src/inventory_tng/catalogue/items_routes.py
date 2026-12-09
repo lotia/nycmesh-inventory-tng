@@ -230,7 +230,11 @@ def suggest_items(session: DbSession, listing: Listed) -> JSONResponse:
 
 @router.post(ITEMS)
 def add_item(
-    request: Request, signed: AdminSignedIn, session: DbSession, form: TextForm
+    request: Request,
+    signed: AdminSignedIn,
+    session: DbSession,
+    listing: Listed,
+    form: TextForm,
 ) -> Response:
     form = forms.add_form(form)
     fields, problems, typed = forms.item_fields(
@@ -244,9 +248,18 @@ def add_item(
             session, adding, problems, fields, typed, asked=asked
         )
         if broken == CLOSE:
-            return list_page(request, session, signed, values=form, similar=asked or ())
+            return list_page(
+                request,
+                session,
+                signed,
+                listing=listing,
+                values=form,
+                similar=asked or (),
+            )
     if item is None:
-        return list_page(request, session, signed, problems=problems, values=form)
+        return list_page(
+            request, session, signed, listing=listing, problems=problems, values=form
+        )
     decided(session, typed, item_id=item.id)
     session.commit()
     return redirect(f"{ITEMS}/{item.id}", notice="added")

@@ -125,6 +125,7 @@ def add_volunteer(
     request: Request,
     signed: AdminSignedIn,
     session: DbSession,
+    listing: Listed,
     name: Annotated[str, Form()] = "",
     email: Annotated[str, Form()] = "",
 ) -> Response:
@@ -139,7 +140,9 @@ def add_volunteer(
         problems["name"] = rule_words(broken, TAKEN)
     if volunteer is None:
         values = {"name": name, "email": email}
-        return list_page(request, session, signed, problems=problems, values=values)
+        return list_page(
+            request, session, signed, listing=listing, problems=problems, values=values
+        )
     session.commit()
     return redirect(f"{VOLUNTEERS}/{volunteer.id}", notice="added")
 

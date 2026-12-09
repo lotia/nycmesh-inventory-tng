@@ -205,6 +205,20 @@ def test_a_short_password_is_refused(
     assert str(problem) in text(refused)
 
 
+@pytest.mark.usefixtures("ada")
+def test_the_page_drawn_at_a_refused_form_goes_back_to_itself(
+    client: TestClient,
+) -> None:
+    """Drawn again at the password form's address, which answers only POST,
+    the new recovery codes form carries the account page's own address as
+    its way back, which answers GET (inventory-tng-v57l)."""
+    form = {"password": "short", "password_again": "short"}
+    refused = client.post(f"{ACCOUNT}/password", data=form)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert box_values(refused.text, "back") == [ACCOUNT]
+    assert client.get(ACCOUNT).status_code == HTTPStatus.OK
+
+
 @pytest.mark.parametrize("shortest", [8, PASSWORD_MIN_DEFAULT, 40])
 def test_the_shortest_password_is_the_setting_as_it_is_now(
     client: TestClient,

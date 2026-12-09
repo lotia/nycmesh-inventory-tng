@@ -23,7 +23,7 @@
 <section id="adjust">
   <h2>{% trans %}Found or written off{% endtrans %}</h2>
   {% with section_id="adjust" %}{% include "_notice.html" %}{% endwith %}
-  <form method="post" action="{{ here }}/adjustments">
+  <form method="post" action="{{ here }}/adjustments{{ view.query_string }}">
     <input type="hidden" name="key" value="{{ values.get('key', key) }}">
     {#- The unit each item is shown in: an adjustment of one counted in
     another since is asked again (stock/forms.py, UNITS). #}

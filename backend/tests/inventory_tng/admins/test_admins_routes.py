@@ -1001,6 +1001,42 @@ def test_a_finished_link_is_not_mailed(
     assert sent_mail == []
 
 
+def test_their_page_drawn_at_a_refused_mailing_goes_back_to_itself(
+    make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
+) -> None:
+    """Drawn again at the mailing's address, which answers only POST, their
+    page's single-use form (retire) carries their page's own address as its
+    way back, which answers GET (inventory-tng-v57l)."""
+    client = mailing_client(make_client, session, sent_mail)
+    made = invited_page(client, session)
+    finish("ran out", make_client, client, session, made)
+    refused = mail_it(client, session, made)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    grace = admin_named(session, "grace")
+    theirs = f"{ADMINS}/{grace.id}"
+    assert box_values(refused.text, "back") == [theirs]
+    assert client.get(theirs).status_code == HTTPStatus.OK
+
+
+def test_a_reset_sent_again_goes_back_to_their_page(
+    admin_client: TestClient, session: Session
+) -> None:
+    """Back then Forward on a reset, the window closed: answered before a
+    code is asked for, with a way back to their page, as its route says,
+    not to the page asking first (inventory-tng-v57l)."""
+    ben, _ = new_admin(session, "ben")
+    theirs = f"{ADMINS}/{ben.id}"
+    asking = admin_client.get(f"{theirs}/reset")
+    assert box_values(asking.text, "back") == [theirs]
+    form = with_code(session, **dict(hidden_fields(asking.text)))
+    assert admin_client.post(f"{theirs}/reset", data=form).status_code == HTTPStatus.OK
+    confirmed_long_ago(session)
+    again = admin_client.post(f"{theirs}/reset", data=form)
+    assert again.status_code == HTTPStatus.CONFLICT
+    assert ("Go back", theirs) in links(again.text)
+    assert admin_client.get(theirs).status_code == HTTPStatus.OK
+
+
 def test_another_link_or_token_is_not_found(
     make_client: Callable[..., TestClient], session: Session, sent_mail: SentMail
 ) -> None:
@@ -1154,3 +1190,35 @@ def test_only_mailing_a_link_may_carry_its_token(
         f"{ADMINS}/{ben.id}/reset", data=with_code(session, link_token="anything")
     )
     assert sent.status_code == HTTPStatus.BAD_REQUEST
+
+
+def test_a_refused_invite_draws_the_list_again_as_it_was(
+    admin_client: TestClient, session: Session
+) -> None:
+    """The invite form sends the list's view, so a username refused comes
+    back above the same page, sorted as it was, and a fresh code asked for
+    first sends it on; sent again, it goes back to that view too
+    (inventory-tng-ue1e)."""
+    for number in range(30):
+        session.add(Admin(username=f"sized{number:03}"))
+    session.commit()
+    view = "sort=name&order=desc&per=25&page=2"
+    page = admin_client.get(f"{ADMINS}?{view}").text
+    assert ("post", f"{ADMINS}?{view}") in forms(page)
+    taken = with_code(session, username="ADA")
+    refused = admin_client.post(f"{ADMINS}?{view}", data=taken)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert str(TAKEN) in text(refused)
+    assert "Page 2 of 2" in text(refused)
+    assert row_links(refused.text, ADMINS) == row_links(page, ADMINS)
+    assert ("post", f"{ADMINS}?{view}") in forms(refused.text)
+    assert ("back", f"{ADMINS}?{view}") in hidden_fields(refused.text)
+    sent = with_code(session, username="grace")
+    assert admin_client.post(f"{ADMINS}?{view}", data=sent).status_code == HTTPStatus.OK
+    again = admin_client.post(f"{ADMINS}?{view}", data=sent)
+    assert again.status_code == HTTPStatus.CONFLICT
+    assert ("Go back", f"{ADMINS}?{view}") in links(again.text)
+    confirmed_long_ago(session)
+    asked = admin_client.post(f"{ADMINS}?{view}", data=single_use(username="ADA"))
+    assert asked.status_code == HTTPStatus.FORBIDDEN
+    assert ("post", f"{ADMINS}?{view}") in forms(asked.text)

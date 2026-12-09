@@ -422,6 +422,35 @@ def test_a_bulk_revoke_is_sent_once(admin_client: TestClient, session: Session) 
     assert b.revoked_at is None
 
 
+def test_a_bulk_revoke_sent_again_goes_back_to_the_list_as_it_was(
+    admin_client: TestClient, session: Session
+) -> None:
+    """Its way back, from the list and from the page asking first, is the
+    list in the view it was sent from: so says the page answering it sent
+    again, by its route or, the window closed, before a code is asked for
+    (inventory-tng-v57l)."""
+    a = device_at(session, datetime(2026, 11, 5, 12, tzinfo=UTC))
+    b = device_at(session, datetime(2026, 11, 5, 13, tzinfo=UTC))
+    listed = f"{DEVICE_LIST}?sort=used&per=25"
+    page = admin_client.get(listed)
+    assert page.status_code == HTTPStatus.OK
+    assert ("back", listed) in hidden_fields(page.text)
+    form = single_use(sort="used", per="25", back=listed)
+    asked = admin_client.post(BULK_REVOKE, data=form | {"device": str(a.id)})
+    assert ("back", listed) in hidden_fields(asked.text)
+    assert ("Keep them", listed) in links(asked.text)
+    sure = form | {"sure": "yes"}
+    done = admin_client.post(BULK_REVOKE, data=sure | {"device": str(a.id)})
+    assert done.status_code == HTTPStatus.SEE_OTHER
+    for closed in (False, True):
+        if closed:
+            confirmed_long_ago(session)
+        again = admin_client.post(BULK_REVOKE, data=sure | {"device": str(b.id)})
+        assert again.status_code == HTTPStatus.CONFLICT, closed
+        assert ("Go back", listed) in links(again.text), closed
+    assert b.revoked_at is None
+
+
 def test_each_device_has_a_page_reached_from_both_lists(
     admin_client: TestClient, session: Session
 ) -> None:
@@ -690,3 +719,31 @@ def test_codes_sort_filter_by_state_and_come_in_pages(
     assert len(row_links(paged, CODES)) == per_page
     assert "Page 1 of 2" in paged
     assert len(listed(per="all")) == before + more
+
+
+def test_a_refused_code_draws_the_list_again_as_it_was(
+    admin_client: TestClient, session: Session
+) -> None:
+    """The form making codes sends the codes list's view, so a setting
+    refused comes back above the same filter and page, sorted as it was;
+    sent again, it goes back to that view too (inventory-tng-ue1e)."""
+    for number in range(30):
+        devices.create_code(
+            session, max_uses=1, lifetime=timedelta(days=1), label=f"Kept {number:03}"
+        )
+    session.commit()
+    view = "state=open&sort=code&per=25&page=2"
+    page = admin_client.get(f"{DEVICES}?{view}").text
+    assert ("post", f"{CODES}?{view}") in forms(page)
+    refused, _ = posted_phrase(admin_client, f"{CODES}?{view}", uses="0", days="1")
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert str(uses_problem(500)) in text(refused)
+    assert "Page 2 of 2" in text(refused)
+    assert row_links(refused.text, CODES) == row_links(page, CODES)
+    assert ("post", f"{CODES}?{view}") in forms(refused.text)
+    assert ("back", f"{DEVICES}?{view}") in hidden_fields(refused.text)
+    sent = single_use(uses="1", days="1")
+    assert admin_client.post(f"{CODES}?{view}", data=sent).status_code == HTTPStatus.OK
+    again = admin_client.post(f"{CODES}?{view}", data=sent)
+    assert again.status_code == HTTPStatus.CONFLICT
+    assert ("Go back", f"{DEVICES}?{view}") in links(again.text)

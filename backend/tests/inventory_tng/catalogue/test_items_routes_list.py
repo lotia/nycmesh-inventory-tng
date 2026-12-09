@@ -13,7 +13,7 @@ from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.models.catalogue import Category, Item, ItemPackage
 from inventory_tng.web.listing import PER_PAGE
 
-from helpers.items import NOW, items_named, new_item
+from helpers.items import NOW, item_form, items_named, new_item
 from helpers.markup import (
     addresses,
     box_values,
@@ -256,6 +256,31 @@ def test_items_filter_by_category(
     assert kept.name in text(
         admin_client.get(ITEMS, params={"category": "x", "per": "all", "q": kept.name})
     )
+
+
+def test_a_refused_add_draws_the_list_again_as_it_was(
+    admin_client: TestClient, session: Session, radios: Category
+) -> None:
+    """The add form sends the list's view, so the close names asked about,
+    or a box refused, come back above the same search, filter, sort and
+    page size (inventory-tng-ue1e)."""
+    mark = tag()
+    antennas = add(session, Category(name=f"Antennas {mark}"))
+    dish = new_item(session, antennas, f"Kept {mark} dish")
+    new_item(session, radios, f"Kept {mark} radio")
+    view = f"q=Kept+{mark}&category={antennas.id}&sort=unit&per=25"
+    page = admin_client.get(f"{ITEMS}?{view}").text
+    assert items_named(page) == [dish.name]
+    assert ("post", f"{ITEMS}?{view}") in forms(page)
+    close = item_form(antennas, name=f"Kept {mark} dishes")
+    asked = admin_client.post(f"{ITEMS}?{view}", data=close)
+    assert read(asked.text).one("p", class_="warning", role="status")
+    blank = admin_client.post(f"{ITEMS}?{view}", data=item_form(antennas, name=""))
+    assert blank.status_code == HTTPStatus.BAD_REQUEST
+    for drawn in (asked.text, blank.text):
+        assert items_named(drawn) == [dish.name]
+        assert ("post", f"{ITEMS}?{view}") in forms(drawn)
+        assert ("post", f"{ITEMS}/tracking?{view}") in forms(drawn)
 
 
 def test_a_search_sorted_by_a_heading_goes_back_to_best_match(

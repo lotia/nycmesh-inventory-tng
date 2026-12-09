@@ -908,10 +908,14 @@ utilities. When you style a page:
   packages, gives `View.read` the section's id as `anchor`, so its links
   come back to it. In the template, `_listing.html`'s `sort_heading` for each
   sortable heading, `sizes` above the table, `filter_form` for the
-  filters, `unfiltered_or` for the empty list and `pager` below. A form that
-  acts on the list's rows sends the view in its action's query string
-  (`view.query_string`), and its route reads the same `View` (a
-  dependency) to go back to the list as it was, with `view.link()`.
+  filters, `unfiltered_or` for the empty list and `pager` below. A form on
+  a list page, one that acts on the list's rows or adds to it, sends the
+  view in its action's query string (`view.query_string`). Its route reads
+  the same `View` as the list's route (one dependency, such as a page
+  module's `Viewed` or `Listed`). Refused, it draws the list again in that
+  view; a form acting on rows goes back to it with `view.link()`. A
+  single-use form's way back is the list's view too, as `single_use_field`
+  takes it from a page's `view` by default.
 - A list that grows past a screen, as items and volunteers do, is a
   `Listing` (`web/listing.py`), with a `View` of its own: search that
   forgives typos, with suggestions from its own `/suggest`; and "Current ·

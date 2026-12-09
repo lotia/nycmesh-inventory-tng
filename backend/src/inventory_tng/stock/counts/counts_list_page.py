@@ -27,7 +27,7 @@ from inventory_tng.stock.balance import countable
 from inventory_tng.stock.forms import shown_field
 from inventory_tng.stock.paths import COUNTS
 from inventory_tng.web.admin_pages import admin_page, current_rows
-from inventory_tng.web.listing import UNASKED, AskedView, Sort, Sorting, View, order
+from inventory_tng.web.listing import AskedView, Sort, Sorting, View, order
 
 log = structlog.get_logger(__name__)
 
@@ -124,11 +124,11 @@ def list_page(
     session: Session,
     signed: SignedIn,
     *,
-    view: View | None = None,
+    view: View,
     problems: Mapping[str, Words] | None = None,
     values: Mapping[str, str] | None = None,
 ) -> HTMLResponse:
-    recent, view = _recent(session, view or _view(UNASKED))
+    recent, view = _recent(session, view)
     items = queries.countable_items(session)
     # The filters offer where and by whom there are any.
     return admin_page(

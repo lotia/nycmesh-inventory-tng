@@ -74,12 +74,12 @@ def list_page(
     session: Session,
     signed: SignedIn,
     *,
-    listing: Listing[Volunteer] | None = None,
+    listing: Listing[Volunteer],
     problems: Mapping[str, Words] | None = None,
     values: Mapping[str, str] | None = None,
     undo: str | None = None,
 ) -> HTMLResponse:
-    listing = (listing or SEARCHED.read()).find(session)
+    listing = listing.find(session)
     shown = [v.id for v in listing.rows]
     holders = queries.ids_where(session, shown, HOLDS)
     merged_into = {v.merged_into_id for v in listing.rows} - {None}

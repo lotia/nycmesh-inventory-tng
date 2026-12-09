@@ -176,3 +176,21 @@ def test_categories_sort_by_name_or_items_and_show_25_50_100_or_all(
     assert len(listed(per="all")) == before + more
     page = admin_client.get(CATEGORIES).text
     assert ("Items", f"{CATEGORIES}?sort=items") in links(page)
+
+
+def test_a_refused_add_draws_the_list_again_as_it_was(
+    admin_client: TestClient, session: Session
+) -> None:
+    """The add form sends the list's view, so a name refused comes back
+    above the same page, sorted as it was (inventory-tng-ue1e)."""
+    add(session, Category(name="Radios"))
+    for number in range(30):
+        add(session, Category(name=f"Sized {number:03}"))
+    view = "sort=name&order=desc&per=25&page=2"
+    page = admin_client.get(f"{CATEGORIES}?{view}").text
+    assert ("post", f"{CATEGORIES}?{view}") in forms(page)
+    refused = admin_client.post(f"{CATEGORIES}?{view}", data={"name": "radios"})
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert "Page 2 of 2" in text(refused)
+    assert row_links(refused.text, CATEGORIES) == row_links(page, CATEGORIES)
+    assert ("post", f"{CATEGORIES}?{view}") in forms(refused.text)

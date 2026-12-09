@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from inventory_tng.admins.guards import AdminSignedIn, SignedIn
 from inventory_tng.catalogue import categories, queries
-from inventory_tng.catalogue.categories_list_page import SORTING, list_page
+from inventory_tng.catalogue.categories_list_page import Viewed, list_page
 from inventory_tng.catalogue.forms import CATEGORY_TAKEN
 from inventory_tng.catalogue.paths import CATEGORIES
 from inventory_tng.core.db.errors import refusal
@@ -22,7 +22,6 @@ from inventory_tng.core.phrases import Words
 from inventory_tng.models.catalogue import Category
 from inventory_tng.web.admin_pages import admin_page, now, retirement, undo_retire
 from inventory_tng.web.forms import ALERTS, CHANGED, RULES, form_version, name_problem
-from inventory_tng.web.listing import AskedView, View
 from inventory_tng.web.navigation import SECTION_CATEGORIES
 from inventory_tng.web.pages import not_found, redirect
 
@@ -66,11 +65,10 @@ def list_categories(
     request: Request,
     signed: AdminSignedIn,
     session: DbSession,
-    asked: AskedView,
+    view: Viewed,
     undo: str = "",
 ) -> Response:
     back = undo_retire(session, Category, undo, CATEGORIES)
-    view = View.read(CATEGORIES, SORTING, asked)
     return list_page(request, session, signed, view=view, undo=back)
 
 
@@ -79,6 +77,7 @@ def add_category(
     request: Request,
     signed: AdminSignedIn,
     session: DbSession,
+    view: Viewed,
     name: Annotated[str, Form()] = "",
 ) -> Response:
     name = name.strip()
@@ -88,7 +87,7 @@ def add_category(
         added, _ = refusal(session, lambda: categories.add(session, name), "unique")
         problem = None if added else CATEGORY_TAKEN
     if added is None:
-        return list_page(request, session, signed, problem, name)
+        return list_page(request, session, signed, problem, name, view=view)
     session.commit()
     return redirect(CATEGORIES, notice="added")
 

@@ -2,11 +2,11 @@
 devices_routes.py: how it sorts, and the states it filters by, in the
 words a code's page says them in too."""
 
-from typing import Final
+from typing import Annotated, Final
 
 import structlog
 from babel.support import LazyProxy
-from fastapi import Request
+from fastapi import Depends, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
@@ -16,7 +16,7 @@ from inventory_tng.core.phrases import Words, lazy_gettext, lazy_pgettext
 from inventory_tng.devices import devices, forms, queries
 from inventory_tng.devices.paths import CODES, DEVICE_LIST, DEVICES
 from inventory_tng.web.admin_pages import admin_page, now
-from inventory_tng.web.listing import Sort, Sorting, View, arranged
+from inventory_tng.web.listing import AskedView, Sort, Sorting, View, arranged
 from inventory_tng.web.navigation import SECTION_DEVICES
 
 log = structlog.get_logger(__name__)
@@ -51,16 +51,25 @@ STATE_WORDS: Final[dict[devices.State, LazyProxy]] = {
 }
 
 
+def _view(asked: AskedView, state: str = "") -> View:
+    """The list's view as its query string asks, filtered by state (Ali,
+    2026-11-15): one not offered is none."""
+    filters = {"state": state if state in CODE_STATES else ""}
+    return View.read(DEVICES, CODE_SORTING, asked, filters=filters)
+
+
+Viewed = Annotated[View, Depends(_view)]
+
+
 def list_page(
     request: Request,
     session: Session,
     signed: SignedIn,
     *,
-    view: View | None = None,
+    view: View,
     problems: dict[str, Words] | None = None,
     values: dict[str, str] | None = None,
 ) -> HTMLResponse:
-    view = view or View.read(DEVICES, CODE_SORTING)
     codes = queries.codes_newest_first(session)
     at = now()
     wanted = view.filtered("state") or None

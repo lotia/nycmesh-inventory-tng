@@ -3,7 +3,7 @@
 {% from "_listing.html" import sizes, sort_heading, pager %}
 {% from "_described_by.html" import described_by, field_problem with context %}
 {% block main %}
-<form method="post" action="{{ here }}" class="actions">
+<form method="post" action="{{ here }}{{ view.query_string }}" class="actions">
   <label>{% trans %}New category{% endtrans %}
     <input name="name" inputmode="text"{{ most_characters("name") }} value="{{ values.get('name', '') }}" required{{ described_by("name", labelled=true) }}>
     {{ field_problem("name") }}

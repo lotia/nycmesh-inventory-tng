@@ -30,7 +30,7 @@
   <p class="hint">{% trans %}You get a link to pass on. With it they set a password,
   then set up an authenticator when they first sign in. It works once, within
   a day.{% endtrans %}</p>
-  <form method="post" action="{{ here }}">
+  <form method="post" action="{{ here }}{{ view.query_string }}">
     {{ single_use_field() }}
     <label>{% trans %}Username{% endtrans %}
       <input name="username" inputmode="text"{{ most_characters("username") }} value="{{ values.get('username', '') }}" required{{ described_by("username", labelled=true) }}>

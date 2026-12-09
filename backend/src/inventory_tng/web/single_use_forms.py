@@ -106,16 +106,25 @@ BACK: Final = "back"
 
 
 @pass_context
-def single_use_field(context: Context, back: str | None = None) -> Markup:
-    """The hidden field with a new key, for a single-use form, and the page
-    to go `back` to, by default the one it is on (BACK): another for a page
-    that answered a form, which has no address of its own. Never filled in
-    by the browser, which may otherwise put back a spent key when the
-    form's page is shown again."""
+def single_use_field(
+    context: Context, back: str | None = None, key: str | None = None
+) -> Markup:
+    """The hidden field with a new key, or the `key` a confirming step
+    carries on from the form before it, for a single-use form, and the page
+    to go `back` to (BACK). By default that is the page's own address from
+    its context: a list's `view`, as it was, or else its `here`, which a
+    page with such a form must pass (a KeyError if not). Not the request's:
+    a page drawn again after a refused form is at the form's address, which
+    may answer only POST. Another for a page that answered a form, which has
+    no address of its own. Never filled in by the browser, which may
+    otherwise put back a spent key when the form's page is shown again."""
+    if not back:
+        view = context.get("view")
+        back = view.link() if view is not None else context["here"]
     return Markup(
         '<input type="hidden" name="{}" value="{}" autocomplete="off">'
         '<input type="hidden" name="{}" value="{}">'
-    ).format(FIELD, uuid.uuid4(), BACK, back or context["request"].url.path)
+    ).format(FIELD, key or uuid.uuid4(), BACK, back)
 
 
 cast(dict[str, Any], templates.env.globals)["single_use_field"] = single_use_field

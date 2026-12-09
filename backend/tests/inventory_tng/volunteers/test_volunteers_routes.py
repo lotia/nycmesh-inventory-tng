@@ -397,3 +397,24 @@ def test_volunteers_sort_filter_and_show_25_50_100_or_all(
         f"{VOLUNTEERS}/suggest", params={"q": f"Sorted {mark}", "holds": "yes"}
     ).json()
     assert [each["name"] for each in offered] == [bravo.name]
+
+
+def test_a_refused_add_draws_the_list_again_as_it_was(
+    admin_client: TestClient, session: Session
+) -> None:
+    """The add form sends the list's view, so a name refused comes back
+    above the same search, filter and page (inventory-tng-ue1e)."""
+    mark = tag()
+    for number in range(27):
+        add(session, Volunteer(name=f"Sized {mark} {number:03}"))
+    view = f"q=Sized+{mark}&holds=no&sort=name&per=25&page=2"
+    page = admin_client.get(f"{VOLUNTEERS}?{view}").text
+    assert ("post", f"{VOLUNTEERS}?{view}") in forms(page)
+    taken = {"name": f"Sized {mark} 000"}
+    refused = admin_client.post(f"{VOLUNTEERS}?{view}", data=taken)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert "Page 2 of 2" in text(refused)
+    last = [f"Sized {mark} {number:03}" for number in (25, 26)]
+    assert volunteers_named(page) == last
+    assert volunteers_named(refused.text) == last
+    assert ("post", f"{VOLUNTEERS}?{view}") in forms(refused.text)

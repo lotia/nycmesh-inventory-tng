@@ -88,6 +88,9 @@ def _account_page(
         "admins/account.html",
         {
             "title": ACCOUNT_TITLE,
+            # Its own address, as a page drawn again after a refused form is
+            # at the form's (single_use_forms.single_use_field).
+            "here": ACCOUNT,
             "admin": signed.admin,
             "zone": site_zone(session),
             "problems": problems or {},

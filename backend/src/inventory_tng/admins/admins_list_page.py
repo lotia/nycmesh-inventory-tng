@@ -2,10 +2,10 @@
 it sorts."""
 
 from collections.abc import Mapping
-from typing import Final
+from typing import Annotated, Final
 
 import structlog
-from fastapi import Request
+from fastapi import Depends, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
@@ -15,7 +15,7 @@ from inventory_tng.admins.paths import ADMINS
 from inventory_tng.core.local_time import site_zone
 from inventory_tng.core.phrases import Words
 from inventory_tng.web.admin_pages import admin_page
-from inventory_tng.web.listing import Sort, Sorting, View, arranged
+from inventory_tng.web.listing import AskedView, Sort, Sorting, View, arranged
 from inventory_tng.web.navigation import SECTION_ADMINS
 
 log = structlog.get_logger(__name__)
@@ -34,12 +34,20 @@ SORTING: Final = Sorting(
 )
 
 
+def _view(asked: AskedView) -> View:
+    """The list's view as its query string asks."""
+    return View.read(ADMINS, SORTING, asked)
+
+
+Viewed = Annotated[View, Depends(_view)]
+
+
 def list_page(
     request: Request,
     session: Session,
     signed: SignedIn,
     *,
-    view: View | None = None,
+    view: View,
     problems: Mapping[str, Words] | None = None,
     values: Mapping[str, str] | None = None,
     changes: list[activity.Shown] | None = None,
@@ -48,7 +56,7 @@ def list_page(
     with_totp = accounts.admins_using_totp(session)
     rows, view = arranged(
         ((a, a.id in with_totp) for a in admins if a.retired_at is None),
-        view or View.read(ADMINS, SORTING),
+        view,
     )
     log.debug("admins listed", found=view.found, sort=view.by, page=view.page)
     return admin_page(

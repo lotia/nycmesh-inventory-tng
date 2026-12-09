@@ -19,7 +19,7 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
 from inventory_tng.admins import accounts, activity
-from inventory_tng.admins.admins_list_page import SORTING, list_page
+from inventory_tng.admins.admins_list_page import Viewed, list_page
 from inventory_tng.admins.forms import OWN_RESET, OWN_RETIRE, TAKEN, invite_problems
 from inventory_tng.admins.guards import (
     ACCOUNT_CHANGE,
@@ -39,7 +39,6 @@ from inventory_tng.core.phrases import Words, gettext, lazy_gettext
 from inventory_tng.models.admins import Admin, MadeByAdminKind
 from inventory_tng.web.admin_pages import admin_page, now, retirement, site_link
 from inventory_tng.web.forms import rule_words
-from inventory_tng.web.listing import AskedView, View
 from inventory_tng.web.navigation import SECTION_ADMINS
 from inventory_tng.web.pages import add_notices, not_found, redirect
 from inventory_tng.web.qr_codes import qr_svg
@@ -155,9 +154,8 @@ def admins(
     request: Request,
     signed: AdminSignedIn,
     session: DbSession,
-    asked: AskedView,
+    view: Viewed,
 ) -> Response:
-    view = View.read(ADMINS, SORTING, asked)
     # The newest, and every older one not yet seen, so none is marked
     # seen unshown.
     changes = activity.recent(session, unseen_by=signed.admin.id)
@@ -175,6 +173,7 @@ def invite(
     signed: ConfirmedAccountChange,
     session: DbSession,
     notify: Notify,
+    view: Viewed,
     username: Annotated[str, Form()] = "",
     email: Annotated[str, Form()] = "",
     single_use: SingleUseKey = "",
@@ -189,7 +188,7 @@ def invite(
         )
 
     if not problems and (
-        again := sent_before(request, session, signed, single_use, "link", ADMINS)
+        again := sent_before(request, session, signed, single_use, "link", view.link())
     ):
         return again
     try:
@@ -201,7 +200,9 @@ def invite(
         return not_found()
     if problems:
         values = {"username": username, "email": email}
-        return list_page(request, session, signed, problems=problems, values=values)
+        return list_page(
+            request, session, signed, view=view, problems=problems, values=values
+        )
     other, token = invited[0]
     changed(signed, session)
     return _link_page(request, session, signed, other, token, "invite")

@@ -50,6 +50,7 @@ from helpers.markup import (
     Element,
     addresses,
     button,
+    forms,
     hidden_fields,
     links,
     options,
@@ -624,6 +625,24 @@ def test_counts_filter_by_place_kind_and_administrator(listed: Listed) -> None:
     assert listed(kind="adjustment") == ["Found", "Damaged"]
     assert listed(admin=str(listed.bob.id)) == ["Count", "Found"]
     assert listed(admin=str(listed.bob.id), kind="adjustment") == ["Found"]
+
+
+def test_a_refused_adjustment_draws_the_list_again_as_it_was(
+    listed: Listed,
+) -> None:
+    """The adjustment form sends the counts list's view, so a box refused
+    comes back above the same filters, sorted as it was
+    (inventory-tng-ue1e)."""
+    view = f"kind=adjustment&admin={listed.bob.id}&sort=what&order=desc"
+    page = listed.client.get(f"{COUNTS}?{view}").text
+    assert kinds(page) == ["Found"]
+    assert ("post", f"{ADJUSTMENTS}?{view}") in forms(page)
+    place = listed.place
+    form = adjustment_form(listed.session, place.store, place.item, amount="0")
+    refused = listed.client.post(f"{ADJUSTMENTS}?{view}", data=form)
+    assert refused.status_code == HTTPStatus.BAD_REQUEST
+    assert kinds(refused.text) == ["Found"]
+    assert ("post", f"{ADJUSTMENTS}?{view}") in forms(refused.text)
 
 
 def test_a_counts_filter_that_names_nothing_is_left_out(listed: Listed) -> None:
