@@ -7,7 +7,7 @@ import re
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
-from typing import Final, NoReturn, cast
+from typing import Final, NoReturn
 
 import pytest
 from argon2 import PasswordHasher
@@ -47,6 +47,7 @@ from inventory_tng.web.forms import name_up_to
 from inventory_tng.web.navigation import retired_holding
 from inventory_tng.web.typed_emails import NOT_AN_EMAIL, PLAIN_ONLY
 
+from helpers.client_apps import app_of
 from helpers.mail import SentMail
 from helpers.markup import hidden_fields, read, shown_by_show_passwords, text
 from helpers.other_digits import in_arabic_indic
@@ -493,7 +494,7 @@ def from_many_addresses(
 ) -> Iterator[TestClient]:
     """Clients of the same app, each from an address of its own."""
     for n in itertools.count(10):
-        yield make_client(client.app, address=f"192.0.2.{n}")
+        yield make_client(app_of(client), address=f"192.0.2.{n}")
 
 
 def test_wrong_passwords_never_lock_an_admin_out(
@@ -886,5 +887,5 @@ def test_a_session_unseen_a_while_is_marked_seen(
     row.last_seen_at = datetime.now(UTC) - accounts.SEEN_EVERY - timedelta(seconds=1)
     session.flush()
     admin_client.get(paths.HOME)
-    app = cast(FastAPI, admin_client.app)
+    app = app_of(admin_client)
     assert seen == [(app.state.db, row.id)]

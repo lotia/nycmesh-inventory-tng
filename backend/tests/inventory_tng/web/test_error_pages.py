@@ -10,7 +10,7 @@ from http import HTTPStatus
 from typing import NoReturn
 
 import pytest
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -21,6 +21,7 @@ from inventory_tng.catalogue.paths import ITEMS
 from inventory_tng.web import pages
 from inventory_tng.web.frontend_bundle import SCAN
 
+from helpers.client_apps import app_of
 from helpers.markup import addresses, forms, read, words_on
 from helpers.query_counts import counting
 
@@ -176,8 +177,7 @@ def admin_failing(admin_client: TestClient, session: Session) -> Iterator[Sent]:
 
             return route
 
-        app = admin_client.app
-        assert isinstance(app, FastAPI)
+        app = app_of(admin_client)
         guarded = [Depends(admin_signed_in)]
         missing, broken = (
             failing(HTTPException(HTTPStatus.NOT_FOUND)),

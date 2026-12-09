@@ -1,8 +1,6 @@
 from http import HTTPStatus
-from typing import cast
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import exc
 from structlog.testing import capture_logs
@@ -11,6 +9,7 @@ from inventory_tng.app import create_app
 from inventory_tng.core.settings import Settings
 
 from helpers.apps import out_of_reach
+from helpers.client_apps import app_of
 
 
 def test_healthz_answers_once_the_database_does(client: TestClient) -> None:
@@ -26,7 +25,7 @@ def test_healthz_names_the_build_the_server_serves(
     """So an operator can read it for page_builds.OLDEST_BUILD without the
     logs (DEPLOYMENT.md, Tightening what a batch accepts)."""
     build = "2026-11-12T12:00:00.000Z"
-    app = cast(FastAPI, client.app)
+    app = app_of(client)
     monkeypatch.setattr(app.state.bundle, "build_id", lambda: build)
     assert client.get("/api/healthz").json() == {"status": "ok", "build": build}
 

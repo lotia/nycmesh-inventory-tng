@@ -6,12 +6,11 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from functools import partial
 from http import HTTPStatus
-from typing import Final, cast
+from typing import Final
 
 import pyotp
 import pytest
 import structlog
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response as Answer
 from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
@@ -66,6 +65,7 @@ from inventory_tng.web.forms import CHANGED, RETIRED
 
 from helpers.api_json import as_sent
 from helpers.apps import on_session
+from helpers.client_apps import app_of
 from helpers.csp_reports import SHAPES
 from helpers.devices import new_device
 from helpers.items import shown_item_form, unit_answered
@@ -390,7 +390,7 @@ def test_counts_registrations_and_refusals(
         client.post("/api/devices", json={"code": phrase}).status_code
         == HTTPStatus.BAD_REQUEST
     )
-    cast(FastAPI, client.app).add_api_route("/api/needs-a-device", needs_a_device)
+    app_of(client).add_api_route("/api/needs-a-device", needs_a_device)
     client.cookies.clear()  # The registration's cookie came back.
     assert client.get("/api/needs-a-device").status_code == HTTPStatus.FORBIDDEN
 
@@ -438,7 +438,7 @@ def rolled_back(recorded: Recorded, session: Session) -> Iterator[Recorded]:
     back, as with make_app: an administrator left behind would close setup
     for every later test."""
     client = recorded[0]
-    overrides = cast(FastAPI, client.app).dependency_overrides
+    overrides = app_of(client).dependency_overrides
     added = on_session(session)
     overrides |= added
     try:
@@ -1871,7 +1871,7 @@ def test_counts_requests_that_found_no_free_connection(recorded: Recorded) -> No
     def no_connection() -> None:
         raise exc.TimeoutError("QueuePool limit reached")
 
-    app = cast(FastAPI, client.app)
+    app = app_of(client)
     app.add_api_route("/api/no-connection", no_connection)
     # A pool's own timeout: the side pool's (the request pool's is
     # NoSessionError).

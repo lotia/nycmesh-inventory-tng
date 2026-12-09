@@ -2,10 +2,9 @@
 not refused (scan/page_builds.py)."""
 
 from http import HTTPStatus
-from typing import Final, cast
+from typing import Final
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from structlog.testing import capture_logs
 
@@ -14,6 +13,7 @@ from inventory_tng.scan.page_builds import HEADER, is_too_old
 from inventory_tng.web.frontend_bundle import BUILD_ID
 
 from helpers.api_json import as_sent
+from helpers.client_apps import app_of
 from helpers.stock import URL, Place
 
 OLDEST: Final = "2026-11-12T10:00:00.000Z"
@@ -25,7 +25,7 @@ def served(
     registered_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> TestClient:
     """A registered device's client, of a server whose pages are SERVERS."""
-    app = cast(FastAPI, registered_client.app)
+    app = app_of(registered_client)
     monkeypatch.setattr(app.state.bundle, "build_id", lambda: SERVERS)
     return registered_client
 

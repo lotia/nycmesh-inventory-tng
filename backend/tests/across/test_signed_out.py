@@ -5,9 +5,8 @@ guard (guards.admin_signed_in)."""
 
 import re
 from collections.abc import Callable
-from typing import Final, cast
+from typing import Final
 
-from fastapi import FastAPI
 from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 
@@ -15,6 +14,7 @@ from inventory_tng.admins import password_link_routes, paths, sign_in_routes
 from inventory_tng.admins.guards import admin_signed_in
 from inventory_tng.web.paths import ADMIN
 
+from helpers.client_apps import app_of
 from helpers.swept_pages import PAGES
 
 # Open to anyone, as they are how one signs in: these pages, and the form a
@@ -30,7 +30,7 @@ def test_every_admin_route_sends_one_signed_out_to_sign_in(
 ) -> None:
     client = make_client_without_database()
     asked = []
-    for route in iter_route_contexts(cast(FastAPI, client.app).routes):
+    for route in iter_route_contexts(app_of(client).routes):
         path = route.path or ""
         if not path.startswith(ADMIN) or path in OPEN:
             continue
@@ -50,7 +50,7 @@ def test_only_the_sign_in_and_password_link_pages_are_outside_the_guard(
     """One signed out or not yet set up with TOTP must reach these, so the
     guard, which sends the second to set TOTP up, must not stand before them."""
     client = make_client_without_database()
-    for route in iter_route_contexts(cast(FastAPI, client.app).routes):
+    for route in iter_route_contexts(app_of(client).routes):
         if route.endpoint is None:
             continue
         guarded = admin_signed_in in (

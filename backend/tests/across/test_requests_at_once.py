@@ -23,7 +23,7 @@ from http import HTTPStatus
 from typing import Final, cast
 
 import pytest
-from fastapi import BackgroundTasks, FastAPI
+from fastapi import BackgroundTasks
 from fastapi.responses import Response
 from fastapi.testclient import TestClient
 from httpx2 import Response as Answer
@@ -93,6 +93,7 @@ from inventory_tng.web.forms import CHANGED, RULES
 from inventory_tng.web.single_use_forms import FIELD
 
 from helpers.api_json import as_sent
+from helpers.client_apps import app_of
 from helpers.concurrency import (
     Committed,
     Worker,
@@ -869,7 +870,7 @@ def test_a_held_transaction_may_not_be_followed_by_another_commit(
 def test_a_gated_form_commits_once_and_its_work_after_the_reply_is_free(
     admin_client: TestClient,
 ) -> None:
-    app = cast(FastAPI, admin_client.app)
+    app = app_of(admin_client)
 
     def commit_more(session: Session) -> None:
         session.execute(text("SELECT 1"))
@@ -1023,7 +1024,7 @@ def test_the_hold_ends_with_the_route_on_the_apps_own_sessions(
     the route committing twice."""
     _, _, key = admins
     client = own_client(SentMail())
-    app = cast(FastAPI, client.app)
+    app = app_of(client)
     after: list[str] = []
 
     def commit_after(session: Session) -> None:
@@ -1059,7 +1060,7 @@ def test_a_form_refused_without_a_commit_lets_go_of_its_lock_before_mail(
     ada, _, key = admins
     sent = LockProbingMail(committed, ada)
     client = own_client(sent)
-    app = cast(FastAPI, client.app)
+    app = app_of(client)
 
     @app.post("/admin/refused-with-mail")
     def refused(signed: guards.ConfirmedAdmin, notify: Notify) -> Response:

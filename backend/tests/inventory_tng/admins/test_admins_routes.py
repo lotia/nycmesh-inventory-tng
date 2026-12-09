@@ -25,6 +25,7 @@ from inventory_tng.web.qr_codes import qr_svg
 from inventory_tng.web.single_use_forms import FIELD
 from inventory_tng.web.typed_emails import NOT_AN_EMAIL, PLAIN_ONLY
 
+from helpers.client_apps import app_of
 from helpers.mail import NO_MAIL, SentMail
 from helpers.markup import (
     Element,
@@ -109,7 +110,7 @@ def test_inviting_an_administrator(
     )
     # Grace opens it, sets a password, signs in, and is asked for an
     # authenticator, as TOTP is required.
-    theirs = make_client(admin_client.app, address="192.0.2.70")
+    theirs = make_client(app_of(admin_client), address="192.0.2.70")
     done = save_password(theirs, token_of(link), NEW_PASSWORD)
     assert done.status_code == HTTPStatus.SEE_OTHER
     assert (
@@ -179,7 +180,7 @@ def test_resetting_another_admins_sign_in(
     sign_in_with(client, key=key)
     ben, ben_key = new_admin(session, "ben", email="ben@example.org")
     accounts.make_recovery_codes(session, ben.id, datetime.now(UTC))
-    theirs = make_client(client.app, address="192.0.2.71")
+    theirs = make_client(app_of(client), address="192.0.2.71")
     assert sign_in_with(theirs, "ben", key=ben_key).status_code == HTTPStatus.SEE_OTHER
     assert theirs.get(paths.HOME).status_code == HTTPStatus.OK
     emailed = accounts.emailed_reset(session, "ben", datetime.now(UTC))
@@ -274,7 +275,7 @@ def test_bringing_one_back_starts_their_sign_in_again(
     assert "Copy this link and share it with" in text(made)
     assert ben.retired_at is None
     assert [m.kind for m in sent_mail] == ["retired", "restored"]
-    theirs = make_client(admin_client.app, address="192.0.2.72")
+    theirs = make_client(app_of(admin_client), address="192.0.2.72")
     assert_sign_in_was_reset(session, theirs, made, ben, ben_key)
 
 
@@ -838,7 +839,7 @@ def finish(
         grace = admin_named(session, "grace")
         client.post(f"{ADMINS}/{grace.id}/reset", data=with_code(session))
     elif how == "opened":
-        theirs = make_client(client.app, address="192.0.2.74")
+        theirs = make_client(app_of(client), address="192.0.2.74")
         open_link(theirs, token_of(link_on(made.text)))
     else:
         for row in session.scalars(select(PasswordLink)):
@@ -885,7 +886,7 @@ def test_mailing_an_invite_from_its_page(
     assert row.expires_at > datetime.now(UTC) + accounts.MADE_LINK_LIFETIME - timedelta(
         minutes=1
     )
-    theirs = make_client(client.app, address="192.0.2.73")
+    theirs = make_client(app_of(client), address="192.0.2.73")
     done = save_password(theirs, token_of(link), NEW_PASSWORD)
     assert done.status_code == HTTPStatus.SEE_OTHER
 
@@ -1151,7 +1152,7 @@ def test_only_its_maker_may_mail_a_link(
     form = mail_form(made.text)
     fields = dict(hidden_fields(form))
     _, ben_key = new_admin(session, "ben")
-    bens = make_client(client.app, address="192.0.2.75", mailer=sent_mail)
+    bens = make_client(app_of(client), address="192.0.2.75", mailer=sent_mail)
     sign_in_with(bens, "ben", key=ben_key)
     sent = bens.post(
         form.attrs["action"],

@@ -30,6 +30,7 @@ from inventory_tng.models.admins import (
     PasswordLinkKind,
 )
 
+from helpers.client_apps import app_of
 from helpers.mail import NO_MAIL, SITE_MAIL, SentMail
 from helpers.markup import hidden_fields, read, text
 from helpers.rows import add, history
@@ -289,7 +290,7 @@ def test_mail_to_one_account_is_limited_whoever_asks(
 ) -> None:
     with_email(session)
     for n in range(5):
-        ask(make_client(client.app, address=f"192.0.2.{10 + n}"))
+        ask(make_client(app_of(client), address=f"192.0.2.{10 + n}"))
     assert len(sent_mail) == accounts.EMAILED_PER_ACCOUNT.amount
 
 
@@ -319,7 +320,7 @@ def test_opening_password_links_is_rate_limited(
     admin, _ = with_email(session)
     ben, _ = new_admin(session, "ben", email="ben@example.org")
     opened = password_link(session, ben)
-    open_link(make_client(client.app, address="192.0.2.80"), opened)
+    open_link(make_client(app_of(client), address="192.0.2.80"), opened)
     for _ in range(10):
         client.post(paths.PASSWORD_OPEN, data={"token": "no such token"})
     token = password_link(session, admin)
@@ -334,7 +335,7 @@ def test_opening_password_links_is_rate_limited(
     assert "This link has already been used" in text(again)
     # The browser that opened it goes back to its form, limited or not.
     mine = password_link(session, admin, "reset", made_by=ben)
-    with_cookie = make_client(client.app, address="192.0.2.81")
+    with_cookie = make_client(app_of(client), address="192.0.2.81")
     open_link(with_cookie, mine)
     for _ in range(10):
         with_cookie.post(paths.PASSWORD_OPEN, data={"token": "no such token"})
@@ -386,7 +387,7 @@ def test_the_address_is_refused_once_opened_in_another_browser(
     admin, _ = with_email(session)
     token = password_link(session, admin)
     open_link(client, token)
-    elsewhere = make_client(client.app)
+    elsewhere = make_client(app_of(client))
     again = landing(elsewhere, token)
     assert again.status_code == HTTPStatus.NOT_FOUND
     assert "This link has already been used" in text(again)
@@ -500,7 +501,7 @@ def test_the_form_works_its_full_time_past_its_links(
     )
     link.expires_at = datetime.now(UTC) - timedelta(seconds=1)
     session.flush()
-    elsewhere = make_client(client.app)
+    elsewhere = make_client(app_of(client))
     assert "This link has already been used" in text(landing(elsewhere, token))
     pressed = elsewhere.post(paths.PASSWORD_OPEN, data={"token": token})
     assert "This link has already been used" in text(pressed)
@@ -541,7 +542,7 @@ def test_another_browser_is_told_the_minutes_its_link_was_given(
     open_link(client, token)
     accounts.sign_in_settings(session).password_link_minutes = 30
     session.flush()
-    again = landing(make_client(client.app), token)
+    again = landing(make_client(app_of(client)), token)
     assert "within 5 minutes of pressing Continue" in text(again)
 
 
@@ -641,7 +642,7 @@ def test_a_link_used_in_another_browser_warns_to_reset(
     admin, _ = with_email(session)
     accounts.sign_in_settings(session).password_link_minutes = 2
     token = password_link(session, admin)
-    open_link(make_client(client.app), token)
+    open_link(make_client(app_of(client)), token)
     shown = read(landing(client, token).text)
     warning = shown.one("div", role="alert")
     assert warning.one("strong").text == (
@@ -713,7 +714,7 @@ def test_no_log_holds_the_token_or_the_handle(
     with capture_logs() as logs:
         open_link(client, token)
         handle = client.cookies[COOKIE]
-        landing(make_client(client.app), token)
+        landing(make_client(app_of(client)), token)
         landing(client, token)
         save_password(client, None, NEW_PASSWORD)
     events = {entry["event"]: entry for entry in logs}

@@ -30,6 +30,7 @@ from inventory_tng.models.names import NAME_MAX
 from inventory_tng.models.site_settings import SiteSettings
 from inventory_tng.web.forms import up_to
 
+from helpers.client_apps import app_of
 from helpers.devices import new_device
 from helpers.markup import (
     Element,
@@ -98,7 +99,7 @@ def test_a_code_made_here_registers_a_phone(
     make_client: Callable[..., TestClient],
 ) -> None:
     _, phrase = make_code(admin_client)
-    phone = make_client(admin_client.app, address="192.0.2.50")
+    phone = make_client(app_of(admin_client), address="192.0.2.50")
     registered = phone.post("/api/devices", json={"code": phrase})
     assert registered.status_code == HTTPStatus.CREATED
     code = session.scalars(select(RegistrationCode)).one()
@@ -191,7 +192,7 @@ def test_up_to_four_codes_are_made_together_on_one_sheet(
     assert all(any(f"Code {c.id}" in card.text for card in cards) for c in codes)
     assert len({c.expires_at for c in codes}) == 1
     for n, phrase in enumerate(phrases):
-        phone = make_client(admin_client.app, address=f"192.0.2.{60 + n}")
+        phone = make_client(app_of(admin_client), address=f"192.0.2.{60 + n}")
         assert (
             phone.post("/api/devices", json={"code": phrase}).status_code
             == HTTPStatus.CREATED
