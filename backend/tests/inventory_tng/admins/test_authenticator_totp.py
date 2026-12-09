@@ -5,10 +5,10 @@ from typing import Final
 
 import pytest
 
-from inventory_tng.admins import authenticator_totp
+from inventory_tng.admins import accounts, authenticator_totp
 
 from helpers.other_digits import SCRIPTS
-from helpers.sign_in import code
+from helpers.sign_in import TIME_STEP, code
 
 NOW: Final = datetime(2026, 11, 2, 12, tzinfo=UTC)
 # What authenticator apps expect: RFC 6238's digits and seconds, and a key
@@ -26,6 +26,21 @@ def test_a_code_a_step_either_side_is_accepted() -> None:
     stale = code(key, NOW - timedelta(seconds=90))
     if stale != code(key, NOW):
         assert authenticator_totp.accepted_step(key, stale, None, NOW) is None
+
+
+# A key whose code is the same for two neighbouring steps, found by asking
+# pyotp for this key's codes step by step until two in a row matched.
+REPEATING_KEY: Final = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+REPEATED_AT_STEP: Final = 59_141_677
+
+
+def test_a_code_used_for_the_earlier_of_two_steps_it_matches_is_refused() -> None:
+    now = accounts.step_time(REPEATED_AT_STEP)
+    typed = code(REPEATING_KEY, now)
+    assert code(REPEATING_KEY, now - TIME_STEP) == typed
+    earlier = REPEATED_AT_STEP - 1
+    assert authenticator_totp.accepted_step(REPEATING_KEY, typed, None, now) == earlier
+    assert authenticator_totp.accepted_step(REPEATING_KEY, typed, earlier, now) is None
 
 
 @pytest.mark.parametrize("script", SCRIPTS)

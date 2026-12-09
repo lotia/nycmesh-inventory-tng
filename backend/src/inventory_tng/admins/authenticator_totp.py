@@ -7,10 +7,11 @@ checks codes.
 """
 
 import re
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Final
 
 import pyotp
+from pyotp.exceptions import OTPVerificationError
 
 from inventory_tng.core.phrases import BRAND
 from inventory_tng.core.typed_digits import ascii_digits
@@ -68,16 +69,21 @@ def accepted_step(
     key: str, typed: str, last_step: int | None, now: datetime
 ) -> int | None:
     """The time step `typed` is the code for, within one step either side of
-    now and later than last_step; None if none."""
+    now and later than last_step; None if none.
+
+    pyotp gives the earliest step the code matches. When the same digits are
+    the code for two of the three steps (about one in a million) and the
+    earlier was used already, the code is refused rather than taken for the
+    later step: the safer answer."""
     code = totp_code(typed)
     if code is None:
         return None
-    totp = pyotp.TOTP(key)
-    for offset in (-1, 0, 1):
-        at = now + timedelta(seconds=offset * totp.interval)
-        step = totp.timecode(at)
-        if last_step is not None and step <= last_step:
-            continue
-        if totp.verify(code, for_time=at):
-            return step
-    return None
+    try:
+        step = pyotp.TOTP(key).verify_and_get_timecode(
+            code, for_time=now, valid_window=1
+        )
+    except OTPVerificationError:
+        return None
+    if last_step is not None and step <= last_step:
+        return None
+    return step
